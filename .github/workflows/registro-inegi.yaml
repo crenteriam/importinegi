@@ -1,7 +1,8 @@
-# Genera el registro de archivos del INEGI (data-raw/registro.R) y los datos del
-# Marco Geoestadistico (data-raw/marcogeo.R), y los publica como artefacto de la
-# ejecucion. El segundo script sondea mas de cinco mil direcciones y tarda
-# varios minutos.
+# Genera el registro de archivos del INEGI (data-raw/registro.R), los datos del
+# Marco Geoestadistico (data-raw/marcogeo.R) y los de la Red Nacional de
+# Caminos (data-raw/rnc.R), y los publica como artefacto de la ejecucion. El
+# segundo script sondea mas de cinco mil direcciones y tarda varios minutos; el
+# tercero lee el indice de 12 zip, sin descargarlos.
 #
 # - Manual: pestana Actions > registro-inegi.yaml > Run workflow.
 # - Anual (15 de enero): si lo generado difiere de lo que esta en el
@@ -18,7 +19,9 @@ on:
       - 'data-raw/**'
       - 'R/registro.R'
       - 'R/marcogeo-registro.R'
+      - 'R/rnc-registro.R'
       - 'R/utils-descarga.R'
+      - 'R/utils-zip-remoto.R'
       - '.github/workflows/registro-inegi.yaml'
 
 name: registro-inegi.yaml
@@ -51,15 +54,19 @@ jobs:
         if: always()
         run: Rscript data-raw/marcogeo.R
 
+      - name: Generar los datos de la Red Nacional de Caminos
+        if: always()
+        run: Rscript data-raw/rnc.R
+
       - name: Resumen de cambios
         if: always()
         run: |
-          git add --intent-to-add data-raw/registro_inegi.csv data-raw/marcogeo_productos.csv data-raw/marcogeo_capas.csv R/sysdata.rda 2>/dev/null || true
+          git add --intent-to-add data-raw/registro_inegi.csv data-raw/marcogeo_productos.csv data-raw/marcogeo_capas.csv data-raw/rnc_productos.csv data-raw/rnc_capas.csv R/sysdata.rda 2>/dev/null || true
           {
             echo "## Registro de archivos del INEGI"
             echo
             echo '```'
-            git diff --stat -- data-raw/registro_inegi.csv data-raw/marcogeo_productos.csv data-raw/marcogeo_capas.csv R/sysdata.rda || true
+            git diff --stat -- data-raw/registro_inegi.csv data-raw/marcogeo_productos.csv data-raw/marcogeo_capas.csv data-raw/rnc_productos.csv data-raw/rnc_capas.csv R/sysdata.rda || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -75,6 +82,12 @@ jobs:
         if: always()
         run: git diff --unified=0 -- data-raw/marcogeo_productos.csv data-raw/marcogeo_capas.csv | head -n 1000
 
+      # Ediciones y capas de la Red Nacional de Caminos que el INEGI agrego,
+      # quito o cambio.
+      - name: Cambios en los datos de la Red Nacional de Caminos
+        if: always()
+        run: git diff --unified=0 -- data-raw/rnc_productos.csv data-raw/rnc_capas.csv | head -n 1000
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -83,9 +96,11 @@ jobs:
             data-raw/registro_inegi.csv
             data-raw/marcogeo_productos.csv
             data-raw/marcogeo_capas.csv
+            data-raw/rnc_productos.csv
+            data-raw/rnc_capas.csv
             R/sysdata.rda
           if-no-files-found: warn
 
       - name: Avisar si el registro cambio
         if: github.event_name == 'schedule'
-        run: git diff --exit-code -- data-raw/registro_inegi.csv data-raw/marcogeo_productos.csv data-raw/marcogeo_capas.csv
+        run: git diff --exit-code -- data-raw/registro_inegi.csv data-raw/marcogeo_productos.csv data-raw/marcogeo_capas.csv data-raw/rnc_productos.csv data-raw/rnc_capas.csv

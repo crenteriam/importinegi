@@ -4,7 +4,7 @@
 
 * El paquete requiere ahora R 4.1 o posterior.
 * Dependencias: se eliminaron `data.table`, `dplyr` y `haven`, que no se usaban, y `rio`, que `enoe()` usaba solo para leer archivos DBF (ahora los lee con `foreign`, con el mismo resultado).
-* `sf` pasa a ser un paquete opcional. Solo lo necesitan `sig_mg()` y `sig_caminos_extrae()`, que avisan si no esta instalado.
+* `sf` pasa a ser un paquete opcional. Solo lo necesitan `sig_mg()` y `sig_rnc()`, que avisan si no esta instalado.
 * `readxl` es un paquete opcional nuevo: solo lo necesita la base `"resultados"` de `cpv_intercensal()`.
 * Pruebas automatizadas con `testthat` (tercera edicion).
 * Integracion continua con GitHub Actions en Windows, macOS y Linux, en sustitucion de Travis CI.
@@ -33,6 +33,9 @@
 * La lectura y la integracion de las tablas de `enoe()` pasan a una funcion interna que tambien usa `etoe()`. El resultado de `enoe()` no cambia.
 * Nuevas utilidades internas para leer el indice de un archivo zip, local o remoto, sin depender de `utils::unzip()`. Con el indice se conoce el contenido de un zip aunque los nombres de sus archivos no esten en UTF-8, se avisa con claridad cuando un archivo usa un metodo de compresion que R no abre (Deflate64) y se puede descargar una sola parte de un zip remoto con solicitudes parciales (cabecera `Range`).
 * El paquete incluye la lista de productos del Marco Geoestadistico (26 productos) y el inventario de su descarga por capa (160 capas de 2017 a 2026, con las entidades que no tienen archivo). Se generan con el script `data-raw/marcogeo.R` a partir del servicio de productos del INEGI y del sondeo de las 5,280 direcciones de la descarga por capa. La tarea de GitHub Actions que regenera el registro ejecuta tambien este script.
+* La descarga de una parte de un zip remoto admite tambien los archivos comprimidos con Deflate, el metodo de los productos de la Red Nacional de Caminos: se descargan su encabezado y sus datos comprimidos, y se abren como un zip pequeño. Si el servidor no atiende la solicitud parcial y envia el archivo completo, ese archivo se conserva y se usa.
+* El paquete incluye la lista de productos de la Red Nacional de Caminos (12 productos) y el inventario de sus capas (155 capas, con el tamaño de cada una). Se generan con el script `data-raw/rnc.R` a partir del servicio de productos del INEGI y de los indices de sus archivos zip. La tarea de GitHub Actions que regenera el registro ejecuta tambien este script.
+* La lectura de archivos DBF marca como UTF-8 el texto que ya esta en esa codificacion, para que se lea bien tambien en los equipos cuya codificacion no es UTF-8.
 
 ## Funciones
 
@@ -161,7 +164,16 @@
     * `mapa = "ageb"` pasa a ser `"ageb_urbana"` (2000, 2005, 2009, 2010 y 2013) o `"ageb_rural"` (2007); `"urbano"` pasa a ser `"localidades_urbanas"`, y `"rural"`, `"localidades_rurales"`. Con los nombres anteriores, la funcion se detiene e indica el nombre nuevo.
     * `sig_marcogeo()` sin argumentos abria la pagina del Marco Geoestadistico en el navegador (solo en Windows). Las ediciones y sus mapas se consultan ahora con `bases_importinegi("sig_mg")`.
     * `sig_marcogeo()` cubria 8 ediciones (1995, 2000, 2005, 2007, 2009, dos de 2010 y 2013). Sus direcciones usaban `http` y un dominio anterior del INEGI.
-* `sig_mg()` describe en un mensaje breve el sistema de coordenadas de cada mapa que devuelve: tipo de coordenadas, datum y codigo EPSG equivalente.
+* Nueva funcion `sig_rnc()`, que descarga las capas de la Red Nacional de Caminos (RNC) del INEGI de 2014 a 2025: las 12 ediciones publicadas, por capa.
+    * `sig_rnc(year, mapa)`: los dos argumentos son obligatorios.
+    * 13 capas por edicion: diez mapas (red vial, uniones, transbordadores, maniobras prohibidas, estructuras, puentes, plazas de cobro, postes de referencia, localidades y sitios de interes) y tres tablas sin geometria (tarifas y relaciones de la red vial con las localidades y con los sitios de interes). `mapa` usa los nombres del INEGI; la capa de uniones se llama `"union"` en todas las ediciones, aunque en 2025 el INEGI la llame `union_p`.
+    * Devuelve un objeto de clase `sf` en los mapas y un data.frame en las tablas. No cambia los nombres de las columnas, la geometria ni el sistema de coordenadas. Convierte en `NA` el texto `"NULL"` y los valores `"N/A"` (no aplicable) y `"N/D"` (no disponible).
+    * Descarga solo los archivos de la capa que se pide (por ejemplo, 0.4 MB para los puentes de 2024, en lugar del producto de 687 MB). En 2025, el INEGI publica todas las capas en un solo GeoPackage, que se descarga completo una vez por sesion.
+    * Funciona en Windows, macOS y Linux. Lee bien los nombres de la tabla de tarifas, que estan en UTF-8 aunque de 2014 a 2021 su archivo declare otra codificacion.
+    * `bases_importinegi("sig_rnc")` lista las ediciones y las capas de cada una.
+* **Cambio incompatible:** se eliminaron `sig_caminos_descarga()` y `sig_caminos_extrae()`. `sig_rnc()` las sustituye en un solo paso:
+    * `sig_caminos_extrae(sig_caminos_descarga(2019), mapa = "puente")` pasa a ser `sig_rnc(2019, "puente")`.
+* `sig_mg()` y `sig_rnc()` describen en un mensaje breve el sistema de coordenadas de cada mapa que devuelven: tipo de coordenadas, datum y codigo EPSG equivalente.
 
 ## Documentacion
 
@@ -177,8 +189,8 @@
 * Ayuda de `enoe()` y seccion de la ENOE de la viñeta, actualizadas: trimestres disponibles, tablas, argumentos `tabla` y `estado`, valor que devuelve la funcion, como se integran las tablas y ponderadores. La ayuda de `bases_importinegi()` y la seccion "Bases de datos disponibles" de la viñeta describen las filas de la ENOE.
 * Ayuda de `etoe()` y nueva seccion de la viñeta, "Encuesta Telefonica de Ocupacion y Empleo": meses disponibles, versiones de los ponderadores, tablas, como se integran y como unir varios meses. La ayuda de `enoe()` y la seccion de la ENOE de la viñeta remiten a `etoe()`. La ayuda de `bases_importinegi()` y la seccion "Bases de datos disponibles" de la viñeta describen las filas de la ETOE.
 * La pagina de ayuda del paquete (`?importinegi`) incluye el indice de funciones por proyecto estadistico.
-* La ayuda de `sig_caminos_extrae()` indica que requiere el paquete `sf`.
 * Ayuda de `sig_mg()` y seccion de la viñeta sobre el Marco Geoestadistico Nacional, reescrita para `sig_mg()`: ediciones, mapas, entidades, proyeccion de cada edicion y tamaño de las descargas. La ayuda de `bases_importinegi()` y la seccion "Bases de datos disponibles" de la viñeta describen las filas del Marco Geoestadistico. La documentacion ya no menciona `sig_marcogeo()`.
+* Ayuda de `sig_rnc()` y seccion de la viñeta sobre la Red Nacional de Caminos, reescrita para `sig_rnc()`: capas, ediciones, sistema de coordenadas y tamaño de las descargas. La ayuda de `bases_importinegi()` y la seccion "Bases de datos disponibles" de la viñeta describen las filas de la Red Nacional de Caminos. La documentacion ya no menciona `sig_caminos_descarga()` ni `sig_caminos_extrae()`.
 * Viñeta: nueva seccion sobre el catalogo de proyectos estadisticos y requisitos de la version; se corrigieron referencias que ya no eran vigentes (el paquete `rgdal` y dos nombres de funciones).
 * README: instalacion de la version estable y de la version en desarrollo, y ejemplo de uso. Las notas de las versiones anteriores pasan a este archivo.
 * README: lista de los proyectos estadisticos cuyas funciones ya se actualizaron en la version 2.0.0, con sus años.

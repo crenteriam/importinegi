@@ -99,7 +99,7 @@
 #' \dontrun{plot(sf::st_geometry(estados95))}
 #'
 #' @return Siempre un solo mapa: un objeto de clase \code{sf}, que es un data.frame con una fila por elemento del mapa, las columnas que publica el INEGI y una columna con la geometria. Cuando se piden varias entidades, sus mapas se combinan en ese mismo objeto. El atributo \code{"fuente"} contiene la direccion de los archivos descargados.
-#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, las ediciones y los mapas disponibles. La viñeta del paquete, \code{vignette("importinegi")}, explica la funcion con ejemplos.
+#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, las ediciones y los mapas disponibles. La viñeta del paquete, \code{vignette("importinegi")}, explica la funcion con ejemplos. \code{\link{sig_rnc}} para la Red Nacional de Caminos.
 #' @export
 sig_mg <- function(year, mapa, estado = NULL, version = NULL) {
   if (missing(year)) {

@@ -123,5 +123,5 @@ ediciones <- bases_importinegi("sig_mg")
 
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin descargar nada, las ediciones y los mapas disponibles. La viñeta del paquete, \code{vignette("importinegi")}, explica la funcion con ejemplos.
+\code{\link{bases_importinegi}} para consultar, sin descargar nada, las ediciones y los mapas disponibles. La viñeta del paquete, \code{vignette("importinegi")}, explica la funcion con ejemplos. \code{\link{sig_rnc}} para la Red Nacional de Caminos.
 }

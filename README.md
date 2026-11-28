@@ -27,6 +27,7 @@ En la versión `2.0.0`, las funciones que ya se actualizaron amplían los años 
 - Encuesta Nacional de Ocupación y Empleo (ENOE), trimestral (2005-2026), con la función `enoe()`
 - Encuesta Telefónica de Ocupación y Empleo (ETOE), mensual (abril, mayo y junio de 2020), con la función nueva `etoe()`
 - Marco Geoestadístico Nacional (1995-2026), con la función `sig_mg()`
+- Red Nacional de Caminos (RNC) (2014-2025), con la función nueva `sig_rnc()`
 
 La función `bases_importinegi()` muestra los años, las bases de datos y las tablas que se pueden descargar con estas funciones. Las funciones de los demás proyectos estadísticos aún no se actualizan.
 
@@ -45,7 +46,7 @@ devtools::install_github("crenteriam/importinegi")
 library(importinegi)
 ```
 
-La versión `2.0.0` requiere R 4.1 o posterior. Las funciones de mapas `sig_mg()` y `sig_caminos_extrae()` necesitan, además, el paquete `sf`, que se instala aparte con `install.packages("sf")`.
+La versión `2.0.0` requiere R 4.1 o posterior. Las funciones de mapas `sig_mg()` y `sig_rnc()` necesitan, además, el paquete `sf`, que se instala aparte con `install.packages("sf")`.
 
 ## Uso
 

@@ -28,14 +28,16 @@ La version `2.0.0` permite descargar y gestionar las bases de datos de los sigui
 * Censo Nacional de Derechos Humanos Federal (CNDHF)
 * Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH)
 * Encuesta Nacional de Ocupación y Empleo (ENOE)
+* Marco Geoestadístico Nacional
+* Red Nacional de Caminos (RNC)
 
-La versión `2.0.0` requiere R 4.1 o posterior. Las funciones de información georreferenciada `sig_mg()` y `sig_caminos_extrae()` necesitan, además, el paquete `sf`, que no se instala junto con `importinegi`. Para instalarlo, se utiliza `install.packages("sf")`. De la misma forma, la base `resultados` de `cpv_intercensal()` necesita el paquete `readxl`, que se instala con `install.packages("readxl")`.
+La versión `2.0.0` requiere R 4.1 o posterior. Las funciones de información georreferenciada `sig_mg()` y `sig_rnc()` necesitan, además, el paquete `sf`, que no se instala junto con `importinegi`. Para instalarlo, se utiliza `install.packages("sf")`. De la misma forma, la base `resultados` de `cpv_intercensal()` necesita el paquete `readxl`, que se instala con `install.packages("readxl")`.
 
 # Sintaxis
 
 El nombre de cada función representa las palabras clave o siglas del proyecto INEGI (por ejemplo, `cngmd()` o `enoe()`). En ocasiones, esta nomenclatura es seguida por una característica especifica del proyecto estadístico. Por ejemplo, la función `enigh_nc()` descarga la ENIGH de la serie Nueva Construcción. En otros casos, una sola función da acceso a todas las bases de datos del proyecto estadístico. Por ejemplo, el Censo de Población y Vivienda se puede acceder a través de varios tipos de bases de datos, siendo ITER una de ellas. Todas se descargan con la función `cpv_censo()`, que tiene un parámetro para elegir la base de datos.
 
-En el caso de la información georreferenciada, el nombre de la funcion comienza con las siglas Sistema de Información Georreferenciada (SIG). Estas siglas son sucedidas por una palabra clave del proyecto geoestadístico. Por ejemplo, la función para acceder a lo datos de la Red Nacional de Caminos es `sig_caminos_descarga()`.
+En el caso de la información georreferenciada, el nombre de la funcion comienza con las siglas Sistema de Información Georreferenciada (SIG). Estas siglas son sucedidas por las siglas del proyecto geoestadístico. Por ejemplo, la función para acceder a los datos de la Red Nacional de Caminos es `sig_rnc()` y la del Marco Geoestadístico, `sig_mg()`.
 
 ## Catalogo de proyectos estadisticos
 
@@ -88,7 +90,7 @@ El catálogo se descarga una sola vez por sesión de R: las consultas posteriore
 
 La función `bases_importinegi()` muestra las bases de datos que se pueden descargar con las funciones de este paquete. A diferencia de `catalogo_inegi()`, que consulta en línea todos los proyectos estadísticos que documenta el INEGI, esta función muestra solamente lo que `importinegi` puede descargar. La función no descarga ningún archivo ni requiere conexión a internet.
 
-El resultado es una base de datos con una fila por proyecto estadístico, año y base de datos. Para cada base de datos, se indica su nombre (`base`), que es el que se escribe en la función de descarga, su descripción, las tablas que la componen (`tablas`), si el INEGI la publica en un archivo nacional o solamente por entidad federativa (`cobertura`), el formato de los archivos (`formato`) y el tamaño de la descarga de todo el país en megabytes (`tamano_mb`). Este último dato permite conocer el tamaño de una descarga antes de realizarla. En el Censo Nacional de Gobiernos Municipales y en el Censo Nacional de Derechos Humanos Federal, cada fila es un tema del censo y la columna `modulo` indica el módulo al que pertenece. En la serie tradicional de la ENIGH, cada fila es una edición de la encuesta y la columna `tablas` indica las tablas que se pueden descargar. En la ENOE, cada fila es un trimestre: la columna `base` indica el trimestre, como se escribe en la función de descarga (`trim1`), y la columna `descripcion` indica la edición de la encuesta y el cuestionario de ocupación y empleo que se aplicó (básico o ampliado). En la ETOE, cada fila es un mes: la columna `base` indica el mes, como se escribe en la función de descarga (`abril`), y la columna `descripcion` indica las versiones de los ponderadores que se pueden descargar. En el Marco Geoestadístico Nacional, cada fila es una edición: la columna `base` indica la versión de la edición, como se escribe en el parámetro `version` de la función de descarga, y la columna `tablas` indica los mapas que se pueden descargar.
+El resultado es una base de datos con una fila por proyecto estadístico, año y base de datos. Para cada base de datos, se indica su nombre (`base`), que es el que se escribe en la función de descarga, su descripción, las tablas que la componen (`tablas`), si el INEGI la publica en un archivo nacional o solamente por entidad federativa (`cobertura`), el formato de los archivos (`formato`) y el tamaño de la descarga de todo el país en megabytes (`tamano_mb`). Este último dato permite conocer el tamaño de una descarga antes de realizarla. En el Censo Nacional de Gobiernos Municipales y en el Censo Nacional de Derechos Humanos Federal, cada fila es un tema del censo y la columna `modulo` indica el módulo al que pertenece. En la serie tradicional de la ENIGH, cada fila es una edición de la encuesta y la columna `tablas` indica las tablas que se pueden descargar. En la ENOE, cada fila es un trimestre: la columna `base` indica el trimestre, como se escribe en la función de descarga (`trim1`), y la columna `descripcion` indica la edición de la encuesta y el cuestionario de ocupación y empleo que se aplicó (básico o ampliado). En la ETOE, cada fila es un mes: la columna `base` indica el mes, como se escribe en la función de descarga (`abril`), y la columna `descripcion` indica las versiones de los ponderadores que se pueden descargar. En el Marco Geoestadístico Nacional, cada fila es una edición: la columna `base` indica la versión de la edición, como se escribe en el parámetro `version` de la función de descarga, y la columna `tablas` indica los mapas que se pueden descargar. En la Red Nacional de Caminos, cada fila es una edición y la columna `tablas` indica las capas que se pueden descargar.
 
 La función tiene dos parámetros, ambos opcionales. El parámetro `proyecto` limita la consulta a un proyecto estadístico y el parámetro `year` la limita a uno o varios años. El siguiente bloque de código presenta tres ejemplos de consulta.
 
@@ -103,7 +105,7 @@ bases.censo = bases_importinegi(proyecto = "cpv_censo")
 bases.censo2020 = bases_importinegi(proyecto = "cpv_censo", year = 2020)
 ```
 
-La información proviene del registro de archivos del INEGI que se distribuye con el paquete, que es el mismo que utilizan las funciones de descarga. Por lo tanto, la función muestra los archivos que existían cuando se generó el registro; los archivos que el INEGI publique posteriormente aparecerán al actualizar el paquete. En esta versión, la función incluye las bases de datos del Censo y del Conteo de Población y Vivienda, de la Encuesta Intercensal, del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México, del Censo Nacional de Derechos Humanos Federal, de la ENIGH (serie tradicional y Nueva Construcción), de la ENOE y de la ETOE, así como las ediciones del Marco Geoestadístico Nacional. Los demás proyectos estadísticos del paquete se incorporarán conforme se actualicen sus funciones; mientras tanto, los años y las bases de datos disponibles se consultan en la documentación de cada función.
+La información proviene del registro de archivos del INEGI que se distribuye con el paquete, que es el mismo que utilizan las funciones de descarga. Por lo tanto, la función muestra los archivos que existían cuando se generó el registro; los archivos que el INEGI publique posteriormente aparecerán al actualizar el paquete. En esta versión, la función incluye las bases de datos del Censo y del Conteo de Población y Vivienda, de la Encuesta Intercensal, del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México, del Censo Nacional de Derechos Humanos Federal, de la ENIGH (serie tradicional y Nueva Construcción), de la ENOE y de la ETOE, así como las ediciones del Marco Geoestadístico Nacional y de la Red Nacional de Caminos. Los demás proyectos estadísticos del paquete se incorporarán conforme se actualicen sus funciones; mientras tanto, los años y las bases de datos disponibles se consultan en la documentación de cada función.
 
 ## Censo Nacional de Poblacion y Vivienda
 
@@ -568,7 +570,7 @@ La función `sig_mg()` descarga los mapas del MGN desde 1995 hasta 2026. Esta fu
 
 La sintaxis de la función tiene cuatro parámetros, de los cuales dos son indispensables. Primero, se debe especificar el año de edición del mapa en formato numérico; los años disponibles se encuentran en la documentación de la función. El segundo parámetro indispensable es el mapa. Todas las ediciones tienen los mapas `entidades` y `municipios`; los demás mapas (por ejemplo, `ageb_urbana`, `ageb_rural`, `localidades_rurales`, `manzanas` o `vialidades`) varían entre ediciones y se describen en la documentación de la función. El tercer parámetro, `estado`, limita el mapa a una o varias entidades federativas. Si no se especifica, la función descarga el mapa de todo el país, salvo en los mapas de manzanas, frentes de manzana y vialidades y en las ediciones que el INEGI publica solamente por entidad, en los que descarga el mapa de Aguascalientes y lo avisa con un mensaje. El cuarto parámetro, `version`, solo es necesario en los años que cuentan con múltiples ediciones. Por ejemplo, el año 2010 cuenta con las versiones `4.3`, `5.0`, `5.0.A` y `5.0.A 1:20 000`.
 
-El mapa descargado debe ser almacenado en un objeto de R. El resultado es siempre un solo objeto espacial de la clase `sf`, a partir del cual se puede realizar análisis espacial y estadístico; cuando se especifican varias entidades, sus mapas se combinan en ese mismo objeto. La función conserva los nombres de las columnas y la proyección con los que el INEGI publica cada mapa, que cambian entre ediciones; la proyección de cada edición se describe en la documentación de la función. En el siguiente bloque de código se ejemplifica la descarga del mapa de estados del MGN de 1995, se utiliza una función para su visualización y se descarga el mapa de manzanas de Colima del MGN de 2020.
+El mapa descargado debe ser almacenado en un objeto de R. El resultado es siempre un solo objeto espacial de la clase `sf`, a partir del cual se puede realizar análisis espacial y estadístico; cuando se especifican varias entidades, sus mapas se combinan en ese mismo objeto. La función conserva los nombres de las columnas y la proyección con los que el INEGI publica cada mapa, que cambian entre ediciones; la proyección de cada edición se describe en la documentación de la función. Al terminar la descarga, la función describe en un mensaje el sistema de coordenadas del mapa. En el siguiente bloque de código se ejemplifica la descarga del mapa de estados del MGN de 1995, se utiliza una función para su visualización y se descarga el mapa de manzanas de Colima del MGN de 2020.
 
 ```{r, eval = FALSE}
 # Descargar el MGN de 1995
@@ -583,18 +585,24 @@ mapa.manzanas = sig_mg(year = 2020, mapa = "manzanas", estado = "Colima")
 
 ## Red Nacional de Caminos
 
-Para utilizar los mapas de la RNC se necesitan dos funciones. La primera función, `sig_caminos_descarga()`, descarga los mapas de la RNC publicados entre 2016 y 2019. Esta función almacena en un objeto de R los trece mapas que componen el conjunto de datos de la RNC. En el siguiente bloque de código, se ilustra la descarga del conjunto de mapas de la RNC para el año 2019.
+La función `sig_rnc()` descarga las capas de la Red Nacional de Caminos (RNC) desde 2014 hasta 2025. La RNC es la red de carreteras, calles y caminos del país, estructurada para calcular rutas, que el INEGI publica cada año. Esta función utiliza el paquete `sf`, que se instala aparte. Las ediciones de la RNC y las capas de cada una se consultan con `bases_importinegi("sig_rnc")`.
+
+La sintaxis de la función tiene dos parámetros, ambos indispensables. Primero, se debe especificar el año de la edición en formato numérico. El segundo parámetro es la capa. Cada edición tiene trece capas: diez mapas (`red_vial`, `union`, `transbordador`, `maniobra_prohibida`, `estructura`, `puente`, `plaza_cobro`, `poste_de_referencia`, `localidad` y `sitio_de_interes`) y tres tablas sin geometría (`tarifas`, `tred_localidad` y `tred_sitio_de_interes`). La tabla `tred_localidad` existe desde 2015. En 2025, el INEGI llama `union_p` a la capa de uniones; en la función se llama `union` en todas las ediciones.
+
+El resultado es un objeto espacial de la clase `sf` cuando la capa es un mapa, y una base de datos (data.frame) cuando es una tabla. La función conserva los nombres de las columnas con los que el INEGI publica cada capa, y convierte en `NA` los valores que el INEGI marca como no aplicables (`N/A`) o no disponibles (`N/D`). La función descarga solamente los archivos de la capa que se pide: por ejemplo, el mapa de puentes de 2024 pesa menos de 1 MB, mientras que el conjunto completo de la RNC de ese año pesa 687 MB. La red vial es la capa más grande (591 MB y 3.4 millones de segmentos en 2024), por lo que la función avisa antes de descargarla. En 2025, el INEGI publica todas las capas en un solo archivo (GeoPackage), que la función descarga completo (910 MB) una sola vez por sesión.
+
+A diferencia de los mapas del Marco Geoestadístico, la RNC no está proyectada: sus coordenadas son geográficas (longitud y latitud), con datum ITRF2008. Al terminar la descarga, la función describe en un mensaje el sistema de coordenadas del mapa. Para sobreponer un mapa de la RNC a los del Marco Geoestadístico, primero hay que transformar sus coordenadas con `sf::st_transform()`. En el siguiente bloque de código, se ilustra la descarga del mapa `puente`, que contiene información de la ubicación geográfica de puentes carreteros, y su transformación para dibujarlo sobre los municipios.
 
 ```{r, eval = FALSE}
-# Descargar mapas de la RNC de 2019
-mapas.rnc <- sig_caminos_descarga(year = 2019)
-```
+# Obtener un mapa de puentes de la RNC de 2024
+mapa.puentes = sig_rnc(year = 2024, mapa = "puente")
 
-La ventaja de la función `sig_caminos_descarga()` es que descarga y almacena los trece mapas de la RNC en una lista de objetos espaciales de R. Sin embargo, la desventaja es que esta lista no es útil para el análisis espacial; cada mapa debe extraerse de la lista y almacenarse en un objeto espacial de R distinto. La segunda función, `sig_caminos_extrae()` cumple este propósito. 
+# Obtener la tabla de tarifas de las plazas de cobro de 2024
+tarifas = sig_rnc(year = 2024, mapa = "tarifas")
 
-Para extraer cada mapa, es necesario especificar primero el objeto con la lista de mapas previamente creado con la función `sig_caminos_descarga()`. En el segundo parámetro, se debe especificar el mapa que se desea extraer de la lista. Los trece mapas disponibles son: estructura, localidad, maniobra_prohibida, plaza_cobro, poste_de_referencia, puente, red_vial, sitio_de_interes, tarifas, transbordador, red_localidad, red_sitio_de_interes, y union. También, la lista de mapas se puede consultar utilizando la función `summary()` sobre el objeto creado con la función `sig_caminos_descarga()`. En el siguiente bloque de código, se ilustra la extracción del mapa `puente`, que contiene información de la ubicación geográfica de puentes carreteros.
-
-```{r, eval = FALSE}
-# Obtener un mapa de puentes
-mapa.puentes <- sig_caminos_extrae(mapas.rnc, mapa = "puente")
+# Dibujar los puentes sobre los municipios del MGN de 2024
+mapa.municipios = sig_mg(year = 2024, mapa = "municipios")
+mapa.puentes = sf::st_transform(mapa.puentes, sf::st_crs(mapa.municipios))
+plot(sf::st_geometry(mapa.municipios))
+plot(sf::st_geometry(mapa.puentes), add = TRUE, col = "red", pch = 20)
 ```

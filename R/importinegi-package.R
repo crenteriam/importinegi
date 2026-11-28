@@ -26,12 +26,12 @@
 #' Informacion georreferenciada:
 #' \itemize{
 #'   \item \code{\link{sig_mg}}: Marco Geoestadistico, de 1995 a 2026, por edicion, mapa y entidad.
-#'   \item \code{\link{sig_caminos_descarga}} y \code{\link{sig_caminos_extrae}}: Red Nacional de Caminos.
+#'   \item \code{\link{sig_rnc}}: Red Nacional de Caminos, de 2014 a 2025, por capa.
 #' }
 #'
 #' @section Paquetes opcionales:
 #'
-#' Las funciones \code{\link{sig_mg}} y \code{\link{sig_caminos_extrae}} requieren el paquete \code{sf}, que no se instala junto con \code{importinegi}. Se instala con \code{install.packages("sf")}. La base \code{"resultados"} de \code{\link{cpv_intercensal}} requiere el paquete \code{readxl}, que se instala con \code{install.packages("readxl")}.
+#' Las funciones \code{\link{sig_mg}} y \code{\link{sig_rnc}} requieren el paquete \code{sf}, que no se instala junto con \code{importinegi}. Se instala con \code{install.packages("sf")}. La base \code{"resultados"} de \code{\link{cpv_intercensal}} requiere el paquete \code{readxl}, que se instala con \code{install.packages("readxl")}.
 #'
 #' @section Guia de uso:
 #'

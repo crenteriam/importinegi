@@ -4,14 +4,14 @@
 # pero no quitar ni reordenar los existentes. Las excepciones son las cinco
 # funciones censo_poblacion_*(), que se eliminaron porque cpv_censo() las sustituye;
 # censo_municipal(), que se elimino porque cngmd() la sustituye;
-# enigh_nuevaconstruccion(), que se elimino porque enigh_nc() la sustituye, y
-# sig_marcogeo(), que se elimino porque sig_mg() la sustituye.
+# enigh_nuevaconstruccion(), que se elimino porque enigh_nc() la sustituye;
+# sig_marcogeo(), que se elimino porque sig_mg() la sustituye, y
+# sig_caminos_descarga() y sig_caminos_extrae(), que se eliminaron porque
+# sig_rnc() las sustituye.
 
 interfaz_1x <- list(
   catalogo_inegi          = c("id"),
-  enoe                    = c("year", "trimestre", "integrar"),
-  sig_caminos_descarga    = c("year"),
-  sig_caminos_extrae      = c(".", "mapa")
+  enoe                    = c("year", "trimestre", "integrar")
 )
 
 test_that("se conservan las funciones exportadas de la serie 1.x", {
@@ -105,4 +105,19 @@ test_that("sig_marcogeo() ya no se exporta y sig_mg() la sustituye", {
   expect_identical(names(argumentos), c("year", "mapa", "estado", "version"))
   expect_null(argumentos$estado)
   expect_null(argumentos$version)
+})
+
+test_that("sig_caminos_descarga() y sig_caminos_extrae() ya no se exportan y sig_rnc() las sustituye", {
+  eliminadas <- c("sig_caminos", "sig_caminos_descarga", "sig_caminos_extrae")
+  expect_identical(intersect(eliminadas, getNamespaceExports("importinegi")), character())
+  expect_true("sig_rnc" %in% getNamespaceExports("importinegi"))
+  # Una sola funcion, con los dos argumentos obligatorios
+  argumentos <- formals(sig_rnc)
+  expect_identical(names(argumentos), c("year", "mapa"))
+  expect_true(all(vapply(argumentos, function(valor) identical(valor, quote(expr = )), logical(1))))
+})
+
+test_that("las funciones de informacion georreferenciada se llaman sig_ y las siglas del proyecto", {
+  exportadas <- getNamespaceExports("importinegi")
+  expect_identical(sort(grep("^sig_", exportadas, value = TRUE)), c("sig_mg", "sig_rnc"))
 })

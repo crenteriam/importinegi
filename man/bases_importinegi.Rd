@@ -21,7 +21,7 @@ Data.frame con una fila por proyecto, año y base de datos (en \code{"cngmd"} y 
 \item{\code{descripcion}}{Descripcion de la base de datos. En \code{"cngmd"} y \code{"cndhf"}, titulo que el INEGI le da al tema, que tambien se puede escribir en el argumento \code{tema}.}
 \item{\code{tablas}}{Tablas de la base de datos, separadas por comas, cuando se publica en varias tablas. La primera es la que se descarga por omision. Se eligen con el argumento \code{tabla} de la funcion de descarga. En \code{"cngmd"} y \code{"cndhf"}, \code{NA}: las tablas de un tema se conocen al descargarlo.}
 \item{\code{cobertura}}{\code{"nacional y por entidad"} si el INEGI publica un archivo nacional ademas de los archivos por entidad federativa, \code{"por entidad"} si solo publica archivos por entidad, o \code{"nacional"} si solo publica el archivo nacional.}
-\item{\code{formato}}{Formato de los archivos que lee el paquete (\code{"dbf"}, \code{"csv"}, \code{"xlsx"} o \code{"shp"}).}
+\item{\code{formato}}{Formato de los archivos que lee el paquete (\code{"dbf"}, \code{"csv"}, \code{"xlsx"}, \code{"shp"} o \code{"gpkg"}).}
 \item{\code{tamano_mb}}{Tamaño de la descarga de todo el pais, en megabytes: el archivo nacional si existe o, si no, la suma de los archivos de todas las entidades.}
 }
 
@@ -32,6 +32,8 @@ En \code{"enoe"} hay una fila por trimestre: \code{base} es el trimestre, como s
 En \code{"etoe"} hay una fila por mes: \code{base} es el mes, como se escribe en el argumento \code{mes} de la funcion (\code{"abril"}); \code{descripcion} indica las versiones de los ponderadores en que se publica el mes, como se escriben en el argumento \code{poblacion} (\code{"cpv2020"} y \code{"conapo"}); \code{tablas} lista las cinco tablas del mes, que se descargan todas por omision, y \code{tamano_mb} es el tamaño del archivo de la version que se descarga por omision.
 
 En \code{"sig_mg"} hay una fila por edicion del Marco Geoestadistico: \code{year} es el año de edicion; \code{base} es la version de la edicion, como se escribe en el argumento \code{version} de la funcion (solo hace falta indicarla en los años que tienen varias ediciones); \code{tablas} lista los mapas de la edicion, que se piden con el argumento \code{mapa}, y \code{tamano_mb} es el peso de todos los mapas de la edicion para todo el pais.
+
+En \code{"sig_rnc"} hay una fila por edicion de la Red Nacional de Caminos: \code{year} es el año de edicion; \code{base} vale \code{"rnc"}; \code{tablas} lista las capas de la edicion, que se piden con el argumento \code{mapa}; \code{formato} es \code{"shp"} de 2014 a 2024 y \code{"gpkg"} en 2025, y \code{tamano_mb} es el peso del archivo de la edicion, con todas sus capas (la funcion descarga solo la capa que se pide, salvo en 2025).
 }
 \description{
 Devuelve una tabla con las bases de datos del INEGI que se pueden descargar con las funciones de este paquete, por proyecto estadistico y año. No descarga ningun archivo ni requiere conexion a internet.
@@ -43,7 +45,7 @@ Por ahora la tabla incluye los proyectos cuyas funciones ya usan el registro: el
 
 Tambien incluye la serie tradicional y la Nueva construccion de la Encuesta Nacional de Ingresos y Gastos de los Hogares (\code{\link{enigh_tradicional}} y \code{\link{enigh_nc}}), con una fila por edicion, la Encuesta Nacional de Ocupacion y Empleo (\code{\link{enoe}}), con una fila por trimestre, y la Encuesta Telefonica de Ocupacion y Empleo (\code{\link{etoe}}), con una fila por mes.
 
-Incluye ademas el Marco Geoestadistico (\code{\link{sig_mg}}), con una fila por edicion. Estas filas no salen del registro de microdatos, sino de la lista de productos del Marco Geoestadistico del INEGI, que tambien se distribuye con el paquete.
+Incluye ademas el Marco Geoestadistico (\code{\link{sig_mg}}) y la Red Nacional de Caminos (\code{\link{sig_rnc}}), con una fila por edicion. Estas filas no salen del registro de microdatos, sino de las listas de productos de esos dos proyectos del INEGI, que tambien se distribuyen con el paquete.
 
 A diferencia de \code{\link{catalogo_inegi}}, que consulta en linea todos los proyectos estadisticos que documenta el INEGI, esta funcion muestra solo lo que \code{importinegi} puede descargar.
 }
@@ -78,9 +80,13 @@ marco <- bases_importinegi(proyecto = "sig_mg")
 marco[, c("year", "base", "descripcion")]
 marco$tablas[marco$year == 2025]
 
+# Ediciones de la Red Nacional de Caminos y capas de la edicion de 2014.
+rnc <- bases_importinegi(proyecto = "sig_rnc")
+rnc$tablas[rnc$year == 2014]
+
 }
 \seealso{
-\code{\link{sig_mg}} para descargar los mapas del Marco Geoestadistico.
+\code{\link{sig_mg}} para descargar los mapas del Marco Geoestadistico y \code{\link{sig_rnc}}, las capas de la Red Nacional de Caminos.
 
 \code{\link{enigh_tradicional}} y \code{\link{enigh_nc}} para descargar la serie tradicional y la Nueva construccion de la Encuesta Nacional de Ingresos y Gastos de los Hogares.
 
