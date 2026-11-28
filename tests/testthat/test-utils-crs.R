@@ -1,0 +1,160 @@
+# Sistema de coordenadas de un mapa: datum, tipo de coordenadas, codigo EPSG
+# equivalente y texto del mensaje. Los textos de los .prj son los de archivos
+# reales del INEGI.
+
+# Sistema de coordenadas de un shapefile con ese .prj, como lo lee sf.
+crs_de_prj <- function(texto, entorno = parent.frame()) {
+  carpeta <- withr::local_tempdir(.local_envir = entorno)
+  punto <- sf::st_sf(a = 1L, geometry = sf::st_sfc(sf::st_point(c(-102, 20))))
+  base <- file.path(carpeta, "capa")
+  suppressMessages(suppressWarnings(sf::st_write(punto, paste0(base, ".shp"), quiet = TRUE)))
+  cat(texto, file = paste0(base, ".prj"))
+  sf::st_crs(sf::st_read(paste0(base, ".shp"), quiet = TRUE))
+}
+
+ccl_inegi <- function(nombre, geograficas, datum) {
+  paste0(
+    'PROJCS["', nombre, '",GEOGCS["', geograficas, '",DATUM["', datum, '",',
+    'SPHEROID["GRS_1980",6378137.0,298.257222101]],PRIMEM["Greenwich",0.0],',
+    'UNIT["Degree",0.0174532925199433]],PROJECTION["Lambert_Conformal_Conic"],',
+    'PARAMETER["False_Easting",2500000.0],PARAMETER["False_Northing",0.0],',
+    'PARAMETER["Central_Meridian",-102.0],PARAMETER["Standard_Parallel_1",17.5],',
+    'PARAMETER["Standard_Parallel_2",29.5],PARAMETER["Latitude_Of_Origin",12.0],UNIT["Meter",1.0]]'
+  )
+}
+geograficas_inegi <- function(nombre, datum, final = "") {
+  paste0(
+    'GEOGCS["', nombre, '",DATUM["', datum, '",SPHEROID["GRS_1980",6378137.0,298.257222101]],',
+    'PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]', final, "]"
+  )
+}
+
+mensaje_ccl <- function(datum, epsg) {
+  paste0(
+    "Sistema de coordenadas del mapa: C\u00f3nica Conforme de Lambert (en metros), datum ", datum,
+    ". Equivale a EPSG:", epsg, "."
+  )
+}
+mensaje_geograficas <- function(datum, epsg) {
+  paste0(
+    "Sistema de coordenadas del mapa: geogr\u00e1ficas (longitud y latitud, en grados), datum ", datum,
+    ". Equivale a EPSG:", epsg, "."
+  )
+}
+
+test_that("crs_datum() reconoce los tres datum del INEGI, escritos de cualquier manera", {
+  skip_if_not_installed("sf")
+  datum <- function(nombre) {
+    crs_datum(list(wkt = paste0('GEOGCRS["x",DATUM["', nombre, '",ELLIPSOID["GRS 1980",6378137,298.257222101]]]')))
+  }
+  for (nombre in c(
+    "D_ITRF_2008", "D_Mexico_ITRF2008", "Mexico ITRF2008", "International Terrestrial Reference Frame 2008",
+    "International_Terrestrial_Reference_Frame_2008"
+  )) {
+    expect_identical(datum(nombre), "ITRF2008", info = nombre)
+  }
+  for (nombre in c(
+    "D_ITRF_1992", "ITRF92", "Mexico ITRF92", "Mexico_ITRF92", "International Terrestrial Reference Frame 1992"
+  )) {
+    expect_identical(datum(nombre), "ITRF92", info = nombre)
+  }
+  for (nombre in c("D_WGS_1984", "WGS_1984", "WGS84", "World Geodetic System 1984")) {
+    expect_identical(datum(nombre), "WGS 84", info = nombre)
+  }
+  # El conjunto de realizaciones del WGS 84, como lo escribe PROJ
+  expect_identical(
+    crs_datum(list(wkt = 'GEOGCRS["WGS 84",ENSEMBLE["World Geodetic System 1984 ensemble",MEMBER["x"]]]')),
+    "WGS 84"
+  )
+  # Otro datum queda con el nombre que declara el archivo; otros marcos ITRF
+  # no se confunden con los dos del INEGI
+  expect_identical(datum("North American Datum 1927"), "North American Datum 1927")
+  expect_identical(datum("International Terrestrial Reference Frame 2014"), "International Terrestrial Reference Frame 2014")
+  expect_identical(datum("ITRF2000"), "ITRF2000")
+  # Sin datum
+  expect_identical(crs_datum(list(wkt = NA_character_)), NA_character_)
+  expect_identical(crs_datum(list(wkt = 'ENGCRS["x",EDATUM["y"]]')), NA_character_)
+})
+
+test_that("crs_es_ccl_inegi() exige los parametros de la proyeccion del INEGI", {
+  parametros <- function(texto) crs_parametros(list(proj4string = texto))
+  inegi <- "+proj=lcc +lat_0=12 +lon_0=-102 +lat_1=17.5 +lat_2=29.5 +x_0=2500000 +y_0=0 +ellps=GRS80 +units=m +no_defs"
+  expect_true(crs_es_ccl_inegi(parametros(inegi)))
+  # Con el termino que GDAL agrega a las escrituras que reconoce, y con los
+  # paralelos en el otro orden
+  expect_true(crs_es_ccl_inegi(parametros(sub("+units", "+towgs84=0,0,0,0,0,0,0 +units", inegi, fixed = TRUE))))
+  expect_true(crs_es_ccl_inegi(parametros(sub("+lat_1=17.5 +lat_2=29.5", "+lat_1=29.5 +lat_2=17.5", inegi, fixed = TRUE))))
+  # Otra conica conforme de Lambert, otra proyeccion y coordenadas geograficas
+  expect_false(crs_es_ccl_inegi(parametros(sub("+lon_0=-102", "+lon_0=-100", inegi, fixed = TRUE))))
+  expect_false(crs_es_ccl_inegi(parametros(sub("+x_0=2500000", "+x_0=0", inegi, fixed = TRUE))))
+  expect_false(crs_es_ccl_inegi(parametros(sub("+units=m", "+units=ft", inegi, fixed = TRUE))))
+  expect_false(crs_es_ccl_inegi(parametros("+proj=utm +zone=14 +datum=WGS84 +units=m +no_defs")))
+  expect_false(crs_es_ccl_inegi(parametros("+proj=longlat +ellps=GRS80 +no_defs")))
+  expect_false(crs_es_ccl_inegi(parametros("+proj=lcc +lat_0=12 +lon_0=-102 +units=m")))
+  expect_false(crs_es_ccl_inegi(parametros(NA_character_)))
+  expect_identical(parametros(inegi)$lat_1, "17.5")
+  expect_identical(parametros(inegi)$no_defs, "")
+})
+
+test_that("el mensaje describe las proyecciones del Marco Geoestadistico con los .prj del INEGI", {
+  skip_if_not_installed("sf")
+  # Dos escrituras de la misma proyeccion: sf solo reconoce el codigo de una
+  primera <- crs_de_prj(ccl_inegi("MEXICO_ITRF_2008_LCC", "GCS_ITRF_2008", "D_ITRF_2008"))
+  segunda <- crs_de_prj(ccl_inegi("Mexico_ITRF2008_LCC", "GCS_Mexico_ITRF2008", "D_Mexico_ITRF2008"))
+  expect_identical(crs_mensaje(primera), mensaje_ccl("ITRF2008", 6372))
+  expect_identical(crs_mensaje(segunda), mensaje_ccl("ITRF2008", 6372))
+  # Mismos parametros con datum ITRF92: otro codigo
+  itrf92 <- crs_de_prj(ccl_inegi("North_America_Lambert_Conformal_Conic", "ITRF92", "D_ITRF_1992"))
+  expect_identical(crs_mensaje(itrf92), mensaje_ccl("ITRF92", 6362))
+  expect_identical(crs_describir(itrf92)$epsg, 6362L)
+  # 2014, en coordenadas geograficas. GDAL puede identificar esta escritura
+  # como el ITRF92 global (EPSG:8992): el mensaje da el codigo del INEGI.
+  geograficas <- crs_de_prj(geograficas_inegi("ITRF_1992", "D_ITRF_1992"))
+  expect_identical(crs_mensaje(geograficas), mensaje_geograficas("ITRF92", 4483))
+})
+
+test_that("el mensaje describe las tres escrituras de la Red Nacional de Caminos", {
+  skip_if_not_installed("sf")
+  # De 2014 a 2019: nombre propio del INEGI, con un salto de linea al final
+  de_2014 <- crs_de_prj(geograficas_inegi("MEXICO_ITRF_2008", "D_ITRF_2008", ',AUTHORITY["INEGI",200008]]\r\n'))
+  # De 2020 a 2024: el nombre del sistema EPSG:6365
+  de_2020 <- crs_de_prj(geograficas_inegi("GCS_Mexico_ITRF2008", "D_Mexico_ITRF2008"))
+  # 2025: el codigo, en el GeoPackage
+  de_2025 <- sf::st_crs(6365)
+  for (crs in list(de_2014, de_2020, de_2025)) {
+    expect_identical(crs_mensaje(crs), mensaje_geograficas("ITRF2008", 6365))
+    expect_identical(crs_describir(crs)$datum, "ITRF2008")
+  }
+})
+
+test_that("el mensaje reconoce los sistemas del INEGI por su codigo EPSG", {
+  skip_if_not_installed("sf")
+  expect_identical(crs_mensaje(sf::st_crs(6372)), mensaje_ccl("ITRF2008", 6372))
+  expect_identical(crs_mensaje(sf::st_crs(6362)), mensaje_ccl("ITRF92", 6362))
+  expect_identical(crs_mensaje(sf::st_crs(4483)), mensaje_geograficas("ITRF92", 4483))
+  # Frentes de manzana de 2024
+  expect_identical(crs_mensaje(sf::st_crs(4326)), mensaje_geograficas("WGS 84", 4326))
+  # Tambien recibe un mapa
+  mapa <- sf::st_sf(a = 1L, geometry = sf::st_sfc(sf::st_point(c(2500000, 1000000)), crs = 6372))
+  expect_identical(crs_mensaje(mapa), mensaje_ccl("ITRF2008", 6372))
+})
+
+test_that("un sistema ajeno al INEGI se describe con lo que declara el archivo", {
+  skip_if_not_installed("sf")
+  # Proyeccion distinta: el nombre que declara y el codigo que reconoce sf
+  utm <- crs_mensaje(sf::st_crs(32614))
+  expect_match(utm, "^Sistema de coordenadas del mapa: proyectadas \\(WGS 84 / UTM zone 14N\\), datum WGS 84[.]")
+  expect_match(utm, "Equivale a EPSG:32614[.]$")
+  # Datum distinto en coordenadas geograficas
+  nad27 <- crs_mensaje(sf::st_crs(4267))
+  expect_match(nad27, "geogr\u00e1ficas \\(longitud y latitud, en grados\\), datum North American Datum 1927[.]")
+  expect_match(nad27, "Equivale a EPSG:4267[.]$")
+  # Los parametros del INEGI con otro datum no reciben un codigo del INEGI
+  otra <- sf::st_crs("+proj=lcc +lat_0=12 +lon_0=-102 +lat_1=17.5 +lat_2=29.5 +x_0=2500000 +y_0=0 +datum=WGS84 +units=m +no_defs")
+  expect_identical(crs_describir(otra)$tipo, "C\u00f3nica Conforme de Lambert (en metros)")
+  expect_identical(crs_describir(otra)$datum, "WGS 84")
+  expect_false(crs_describir(otra)$epsg %in% c(6372L, 6362L))
+  # Sin sistema de coordenadas no hay descripcion
+  expect_null(crs_mensaje(sf::st_crs(NA)))
+  expect_null(crs_mensaje(sf::st_sf(a = 1L, geometry = sf::st_sfc(sf::st_point(c(0, 0))))))
+})

@@ -1,0 +1,127 @@
+{
+  "success": true,
+  "list": {
+    "columnas": [],
+    "mapas": [
+      {
+        "key": "794551163030",
+        "titulo": "Red Nacional de Caminos. RNC. 2025",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2025,
+        "escala": "",
+        "formatos": [
+          {
+            "extension": "GPKG",
+            "siglas": "MB",
+            "peso": 909.54,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/caminos/2025/794551163030_gpk.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "794551132166",
+        "titulo": "Red Nacional de Caminos. RNC. 2024",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2024,
+        "escala": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 686.52,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/caminos/2024/794551132166_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "889463171836",
+        "titulo": "Red Nacional de Caminos. RNC. 2017",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2017,
+        "escala": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 239.86,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/caminos/2017/889463171836_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825219000",
+        "titulo": "Red Nacional de Caminos. RNC. 2016",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2016,
+        "escala": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 187.54,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/caminos/2016/702825219000_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825278724",
+        "titulo": "Red Nacional de Caminos. RNC. 2014",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2014,
+        "escala": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 152.11,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/caminos/702825278724_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825208127",
+        "titulo": "Conjunto de datos vectoriales de Carreteras y Vialidades Urbanas. Edición 1.0. Aguascalientes",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2011,
+        "escala": "1:50 000",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 2.5,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/carr_vial/Aguascalientes/702825208127_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825208158",
+        "titulo": "Conjunto de datos vectoriales de Carreteras y Vialidades Urbanas. Edición 1.0. Baja California Sur",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2008,
+        "escala": "1:50 000",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 6.1,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/carr_vial/Baja_California_Sur/702825208158_s.zip"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
