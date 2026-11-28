@@ -161,6 +161,7 @@
     * `mapa = "ageb"` pasa a ser `"ageb_urbana"` (2000, 2005, 2009, 2010 y 2013) o `"ageb_rural"` (2007); `"urbano"` pasa a ser `"localidades_urbanas"`, y `"rural"`, `"localidades_rurales"`. Con los nombres anteriores, la funcion se detiene e indica el nombre nuevo.
     * `sig_marcogeo()` sin argumentos abria la pagina del Marco Geoestadistico en el navegador (solo en Windows). Las ediciones y sus mapas se consultan ahora con `bases_importinegi("sig_mg")`.
     * `sig_marcogeo()` cubria 8 ediciones (1995, 2000, 2005, 2007, 2009, dos de 2010 y 2013). Sus direcciones usaban `http` y un dominio anterior del INEGI.
+* `sig_mg()` describe en un mensaje breve el sistema de coordenadas de cada mapa que devuelve: tipo de coordenadas, datum y codigo EPSG equivalente.
 
 ## Documentacion
 

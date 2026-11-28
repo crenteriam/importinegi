@@ -602,6 +602,57 @@ test_that("producto completo: errores del servidor y del contenido", {
   )
 })
 
+# Aviso del sistema de coordenadas -------------------------------------------------------
+
+test_that("al terminar describe el sistema de coordenadas del mapa", {
+  servidor <- marcogeo_local()
+  # Ultimo mensaje de una llamada
+  aviso <- function(...) {
+    mensajes <- testthat::capture_messages(mapa <- sig_mg(...))
+    esperar_un_mapa(mapa)
+    sub("\n$", "", mensajes[length(mensajes)])
+  }
+  ccl <- function(datum, epsg) {
+    paste0(
+      "Sistema de coordenadas del mapa: C\u00f3nica Conforme de Lambert (en metros), datum ", datum,
+      ". Equivale a EPSG:", epsg, "."
+    )
+  }
+  # Descarga por capa de 2025. El INEGI escribe la proyeccion con un nombre
+  # ("MEXICO_ITRF_2008_LCC") del que sf no reconoce el codigo EPSG: el aviso
+  # lo indica de todos modos.
+  expect_identical(aviso(2025, "municipios"), ccl("ITRF2008", 6372))
+  expect_true(is.na(sf::st_crs(suppressMessages(sig_mg(2025, "municipios")))$epsg))
+  # Producto completo de 1995, con datum ITRF92; tambien cuando el producto ya
+  # estaba descargado
+  expect_identical(aviso(1995, "municipios"), ccl("ITRF92", 6362))
+  mensajes <- testthat::capture_messages(sig_mg(1995, "entidades"))
+  expect_match(mensajes[1], "Usando la copia local")
+  expect_identical(sub("\n$", "", mensajes[length(mensajes)]), ccl("ITRF92", 6362))
+  # 2014: coordenadas geograficas. El codigo es el del ITRF92 de Mexico, aunque
+  # sf identifique otro
+  expect_identical(
+    aviso(2014, "municipios", estado = "06"),
+    "Sistema de coordenadas del mapa: geogr\u00e1ficas (longitud y latitud, en grados), datum ITRF92. Equivale a EPSG:4483."
+  )
+  # Producto por entidad
+  expect_identical(aviso(2018, "municipios", estado = "Colima", version = "febrero"), ccl("ITRF2008", 6372))
+  # Sin archivo de proyeccion: el aviso lo dice y remite a la ayuda
+  expect_match(
+    aviso(2005, "municipios", estado = "Colima"),
+    "se devuelve sin proyecci\u00f3n[.] La secci\u00f3n \"Proyeccion\" de [?]sig_mg explica c\u00f3mo asignarla[.]$"
+  )
+  # Varias entidades: un solo aviso, despues del de la combinacion
+  mensajes <- testthat::capture_messages(
+    varias <- sig_mg(2025, "municipios", estado = c("Aguascalientes", "Colima"))
+  )
+  esperar_un_mapa(varias)
+  expect_identical(sum(grepl("^Sistema de coordenadas del mapa", mensajes)), 1L)
+  expect_identical(sub("\n$", "", mensajes[length(mensajes)]), ccl("ITRF2008", 6372))
+  # El aviso es un mensaje: se puede omitir
+  expect_silent(suppressMessages(sig_mg(2025, "municipios")))
+})
+
 # Productos por entidad (febrero y junio de 2018, Censo Agropecuario 2022) -------------
 
 test_that("producto por entidad: descarga solo la parte de la entidad pedida", {

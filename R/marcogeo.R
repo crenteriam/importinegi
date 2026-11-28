@@ -792,8 +792,9 @@ marcogeo_via_p <- function(edicion, mapa, claves) {
   datos
 }
 
-# Motor de sig_mg(). Devuelve siempre un solo mapa: un objeto
-# de clase sf.
+# Motor de sig_mg(). Devuelve siempre un solo mapa: un objeto de clase sf. Al
+# terminar describe en un mensaje el sistema de coordenadas del mapa (ver
+# utils-crs.R), tambien cuando el archivo ya estaba descargado.
 marcogeo_obtener <- function(year, mapa, estado = NULL, version = NULL) {
   edicion <- marcogeo_edicion(year, version)
   mapa <- marcogeo_mapa(mapa, edicion)
@@ -805,12 +806,10 @@ marcogeo_obtener <- function(year, mapa, estado = NULL, version = NULL) {
     B = marcogeo_via_b(edicion, mapa, claves),
     P = marcogeo_via_p(edicion, mapa, claves)
   )
-  if (is.na(sf::st_crs(datos))) {
-    message(
-      "El INEGI no publica el archivo de proyecci\u00f3n de este mapa: se devuelve sin proyecci\u00f3n. ",
-      "La secci\u00f3n \"Proyeccion\" de ?sig_mg explica c\u00f3mo asignarla."
-    )
-  }
+  message(crs_mensaje(datos) %||% paste0(
+    "El INEGI no publica el archivo de proyecci\u00f3n de este mapa: se devuelve sin proyecci\u00f3n. ",
+    "La secci\u00f3n \"Proyeccion\" de ?sig_mg explica c\u00f3mo asignarla."
+  ))
   datos
 }
 

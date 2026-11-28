@@ -26,7 +26,7 @@ El Marco Geoestadistico Nacional (MGN) es un proyecto geoestadistico que present
 
 El INEGI ha publicado 26 ediciones del Marco Geoestadistico. Cada edicion se identifica con su año (\code{year}) y, en los años que tienen mas de una, con la version, el mes o el nombre que le da el INEGI (\code{version}). Cada edicion se compone de varios mapas (\code{mapa}): entidades, municipios, areas geoestadisticas basicas (AGEB), localidades y, desde diciembre de 2017, manzanas, vialidades y servicios. \code{\link{bases_importinegi}} lista las ediciones y sus mapas sin descargar nada: \code{bases_importinegi("sig_mg")}.
 
-La funcion devuelve cada mapa como lo publica el INEGI: conserva los nombres y el contenido de las columnas y la proyeccion que declara cada archivo. Los nombres de las columnas cambian entre ediciones: la clave de la entidad se llama \code{CVE_EDO} en 2005 y \code{CVE_ENT} en 2010; el nombre del municipio, \code{NOM_MUN} en 2010 y \code{NOMGEO} en 2020. La funcion solo convierte en \code{NA} el texto \code{"NULL"}. El texto se lee con la codificacion que declara cada archivo; en los archivos que no declaran ninguna (la mayoria de 1995 a 2013), como Latin-1.
+La funcion devuelve cada mapa como lo publica el INEGI: conserva los nombres y el contenido de las columnas y la proyeccion que declara cada archivo. Los nombres de las columnas cambian entre ediciones: la clave de la entidad se llama \code{CVE_EDO} en 2005 y \code{CVE_ENT} en 2010; el nombre del municipio, \code{NOM_MUN} en 2010 y \code{NOMGEO} en 2020. La funcion solo convierte en \code{NA} el texto \code{"NULL"}. El texto se lee con la codificacion que declara cada archivo; en los archivos que no declaran ninguna (la mayoria de 1995 a 2013), como Latin-1. Al terminar, la funcion describe en un mensaje breve el sistema de coordenadas del mapa (seccion Proyeccion).
 
 La funcion toma la direccion de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, lo descarga en una carpeta temporal y lo lee. Requiere conexion a internet. Esta funcion requiere el paquete \code{sf}, que no se instala junto con \code{importinegi}. Se instala con \code{install.packages("sf")}.
 }
@@ -73,7 +73,7 @@ La funcion devuelve cada mapa con la proyeccion que declara su archivo: no la tr
 Casi todos los mapas usan la proyeccion Conica Conforme de Lambert (CCL) con los mismos parametros: meridiano central a 102 grados oeste, latitud de origen a 12 grados norte, paralelos estandar a 17.5 y 29.5 grados norte, falso este de 2 500 000 metros, falso norte de 0 y elipsoide GRS80. Las coordenadas estan en metros. El datum cambia con la edicion:
 \describe{
 \item{De 1995 a 2013}{ITRF92. Los parametros son los de la proyeccion EPSG:6362.}
-\item{2014}{Los mapas \code{"entidades"}, \code{"municipios"}, \code{"ageb_rural"} e \code{"integracion_territorial"} no estan proyectados: vienen en coordenadas geograficas (longitud y latitud, en grados), con datum ITRF92. \code{"territorio_insular"} viene en CCL con datum ITRF92.}
+\item{2014}{Los mapas \code{"entidades"}, \code{"municipios"}, \code{"ageb_rural"} e \code{"integracion_territorial"} no estan proyectados: vienen en coordenadas geograficas (longitud y latitud, en grados), con datum ITRF92; equivalen al sistema EPSG:4483. \code{"territorio_insular"} viene en CCL con datum ITRF92.}
 \item{De 2016 en adelante}{ITRF2008. Los parametros son los de la proyeccion EPSG:6372.}
 }
 Hay tres excepciones:
@@ -85,6 +85,8 @@ Hay tres excepciones:
 El INEGI escribe el nombre de la proyeccion de varias maneras, que cambian entre ediciones, entre los mapas de una misma edicion y entre el archivo de todo el pais y el de una entidad. Por eso \code{sf::st_crs(mapa)$epsg} suele ser \code{NA} (\code{sf} reconoce el codigo EPSG solo en algunos mapas), y \code{sf} puede tratar como distintas las proyecciones de dos mapas que usan los mismos parametros. Para sobreponer mapas de ediciones o de proyecciones distintas, o para pasarlos a longitud y latitud, hay que transformarlos a una proyeccion comun con \code{sf::st_transform()}; por ejemplo, \code{sf::st_transform(mapa, 4326)}. La transformacion desde la proyeccion que declara el INEGI da el mismo resultado que desde el codigo EPSG correspondiente.
 
 Cuando se piden varias entidades, sus archivos se combinan sin transformar las coordenadas. Si esos archivos escriben la misma proyeccion de distinta manera, el mapa combinado conserva la declaracion del primer archivo y la funcion lo avisa. Si declaran proyecciones distintas, la funcion se detiene.
+
+Al terminar, la funcion describe en un mensaje el sistema de coordenadas del mapa: si esta proyectado y con que proyeccion, o si esta en coordenadas geograficas; el datum, y el codigo EPSG equivalente. Por ejemplo, para un mapa de 2025: Conica Conforme de Lambert, en metros, con datum ITRF2008, equivalente a EPSG:6372. El codigo se indica aunque \code{sf::st_crs(mapa)$epsg} sea \code{NA} o indique otro sistema con los mismos parametros (en algunos mapas, \code{sf} identifica la version global del datum ITRF, y no la que usa el INEGI). Si el mapa no trae proyeccion, el mensaje lo dice. El mensaje se omite con \code{suppressMessages()}.
 }
 
 \section{Descargas}{
