@@ -32,6 +32,7 @@ Censos de gobierno y encuestas en hogares:
 \item \code{\link{enigh_nc}}: Encuesta Nacional de Ingresos y Gastos de los Hogares, Nueva construccion, de 2008 a 2014, por tabla.
 \item \code{\link{enigh_ns}}: Encuesta Nacional de Ingresos y Gastos de los Hogares, Nueva serie, de 2016 a 2024, por tabla y por entidad federativa.
 \item \code{\link{enoe}}: Encuesta Nacional de Ocupacion y Empleo, de 2005 a 2026, por trimestre.
+\item \code{\link{etoe}}: Encuesta Telefonica de Ocupacion y Empleo, de abril, mayo y junio de 2020, por mes.
 }
 
 Informacion georreferenciada:
