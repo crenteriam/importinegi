@@ -14,8 +14,10 @@ test_that("las funciones geograficas se detienen con un mensaje claro si falta s
   local_mocked_bindings(
     requiere_paquete = function(paquete) stop("falta ", paquete, call. = FALSE)
   )
-  expect_error(sig_caminos_extrae(tempdir(), mapa = "red_vial"), "falta sf")
-  expect_error(sig_marcogeoestadistico(year = 2009, mapa = "municipios"), "falta sf")
+  expect_error(sig_rnc(year = 2024, mapa = "puente"), "falta sf")
+  # Tambien en las tablas sin geometria
+  expect_error(sig_rnc(year = 2024, mapa = "tarifas"), "falta sf")
+  expect_error(sig_mg(year = 2009, mapa = "municipios"), "falta sf")
 })
 
 test_that("requiere_paquete() indica la version anterior de readxl en R 4.1", {

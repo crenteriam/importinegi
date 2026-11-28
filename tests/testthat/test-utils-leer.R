@@ -212,12 +212,52 @@ test_that("leer_xlsx() devuelve como NA el texto NULL", {
 })
 
 test_that("las funciones que leen por su cuenta aplican nulos_a_na() a su resultado", {
-  # sig_caminos_extrae() todavia no usa las utilidades de lectura. enoe() ya lee
-  # con leer_dbf() y sig_marcogeoestadistico(), con marcogeo_leer(): la regla se
-  # prueba con sus muestras en test-enoe.R y en test-sig_marcogeoestadistico.R
-  for (funcion in list(sig_caminos_extrae, marcogeo_leer)) {
+  # Los mapas no pasan por leer_dbf(): los leen marcogeo_leer(), de un
+  # shapefile, y rnc_leer_gpkg(), de un GeoPackage. enoe() ya lee con
+  # leer_dbf(). La regla se prueba con sus muestras en test-enoe.R, en
+  # test-sig_mg.R y en test-sig_rnc.R
+  for (funcion in list(marcogeo_leer, rnc_leer_gpkg)) {
     expect_true(any(grepl("nulos_a_na", deparse(body(funcion)), fixed = TRUE)))
   }
+})
+
+test_that("nulos_a_na() convierte otras marcas cuando se le indican", {
+  datos <- data.frame(
+    administra = c("Federal", "N/A", " n/a ", "N/D", "NULL"),
+    nombre = c("Acceso N/A", "N/Disponible", "n/d", "N/A.", "Null"),
+    numero = 1:5,
+    categoria = factor(c("N/A", "si", "N/D", "no", "null")),
+    stringsAsFactors = FALSE
+  )
+  # Por omision, solo "NULL"
+  expect_identical(nulos_a_na(datos)$administra, c("Federal", "N/A", " n/a ", "N/D", NA))
+  # Con las marcas de la Red Nacional de Caminos: la celda completa, sin
+  # distinguir mayusculas ni espacios en los extremos
+  limpio <- nulos_a_na(datos, marcas = c("N/A", "N/D"))
+  expect_identical(limpio$administra, c("Federal", NA, NA, NA, "NULL"))
+  expect_identical(limpio$nombre, c("Acceso N/A", "N/Disponible", NA, "N/A.", "Null"))
+  expect_identical(limpio$numero, datos$numero)
+  expect_identical(as.character(limpio$categoria), c(NA, "si", NA, "no", "null"))
+  # Los caracteres con significado en una expresion regular se toman tal cual
+  puntos <- data.frame(a = c("n.d.", "nxdx", "N.D."), stringsAsFactors = FALSE)
+  expect_identical(nulos_a_na(puntos, marcas = "N.D.")$a, c(NA, "nxdx", NA))
+})
+
+test_that("leer_dbf() marca como UTF-8 el texto que ya lo es", {
+  # La tabla de tarifas de la Red Nacional de Caminos esta en UTF-8, aunque su
+  # DBF declare una pagina de codigos de Windows
+  dbf <- withr::local_tempfile(fileext = ".dbf")
+  nombres <- c("Tepotzotl\u00e1n", "Torre\u00f3n", "Palmillas")
+  foreign::write.dbf(data.frame(clave = 1:3, nombre = enc2utf8(nombres), stringsAsFactors = FALSE), dbf)
+  conexion <- file(dbf, open = "r+b")
+  seek(conexion, where = 29, rw = "write")
+  writeBin(as.raw(0x57), conexion)
+  close(conexion)
+  expect_identical(dbf_codificacion(dbf), "CP1252")
+  datos <- leer_dbf(dbf)
+  expect_identical(datos$nombre, nombres)
+  expect_identical(Encoding(datos$nombre), c("UTF-8", "UTF-8", "unknown"))
+  expect_identical(charToRaw(datos$nombre[2]), charToRaw(enc2utf8("Torre\u00f3n")))
 })
 
 test_that("nulos_a_na() conserva los objetos espaciales de sf", {

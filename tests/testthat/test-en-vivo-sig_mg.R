@@ -1,4 +1,4 @@
-# Pruebas en vivo de sig_marcogeoestadistico(): descargan archivos reales del
+# Pruebas en vivo de sig_mg(): descargan archivos reales del
 # INEGI. Solo corren con IMPORTINEGI_EN_VIVO=true (ver
 # .github/workflows/pruebas-en-vivo.yaml).
 #
@@ -39,7 +39,7 @@ marcogeo_completo <- function() {
 mapa_en_vivo <- function(year, mapa, estado = NULL, version = NULL) {
   mensajes <- character()
   resultado <- withCallingHandlers(
-    sig_marcogeoestadistico(year, mapa, estado = estado, version = version),
+    sig_mg(year, mapa, estado = estado, version = version),
     message = function(m) {
       mensajes <<- c(mensajes, conditionMessage(m))
       invokeRestart("muffleMessage")
@@ -62,10 +62,29 @@ proyeccion_documentada <- function(year, mapa) {
   }
 }
 
+# Aviso del sistema de coordenadas que corresponde a cada mapa, segun la
+# ayuda: el final del mensaje. NULL en los mapas sin archivo de proyeccion.
+aviso_documentado <- function(year, mapa) {
+  proyeccion <- proyeccion_documentada(year, mapa)
+  if (proyeccion == "ninguna") {
+    return(NULL)
+  }
+  if (proyeccion == "geograficas") {
+    return(if (year == 2014) "datum ITRF92. Equivale a EPSG:4483." else "datum WGS 84. Equivale a EPSG:4326.")
+  }
+  # Conica Conforme de Lambert: ITRF92 hasta 2014, salvo las AGEB urbanas de 2000
+  if (year <= 2014 && !(year == 2000 && mapa == "ageb_urbana")) {
+    "C\u00f3nica Conforme de Lambert (en metros), datum ITRF92. Equivale a EPSG:6362."
+  } else {
+    "C\u00f3nica Conforme de Lambert (en metros), datum ITRF2008. Equivale a EPSG:6372."
+  }
+}
+
 # Comprueba un mapa descargado y lo describe en el registro de la ejecucion.
 # `clave` es la entidad pedida, si se pidio una en la descarga por capa o por
-# entidad: todas las filas deben ser suyas.
-revisar_mapa <- function(etiqueta, resultado, proyeccion, clave = NULL) {
+# entidad: todas las filas deben ser suyas. `aviso` es el final del aviso del
+# sistema de coordenadas que documenta la ayuda (ver aviso_documentado()).
+revisar_mapa <- function(etiqueta, resultado, proyeccion, clave = NULL, aviso = NULL) {
   mapa <- resultado$mapa
   # Siempre un solo mapa
   esperar_un_mapa(mapa)
@@ -93,6 +112,18 @@ revisar_mapa <- function(etiqueta, resultado, proyeccion, clave = NULL) {
       expect_match(crs$proj4string, parametro, fixed = TRUE, info = etiqueta)
     }
     expect_true(caja[["xmin"]] > 900000 && caja[["xmax"]] < 4200000 && caja[["ymin"]] > 300000 && caja[["ymax"]] < 2500000, info = etiqueta)
+  }
+  # Un solo aviso del sistema de coordenadas, que corresponde al mapa
+  avisos <- sub("\n$", "", grep("^Sistema de coordenadas del mapa: ", resultado$mensajes, value = TRUE))
+  if (proyeccion == "ninguna") {
+    expect_length(avisos, 0)
+  } else {
+    expect_length(avisos, 1)
+    tipo <- if (proyeccion == "geograficas") "geogr\u00e1ficas (longitud y latitud, en grados)" else "C\u00f3nica Conforme de Lambert (en metros)"
+    expect_match(avisos, paste0("Sistema de coordenadas del mapa: ", tipo, ", datum "), fixed = TRUE, info = etiqueta)
+    if (!is.null(aviso)) {
+      expect_true(all(endsWith(avisos, aviso)), info = paste(etiqueta, "aviso:", paste(avisos, collapse = " | ")))
+    }
   }
   if (!is.null(clave)) {
     propias <- suppressMessages(marcogeo_filtrar(mapa, clave))
@@ -129,7 +160,7 @@ test_that("EN VIVO: descarga por capa, todos los mapas de Colima en la edicion m
   for (mapa in mapas) {
     etiqueta <- paste(marcogeo_nombre_edicion(edicion), mapa, "Colima")
     resultado <- mapa_en_vivo(edicion$year, mapa, estado = "Colima")
-    revisar_mapa(etiqueta, resultado, proyeccion_documentada(edicion$year, mapa), clave = "06")
+    revisar_mapa(etiqueta, resultado, proyeccion_documentada(edicion$year, mapa), clave = "06", aviso = aviso_documentado(edicion$year, mapa))
   }
 })
 
@@ -169,7 +200,7 @@ test_that("EN VIVO: descarga por capa, varias entidades en un solo mapa", {
   expect_identical(as.vector(table(substr(dos$mapa$CVEGEO, 1, 2))), c(11L, 10L))
   expect_length(attr(dos$mapa, "fuente"), 2L)
   # Entidad sin el mapa: se sabe sin descargar
-  expect_error(sig_marcogeoestadistico(2025, "territorio_insular", estado = "Aguascalientes"), "no publica el mapa")
+  expect_error(sig_mg(2025, "territorio_insular", estado = "Aguascalientes"), "no publica el mapa")
 })
 
 test_that("EN VIVO: producto completo de 1995, con el texto en Latin-1 y el filtro por entidad", {
@@ -220,7 +251,7 @@ test_that("EN VIVO: todos los mapas de los 13 productos completos, de 1995 a jun
     for (mapa in marcogeo_mapas_edicion(edicion)) {
       etiqueta <- paste(nombre, mapa)
       resultado <- mapa_en_vivo(edicion$year, mapa, version = version_de(edicion))
-      revisar_mapa(etiqueta, resultado, proyeccion_documentada(edicion$year, mapa))
+      revisar_mapa(etiqueta, resultado, proyeccion_documentada(edicion$year, mapa), aviso = aviso_documentado(edicion$year, mapa))
       if (startsWith(mapa, "zonas_")) {
         next
       }
@@ -250,7 +281,7 @@ test_that("EN VIVO: todos los mapas de Colima en las 10 ediciones de la descarga
     for (mapa in marcogeo_mapas_edicion(edicion)) {
       etiqueta <- paste(marcogeo_nombre_edicion(edicion), mapa, "Colima")
       resultado <- mapa_en_vivo(edicion$year, mapa, estado = "Colima", version = version_de(edicion))
-      revisar_mapa(etiqueta, resultado, proyeccion_documentada(edicion$year, mapa), clave = "06")
+      revisar_mapa(etiqueta, resultado, proyeccion_documentada(edicion$year, mapa), clave = "06", aviso = aviso_documentado(edicion$year, mapa))
       if (mapa == "entidades") {
         revisar_entidades_pais(edicion, resultado$mapa)
       }
@@ -295,7 +326,7 @@ test_that("EN VIVO: todos los mapas de Colima en los 3 productos por entidad y e
     for (mapa in marcogeo_mapas_edicion(edicion)) {
       etiqueta <- paste(nombre, mapa, "Colima")
       resultado <- mapa_en_vivo(edicion$year, mapa, estado = "Colima", version = edicion$version)
-      revisar_mapa(etiqueta, resultado, proyeccion_documentada(edicion$year, mapa), clave = "06")
+      revisar_mapa(etiqueta, resultado, proyeccion_documentada(edicion$year, mapa), clave = "06", aviso = aviso_documentado(edicion$year, mapa))
     }
     # Nunca se descarga el producto completo
     carpeta <- file.path(getOption("importinegi.cache_dir"), "marcogeo")

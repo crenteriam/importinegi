@@ -4,9 +4,9 @@
 #'
 #' El Marco Geoestadistico Nacional (MGN) es un proyecto geoestadistico que presenta informacion sobre la division política del territorio mexicano en sus diferentes niveles de gobierno (nacional, estatal y municipal), asi como otras formas de clasificacion del territorio nacional.
 #'
-#' El INEGI ha publicado 26 ediciones del Marco Geoestadistico. Cada edicion se identifica con su año (\code{year}) y, en los años que tienen mas de una, con la version, el mes o el nombre que le da el INEGI (\code{version}). Cada edicion se compone de varios mapas (\code{mapa}): entidades, municipios, areas geoestadisticas basicas (AGEB), localidades y, desde diciembre de 2017, manzanas, vialidades y servicios. \code{\link{bases_importinegi}} lista las ediciones y sus mapas sin descargar nada: \code{bases_importinegi("sig_marcogeoestadistico")}.
+#' El INEGI ha publicado 26 ediciones del Marco Geoestadistico. Cada edicion se identifica con su año (\code{year}) y, en los años que tienen mas de una, con la version, el mes o el nombre que le da el INEGI (\code{version}). Cada edicion se compone de varios mapas (\code{mapa}): entidades, municipios, areas geoestadisticas basicas (AGEB), localidades y, desde diciembre de 2017, manzanas, vialidades y servicios. \code{\link{bases_importinegi}} lista las ediciones y sus mapas sin descargar nada: \code{bases_importinegi("sig_mg")}.
 #'
-#' La funcion devuelve cada mapa como lo publica el INEGI: conserva los nombres y el contenido de las columnas y la proyeccion que declara cada archivo. Los nombres de las columnas cambian entre ediciones: la clave de la entidad se llama \code{CVE_EDO} en 2005 y \code{CVE_ENT} en 2010; el nombre del municipio, \code{NOM_MUN} en 2010 y \code{NOMGEO} en 2020. La funcion solo convierte en \code{NA} el texto \code{"NULL"}. El texto se lee con la codificacion que declara cada archivo; en los archivos que no declaran ninguna (la mayoria de 1995 a 2013), como Latin-1.
+#' La funcion devuelve cada mapa como lo publica el INEGI: conserva los nombres y el contenido de las columnas y la proyeccion que declara cada archivo. Los nombres de las columnas cambian entre ediciones: la clave de la entidad se llama \code{CVE_EDO} en 2005 y \code{CVE_ENT} en 2010; el nombre del municipio, \code{NOM_MUN} en 2010 y \code{NOMGEO} en 2020. La funcion solo convierte en \code{NA} el texto \code{"NULL"}. El texto se lee con la codificacion que declara cada archivo; en los archivos que no declaran ninguna (la mayoria de 1995 a 2013), como Latin-1. Al terminar, la funcion describe en un mensaje breve el sistema de coordenadas del mapa (seccion Proyeccion).
 #'
 #' La funcion toma la direccion de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, lo descarga en una carpeta temporal y lo lee. Requiere conexion a internet. Esta funcion requiere el paquete \code{sf}, que no se instala junto con \code{importinegi}. Se instala con \code{install.packages("sf")}.
 #'
@@ -48,7 +48,7 @@
 #' Casi todos los mapas usan la proyeccion Conica Conforme de Lambert (CCL) con los mismos parametros: meridiano central a 102 grados oeste, latitud de origen a 12 grados norte, paralelos estandar a 17.5 y 29.5 grados norte, falso este de 2 500 000 metros, falso norte de 0 y elipsoide GRS80. Las coordenadas estan en metros. El datum cambia con la edicion:
 #' \describe{
 #'   \item{De 1995 a 2013}{ITRF92. Los parametros son los de la proyeccion EPSG:6362.}
-#'   \item{2014}{Los mapas \code{"entidades"}, \code{"municipios"}, \code{"ageb_rural"} e \code{"integracion_territorial"} no estan proyectados: vienen en coordenadas geograficas (longitud y latitud, en grados), con datum ITRF92. \code{"territorio_insular"} viene en CCL con datum ITRF92.}
+#'   \item{2014}{Los mapas \code{"entidades"}, \code{"municipios"}, \code{"ageb_rural"} e \code{"integracion_territorial"} no estan proyectados: vienen en coordenadas geograficas (longitud y latitud, en grados), con datum ITRF92; equivalen al sistema EPSG:4483. \code{"territorio_insular"} viene en CCL con datum ITRF92.}
 #'   \item{De 2016 en adelante}{ITRF2008. Los parametros son los de la proyeccion EPSG:6372.}
 #' }
 #' Hay tres excepciones:
@@ -60,6 +60,8 @@
 #' El INEGI escribe el nombre de la proyeccion de varias maneras, que cambian entre ediciones, entre los mapas de una misma edicion y entre el archivo de todo el pais y el de una entidad. Por eso \code{sf::st_crs(mapa)$epsg} suele ser \code{NA} (\code{sf} reconoce el codigo EPSG solo en algunos mapas), y \code{sf} puede tratar como distintas las proyecciones de dos mapas que usan los mismos parametros. Para sobreponer mapas de ediciones o de proyecciones distintas, o para pasarlos a longitud y latitud, hay que transformarlos a una proyeccion comun con \code{sf::st_transform()}; por ejemplo, \code{sf::st_transform(mapa, 4326)}. La transformacion desde la proyeccion que declara el INEGI da el mismo resultado que desde el codigo EPSG correspondiente.
 #'
 #' Cuando se piden varias entidades, sus archivos se combinan sin transformar las coordenadas. Si esos archivos escriben la misma proyeccion de distinta manera, el mapa combinado conserva la declaracion del primer archivo y la funcion lo avisa. Si declaran proyecciones distintas, la funcion se detiene.
+#'
+#' Al terminar, la funcion describe en un mensaje el sistema de coordenadas del mapa: si esta proyectado y con que proyeccion, o si esta en coordenadas geograficas; el datum, y el codigo EPSG equivalente. Por ejemplo, para un mapa de 2025: Conica Conforme de Lambert, en metros, con datum ITRF2008, equivalente a EPSG:6372. El codigo se indica aunque \code{sf::st_crs(mapa)$epsg} sea \code{NA} o indique otro sistema con los mismos parametros (en algunos mapas, \code{sf} identifica la version global del datum ITRF, y no la que usa el INEGI). Si el mapa no trae proyeccion, el mensaje lo dice. El mensaje se omite con \code{suppressMessages()}.
 #'
 #' @section Descargas:
 #' De diciembre de 2017 en adelante, el INEGI publica un archivo por edicion, mapa y entidad, y otro con todo el pais; la funcion descarga solo el que se pide. De 1995 a junio de 2017, cada edicion es un solo archivo con todo el pais y todos sus mapas, de 35 a 202 MB; la funcion lo descarga completo y lee el mapa indicado. Las ediciones de febrero y junio de 2018 y la del Censo Agropecuario 2022 pesan de 2.4 a 2.9 GB y se publican por entidad; la funcion descarga solo la parte de la entidad indicada, de 29 a 203 MB. En esas tres ediciones, \code{estado = "nacional"} descarga las partes de las 32 entidades y las combina, salvo en los cuatro mapas de la edicion del Censo Agropecuario 2022 que el INEGI publica tambien para todo el pais (\code{"entidades"}, \code{"municipios"}, \code{"localidades_amanzanadas"} y \code{"localidades_rurales"}).
@@ -76,30 +78,30 @@
 #' @examples
 #'
 #' # Ediciones del Marco Geoestadistico y mapas de cada una
-#' ediciones <- bases_importinegi("sig_marcogeoestadistico")
+#' ediciones <- bases_importinegi("sig_mg")
 #'
 #' # Municipios de todo el pais en la edicion 2025
-#' \dontrun{municipios <- sig_marcogeoestadistico(year = 2025, mapa = "municipios")}
+#' \dontrun{municipios <- sig_mg(year = 2025, mapa = "municipios")}
 #'
 #' # Consulta la proyeccion del mapa y lo pasa a longitud y latitud
 #' \dontrun{sf::st_crs(municipios)}
 #' \dontrun{municipios.geo <- sf::st_transform(municipios, 4326)}
 #'
 #' # Manzanas de Colima en el Marco Geoestadistico del Censo 2020
-#' \dontrun{manzanas <- sig_marcogeoestadistico(2020, "manzanas", estado = "Colima")}
+#' \dontrun{manzanas <- sig_mg(2020, "manzanas", estado = "Colima")}
 #'
 #' # En los años con varias ediciones, la version se escribe como la escribe el INEGI
-#' \dontrun{mun10 <- sig_marcogeoestadistico(2010, "municipios", version = "5.0")}
-#' \dontrun{mun18 <- sig_marcogeoestadistico(2018, "municipios", version = "diciembre")}
+#' \dontrun{mun10 <- sig_mg(2010, "municipios", version = "5.0")}
+#' \dontrun{mun18 <- sig_mg(2018, "municipios", version = "diciembre")}
 #'
 #' # Descarga el mapa de entidades de 1995 y lo visualiza
-#' \dontrun{estados95 <- sig_marcogeoestadistico(year = 1995, mapa = "entidades")}
+#' \dontrun{estados95 <- sig_mg(year = 1995, mapa = "entidades")}
 #' \dontrun{plot(sf::st_geometry(estados95))}
 #'
 #' @return Siempre un solo mapa: un objeto de clase \code{sf}, que es un data.frame con una fila por elemento del mapa, las columnas que publica el INEGI y una columna con la geometria. Cuando se piden varias entidades, sus mapas se combinan en ese mismo objeto. El atributo \code{"fuente"} contiene la direccion de los archivos descargados.
-#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, las ediciones y los mapas disponibles. La viñeta del paquete, \code{vignette("importinegi")}, explica la funcion con ejemplos.
+#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, las ediciones y los mapas disponibles. La viñeta del paquete, \code{vignette("importinegi")}, explica la funcion con ejemplos. \code{\link{sig_rnc}} para la Red Nacional de Caminos.
 #' @export
-sig_marcogeoestadistico <- function(year, mapa, estado = NULL, version = NULL) {
+sig_mg <- function(year, mapa, estado = NULL, version = NULL) {
   if (missing(year)) {
     year <- NULL
   }

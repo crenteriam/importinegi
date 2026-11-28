@@ -333,16 +333,26 @@ servidor_prueba <- function(entorno = parent.frame()) {
   })
   # Archivos del Marco Geoestadistico, con las muestras de fixtures/sig: los
   # productos completos ("producto_" mas el nombre del archivo) y la descarga
-  # por capa ("capa_" mas el nombre del archivo). Como el servidor del INEGI,
-  # atiende las solicitudes parciales (cabecera Range) con el codigo 206 y la
-  # cabecera Content-Range, y responde con una pagina HTML y el codigo 200
-  # cuando el archivo no existe. Lleva la cuenta de las solicitudes atendidas
-  # y de los bytes enviados.
+  # por capa ("capa_" mas el nombre del archivo). Los productos de la Red
+  # Nacional de Caminos (carpeta "caminos" del sitio) salen de fixtures/rnc.
+  # Como el servidor del INEGI, atiende las solicitudes parciales (cabecera
+  # Range) con el codigo 206 y la cabecera Content-Range, y responde con una
+  # pagina HTML y el codigo 200 cuando el archivo no existe. Lleva la cuenta
+  # de las solicitudes atendidas y de los bytes enviados.
+  #
+  # Con "/sig/rango?atender=no" deja de atender la cabecera Range y envia
+  # siempre el archivo completo, como un servidor que no acepta descargas
+  # parciales; con "/sig/rango?atender=si" vuelve a atenderla.
   app$locals$descargas_sig <- 0
   app$locals$bytes_sig <- 0
-  app$locals$enviar_sig <- function(req, res, archivo) {
+  app$locals$atender_rango <- TRUE
+  app$get("/sig/rango", function(req, res) {
+    req$app$locals$atender_rango <- !identical(req$query$atender, "no")
+    res$send("ok")
+  })
+  app$locals$enviar_sig <- function(req, res, archivo, carpeta = "sig") {
     locales <- req$app$locals
-    ruta <- file.path(locales$carpeta, "sig", archivo)
+    ruta <- file.path(locales$carpeta, carpeta, archivo)
     if (!file.exists(ruta)) {
       res$set_status(200L)
       res$set_type("text/html")
@@ -351,7 +361,7 @@ servidor_prueba <- function(entorno = parent.frame()) {
     }
     tamano <- file.size(ruta)
     bytes <- readBin(ruta, what = "raw", n = tamano)
-    rango <- req$get_header("Range")
+    rango <- if (locales$atender_rango) req$get_header("Range")
     res$set_header("Accept-Ranges", "bytes")
     res$set_type("application/x-zip-compressed")
     if (!is.null(rango) && grepl("^bytes=[0-9]*-[0-9]*$", rango) && rango != "bytes=-") {
@@ -374,18 +384,25 @@ servidor_prueba <- function(entorno = parent.frame()) {
   }
   app$get(
     webfakes::new_regexp("^/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/"),
-    function(req, res) req$app$locals$enviar_sig(req, res, paste0("producto_", basename(req$path)))
+    function(req, res) {
+      carpeta <- if (grepl("/geografia/caminos/", req$path, fixed = TRUE)) "rnc" else "sig"
+      req$app$locals$enviar_sig(req, res, paste0("producto_", basename(req$path)), carpeta)
+    }
   )
   app$get(webfakes::new_regexp("^/contenidos/descargadenue/MGdescarga/MGN[0-9]{4}/"), function(req, res) {
     req$app$locals$enviar_sig(req, res, paste0("capa_", basename(req$path)))
   })
   # Servicio de productos del INEGI: responde con la muestra a la consulta de
-  # la coleccion del Marco Geoestadistico y, a cualquier otra, como el servicio
-  # real cuando faltan parametros.
+  # la coleccion del Marco Geoestadistico y a la del programa de la Red
+  # Nacional de Caminos y, a cualquier otra, como el servicio real cuando
+  # faltan parametros. El servicio distingue los campos nulos de los vacios:
+  # la consulta de la Red Nacional de Caminos lleva `tema` nulo.
   app$post("/app/api/productos/interna_v2/componente/mapas/lista/resultados/", function(req, res) {
     consulta <- req$json
     if (identical(consulta$tema, "213") && identical(consulta$titg, "4328")) {
       res$send_file(file.path("sig", "api_productos.json"), root = req$app$locals$carpeta)
+    } else if (identical(consulta$prog, "3221") && "tema" %in% names(consulta) && is.null(consulta$tema)) {
+      res$send_file(file.path("rnc", "api_productos.json"), root = req$app$locals$carpeta)
     } else {
       res$set_type("application/json")
       res$send("{\"success\":false,\"error\":true,\"message\":\"Par\u00e1metros de consulta nulos.\"}")
@@ -468,7 +485,7 @@ omitir_si_no_en_vivo <- function() {
 }
 
 # Servidor local con las muestras del Marco Geoestadistico. Empieza y termina
-# sin las descargas que sig_marcogeoestadistico() conserva durante la sesion y
+# sin las descargas que sig_mg() conserva durante la sesion y
 # sin los indices de zip remotos que guarda en la memoria.
 marcogeo_local <- function(entorno = parent.frame()) {
   testthat::skip_if_not_installed("sf")
@@ -488,8 +505,36 @@ marcogeo_local <- function(entorno = parent.frame()) {
   servidor
 }
 
+# Servidor local con las muestras de la Red Nacional de Caminos. Empieza y
+# termina sin las descargas que sig_rnc() conserva durante la sesion y sin lo
+# que guarda en la memoria.
+rnc_local <- function(entorno = parent.frame()) {
+  testthat::skip_if_not_installed("sf")
+  limpiar <- function() {
+    unlink(file.path(tempdir(), "importinegi", "rnc"), recursive = TRUE)
+    memoria_borrar()
+  }
+  limpiar()
+  withr::defer(limpiar(), envir = entorno)
+  servidor <- servidor_prueba(entorno)
+  withr::local_options(
+    importinegi.base = sub("/$", "", servidor$url("/")),
+    importinegi.espera = 0,
+    importinegi.cache = FALSE,
+    .local_envir = entorno
+  )
+  servidor
+}
+
+# Indica al servidor local si debe atender las solicitudes parciales (cabecera
+# Range) o enviar siempre el archivo completo.
+atender_rango <- function(servidor, atender = TRUE) {
+  httr2::req_perform(httr2::request(servidor$url(paste0("/sig/rango?atender=", if (atender) "si" else "no"))))
+  invisible(servidor)
+}
+
 # Solicitudes atendidas y bytes enviados por el servidor local en los archivos
-# del Marco Geoestadistico.
+# del Marco Geoestadistico y de la Red Nacional de Caminos.
 descargas_sig <- function(servidor) {
   texto <- httr2::resp_body_string(httr2::req_perform(httr2::request(servidor$url("/sig/descargas"))))
   valores <- as.numeric(strsplit(texto, " ", fixed = TRUE)[[1]])

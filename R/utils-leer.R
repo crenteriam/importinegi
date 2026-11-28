@@ -47,7 +47,13 @@ leer_dbf <- function(archivo) {
   origen <- dbf_codificacion(archivo)
   for (columna in names(datos)) {
     valores <- datos[[columna]]
-    if (!is.character(valores) || all(validUTF8(valores))) {
+    if (!is.character(valores)) {
+      next
+    }
+    if (all(validUTF8(valores))) {
+      # El texto ya es UTF-8 (por ejemplo, la tabla de tarifas de la Red
+      # Nacional de Caminos): solo se marca como tal
+      datos[[columna]] <- marcar_utf8(valores)
       next
     }
     convertidos <- iconv(valores, from = if (is.na(origen)) "CP1252" else origen, to = "UTF-8")
@@ -58,6 +64,18 @@ leer_dbf <- function(archivo) {
     datos[[columna]] <- convertidos
   }
   nulos_a_na(datos)
+}
+
+# Marca como UTF-8 el texto que lo es y no lleva marca, para que no se tome por
+# texto en la codificacion del equipo donde esta no es UTF-8 (Windows con una
+# version de R anterior a la 4.2). No cambia los bytes. El texto que solo tiene
+# caracteres ASCII no lleva marca.
+marcar_utf8 <- function(valores) {
+  sin_marca <- !is.na(valores) & Encoding(valores) == "unknown" & validUTF8(valores)
+  if (any(sin_marca)) {
+    Encoding(valores[sin_marca]) <- "UTF-8"
+  }
+  valores
 }
 
 # Registros de un DBF marcados como borrados: un valor logico por registro. El
@@ -220,18 +238,25 @@ leer_xlsx <- function(archivo) {
 # que contienen "null" (pocas o ninguna) y solo en ellas se comprueba que no
 # tengan nada mas que espacios alrededor. Tambien revisa los factores; no toca
 # las columnas de otro tipo (numeros, fechas, geometrias).
-nulos_a_na <- function(datos) {
+#
+# `marcas` son los textos que se convierten, con la misma comparacion. Por
+# omision, solo "NULL". sig_rnc() la usa tambien con "N/A" y "N/D", que el
+# INEGI escribe en la Red Nacional de Caminos en lugar de un dato.
+nulos_a_na <- function(datos, marcas = "NULL") {
+  marcas <- toupper(marcas)
+  # Las marcas, como texto literal en una expresion regular
+  patron <- paste(gsub("([][{}()+*^$|\\\\?.])", "\\\\\\1", marcas), collapse = "|")
   for (columna in seq_along(datos)) {
     valores <- datos[[columna]]
     if (is.factor(valores)) {
-      nulos <- toupper(trimws(levels(valores))) == "NULL"
+      nulos <- toupper(trimws(levels(valores))) %in% marcas
       if (any(nulos)) {
         levels(valores)[nulos] <- NA
         datos[[columna]] <- valores
       }
     } else if (is.character(valores)) {
-      candidatos <- which(grepl("null", valores, ignore.case = TRUE, perl = TRUE, useBytes = TRUE))
-      nulos <- candidatos[toupper(trimws(valores[candidatos])) == "NULL"]
+      candidatos <- which(grepl(patron, valores, ignore.case = TRUE, perl = TRUE, useBytes = TRUE))
+      nulos <- candidatos[toupper(trimws(valores[candidatos])) %in% marcas]
       if (length(nulos) > 0) {
         valores[nulos] <- NA_character_
         datos[[columna]] <- valores

@@ -1,7 +1,7 @@
 # Registro del Marco Geoestadistico ------------------------------------------------
 #
 # Estas funciones arman los dos objetos internos que usa
-# sig_marcogeoestadistico():
+# sig_mg():
 #
 #   mg_productos  Productos completos del Marco Geoestadistico: clave, titulo,
 #                 edicion, escala, ruta y bytes. Salen del servicio de productos

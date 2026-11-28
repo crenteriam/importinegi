@@ -2,7 +2,7 @@
 # forma de los archivos del Marco Geoestadistico del INEGI, con datos
 # inventados.
 #
-# sig_marcogeoestadistico() devuelve siempre un solo mapa (un objeto de clase
+# sig_mg() devuelve siempre un solo mapa (un objeto de clase
 # sf): cada prueba que descarga un mapa lo comprueba con esperar_un_mapa().
 
 # Columnas del mapa sin la geometria.
@@ -401,7 +401,7 @@ test_that("la misma proyeccion escrita de dos maneras se combina y conserva la p
 test_that("descarga por capa: el archivo de todo el pais", {
   servidor <- marcogeo_local()
   expect_message(
-    municipios <- sig_marcogeoestadistico(2025, "municipios"),
+    municipios <- sig_mg(2025, "municipios"),
     "Descargando 2025_1_00_MUN[.]zip \\(42 MB\\)"
   )
   esperar_un_mapa(municipios)
@@ -417,13 +417,13 @@ test_that("descarga por capa: el archivo de todo el pais", {
   expect_equal(unname(sf::st_bbox(municipios)[c("xmin", "ymin")]), c(2400000, 1100000))
   expect_match(attr(municipios, "fuente"), "/MGdescarga/MGN2025/2025_1_00_MUN[.]zip$")
   # "nacional" y el codigo del INEGI dan lo mismo
-  expect_identical(suppressMessages(sig_marcogeoestadistico(2025, "MUN", estado = "nacional")), municipios)
+  expect_identical(suppressMessages(sig_mg(2025, "MUN", estado = "nacional")), municipios)
 })
 
 test_that("descarga por capa: una entidad y varias entidades en un solo mapa", {
   servidor <- marcogeo_local()
   antes <- descargas_sig(servidor)$solicitudes
-  colima <- suppressMessages(sig_marcogeoestadistico(2025, "municipios", estado = "Colima"))
+  colima <- suppressMessages(sig_mg(2025, "municipios", estado = "Colima"))
   esperar_un_mapa(colima)
   expect_identical(colima$CVEGEO, c("06001", "06002"))
   # El archivo de Colima declara la pagina de codigos 1252
@@ -431,7 +431,7 @@ test_that("descarga por capa: una entidad y varias entidades en un solo mapa", {
   expect_match(attr(colima, "fuente"), "/MGN2025/06/2025_1_06_MUN[.]zip$")
   expect_identical(descargas_sig(servidor)$solicitudes - antes, 1)
 
-  dos <- suppressMessages(sig_marcogeoestadistico(2025, "municipios", estado = c("col", "Aguascalientes")))
+  dos <- suppressMessages(sig_mg(2025, "municipios", estado = c("col", "Aguascalientes")))
   esperar_un_mapa(dos)
   expect_identical(dos$CVEGEO, c("01001", "01002", "06001", "06002"))
   expect_identical(names(dos), names(colima))
@@ -444,7 +444,7 @@ test_that("descarga por capa: una entidad y varias entidades en un solo mapa", {
 
 test_that("descarga por capa: manzanas por omision y el texto NULL como NA", {
   servidor <- marcogeo_local()
-  mensajes <- testthat::capture_messages(manzanas <- sig_marcogeoestadistico(2025, "manzanas"))
+  mensajes <- testthat::capture_messages(manzanas <- sig_mg(2025, "manzanas"))
   expect_match(mensajes, "No indicaste `estado`: se descarga el mapa de Aguascalientes", all = FALSE)
   esperar_un_mapa(manzanas)
   expect_identical(unique(manzanas$CVE_ENT), "01")
@@ -456,7 +456,7 @@ test_that("descarga por capa: manzanas por omision y el texto NULL como NA", {
 test_that("descarga por capa: los frentes de manzana de todo el pais se arman con las entidades", {
   servidor <- marcogeo_local()
   dos_entidades()
-  mensajes <- testthat::capture_messages(frentes <- sig_marcogeoestadistico(2025, "frentes", estado = "nacional"))
+  mensajes <- testthat::capture_messages(frentes <- sig_mg(2025, "frentes", estado = "nacional"))
   expect_match(mensajes, "se arman con los archivos de las 2 entidades", all = FALSE)
   expect_match(mensajes, "Descargando 2025_1_01_FM[.]zip", all = FALSE)
   expect_match(mensajes, "Descargando 2025_1_06_FM[.]zip", all = FALSE)
@@ -472,20 +472,20 @@ test_that("descarga por capa: entidades sin archivo y archivos que el INEGI no t
   antes <- descargas_sig(servidor)$solicitudes
   # Aguascalientes no tiene territorio insular: se sabe sin descargar nada
   expect_error(
-    sig_marcogeoestadistico(2025, "territorio_insular", estado = c("Colima", "Aguascalientes")),
+    sig_mg(2025, "territorio_insular", estado = c("Colima", "Aguascalientes")),
     "El INEGI no publica el mapa \"territorio_insular\" de Aguascalientes en la edici\u00f3n 2025.*Lo publica para 13 entidades"
   )
   expect_error(
-    sig_marcogeoestadistico(2018, "PEM", estado = "Ciudad de M\u00e9xico", version = "diciembre"),
+    sig_mg(2018, "PEM", estado = "Ciudad de M\u00e9xico", version = "diciembre"),
     "no publica el mapa \"poligono_externo_manzana\" de Ciudad de M\u00e9xico en la edici\u00f3n 2018 \\(diciembre\\).*29 entidades"
   )
   expect_identical(descargas_sig(servidor)$solicitudes, antes)
-  islas <- suppressMessages(sig_marcogeoestadistico(2020, "territorio_insular", estado = "Colima"))
+  islas <- suppressMessages(sig_mg(2020, "territorio_insular", estado = "Colima"))
   esperar_un_mapa(islas)
   expect_identical(islas$NOMGEO, c("Isla Socorro", "Isla San Benedicto"))
   # Archivo que no esta en el servidor: responde como el INEGI, con una pagina HTML
   expect_error(
-    suppressMessages(sig_marcogeoestadistico(2024, "municipios", estado = "Colima")),
+    suppressMessages(sig_mg(2024, "municipios", estado = "Colima")),
     "El INEGI no tiene publicado el archivo .*/MGN2024/06/2024_1_06_MUN[.]zip"
   )
 })
@@ -496,7 +496,7 @@ test_that("descarga por capa: sin archivo de todo el pais se combinan las entida
   capas <- mg_capas
   capas$bytes[capas$year == 2025 & capas$capa == "MUN"] <- NA
   local_mocked_bindings(mg_capas = capas)
-  mensajes <- testthat::capture_messages(municipios <- sig_marcogeoestadistico(2025, "municipios", estado = "nacional"))
+  mensajes <- testthat::capture_messages(municipios <- sig_mg(2025, "municipios", estado = "nacional"))
   expect_match(mensajes, "publica este mapa solo por entidad.*las 2 entidades", all = FALSE)
   esperar_un_mapa(municipios)
   expect_identical(municipios$CVE_ENT, c("01", "01", "06", "06"))
@@ -507,7 +507,7 @@ test_that("descarga por capa: sin archivo de todo el pais se combinan las entida
 test_that("producto completo: capas en zip internos, sin codificacion declarada", {
   servidor <- marcogeo_local()
   expect_message(
-    municipios <- sig_marcogeoestadistico(1995, "municipios"),
+    municipios <- sig_mg(1995, "municipios"),
     "Descargando 702825292836_s[.]zip \\(35 MB\\)"
   )
   esperar_un_mapa(municipios)
@@ -520,7 +520,7 @@ test_that("producto completo: capas en zip internos, sin codificacion declarada"
 
   # Otro mapa de la misma edicion no repite la descarga
   antes <- descargas_sig(servidor)$solicitudes
-  expect_message(entidades <- sig_marcogeoestadistico(1995, "entidades"), "Usando la copia local de 702825292836_s[.]zip")
+  expect_message(entidades <- sig_mg(1995, "entidades"), "Usando la copia local de 702825292836_s[.]zip")
   esperar_un_mapa(entidades)
   expect_identical(entidades$NOM_ENT, c("Aguascalientes", "Colima", "Michoac\u00e1n de Ocampo"))
   expect_identical(descargas_sig(servidor)$solicitudes, antes)
@@ -528,19 +528,19 @@ test_that("producto completo: capas en zip internos, sin codificacion declarada"
 
 test_that("producto completo: `estado` conserva las filas de las entidades pedidas", {
   servidor <- marcogeo_local()
-  mensajes <- testthat::capture_messages(colima <- sig_marcogeoestadistico(1995, "municipios", estado = "Colima"))
+  mensajes <- testthat::capture_messages(colima <- sig_mg(1995, "municipios", estado = "Colima"))
   expect_match(mensajes, "solo para todo el pa\u00eds: se conservan las filas de Colima", all = FALSE)
   esperar_un_mapa(colima)
   expect_identical(colima$NOM_MUN, c("Armer\u00eda", "Manzanillo"))
   expect_identical(rownames(colima), c("1", "2"))
-  varias <- suppressMessages(sig_marcogeoestadistico(1995, "entidades", estado = c(16, 1)))
+  varias <- suppressMessages(sig_mg(1995, "entidades", estado = c(16, 1)))
   esperar_un_mapa(varias)
   expect_identical(varias$CVE_ENT, c("01", "16"))
 })
 
 test_that("producto completo: 2005 no trae proyeccion en entidades ni en municipios", {
   servidor <- marcogeo_local()
-  mensajes <- testthat::capture_messages(municipios <- sig_marcogeoestadistico(2005, "municipios", estado = "Colima"))
+  mensajes <- testthat::capture_messages(municipios <- sig_mg(2005, "municipios", estado = "Colima"))
   expect_match(mensajes, "no publica el archivo de proyecci\u00f3n de este mapa: se devuelve sin proyecci\u00f3n", all = FALSE)
   esperar_un_mapa(municipios)
   expect_true(is.na(sf::st_crs(municipios)))
@@ -548,7 +548,7 @@ test_that("producto completo: 2005 no trae proyeccion en entidades ni en municip
   expect_identical(names(municipios), c("CVE_EDO", "CVE_MUN", "NOMBRE_MUN", "CVE_CONCA", "geometry"))
   expect_identical(municipios$NOMBRE_MUN, c("Armer\u00eda", "Manzanillo"))
   # Las AGEB urbanas si traen proyeccion, y solo la clave concatenada
-  mensajes <- testthat::capture_messages(ageb <- sig_marcogeoestadistico(2005, "ageb_urbana", estado = "Aguascalientes"))
+  mensajes <- testthat::capture_messages(ageb <- sig_mg(2005, "ageb_urbana", estado = "Aguascalientes"))
   expect_false(any(grepl("sin proyecci\u00f3n", mensajes)))
   esperar_un_mapa(ageb)
   expect_false(is.na(sf::st_crs(ageb)))
@@ -557,12 +557,12 @@ test_that("producto completo: 2005 no trae proyeccion en entidades ni en municip
 
 test_that("producto completo: capas en carpetas y zonas en disputa (2010, version 4.3)", {
   servidor <- marcogeo_local()
-  municipios <- suppressMessages(sig_marcogeoestadistico(2010, "municipios", version = "4.3"))
+  municipios <- suppressMessages(sig_mg(2010, "municipios", version = "4.3"))
   esperar_un_mapa(municipios)
   expect_identical(municipios$NOM_MUN, c("Aguascalientes", "Armer\u00eda", "Manzanillo"))
   # Las zonas se devuelven completas: no pertenecen a una entidad
   mensajes <- testthat::capture_messages(
-    zonas <- sig_marcogeoestadistico(2010, "zonas_entidades", estado = "Colima", version = "4.3")
+    zonas <- sig_mg(2010, "zonas_entidades", estado = "Colima", version = "4.3")
   )
   expect_match(mensajes, "`estado` no se usa", all = FALSE)
   esperar_un_mapa(zonas)
@@ -570,7 +570,7 @@ test_that("producto completo: capas en carpetas y zonas en disputa (2010, versio
   expect_identical(zonas$NOM_ENT[1], "Campeche - Yucat\u00e1n")
   # Mapa que el producto deberia tener y no tiene
   expect_error(
-    suppressMessages(sig_marcogeoestadistico(2010, "ageb_rural", version = "4.3")),
+    suppressMessages(sig_mg(2010, "ageb_rural", version = "4.3")),
     "702825296520_s[.]zip no tiene la estructura esperada: no contiene la capa \"32_Entidades_Federativas/AGEB\""
   )
 })
@@ -578,7 +578,7 @@ test_that("producto completo: capas en carpetas y zonas en disputa (2010, versio
 test_that("producto completo: 2014 viene en coordenadas geograficas", {
   servidor <- marcogeo_local()
   # El archivo del producto no se llama como su clave
-  mensajes <- testthat::capture_messages(municipios <- sig_marcogeoestadistico(2014, "municipios", estado = "06"))
+  mensajes <- testthat::capture_messages(municipios <- sig_mg(2014, "municipios", estado = "06"))
   expect_match(mensajes, "Descargando 889463084105_s[.]zip \\(136 MB\\)", all = FALSE)
   esperar_un_mapa(municipios)
   expect_true(sf::st_is_longlat(municipios))
@@ -590,16 +590,67 @@ test_that("producto completo: errores del servidor y del contenido", {
   servidor <- marcogeo_local()
   # Producto que no esta en el servidor
   expect_error(
-    suppressMessages(sig_marcogeoestadistico(2000, "municipios")),
+    suppressMessages(sig_mg(2000, "municipios")),
     "El INEGI no tiene publicado el archivo .*702825292843_s[.]zip"
   )
   # Producto sin el zip interno de la capa
   capas <- function(clave) c(entidades = "mge1995.zip!/Entidades_1995", municipios = "mgx1995.zip!/Municipios_1995")
   local_mocked_bindings(marcogeo_capas_producto = capas)
   expect_error(
-    suppressMessages(sig_marcogeoestadistico(1995, "municipios")),
+    suppressMessages(sig_mg(1995, "municipios")),
     "no tiene la estructura esperada: no contiene mgx1995[.]zip. Contiene: \"mge1995[.]zip\", \"mgm1995[.]zip\""
   )
+})
+
+# Aviso del sistema de coordenadas -------------------------------------------------------
+
+test_that("al terminar describe el sistema de coordenadas del mapa", {
+  servidor <- marcogeo_local()
+  # Ultimo mensaje de una llamada
+  aviso <- function(...) {
+    mensajes <- testthat::capture_messages(mapa <- sig_mg(...))
+    esperar_un_mapa(mapa)
+    sub("\n$", "", mensajes[length(mensajes)])
+  }
+  ccl <- function(datum, epsg) {
+    paste0(
+      "Sistema de coordenadas del mapa: C\u00f3nica Conforme de Lambert (en metros), datum ", datum,
+      ". Equivale a EPSG:", epsg, "."
+    )
+  }
+  # Descarga por capa de 2025. El INEGI escribe la proyeccion con un nombre
+  # ("MEXICO_ITRF_2008_LCC") del que sf no reconoce el codigo EPSG: el aviso
+  # lo indica de todos modos.
+  expect_identical(aviso(2025, "municipios"), ccl("ITRF2008", 6372))
+  expect_true(is.na(sf::st_crs(suppressMessages(sig_mg(2025, "municipios")))$epsg))
+  # Producto completo de 1995, con datum ITRF92; tambien cuando el producto ya
+  # estaba descargado
+  expect_identical(aviso(1995, "municipios"), ccl("ITRF92", 6362))
+  mensajes <- testthat::capture_messages(sig_mg(1995, "entidades"))
+  expect_match(mensajes[1], "Usando la copia local")
+  expect_identical(sub("\n$", "", mensajes[length(mensajes)]), ccl("ITRF92", 6362))
+  # 2014: coordenadas geograficas. El codigo es el del ITRF92 de Mexico, aunque
+  # sf identifique otro
+  expect_identical(
+    aviso(2014, "municipios", estado = "06"),
+    "Sistema de coordenadas del mapa: geogr\u00e1ficas (longitud y latitud, en grados), datum ITRF92. Equivale a EPSG:4483."
+  )
+  # Producto por entidad
+  expect_identical(aviso(2018, "municipios", estado = "Colima", version = "febrero"), ccl("ITRF2008", 6372))
+  # Sin archivo de proyeccion: el aviso lo dice y remite a la ayuda
+  expect_match(
+    aviso(2005, "municipios", estado = "Colima"),
+    "se devuelve sin proyecci\u00f3n[.] La secci\u00f3n \"Proyeccion\" de [?]sig_mg explica c\u00f3mo asignarla[.]$"
+  )
+  # Varias entidades: un solo aviso, despues del de la combinacion
+  mensajes <- testthat::capture_messages(
+    varias <- sig_mg(2025, "municipios", estado = c("Aguascalientes", "Colima"))
+  )
+  esperar_un_mapa(varias)
+  expect_identical(sum(grepl("^Sistema de coordenadas del mapa", mensajes)), 1L)
+  expect_identical(sub("\n$", "", mensajes[length(mensajes)]), ccl("ITRF2008", 6372))
+  # El aviso es un mensaje: se puede omitir
+  expect_silent(suppressMessages(sig_mg(2025, "municipios")))
 })
 
 # Productos por entidad (febrero y junio de 2018, Censo Agropecuario 2022) -------------
@@ -612,7 +663,7 @@ test_that("producto por entidad: descarga solo la parte de la entidad pedida", {
   colima <- colima[colima$nombre == "06_colima.zip", ]
   antes <- descargas_sig(servidor)
   expect_message(
-    municipios <- sig_marcogeoestadistico(2018, "municipios", estado = "Colima", version = "febrero"),
+    municipios <- sig_mg(2018, "municipios", estado = "Colima", version = "febrero"),
     "Descargando 06_colima[.]zip \\(.*es una parte de 889463526636_s[.]zip\\)"
   )
   despues <- descargas_sig(servidor)
@@ -627,17 +678,17 @@ test_that("producto por entidad: descarga solo la parte de la entidad pedida", {
 
   # Otro mapa de la misma entidad no descarga nada; el .CPG en mayusculas se usa
   expect_message(
-    ageb <- sig_marcogeoestadistico(2018, "ageb_urbana", estado = "Colima", version = "febrero"),
+    ageb <- sig_mg(2018, "ageb_urbana", estado = "Colima", version = "febrero"),
     "Usando la copia local de 06_colima[.]zip"
   )
   esperar_un_mapa(ageb)
   expect_identical(ageb$CVE_AGEB, c("0229", "0233"))
   expect_identical(descargas_sig(servidor)$solicitudes, despues$solicitudes)
   # La capa del territorio insular tiene otro nombre en esta edicion
-  islas <- suppressMessages(sig_marcogeoestadistico(2018, "TI", estado = "Colima", version = "febrero"))
+  islas <- suppressMessages(sig_mg(2018, "TI", estado = "Colima", version = "febrero"))
   esperar_un_mapa(islas)
   expect_identical(islas$NOMGEO, "Isla Socorro")
-  entidad <- suppressMessages(sig_marcogeoestadistico(2018, "entidades", estado = "Colima", version = "febrero"))
+  entidad <- suppressMessages(sig_mg(2018, "entidades", estado = "Colima", version = "febrero"))
   esperar_un_mapa(entidad)
   expect_identical(entidad$CVE_GEO, "06")
 })
@@ -645,23 +696,23 @@ test_that("producto por entidad: descarga solo la parte de la entidad pedida", {
 test_that("producto por entidad: Aguascalientes por omision y todo el pais combinando entidades", {
   servidor <- marcogeo_local()
   dos_entidades()
-  mensajes <- testthat::capture_messages(omision <- sig_marcogeoestadistico(2018, "municipios", version = "febrero"))
+  mensajes <- testthat::capture_messages(omision <- sig_mg(2018, "municipios", version = "febrero"))
   expect_match(mensajes, "No indicaste `estado`: se descarga el mapa de Aguascalientes", all = FALSE)
   esperar_un_mapa(omision)
   expect_identical(omision$CVEGEO, c("01001", "01002"))
 
   mensajes <- testthat::capture_messages(
-    pais <- sig_marcogeoestadistico(2018, "municipios", estado = "nacional", version = "febrero")
+    pais <- sig_mg(2018, "municipios", estado = "nacional", version = "febrero")
   )
   expect_match(mensajes, "solo por entidad: se descargan y se combinan los archivos de las 2 entidades", all = FALSE)
   esperar_un_mapa(pais)
   expect_identical(pais$CVEGEO, c("01001", "01002", "06001", "06002"))
   # Una entidad sin el mapa: error si se pide; se omite al combinar todo el pais
   expect_error(
-    suppressMessages(sig_marcogeoestadistico(2018, "territorio_insular", estado = "Aguascalientes", version = "febrero")),
+    suppressMessages(sig_mg(2018, "territorio_insular", estado = "Aguascalientes", version = "febrero")),
     "no publica el mapa \"territorio_insular\" de Aguascalientes en la edici\u00f3n 2018 \\(febrero\\).*estado = \"nacional\""
   )
-  islas <- suppressMessages(sig_marcogeoestadistico(2018, "territorio_insular", estado = "nacional", version = "febrero"))
+  islas <- suppressMessages(sig_mg(2018, "territorio_insular", estado = "nacional", version = "febrero"))
   esperar_un_mapa(islas)
   expect_identical(islas$CVE_ENT, "06")
 })
@@ -669,24 +720,24 @@ test_that("producto por entidad: Aguascalientes por omision y todo el pais combi
 test_that("producto por entidad: el zip de todo el pais del Censo Agropecuario 2022", {
   servidor <- marcogeo_local()
   expect_message(
-    municipios <- sig_marcogeoestadistico(2023, "municipios", version = "censo agropecuario 2022"),
+    municipios <- sig_mg(2023, "municipios", version = "censo agropecuario 2022"),
     "Descargando mgagro2022_integrado[.]zip"
   )
   esperar_un_mapa(municipios)
   expect_identical(municipios$CVEGEO, c("01001", "01002", "06001", "06002", "18001"))
-  entidades <- suppressMessages(sig_marcogeoestadistico(2023, "entidades", estado = "nacional", version = "censo agropecuario 2022"))
+  entidades <- suppressMessages(sig_mg(2023, "entidades", estado = "nacional", version = "censo agropecuario 2022"))
   esperar_un_mapa(entidades)
   expect_identical(entidades$NOMGEO, c("Aguascalientes", "Colima", "Nayarit"))
   # Por entidad, con la proyeccion escrita de otra manera en uno de los archivos
   dos <- suppressMessages(
-    sig_marcogeoestadistico(2023, "municipios", estado = c("Colima", "Aguascalientes"), version = "censo agropecuario 2022")
+    sig_mg(2023, "municipios", estado = c("Colima", "Aguascalientes"), version = "censo agropecuario 2022")
   )
   esperar_un_mapa(dos)
   expect_identical(dos$CVEGEO, c("01001", "01002", "06001", "06002"))
   # Los mapas que no estan en el zip de todo el pais se arman con las entidades
   dos_entidades()
   islas <- suppressMessages(
-    sig_marcogeoestadistico(2023, "territorio_insular", estado = "nacional", version = "censo agropecuario 2022")
+    sig_mg(2023, "territorio_insular", estado = "nacional", version = "censo agropecuario 2022")
   )
   esperar_un_mapa(islas)
   expect_identical(islas$CVEGEO, "060070199")
@@ -696,55 +747,55 @@ test_that("producto por entidad: errores del servidor y del contenido", {
   servidor <- marcogeo_local()
   # Producto que no esta en el servidor: no hay respuesta parcial
   expect_error(
-    suppressMessages(sig_marcogeoestadistico(2018, "municipios", estado = "Colima", version = "junio")),
+    suppressMessages(sig_mg(2018, "municipios", estado = "Colima", version = "junio")),
     "c\u00f3digo 200 a la descarga parcial de .*889463592587_s[.]zip"
   )
   # Producto sin el zip de una entidad
   expect_error(
-    suppressMessages(sig_marcogeoestadistico(2018, "municipios", estado = "Nayarit", version = "febrero")),
+    suppressMessages(sig_mg(2018, "municipios", estado = "Nayarit", version = "febrero")),
     "889463526636_s[.]zip no tiene la estructura esperada: no contiene el archivo de Nayarit"
   )
 })
 
 # Funcion exportada -------------------------------------------------------------------
 
-test_that("sig_marcogeoestadistico() valida los argumentos antes de descargar", {
+test_that("sig_mg() valida los argumentos antes de descargar", {
   servidor <- marcogeo_local()
   antes <- descargas_sig(servidor)$solicitudes
-  expect_error(sig_marcogeoestadistico(), "Debes indicar el a\u00f1o de edici\u00f3n")
-  expect_error(sig_marcogeoestadistico(mapa = "municipios"), "Debes indicar el a\u00f1o de edici\u00f3n")
-  expect_error(sig_marcogeoestadistico(2025), "Debes indicar el mapa en `mapa`")
-  expect_error(sig_marcogeoestadistico(2010, "municipios"), "Indica una en `version`")
+  expect_error(sig_mg(), "Debes indicar el a\u00f1o de edici\u00f3n")
+  expect_error(sig_mg(mapa = "municipios"), "Debes indicar el a\u00f1o de edici\u00f3n")
+  expect_error(sig_mg(2025), "Debes indicar el mapa en `mapa`")
+  expect_error(sig_mg(2010, "municipios"), "Indica una en `version`")
   # Con el orden de argumentos de sig_marcogeo(), la version cae en `estado`
-  expect_error(sig_marcogeoestadistico(2010, "municipios", "5.0"), "Indica una en `version`")
-  expect_error(sig_marcogeoestadistico(2009, "ageb"), "era una opci\u00f3n de sig_marcogeo")
-  expect_error(sig_marcogeoestadistico(2025, "municipios", estado = "Narnia"), "No se reconoce la entidad")
-  expect_error(sig_marcogeoestadistico(1995, "manzanas"), "no tiene el mapa \"manzanas\"")
+  expect_error(sig_mg(2010, "municipios", "5.0"), "Indica una en `version`")
+  expect_error(sig_mg(2009, "ageb"), "era una opci\u00f3n de sig_marcogeo")
+  expect_error(sig_mg(2025, "municipios", estado = "Narnia"), "No se reconoce la entidad")
+  expect_error(sig_mg(1995, "manzanas"), "no tiene el mapa \"manzanas\"")
   expect_identical(descargas_sig(servidor)$solicitudes, antes)
 })
 
-test_that("sig_marcogeoestadistico() avisa si falta el paquete sf, despues de validar", {
+test_that("sig_mg() avisa si falta el paquete sf, despues de validar", {
   local_mocked_bindings(requiere_paquete = function(paquete) detener("falta el paquete ", paquete))
-  expect_error(sig_marcogeoestadistico(2025, "municipios"), "falta el paquete sf")
-  expect_error(sig_marcogeoestadistico(2025, "colonias"), "no es una opci\u00f3n v\u00e1lida")
+  expect_error(sig_mg(2025, "municipios"), "falta el paquete sf")
+  expect_error(sig_mg(2025, "colonias"), "no es una opci\u00f3n v\u00e1lida")
 })
 
 test_that("con la copia local activada, las descargas se conservan en la carpeta del usuario", {
   servidor <- marcogeo_local()
   carpeta <- withr::local_tempdir()
   withr::local_options(importinegi.cache = TRUE, importinegi.cache_dir = carpeta)
-  primero <- suppressMessages(sig_marcogeoestadistico(1995, "entidades"))
+  primero <- suppressMessages(sig_mg(1995, "entidades"))
   esperar_un_mapa(primero)
   expect_true(file.exists(file.path(carpeta, "marcogeo", "702825292836_s.zip")))
-  colima <- suppressMessages(sig_marcogeoestadistico(2018, "municipios", estado = "Colima", version = "febrero"))
+  colima <- suppressMessages(sig_mg(2018, "municipios", estado = "Colima", version = "febrero"))
   expect_true(file.exists(file.path(carpeta, "marcogeo", "889463526636_06_colima.zip")))
-  capa <- suppressMessages(sig_marcogeoestadistico(2025, "municipios", estado = "Colima"))
+  capa <- suppressMessages(sig_mg(2025, "municipios", estado = "Colima"))
   expect_length(list.files(carpeta, pattern = "2025_1_06_MUN[.]zip$", recursive = TRUE), 1L)
   # La segunda vez no se pide nada al servidor
   antes <- descargas_sig(servidor)$solicitudes
   memoria_borrar()
-  expect_message(sig_marcogeoestadistico(1995, "entidades"), "Usando la copia local")
-  expect_message(sig_marcogeoestadistico(2025, "municipios", estado = "Colima"), "Usando la copia local")
+  expect_message(sig_mg(1995, "entidades"), "Usando la copia local")
+  expect_message(sig_mg(2025, "municipios", estado = "Colima"), "Usando la copia local")
   expect_identical(descargas_sig(servidor)$solicitudes, antes)
 })
 
@@ -752,9 +803,9 @@ test_that("con la copia local activada, las descargas se conservan en la carpeta
 
 test_that("bases_importinegi() lista las 26 ediciones del Marco Geoestadistico y sus mapas", {
   withr::local_options(importinegi.base = "http://127.0.0.1:9")
-  bases <- bases_importinegi("sig_marcogeoestadistico")
+  bases <- bases_importinegi("sig_mg")
   expect_identical(nrow(bases), 26L)
-  expect_identical(unique(bases$proyecto), "sig_marcogeoestadistico")
+  expect_identical(unique(bases$proyecto), "sig_mg")
   expect_identical(unique(bases$formato), "shp")
   expect_true(all(is.na(bases$modulo)))
   expect_false(anyNA(bases[c("year", "base", "descripcion", "tablas", "cobertura", "tamano_mb")]))
@@ -781,6 +832,6 @@ test_that("bases_importinegi() lista las 26 ediciones del Marco Geoestadistico y
   # Descarga por capa: la suma de los archivos de todo el pais
   expect_equal(fila(2025, "2025")$tamano_mb, round(sum(mg_capas$bytes[mg_capas$year == 2025]) / 1024^2, 1))
   # Filtros de bases_importinegi()
-  expect_identical(nrow(bases_importinegi("sig_marcogeoestadistico", year = 2018)), 3L)
-  expect_true("sig_marcogeoestadistico" %in% bases_importinegi(year = 2010)$proyecto)
+  expect_identical(nrow(bases_importinegi("sig_mg", year = 2018)), 3L)
+  expect_true("sig_mg" %in% bases_importinegi(year = 2010)$proyecto)
 })

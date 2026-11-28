@@ -11,6 +11,9 @@
 #   * descargar una sola parte de un zip remoto. Varios productos del INEGI son
 #     un zip de 2 a 3 GB que contiene, sin comprimir, un zip por entidad: con
 #     el indice se sabe en que bytes esta cada uno y se pide solo ese tramo.
+#     Tambien sirve con los archivos comprimidos: los productos de la Red
+#     Nacional de Caminos son un zip de 150 a 690 MB con todas sus capas, y de
+#     cada capa se descargan solo sus archivos (ver "Fuentes", al final).
 
 # Bytes del final de un zip que se leen para buscar su indice. El registro que
 # cierra un zip mide 22 bytes mas un comentario de hasta 65 535; en los zip del
@@ -51,7 +54,10 @@ zip_metodo <- function(metodo) {
 # Devuelve una tabla con una fila por archivo: `nombre` (con "/" como separador
 # de carpetas y "_" en lugar de cada byte que no es ASCII), `original` (el
 # nombre tal como esta en el zip, o NA si no es ASCII), `metodo`, `comprimido`,
-# `tamano` y `posicion` (la de su encabezado dentro del zip, desde 0).
+# `tamano`, `posicion` (la de su encabezado dentro del zip, desde 0), `crc` (la
+# suma de comprobacion CRC-32 de su contenido) y `fin` (la posicion donde
+# empieza lo que sigue al archivo en el zip: el encabezado del siguiente o el
+# indice).
 zip_indice_interpretar <- function(cola, tamano, leer) {
   inicio_cola <- tamano - length(cola)
   fin <- NA
@@ -89,6 +95,7 @@ zip_indice_interpretar <- function(cola, tamano, leer) {
   inicio <- 1
   while (inicio + 45 <= length(indice) && zip_firma(indice, inicio, c(0x50, 0x4b, 0x01, 0x02))) {
     metodo <- zip_campo(indice, inicio, 10, 2)
+    crc <- zip_campo(indice, inicio, 16, 4)
     comprimido <- zip_campo(indice, inicio, 20, 4)
     descomprimido <- zip_campo(indice, inicio, 24, 4)
     largo_nombre <- zip_campo(indice, inicio, 28, 2)
@@ -130,6 +137,7 @@ zip_indice_interpretar <- function(cola, tamano, leer) {
       comprimido = comprimido,
       tamano = descomprimido,
       posicion = posicion,
+      crc = crc,
       stringsAsFactors = FALSE
     )
     inicio <- inicio + 46 + largo_nombre + largo_extra + largo_comentario
@@ -137,10 +145,16 @@ zip_indice_interpretar <- function(cola, tamano, leer) {
   if (length(filas) == 0) {
     return(data.frame(
       nombre = character(), original = character(), metodo = numeric(), comprimido = numeric(),
-      tamano = numeric(), posicion = numeric(), stringsAsFactors = FALSE
+      tamano = numeric(), posicion = numeric(), crc = numeric(), fin = numeric(), stringsAsFactors = FALSE
     ))
   }
-  do.call(rbind, filas)
+  tabla <- do.call(rbind, filas)
+  # Cada archivo ocupa desde su encabezado hasta el del siguiente; el ultimo,
+  # hasta el indice.
+  orden <- order(tabla$posicion)
+  tabla$fin <- NA_real_
+  tabla$fin[orden] <- c(tabla$posicion[orden][-1], posicion_indice)
+  tabla
 }
 
 # Indice de un zip guardado en disco.
@@ -262,4 +276,286 @@ zip_remoto_entrada <- function(url, entrada, destino, silencioso = FALSE) {
     file.copy(parcial, destino, overwrite = TRUE)
   }
   invisible(destino)
+}
+
+# Fuentes --------------------------------------------------------------------------
+#
+# Una "fuente" es un zip del que se leen tramos: un archivo remoto, que se lee
+# con solicitudes parciales, o un archivo local. Con una fuente se obtiene el
+# indice del zip (o el de un zip guardado sin comprimir dentro de el) y se
+# descargan solo algunos de sus archivos, esten o no comprimidos.
+#
+# Los archivos descargados no se pueden abrir sueltos: un archivo comprimido con
+# Deflate no trae encabezado ni suma de comprobacion. Por eso se "empacan" en un
+# zip nuevo, pequeño, con los nombres que se indiquen: se copian sus datos tal
+# como estan, sin descomprimirlos, y se escribe un indice nuevo con los
+# tamaños y las sumas de comprobacion del indice original. Ese zip lo abre
+# utils::unzip(). Como utils::unzip() no revisa las sumas de comprobacion, lo
+# que protege de una descarga incompleta es que cada tramo recibido mida lo
+# pedido y que cada archivo, al extraerlo, mida lo que dice el indice (ver
+# zip_extraer_completo()).
+
+# Bytes de un numero entero sin signo, con el byte menos significativo primero.
+zip_bytes <- function(valor, n) {
+  as.raw((valor %/% 256^(seq_len(n) - 1)) %% 256)
+}
+
+# Copia `cuantos` bytes de una conexion a otra, por bloques.
+zip_copiar_bytes <- function(origen, salida, cuantos) {
+  while (cuantos > 0) {
+    bloque <- readBin(origen, what = "raw", n = min(cuantos, 8 * 1024^2))
+    if (length(bloque) == 0) {
+      return(FALSE)
+    }
+    writeBin(bloque, salida)
+    cuantos <- cuantos - length(bloque)
+  }
+  TRUE
+}
+
+# Extrae en `carpeta` todos los archivos de un zip y comprueba que cada uno
+# mida lo que dice el indice del zip. utils::unzip() avisa cuando los datos
+# comprimidos estan truncados, pero no revisa las sumas de comprobacion.
+zip_extraer_completo <- function(zip, carpeta) {
+  extraer_zip(zip, carpeta)
+  indice <- zip_indice_local(zip)
+  indice <- indice[!grepl("/$", indice$nombre), ]
+  medidos <- file.size(file.path(carpeta, indice$nombre))
+  if (anyNA(medidos) || any(medidos != indice$tamano)) {
+    detener("No se pudo descomprimir ", basename(zip), ": su contenido no mide lo que indica su \u00edndice.")
+  }
+  invisible(carpeta)
+}
+
+# Fuente de un zip guardado en disco.
+zip_fuente_local <- function(archivo) {
+  if (!es_zip(archivo)) {
+    detener("El archivo ", basename(archivo), " no es un zip v\u00e1lido.")
+  }
+  list(tipo = "local", nombre = basename(archivo), ruta = archivo, tamano = file.size(archivo))
+}
+
+# Fuente de un zip remoto. Pide al servidor el final del archivo, donde esta su
+# indice, y lo conserva.
+#
+# Si el servidor no atiende la solicitud parcial y envia el archivo completo
+# (codigo 200), el archivo no se pierde: queda en `completo` y la fuente es ese
+# archivo local, con `completa = TRUE`. La respuesta se recibe en disco, no en
+# la memoria, por si es el archivo entero.
+#
+# La fuente remota se guarda en la memoria de la sesion.
+zip_fuente_remota <- function(url, completo) {
+  url <- inegi_url(url)
+  clave <- paste0("zip_fuente:", url)
+  guardada <- memoria_obtener(clave)
+  if (!is.null(guardada)) {
+    return(guardada)
+  }
+  dir.create(dirname(completo), recursive = TRUE, showWarnings = FALSE)
+  recibido <- paste0(completo, ".parcial")
+  on.exit(unlink(recibido), add = TRUE)
+  solicitud <- httr2::req_headers(
+    inegi_solicitud(url), Range = paste0("bytes=-", zip_posicion(zip_tamano_cola()))
+  )
+  respuesta <- inegi_ejecutar(solicitud, destino = recibido)
+  estado <- httr2::resp_status(respuesta)
+  if (estado == 206) {
+    rango <- httr2::resp_header(respuesta, "Content-Range")
+    tamano <- suppressWarnings(as.numeric(sub("^.*/", "", if (is.null(rango)) "" else rango)))
+    if (is.na(tamano)) {
+      detener("El INEGI no indic\u00f3 el tama\u00f1o de ", url, "; no se puede leer su \u00edndice.")
+    }
+    fuente <- list(
+      tipo = "remota", nombre = basename(url), url = url, tamano = tamano,
+      cola = readBin(recibido, what = "raw", n = file.size(recibido))
+    )
+    return(memoria_guardar(clave, fuente))
+  }
+  if (estado == 404 || (estado < 400 && !es_zip(recibido))) {
+    detener(
+      "El INEGI no tiene publicado el archivo ", url, " ",
+      "(su sitio respondi\u00f3 con una p\u00e1gina de \"no encontrado\"). ",
+      "Es posible que la direcci\u00f3n haya cambiado; puedes reportarlo en ",
+      "https://github.com/crenteriam/importinegi/issues"
+    )
+  }
+  if (estado >= 400) {
+    detener("El INEGI respondi\u00f3 con el c\u00f3digo ", estado, " al solicitar ", url, ".")
+  }
+  # El servidor envio el archivo completo
+  unlink(completo)
+  if (!file.rename(recibido, completo)) {
+    file.copy(recibido, completo, overwrite = TRUE)
+  }
+  fuente <- zip_fuente_local(completo)
+  fuente$completa <- TRUE
+  fuente
+}
+
+# Lee en la memoria `cuantos` bytes de la fuente a partir de la posicion `desde`
+# (contando desde 0).
+zip_fuente_leer <- function(fuente, desde, cuantos) {
+  if (cuantos <= 0) {
+    return(raw())
+  }
+  if (identical(fuente$tipo, "local")) {
+    conexion <- file(fuente$ruta, open = "rb")
+    on.exit(close(conexion), add = TRUE)
+    seek(conexion, where = desde, origin = "start")
+    return(readBin(conexion, what = "raw", n = cuantos))
+  }
+  # El final del archivo ya se tiene
+  inicio_cola <- fuente$tamano - length(fuente$cola)
+  if (desde >= inicio_cola && desde + cuantos <= fuente$tamano) {
+    return(fuente$cola[desde - inicio_cola + seq_len(cuantos)])
+  }
+  tramo <- paste0(zip_posicion(desde), "-", zip_posicion(desde + cuantos - 1))
+  httr2::resp_body_raw(zip_remoto_solicitar(fuente$url, tramo))
+}
+
+# Indice del zip que ocupa `largo` bytes de la fuente a partir de `inicio`: toda
+# la fuente o un zip guardado sin comprimir dentro de ella. Las posiciones del
+# indice son posiciones en la fuente.
+zip_fuente_indice <- function(fuente, inicio = 0, largo = fuente$tamano) {
+  clave <- paste0("zip_indice:", fuente$url %||% fuente$ruta, ":", zip_posicion(inicio))
+  guardado <- if (identical(fuente$tipo, "remota")) memoria_obtener(clave)
+  if (!is.null(guardado)) {
+    return(guardado)
+  }
+  cuantos <- min(largo, zip_tamano_cola())
+  cola <- zip_fuente_leer(fuente, inicio + largo - cuantos, cuantos)
+  indice <- zip_indice_interpretar(cola, largo, function(desde, n) zip_fuente_leer(fuente, inicio + desde, n))
+  indice$posicion <- indice$posicion + inicio
+  indice$fin <- indice$fin + inicio
+  if (identical(fuente$tipo, "remota")) {
+    memoria_guardar(clave, indice)
+  }
+  indice
+}
+
+# Posicion en la fuente donde empiezan los datos de un archivo del zip (`entrada`
+# es su fila en el indice): despues de su encabezado, que mide 30 bytes mas el
+# nombre y un campo adicional de largo variable.
+zip_fuente_datos <- function(fuente, entrada) {
+  clave <- paste0("zip_datos:", fuente$url %||% fuente$ruta, ":", zip_posicion(entrada$posicion))
+  guardada <- if (identical(fuente$tipo, "remota")) memoria_obtener(clave)
+  if (!is.null(guardada)) {
+    return(guardada)
+  }
+  encabezado <- zip_fuente_leer(fuente, entrada$posicion, 30)
+  if (length(encabezado) < 30 || !zip_firma(encabezado, 1, c(0x50, 0x4b, 0x03, 0x04))) {
+    detener("El \u00edndice de ", fuente$nombre, " no corresponde a su contenido.")
+  }
+  datos <- entrada$posicion + 30 + zip_campo(encabezado, 1, 26, 2) + zip_campo(encabezado, 1, 28, 2)
+  if (identical(fuente$tipo, "remota")) {
+    memoria_guardar(clave, datos)
+  }
+  datos
+}
+
+# Empaca en `destino` (un zip nuevo) los archivos de la fuente indicados en
+# `entradas` (filas de su indice), con los nombres de `nombres`. De una fuente
+# remota descarga solo esos archivos: una solicitud parcial por cada grupo de
+# archivos contiguos, que se recibe en disco.
+zip_fuente_empacar <- function(fuente, entradas, nombres, destino, progreso = FALSE) {
+  zip_exigir_metodos(entradas, fuente$nombre)
+  limite <- 4294967295
+  if (any(entradas$comprimido >= limite | entradas$tamano >= limite) ||
+      sum(entradas$comprimido) + 200 * nrow(entradas) >= limite) {
+    detener(
+      "Los archivos de ", fuente$nombre, " que se piden pesan 4 GB o m\u00e1s y no se pueden descargar por separado."
+    )
+  }
+  orden <- order(entradas$posicion)
+  entradas <- entradas[orden, ]
+  nombres <- nombres[orden]
+  grupos <- cumsum(c(TRUE, entradas$posicion[-1] != entradas$fin[-nrow(entradas)]))
+
+  dir.create(dirname(destino), recursive = TRUE, showWarnings = FALSE)
+  parcial <- paste0(destino, ".parcial")
+  on.exit(unlink(parcial), add = TRUE)
+  salida <- file(parcial, open = "wb")
+  abierta <- TRUE
+  on.exit(if (abierta) close(salida), add = TRUE)
+
+  indice <- raw()
+  escritos <- 0
+  for (grupo in unique(grupos)) {
+    filas <- which(grupos == grupo)
+    inicio <- entradas$posicion[filas[1]]
+    largo <- entradas$fin[filas[length(filas)]] - inicio
+    registros <- zip_empacar_tramo(fuente, entradas[filas, ], nombres[filas], inicio, largo, salida, escritos, progreso)
+    indice <- c(indice, registros)
+    escritos <- escritos + sum(30 + nchar(nombres[filas], type = "bytes") + entradas$comprimido[filas])
+  }
+  writeBin(
+    c(
+      indice, as.raw(c(0x50, 0x4b, 0x05, 0x06)), zip_bytes(0, 4),
+      zip_bytes(nrow(entradas), 2), zip_bytes(nrow(entradas), 2),
+      zip_bytes(length(indice), 4), zip_bytes(escritos, 4), zip_bytes(0, 2)
+    ),
+    salida
+  )
+  close(salida)
+  abierta <- FALSE
+  unlink(destino)
+  if (!file.rename(parcial, destino)) {
+    file.copy(parcial, destino, overwrite = TRUE)
+  }
+  invisible(destino)
+}
+
+# Copia a `salida` los archivos de un tramo de la fuente (un grupo de archivos
+# contiguos, que ocupa `largo` bytes a partir de `inicio`), cada uno con un
+# encabezado nuevo, y devuelve sus registros para el indice del zip nuevo.
+# `escritos` son los bytes que ya tiene `salida`.
+zip_empacar_tramo <- function(fuente, entradas, nombres, inicio, largo, salida, escritos, progreso) {
+  if (identical(fuente$tipo, "local")) {
+    ruta <- fuente$ruta
+    base <- 0
+  } else {
+    ruta <- tempfile("importinegi_", fileext = ".tramo")
+    on.exit(unlink(ruta), add = TRUE)
+    zip_remoto_solicitar(
+      fuente$url, paste0(zip_posicion(inicio), "-", zip_posicion(inicio + largo - 1)),
+      destino = ruta, progreso = progreso
+    )
+    if (!file.exists(ruta) || file.size(ruta) != largo) {
+      detener("La descarga de una parte de ", fuente$nombre, " qued\u00f3 incompleta. Intenta de nuevo.")
+    }
+    base <- inicio
+  }
+  origen <- file(ruta, open = "rb")
+  on.exit(close(origen), add = TRUE, after = FALSE)
+
+  registros <- raw()
+  for (i in seq_len(nrow(entradas))) {
+    entrada <- entradas[i, ]
+    seek(origen, where = entrada$posicion - base, origin = "start")
+    encabezado <- readBin(origen, what = "raw", n = 30)
+    if (length(encabezado) < 30 || !zip_firma(encabezado, 1, c(0x50, 0x4b, 0x03, 0x04))) {
+      detener("El \u00edndice de ", fuente$nombre, " no corresponde a su contenido.")
+    }
+    datos <- entrada$posicion - base + 30 + zip_campo(encabezado, 1, 26, 2) + zip_campo(encabezado, 1, 28, 2)
+    seek(origen, where = datos, origin = "start")
+    nombre <- charToRaw(nombres[i])
+    # Campos que comparten el encabezado y el registro del indice: version,
+    # marcas, metodo, hora, fecha (1 de enero de 1980), suma de comprobacion,
+    # tamaños y largo del nombre y del campo adicional
+    comunes <- c(
+      zip_bytes(20, 2), zip_bytes(0, 2), zip_bytes(entrada$metodo, 2), zip_bytes(0, 2), zip_bytes(33, 2),
+      zip_bytes(entrada$crc, 4), zip_bytes(entrada$comprimido, 4), zip_bytes(entrada$tamano, 4),
+      zip_bytes(length(nombre), 2), zip_bytes(0, 2)
+    )
+    writeBin(c(as.raw(c(0x50, 0x4b, 0x03, 0x04)), comunes, nombre), salida)
+    if (!zip_copiar_bytes(origen, salida, entrada$comprimido)) {
+      detener("La descarga de una parte de ", fuente$nombre, " qued\u00f3 incompleta. Intenta de nuevo.")
+    }
+    registros <- c(
+      registros, as.raw(c(0x50, 0x4b, 0x01, 0x02)), zip_bytes(20, 2), comunes,
+      zip_bytes(0, 2), zip_bytes(0, 2), zip_bytes(0, 2), zip_bytes(0, 4), zip_bytes(escritos, 4), nombre
+    )
+    escritos <- escritos + 30 + length(nombre) + entrada$comprimido
+  }
+  registros
 }
