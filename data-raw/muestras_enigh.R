@@ -1,5 +1,5 @@
-# Genera los archivos de muestra con los que se prueban enigh_tradicional() y
-# enigh_nc() sin conexion (tests/testthat/fixtures/enigh).
+# Genera los archivos de muestra con los que se prueban enigh_tradicional(),
+# enigh_nc() y enigh_ns() sin conexion (tests/testthat/fixtures/enigh).
 #
 # Uso, desde la carpeta raiz del paquete:
 #
@@ -40,6 +40,26 @@
 #   nc2014_*  Concentrado en mayusculas y las demas tablas en minusculas; el
 #             zip de erogaciones no trae la tabla que se espera.
 #
+# Las muestras de la Nueva serie (ns*) imitan los 75 zip en DBF del INEGI,
+# revisados el 27 de noviembre de 2026 (encabezado y recorrido completo de las
+# 75 tablas). Cada zip trae un solo DBF, que se llama como la tabla del INEGI
+# ("concentradohogar.dbf"), con los nombres de las columnas en minusculas, solo
+# campos C y N, sin pagina de codigos declarada y sin la marca de fin de
+# archivo. Los dos primeros digitos del folio de la vivienda son la entidad:
+#
+#   ns2016_*  Factor de 8 digitos, `ubica_geo` de 9 caracteres y `ageb`; nombres
+#             recortados a 10 caracteres; codigos "&" y -1 de "no especificado".
+#             Los zip de viviendas y del concentrado traen ademas una nota de
+#             texto, como los de 2016 y 2018 del INEGI.
+#   ns2018_*  `ubica_geo` de 5 caracteres, sin `ageb`.
+#   ns2020_*  Factor de 5 digitos; la tabla de poblacion no trae el factor; una
+#             de las cinco tablas que empiezan en 2020 (ingresos_jcf).
+#   ns2022_*  Las tablas de personas traen `entidad`, el diseno muestral y el
+#             factor.
+#   ns2024_*  Clave de gasto de 6 caracteres; los cuatro nombres que antes
+#             llegaban recortados ya vienen acortados por el INEGI; el zip de
+#             gastos con tarjeta no trae la tabla que se espera.
+#
 # Al regenerar las muestras cambian todos los zip, porque guardan la fecha de
 # sus archivos: conviene restaurar con git los que no cambiaron de contenido.
 
@@ -60,7 +80,9 @@ source("data-raw/muestras_comun.R")
 #   asteriscos  Lista con nombre: en esos campos, las filas indicadas se llenan
 #               con asteriscos. Los NA se escriben en blanco.
 #   pagina      Byte 29 del encabezado: pagina de codigos (0x03 = CP1252).
-escribir_dbf <- function(datos, tipos, borrados = integer(), asteriscos = list(), pagina = 0x03) {
+#   fin         Escribir la marca de fin de archivo (0x1A) despues del ultimo
+#               registro. Los DBF de la Nueva serie no la tienen.
+escribir_dbf <- function(datos, tipos, borrados = integer(), asteriscos = list(), pagina = 0x03, fin = TRUE) {
   stopifnot(identical(names(datos), names(tipos)))
   partes <- regmatches(tipos, regexec("^([CNF])([0-9]+)(?:[.]([0-9]+))?$", tipos))
   tipo <- vapply(partes, function(p) p[2], character(1))
@@ -101,7 +123,9 @@ escribir_dbf <- function(datos, tipos, borrados = integer(), asteriscos = list()
   on.exit(close(conexion))
   writeBin(c(encabezado, campos, as.raw(0x0d)), conexion)
   writeBin(charToRaw(paste(registros, collapse = "")), conexion)
-  writeBin(as.raw(0x1a), conexion)
+  if (fin) {
+    writeBin(as.raw(0x1a), conexion)
+  }
   archivo
 }
 
@@ -470,6 +494,198 @@ zip_enigh("nc2014_poblacion.zip", list(
 # El zip de erogaciones de esta muestra no trae la tabla de erogaciones
 zip_enigh("nc2014_erogaciones.zip", list(
   "otra_tabla.dbf" = escribir_dbf(tabla(folioviv = viv14[1], clave = "Q001"), c(folioviv = "C10", clave = "C4"))
+))
+
+# Nueva serie -------------------------------------------------------------------------
+
+# DBF como los de la Nueva serie: sin pagina de codigos y sin marca de fin.
+dbf_ns <- function(datos, tipos) {
+  escribir_dbf(datos, tipos, pagina = 0x00, fin = FALSE)
+}
+
+# Nota que acompana a las tablas de viviendas y del concentrado de 2016 y 2018.
+# El texto es inventado; dice lo mismo que la nota del INEGI.
+nota_ns <- function(year) {
+  paste0(
+    "El 29 de noviembre de 2021 se reemplazaron las tablas de viviendas y concentradohogar de la ENIGH ",
+    year, " Nueva serie: se actualizo el factor de expansion con la estimacion de poblacion del Marco ",
+    "de Muestreo de Viviendas."
+  )
+}
+
+# Folio de la vivienda: entidad (2), ambito (1; 6 es rural), UPM (4), decena (1)
+# y vivienda (2). Aguascalientes, Colima, Jalisco (una urbana y una rural) y Sonora.
+viv_ns <- c("0100013605", "0600123401", "1400456702", "1460456703", "2600789104")
+
+# Edicion 2016: factor de 8 digitos, ubica_geo de 9 caracteres y ageb
+zip_enigh(
+  "ns2016_concentradohogar.zip",
+  list("concentradohogar.dbf" = dbf_ns(
+    tabla(folioviv = viv_ns[1:4], foliohog = c("1", "1", "1", "2"),
+          ubica_geo = c("010010000", "060020000", "140390000", "140940000"), ageb = rep("000-0", 4),
+          tam_loc = c("1", "2", "1", "4"), est_socio = c("3", "2", "3", "1"), est_dis = c("002", "101", "235", "241"),
+          upm = c("0000136", "0001234", "0004567", "0004567"), factor = c(245, 180, 1310, 96),
+          clase_hog = c("2", "2", "1", "3"), ing_cor = c(48213.55, 30110, 9120.4, 0),
+          gasto_mon = c(31077.02, 28990.5, NA, 4100)),
+    c(folioviv = "C10", foliohog = "C1", ubica_geo = "C9", ageb = "C5", tam_loc = "C1", est_socio = "C1",
+      est_dis = "C3", upm = "C7", factor = "N8", clase_hog = "C1", ing_cor = "N12.2", gasto_mon = "N12.2")
+  )),
+  otros = list("nota_bases_datos_enigh2016_ns.txt" = nota_ns(2016))
+)
+zip_enigh(
+  "ns2016_viviendas.zip",
+  list("viviendas.dbf" = dbf_ns(
+    tabla(folioviv = viv_ns[1:4], tipo_viv = c("1", "&", "2", "1"), antiguedad = c(35, NA, 20, 8),
+          estim_pago = c(-1, 2500, NA, 1800), combustibl = c("3", "3", "1", "&"), medidor_lu = c("1", "1", "2", NA),
+          ubica_geo = c("010010000", "060020000", "140390000", "140940000"), ageb = rep("000-0", 4),
+          tam_loc = c("1", "2", "1", "4"), est_dis = c("002", "101", "235", "241"),
+          upm = c("0000136", "0001234", "0004567", "0004567"), factor = c(245, 180, 1310, 96)),
+    c(folioviv = "C10", tipo_viv = "C1", antiguedad = "N2", estim_pago = "N9", combustibl = "C1",
+      medidor_lu = "C1", ubica_geo = "C9", ageb = "C5", tam_loc = "C1", est_dis = "C3", upm = "C7", factor = "N8")
+  )),
+  otros = list("nota_bases_datos_enigh2016_ns.txt" = nota_ns(2016))
+)
+zip_enigh("ns2016_hogares.zip", list(
+  "hogares.dbf" = dbf_ns(
+    tabla(folioviv = viv_ns[1:4], foliohog = c("1", "1", "1", "2"), huespedes = c(0, 0, 1, 0),
+          num_pickup = c(0, 1, 0, -1), anio_picku = c(NA, "98", NA, "&"), num_carret = c(0, 0, 2, 0),
+          anio_carre = c(NA, NA, "05", NA), acc_alim1 = c("2", "1", "2", NA)),
+    c(folioviv = "C10", foliohog = "C1", huespedes = "N1", num_pickup = "N2", anio_picku = "C2",
+      num_carret = "N2", anio_carre = "C2", acc_alim1 = "C1")
+  )
+))
+zip_enigh("ns2016_poblacion.zip", list(
+  "poblacion.dbf" = dbf_ns(
+    tabla(folioviv = viv_ns[c(1, 1, 2, 3, 4)], foliohog = c("1", "1", "1", "1", "2"),
+          numren = c("01", "02", "01", "01", "01"), parentesco = c("101", "201", "101", "101", "101"),
+          sexo = c("1", "2", "2", "1", "2"), edad = c(44, 41, 67, 29, 103)),
+    c(folioviv = "C10", foliohog = "C1", numren = "C2", parentesco = "C3", sexo = "C1", edad = "N3")
+  )
+))
+
+# Edicion 2018: ubica_geo de 5 caracteres, sin ageb
+zip_enigh(
+  "ns2018_concentradohogar.zip",
+  list("concentradohogar.dbf" = dbf_ns(
+    tabla(folioviv = viv_ns[c(1, 3, 5)], foliohog = c("1", "1", "1"), ubica_geo = c("01001", "14039", "26030"),
+          tam_loc = c("1", "1", "2"), est_socio = c("3", "3", "2"), est_dis = c("002", "235", "402"),
+          upm = c("0000136", "0004567", "0007891"), factor = c(250, 1340, 415),
+          ing_cor = c(50100.25, 9800, 41250.8)),
+    c(folioviv = "C10", foliohog = "C1", ubica_geo = "C5", tam_loc = "C1", est_socio = "C1", est_dis = "C3",
+      upm = "C7", factor = "N8", ing_cor = "N12.2")
+  )),
+  otros = list("nota_bases_datos_enigh2018_ns.txt" = nota_ns(2018))
+)
+zip_enigh(
+  "ns2018_viviendas.zip",
+  list("viviendas.dbf" = dbf_ns(
+    tabla(folioviv = viv_ns[c(1, 3, 5)], tipo_viv = c("1", "2", "1"), antiguedad = c(37, 22, NA),
+          procaptar = c("2", "&", "1"), combustibl = c("3", "1", "3"), medidor_lu = c("1", "2", "1"),
+          ubica_geo = c("01001", "14039", "26030"), est_dis = c("002", "235", "402"),
+          upm = c("0000136", "0004567", "0007891"), factor = c(250, 1340, 415)),
+    c(folioviv = "C10", tipo_viv = "C1", antiguedad = "N2", procaptar = "C1", combustibl = "C1",
+      medidor_lu = "C1", ubica_geo = "C5", est_dis = "C3", upm = "C7", factor = "N8")
+  )),
+  otros = list("nota_bases_datos_enigh2018_ns.txt" = nota_ns(2018))
+)
+
+# Edicion 2020: factor de 5 digitos; la poblacion no trae el factor
+zip_enigh("ns2020_concentradohogar.zip", list(
+  "concentradohogar.dbf" = dbf_ns(
+    tabla(folioviv = viv_ns[c(1, 3, 4)], foliohog = c("1", "1", "1"), ubica_geo = c("01001", "14039", "14094"),
+          tam_loc = c("1", "1", "4"), est_dis = c("002", "235", "241"), upm = c("0000136", "0004567", "0004568"),
+          factor = c(260, 1405, 101), ing_cor = c(52200, 11300.75, 6020)),
+    c(folioviv = "C10", foliohog = "C1", ubica_geo = "C5", tam_loc = "C1", est_dis = "C3", upm = "C7",
+      factor = "N5", ing_cor = "N12.2")
+  )
+))
+zip_enigh("ns2020_poblacion.zip", list(
+  "poblacion.dbf" = dbf_ns(
+    tabla(folioviv = viv_ns[c(1, 1, 3, 4, 4)], foliohog = c("1", "1", "1", "1", "1"),
+          numren = c("01", "02", "01", "01", "02"), parentesco = c("101", "201", "101", "101", "301"),
+          sexo = c("1", "2", "1", "2", "1"), edad = c(48, 45, 33, 61, 30),
+          disc_camin = c("4", "4", "4", "2", "&")),
+    c(folioviv = "C10", foliohog = "C1", numren = "C2", parentesco = "C3", sexo = "C1", edad = "N3",
+      disc_camin = "C1")
+  )
+))
+zip_enigh("ns2020_ingresos_jcf.zip", list(
+  "ingresos_jcf.dbf" = dbf_ns(
+    tabla(folioviv = viv_ns[c(3, 4)], foliohog = c("1", "1"), numren = c("01", "02"), clave = c("P108", "P108"),
+          mes_1 = c("08", "07"), ing_1 = c(3748, 3748), ing_tri = c(11060.65, 7373.77)),
+    c(folioviv = "C10", foliohog = "C1", numren = "C2", clave = "C4", mes_1 = "C2", ing_1 = "N8", ing_tri = "N12.2")
+  )
+))
+
+# Edicion 2022: las tablas de personas traen la entidad, el diseno y el factor
+zip_enigh("ns2022_poblacion.zip", list(
+  "poblacion.dbf" = dbf_ns(
+    tabla(folioviv = viv_ns[c(2, 3, 3, 4, 5)], foliohog = c("1", "1", "1", "1", "1"),
+          numren = c("01", "01", "02", "01", "01"), sexo = c("2", "1", "2", "2", "1"), edad = c(70, 35, 34, 63, 52),
+          entidad = c("06", "14", "14", "14", "26"), est_dis = c("101", "235", "235", "241", "402"),
+          upm = c("0001234", "0004567", "0004567", "0004568", "0007891"), factor = c(190, 1450, 1450, 104, 430)),
+    c(folioviv = "C10", foliohog = "C1", numren = "C2", sexo = "C1", edad = "N3", entidad = "C2",
+      est_dis = "C3", upm = "C7", factor = "N5")
+  )
+))
+zip_enigh("ns2022_ingresos.zip", list(
+  "ingresos.dbf" = dbf_ns(
+    tabla(folioviv = viv_ns[c(2, 3, 3, 5)], foliohog = c("1", "1", "1", "1"), numren = c("01", "01", "01", "01"),
+          clave = c("P032", "P001", "P009", "P001"), ing_1 = c(2550, 9000, 0, 14500),
+          ing_tri = c(7524.59, 26557.37, 1500.5, 42786.88), entidad = c("06", "14", "14", "26"),
+          est_dis = c("101", "235", "235", "402"), upm = c("0001234", "0004567", "0004567", "0007891"),
+          factor = c(190, 1450, 1450, 430)),
+    c(folioviv = "C10", foliohog = "C1", numren = "C2", clave = "C4", ing_1 = "N8", ing_tri = "N12.2",
+      entidad = "C2", est_dis = "C3", upm = "C7", factor = "N5")
+  )
+))
+
+# Edicion 2024: clave de gasto de 6 caracteres y nombres acortados por el INEGI
+zip_enigh("ns2024_concentradohogar.zip", list(
+  "concentradohogar.dbf" = dbf_ns(
+    tabla(folioviv = viv_ns, foliohog = c("1", "1", "1", "1", "1"),
+          ubica_geo = c("01001", "06002", "14039", "14094", "26030"), tam_loc = c("1", "2", "1", "4", "2"),
+          est_socio = c("3", "2", "3", "1", "2"), est_dis = c("002", "101", "235", "241", "402"),
+          upm = c("0000136", "0001234", "0004567", "0004568", "0007891"), factor = c(270, 195, 1480, 110, 440),
+          ing_cor = c(61250.8, 37990.1, 12400, 7015.5, 55120), ambul_serv = c(310.5, 0, NA, 0, 1200),
+          medic_prod = c(0, 150.25, 0, -1, 80)),
+    c(folioviv = "C10", foliohog = "C1", ubica_geo = "C5", tam_loc = "C1", est_socio = "C1", est_dis = "C3",
+      upm = "C7", factor = "N5", ing_cor = "N12.2", ambul_serv = "N10.2", medic_prod = "N10.2")
+  )
+))
+zip_enigh("ns2024_viviendas.zip", list(
+  "viviendas.dbf" = dbf_ns(
+    tabla(folioviv = viv_ns, tipo_viv = c("1", "1", "&", "2", "1"), antiguedad = c(40, 12, NA, 25, -1),
+          combus = c("3", "3", "1", "&", "3"), medid_luz = c("1", "1", NA, "2", "1"),
+          ubica_geo = c("01001", "06002", "14039", "14094", "26030"), est_dis = c("002", "101", "235", "241", "402"),
+          upm = c("0000136", "0001234", "0004567", "0004568", "0007891"), factor = c(270, 195, 1480, 110, 440)),
+    c(folioviv = "C10", tipo_viv = "C1", antiguedad = "N2", combus = "C1", medid_luz = "C1", ubica_geo = "C5",
+      est_dis = "C3", upm = "C7", factor = "N5")
+  )
+))
+zip_enigh("ns2024_hogares.zip", list(
+  "hogares.dbf" = dbf_ns(
+    tabla(folioviv = viv_ns, foliohog = c("1", "1", "1", "1", "1"), huespedes = c(0, 0, 0, 2, 0),
+          num_pick = c(1, 0, 0, 0, 1), anio_pick = c("12", NA, NA, NA, "&"), anio_carre = c(NA, NA, "05", NA, NA),
+          entidad = c("01", "06", "14", "14", "26"), factor = c(270, 195, 1480, 110, 440)),
+    c(folioviv = "C10", foliohog = "C1", huespedes = "N1", num_pick = "N2", anio_pick = "C2", anio_carre = "C2",
+      entidad = "C2", factor = "N5")
+  )
+))
+zip_enigh("ns2024_gastoshogar.zip", list(
+  "gastoshogar.dbf" = dbf_ns(
+    tabla(folioviv = viv_ns[c(1, 1, 3, 4, 5, 5)], foliohog = rep("1", 6),
+          clave = c("011111", "045111", "011111", "072211", "011111", "181212"),
+          tipo_gasto = c("G1", "G1", "G1", "G3", "G1", "G2"), mes_dia = c("0914", NA, "1002", NA, "0921", NA),
+          gasto = c(151.2, 900, 77, NA, 210.4, 3300), gasto_tri = c(1971.43, 2655.74, 1003.97, 0, 2743.34, 9737.7),
+          entidad = c("01", "01", "14", "14", "26", "26"), factor = c(270, 270, 1480, 110, 440, 440)),
+    c(folioviv = "C10", foliohog = "C1", clave = "C6", tipo_gasto = "C2", mes_dia = "C4", gasto = "N12.2",
+      gasto_tri = "N12.2", entidad = "C2", factor = "N5")
+  )
+))
+# El zip de gastos con tarjeta de esta muestra no trae la tabla que se espera
+zip_enigh("ns2024_gastotarjetas.zip", list(
+  "otra_tabla.dbf" = dbf_ns(tabla(folioviv = viv_ns[1], clave = "TB01"), c(folioviv = "C10", clave = "C4"))
 ))
 
 message("Muestras de la ENIGH generadas en ", destino, ": ", length(list.files(destino)), " archivos.")

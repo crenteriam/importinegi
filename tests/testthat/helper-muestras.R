@@ -269,15 +269,18 @@ servidor_prueba <- function(entorno = parent.frame()) {
   # Archivos de la Nueva construccion de la ENIGH, con la misma regla: la
   # muestra de ".../2010/microdatos/NCV_Agropecuario_2010_concil_2010_dbf.zip"
   # es "nc2010_agropecuario.zip" y la del mismo archivo en CSV,
-  # "nc2010_agropecuario_csv.zip".
+  # "nc2010_agropecuario_csv.zip". El INEGI publica la Nueva serie en la misma
+  # carpeta: la muestra de ".../2024/microdatos/enigh2024_ns_viviendas_dbf.zip"
+  # es "ns2024_viviendas.zip".
   app$get(webfakes::new_regexp("^/contenidos/programas/enigh/nc/[0-9]{4}/microdatos/"), function(req, res) {
     locales <- req$app$locals
     locales$descargas_enigh <- locales$descargas_enigh + 1
     year <- sub("^/contenidos/programas/enigh/nc/([0-9]{4})/.*$", "\\1", req$path)
     formato <- tolower(sub("^.*_(dbf|csv)[.]zip$", "\\1", basename(req$path), ignore.case = TRUE))
     nombre <- tolower(sub("_(dbf|csv)[.]zip$", "", basename(req$path), ignore.case = TRUE))
-    nombre <- sub("_[0-9]{4}_concil_[0-9]{4}$", "", sub("^ncv_", "", nombre))
-    archivo <- paste0("nc", year, "_", nombre, if (identical(formato, "csv")) "_csv" else "", ".zip")
+    serie <- if (grepl("^enigh[0-9]{4}_ns_", nombre)) "ns" else "nc"
+    nombre <- sub("_[0-9]{4}_concil_[0-9]{4}$", "", sub("^(ncv|enigh[0-9]{4}_ns)_", "", nombre))
+    archivo <- paste0(serie, year, "_", nombre, if (identical(formato, "csv")) "_csv" else "", ".zip")
     carpeta <- file.path(locales$carpeta, "enigh")
     if (file.exists(file.path(carpeta, archivo))) {
       res$send_file(archivo, root = carpeta)

@@ -43,7 +43,7 @@ Los nombres de las tablas son los que usan \code{\link{enigh_tradicional}} y \co
 
 \code{\link{bases_importinegi}} lista las tablas de cada edicion sin descargar nada: \code{bases_importinegi("enigh_ns")}.
 
-La funcion toma la direccion de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga los archivos en una carpeta temporal y lee las tablas en formato DBF. Cada tabla viene en su propio archivo y todos los archivos son nacionales. La descarga del concentrado pesa de 12 a 16 MB y la de una edicion completa, de 72 a 102 MB. Requiere conexion a internet.
+La funcion toma la direccion de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga los archivos en una carpeta temporal y lee las tablas en formato DBF. Cada tabla viene en su propio archivo y todos los archivos son nacionales. La descarga del concentrado pesa de 11 a 16 MB y la de una edicion completa, de 71 a 101 MB. Requiere conexion a internet.
 
 La tabla \code{"gastohogar"} es mucho mas grande que las demas: tiene de 4.2 a 5.3 millones de filas, su descarga pesa de 39 a 58 MB (mas de la mitad de la edicion) y, ya leida, la de 2024 ocupa cerca de 1.5 GB de memoria. La funcion avisa antes de descargarla.
 }
@@ -75,7 +75,7 @@ Los datos que el INEGI deja en blanco se devuelven como \code{NA}. Los codigos n
 \examples{
 
 # Consulta las tablas de cada edicion, sin descargar nada
-\dontrun{ediciones <- bases_importinegi("enigh_ns")}
+ediciones <- bases_importinegi("enigh_ns")
 
 # Descarga el concentrado de la ENIGH 2024: una fila por hogar. Como no se
 # indica la tabla, un mensaje avisa cual se descarga y cuales tiene la edicion
