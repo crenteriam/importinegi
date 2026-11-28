@@ -64,7 +64,7 @@ jobs:
         with:
           dependencies: '"hard"'
           # readxl: lo necesita la base "resultados" de cpv_intercensal().
-          # sf: lo necesita sig_marcogeoestadistico()
+          # sf: lo necesita sig_mg()
           extra-packages: any::pkgload, any::testthat, any::withr, any::webfakes, any::readxl, any::sf
 
       - name: Pruebas en vivo contra el INEGI

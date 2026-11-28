@@ -335,7 +335,7 @@ marcogeo_mapa <- function(mapa, edicion) {
   )
   if (buscado %in% names(anteriores)) {
     detener(
-      "`mapa = ", comillas(mapa), "` era una opci\u00f3n de sig_marcogeo(). En sig_marcogeoestadistico() usa ",
+      "`mapa = ", comillas(mapa), "` era una opci\u00f3n de sig_marcogeo(). En sig_mg() usa ",
       anteriores[[buscado]], "."
     )
   }
@@ -352,7 +352,7 @@ marcogeo_mapa <- function(mapa, edicion) {
     detener(
       "La edici\u00f3n ", marcogeo_nombre_edicion(edicion), " del Marco Geoestad\u00edstico no tiene el mapa ",
       comillas(buscado), ". Mapas de esa edici\u00f3n: ", enumerar(disponibles),
-      ". bases_importinegi(\"sig_marcogeoestadistico\") lista los mapas de todas las ediciones."
+      ". bases_importinegi(\"sig_mg\") lista los mapas de todas las ediciones."
     )
   }
   buscado
@@ -792,7 +792,7 @@ marcogeo_via_p <- function(edicion, mapa, claves) {
   datos
 }
 
-# Motor de sig_marcogeoestadistico(). Devuelve siempre un solo mapa: un objeto
+# Motor de sig_mg(). Devuelve siempre un solo mapa: un objeto
 # de clase sf.
 marcogeo_obtener <- function(year, mapa, estado = NULL, version = NULL) {
   edicion <- marcogeo_edicion(year, version)
@@ -808,7 +808,7 @@ marcogeo_obtener <- function(year, mapa, estado = NULL, version = NULL) {
   if (is.na(sf::st_crs(datos))) {
     message(
       "El INEGI no publica el archivo de proyecci\u00f3n de este mapa: se devuelve sin proyecci\u00f3n. ",
-      "La secci\u00f3n \"Proyeccion\" de ?sig_marcogeoestadistico explica c\u00f3mo asignarla."
+      "La secci\u00f3n \"Proyeccion\" de ?sig_mg explica c\u00f3mo asignarla."
     )
   }
   datos
@@ -838,7 +838,7 @@ marcogeo_bases <- function() {
       "por entidad"
     }
     data.frame(
-      proyecto = "sig_marcogeoestadistico",
+      proyecto = "sig_mg",
       year = edicion$year,
       modulo = NA_character_,
       base = if (nzchar(edicion$version)) edicion$version else edicion$etiqueta,

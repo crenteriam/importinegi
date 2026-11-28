@@ -31,7 +31,7 @@ En \code{"enoe"} hay una fila por trimestre: \code{base} es el trimestre, como s
 
 En \code{"etoe"} hay una fila por mes: \code{base} es el mes, como se escribe en el argumento \code{mes} de la funcion (\code{"abril"}); \code{descripcion} indica las versiones de los ponderadores en que se publica el mes, como se escriben en el argumento \code{poblacion} (\code{"cpv2020"} y \code{"conapo"}); \code{tablas} lista las cinco tablas del mes, que se descargan todas por omision, y \code{tamano_mb} es el tamaño del archivo de la version que se descarga por omision.
 
-En \code{"sig_marcogeoestadistico"} hay una fila por edicion del Marco Geoestadistico: \code{year} es el año de edicion; \code{base} es la version de la edicion, como se escribe en el argumento \code{version} de la funcion (solo hace falta indicarla en los años que tienen varias ediciones); \code{tablas} lista los mapas de la edicion, que se piden con el argumento \code{mapa}, y \code{tamano_mb} es el peso de todos los mapas de la edicion para todo el pais.
+En \code{"sig_mg"} hay una fila por edicion del Marco Geoestadistico: \code{year} es el año de edicion; \code{base} es la version de la edicion, como se escribe en el argumento \code{version} de la funcion (solo hace falta indicarla en los años que tienen varias ediciones); \code{tablas} lista los mapas de la edicion, que se piden con el argumento \code{mapa}, y \code{tamano_mb} es el peso de todos los mapas de la edicion para todo el pais.
 }
 \description{
 Devuelve una tabla con las bases de datos del INEGI que se pueden descargar con las funciones de este paquete, por proyecto estadistico y año. No descarga ningun archivo ni requiere conexion a internet.
@@ -43,7 +43,7 @@ Por ahora la tabla incluye los proyectos cuyas funciones ya usan el registro: el
 
 Tambien incluye la serie tradicional y la Nueva construccion de la Encuesta Nacional de Ingresos y Gastos de los Hogares (\code{\link{enigh_tradicional}} y \code{\link{enigh_nc}}), con una fila por edicion, la Encuesta Nacional de Ocupacion y Empleo (\code{\link{enoe}}), con una fila por trimestre, y la Encuesta Telefonica de Ocupacion y Empleo (\code{\link{etoe}}), con una fila por mes.
 
-Incluye ademas el Marco Geoestadistico (\code{\link{sig_marcogeoestadistico}}), con una fila por edicion. Estas filas no salen del registro de microdatos, sino de la lista de productos del Marco Geoestadistico del INEGI, que tambien se distribuye con el paquete.
+Incluye ademas el Marco Geoestadistico (\code{\link{sig_mg}}), con una fila por edicion. Estas filas no salen del registro de microdatos, sino de la lista de productos del Marco Geoestadistico del INEGI, que tambien se distribuye con el paquete.
 
 A diferencia de \code{\link{catalogo_inegi}}, que consulta en linea todos los proyectos estadisticos que documenta el INEGI, esta funcion muestra solo lo que \code{importinegi} puede descargar.
 }
@@ -74,13 +74,13 @@ bases_importinegi(proyecto = "enoe", year = 2020)
 bases_importinegi(proyecto = "etoe")
 
 # Ediciones del Marco Geoestadistico y mapas de la edicion de 2025.
-marco <- bases_importinegi(proyecto = "sig_marcogeoestadistico")
+marco <- bases_importinegi(proyecto = "sig_mg")
 marco[, c("year", "base", "descripcion")]
 marco$tablas[marco$year == 2025]
 
 }
 \seealso{
-\code{\link{sig_marcogeoestadistico}} para descargar los mapas del Marco Geoestadistico.
+\code{\link{sig_mg}} para descargar los mapas del Marco Geoestadistico.
 
 \code{\link{enigh_tradicional}} y \code{\link{enigh_nc}} para descargar la serie tradicional y la Nueva construccion de la Encuesta Nacional de Ingresos y Gastos de los Hogares.
 

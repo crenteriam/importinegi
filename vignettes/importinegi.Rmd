@@ -29,7 +29,7 @@ La version `2.0.0` permite descargar y gestionar las bases de datos de los sigui
 * Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH)
 * Encuesta Nacional de Ocupación y Empleo (ENOE)
 
-La versión `2.0.0` requiere R 4.1 o posterior. Las funciones de información georreferenciada `sig_marcogeoestadistico()` y `sig_caminos_extrae()` necesitan, además, el paquete `sf`, que no se instala junto con `importinegi`. Para instalarlo, se utiliza `install.packages("sf")`. De la misma forma, la base `resultados` de `cpv_intercensal()` necesita el paquete `readxl`, que se instala con `install.packages("readxl")`.
+La versión `2.0.0` requiere R 4.1 o posterior. Las funciones de información georreferenciada `sig_mg()` y `sig_caminos_extrae()` necesitan, además, el paquete `sf`, que no se instala junto con `importinegi`. Para instalarlo, se utiliza `install.packages("sf")`. De la misma forma, la base `resultados` de `cpv_intercensal()` necesita el paquete `readxl`, que se instala con `install.packages("readxl")`.
 
 # Sintaxis
 
@@ -564,7 +564,7 @@ El INEGI presenta la ETOE con alcance nacional. El parámetro `estado` conserva 
 
 ## Marco Geoestadistico Nacional
 
-La función `sig_marcogeoestadistico()` descarga los mapas del MGN desde 1995 hasta 2026. Esta función utiliza el paquete `sf`, que se instala aparte, para descargar y gestionar archivos de información georreferenciada. El INEGI ha publicado 26 ediciones del MGN en ese periodo; las ediciones y los mapas de cada una se pueden consultar con `bases_importinegi("sig_marcogeoestadistico")`.
+La función `sig_mg()` descarga los mapas del MGN desde 1995 hasta 2026. Esta función utiliza el paquete `sf`, que se instala aparte, para descargar y gestionar archivos de información georreferenciada. El INEGI ha publicado 26 ediciones del MGN en ese periodo; las ediciones y los mapas de cada una se pueden consultar con `bases_importinegi("sig_mg")`.
 
 La sintaxis de la función tiene cuatro parámetros, de los cuales dos son indispensables. Primero, se debe especificar el año de edición del mapa en formato numérico; los años disponibles se encuentran en la documentación de la función. El segundo parámetro indispensable es el mapa. Todas las ediciones tienen los mapas `entidades` y `municipios`; los demás mapas (por ejemplo, `ageb_urbana`, `ageb_rural`, `localidades_rurales`, `manzanas` o `vialidades`) varían entre ediciones y se describen en la documentación de la función. El tercer parámetro, `estado`, limita el mapa a una o varias entidades federativas. Si no se especifica, la función descarga el mapa de todo el país, salvo en los mapas de manzanas, frentes de manzana y vialidades y en las ediciones que el INEGI publica solamente por entidad, en los que descarga el mapa de Aguascalientes y lo avisa con un mensaje. El cuarto parámetro, `version`, solo es necesario en los años que cuentan con múltiples ediciones. Por ejemplo, el año 2010 cuenta con las versiones `4.3`, `5.0`, `5.0.A` y `5.0.A 1:20 000`.
 
@@ -572,13 +572,13 @@ El mapa descargado debe ser almacenado en un objeto de R. El resultado es siempr
 
 ```{r, eval = FALSE}
 # Descargar el MGN de 1995
-mapa.estados95 = sig_marcogeoestadistico(year = 1995, mapa = "entidades")
+mapa.estados95 = sig_mg(year = 1995, mapa = "entidades")
 
 # Visualizar mapa basico
 plot(mapa.estados95)
 
 # Descargar las manzanas de Colima del MGN de 2020
-mapa.manzanas = sig_marcogeoestadistico(year = 2020, mapa = "manzanas", estado = "Colima")
+mapa.manzanas = sig_mg(year = 2020, mapa = "manzanas", estado = "Colima")
 ```
 
 ## Red Nacional de Caminos

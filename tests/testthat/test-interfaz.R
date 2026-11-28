@@ -5,7 +5,7 @@
 # funciones censo_poblacion_*(), que se eliminaron porque cpv_censo() las sustituye;
 # censo_municipal(), que se elimino porque cngmd() la sustituye;
 # enigh_nuevaconstruccion(), que se elimino porque enigh_nc() la sustituye, y
-# sig_marcogeo(), que se elimino porque sig_marcogeoestadistico() la sustituye.
+# sig_marcogeo(), que se elimino porque sig_mg() la sustituye.
 
 interfaz_1x <- list(
   catalogo_inegi          = c("id"),
@@ -95,10 +95,12 @@ test_that("enigh_tradicional() se exporta con sus dos argumentos", {
   expect_identical(argumentos$tabla, "concentrado")
 })
 
-test_that("sig_marcogeo() ya no se exporta y sig_marcogeoestadistico() la sustituye", {
+test_that("sig_marcogeo() ya no se exporta y sig_mg() la sustituye", {
   expect_false("sig_marcogeo" %in% getNamespaceExports("importinegi"))
-  expect_true("sig_marcogeoestadistico" %in% getNamespaceExports("importinegi"))
-  argumentos <- formals(sig_marcogeoestadistico)
+  # Nombre que tuvo la funcion durante el desarrollo de la version 2.0.0
+  expect_false("sig_marcogeoestadistico" %in% getNamespaceExports("importinegi"))
+  expect_true("sig_mg" %in% getNamespaceExports("importinegi"))
+  argumentos <- formals(sig_mg)
   # Conserva los argumentos de sig_marcogeo() y agrega `estado`
   expect_identical(names(argumentos), c("year", "mapa", "estado", "version"))
   expect_null(argumentos$estado)

@@ -1,4 +1,4 @@
-# Pruebas en vivo de sig_marcogeoestadistico(): descargan archivos reales del
+# Pruebas en vivo de sig_mg(): descargan archivos reales del
 # INEGI. Solo corren con IMPORTINEGI_EN_VIVO=true (ver
 # .github/workflows/pruebas-en-vivo.yaml).
 #
@@ -39,7 +39,7 @@ marcogeo_completo <- function() {
 mapa_en_vivo <- function(year, mapa, estado = NULL, version = NULL) {
   mensajes <- character()
   resultado <- withCallingHandlers(
-    sig_marcogeoestadistico(year, mapa, estado = estado, version = version),
+    sig_mg(year, mapa, estado = estado, version = version),
     message = function(m) {
       mensajes <<- c(mensajes, conditionMessage(m))
       invokeRestart("muffleMessage")
@@ -169,7 +169,7 @@ test_that("EN VIVO: descarga por capa, varias entidades en un solo mapa", {
   expect_identical(as.vector(table(substr(dos$mapa$CVEGEO, 1, 2))), c(11L, 10L))
   expect_length(attr(dos$mapa, "fuente"), 2L)
   # Entidad sin el mapa: se sabe sin descargar
-  expect_error(sig_marcogeoestadistico(2025, "territorio_insular", estado = "Aguascalientes"), "no publica el mapa")
+  expect_error(sig_mg(2025, "territorio_insular", estado = "Aguascalientes"), "no publica el mapa")
 })
 
 test_that("EN VIVO: producto completo de 1995, con el texto en Latin-1 y el filtro por entidad", {

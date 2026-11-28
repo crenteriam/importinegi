@@ -468,7 +468,7 @@ omitir_si_no_en_vivo <- function() {
 }
 
 # Servidor local con las muestras del Marco Geoestadistico. Empieza y termina
-# sin las descargas que sig_marcogeoestadistico() conserva durante la sesion y
+# sin las descargas que sig_mg() conserva durante la sesion y
 # sin los indices de zip remotos que guarda en la memoria.
 marcogeo_local <- function(entorno = parent.frame()) {
   testthat::skip_if_not_installed("sf")

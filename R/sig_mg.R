@@ -4,7 +4,7 @@
 #'
 #' El Marco Geoestadistico Nacional (MGN) es un proyecto geoestadistico que presenta informacion sobre la division política del territorio mexicano en sus diferentes niveles de gobierno (nacional, estatal y municipal), asi como otras formas de clasificacion del territorio nacional.
 #'
-#' El INEGI ha publicado 26 ediciones del Marco Geoestadistico. Cada edicion se identifica con su año (\code{year}) y, en los años que tienen mas de una, con la version, el mes o el nombre que le da el INEGI (\code{version}). Cada edicion se compone de varios mapas (\code{mapa}): entidades, municipios, areas geoestadisticas basicas (AGEB), localidades y, desde diciembre de 2017, manzanas, vialidades y servicios. \code{\link{bases_importinegi}} lista las ediciones y sus mapas sin descargar nada: \code{bases_importinegi("sig_marcogeoestadistico")}.
+#' El INEGI ha publicado 26 ediciones del Marco Geoestadistico. Cada edicion se identifica con su año (\code{year}) y, en los años que tienen mas de una, con la version, el mes o el nombre que le da el INEGI (\code{version}). Cada edicion se compone de varios mapas (\code{mapa}): entidades, municipios, areas geoestadisticas basicas (AGEB), localidades y, desde diciembre de 2017, manzanas, vialidades y servicios. \code{\link{bases_importinegi}} lista las ediciones y sus mapas sin descargar nada: \code{bases_importinegi("sig_mg")}.
 #'
 #' La funcion devuelve cada mapa como lo publica el INEGI: conserva los nombres y el contenido de las columnas y la proyeccion que declara cada archivo. Los nombres de las columnas cambian entre ediciones: la clave de la entidad se llama \code{CVE_EDO} en 2005 y \code{CVE_ENT} en 2010; el nombre del municipio, \code{NOM_MUN} en 2010 y \code{NOMGEO} en 2020. La funcion solo convierte en \code{NA} el texto \code{"NULL"}. El texto se lee con la codificacion que declara cada archivo; en los archivos que no declaran ninguna (la mayoria de 1995 a 2013), como Latin-1.
 #'
@@ -76,30 +76,30 @@
 #' @examples
 #'
 #' # Ediciones del Marco Geoestadistico y mapas de cada una
-#' ediciones <- bases_importinegi("sig_marcogeoestadistico")
+#' ediciones <- bases_importinegi("sig_mg")
 #'
 #' # Municipios de todo el pais en la edicion 2025
-#' \dontrun{municipios <- sig_marcogeoestadistico(year = 2025, mapa = "municipios")}
+#' \dontrun{municipios <- sig_mg(year = 2025, mapa = "municipios")}
 #'
 #' # Consulta la proyeccion del mapa y lo pasa a longitud y latitud
 #' \dontrun{sf::st_crs(municipios)}
 #' \dontrun{municipios.geo <- sf::st_transform(municipios, 4326)}
 #'
 #' # Manzanas de Colima en el Marco Geoestadistico del Censo 2020
-#' \dontrun{manzanas <- sig_marcogeoestadistico(2020, "manzanas", estado = "Colima")}
+#' \dontrun{manzanas <- sig_mg(2020, "manzanas", estado = "Colima")}
 #'
 #' # En los años con varias ediciones, la version se escribe como la escribe el INEGI
-#' \dontrun{mun10 <- sig_marcogeoestadistico(2010, "municipios", version = "5.0")}
-#' \dontrun{mun18 <- sig_marcogeoestadistico(2018, "municipios", version = "diciembre")}
+#' \dontrun{mun10 <- sig_mg(2010, "municipios", version = "5.0")}
+#' \dontrun{mun18 <- sig_mg(2018, "municipios", version = "diciembre")}
 #'
 #' # Descarga el mapa de entidades de 1995 y lo visualiza
-#' \dontrun{estados95 <- sig_marcogeoestadistico(year = 1995, mapa = "entidades")}
+#' \dontrun{estados95 <- sig_mg(year = 1995, mapa = "entidades")}
 #' \dontrun{plot(sf::st_geometry(estados95))}
 #'
 #' @return Siempre un solo mapa: un objeto de clase \code{sf}, que es un data.frame con una fila por elemento del mapa, las columnas que publica el INEGI y una columna con la geometria. Cuando se piden varias entidades, sus mapas se combinan en ese mismo objeto. El atributo \code{"fuente"} contiene la direccion de los archivos descargados.
 #' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, las ediciones y los mapas disponibles. La viñeta del paquete, \code{vignette("importinegi")}, explica la funcion con ejemplos.
 #' @export
-sig_marcogeoestadistico <- function(year, mapa, estado = NULL, version = NULL) {
+sig_mg <- function(year, mapa, estado = NULL, version = NULL) {
   if (missing(year)) {
     year <- NULL
   }

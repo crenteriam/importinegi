@@ -1,5 +1,5 @@
 # Genera los archivos de muestra con los que se prueba
-# sig_marcogeoestadistico() sin conexion (tests/testthat/fixtures/sig).
+# sig_mg() sin conexion (tests/testthat/fixtures/sig).
 #
 # Uso, desde la carpeta raiz del paquete, en Linux o macOS:
 #

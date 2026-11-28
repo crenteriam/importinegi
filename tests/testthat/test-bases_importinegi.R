@@ -164,7 +164,7 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   expect_identical(bases_importinegi("CPV_CENSO "), bases_importinegi("cpv_censo"))
   proyectos <- c(
     "cpv_censo", "cpv_conteo", "cpv_intercensal", "cngmd", "cndhf", "enigh_tradicional", "enigh_nc", "enoe", "etoe",
-    "sig_marcogeoestadistico"
+    "sig_mg"
   )
   expect_identical(unique(bases_importinegi()$proyecto), proyectos)
   expect_identical(bases_importinegi(proyectos), bases_importinegi())
@@ -174,7 +174,7 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   # tres trimestres de la ENOE, los tres meses de la ETOE y una edicion del
   # Marco Geoestadistico
   expect_identical(
-    unique(de_2020$proyecto), c("cpv_censo", "cndhf", "enoe", "etoe", "sig_marcogeoestadistico")
+    unique(de_2020$proyecto), c("cpv_censo", "cndhf", "enoe", "etoe", "sig_mg")
   )
   expect_identical(nrow(de_2020), 31L)
   expect_identical(bases_importinegi("cpv_censo", "2020"),
@@ -189,7 +189,7 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   # de la ENOE y dos ediciones del Marco Geoestadistico
   expect_identical(
     conteos$proyecto,
-    rep(c("cpv_conteo", "enigh_tradicional", "enoe", "sig_marcogeoestadistico"), c(5L, 1L, 4L, 2L))
+    rep(c("cpv_conteo", "enigh_tradicional", "enoe", "sig_mg"), c(5L, 1L, 4L, 2L))
   )
 
   # En 2015 y 2025 hay Encuesta Intercensal, censo de gobiernos municipales y
@@ -197,7 +197,7 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   # Geoestadistico
   de_2015_y_2025 <- bases_importinegi(year = c(2015, 2025))
   expect_identical(
-    unique(de_2015_y_2025$proyecto), c("cpv_intercensal", "cngmd", "cndhf", "enoe", "sig_marcogeoestadistico")
+    unique(de_2015_y_2025$proyecto), c("cpv_intercensal", "cngmd", "cndhf", "enoe", "sig_mg")
   )
   intercensales <- bases_importinegi("cpv_intercensal", year = c(2015, 2025))
   expect_identical(intercensales, structure(de_2015_y_2025[de_2015_y_2025$proyecto == "cpv_intercensal", ],

@@ -1,4 +1,4 @@
-# Genera los datos del Marco Geoestadistico que usa sig_marcogeoestadistico().
+# Genera los datos del Marco Geoestadistico que usa sig_mg().
 #
 # Uso, desde la carpeta raiz del paquete:
 #
@@ -21,7 +21,7 @@
 #       que genera data-raw/registro.R) se conservan.
 #
 # Una edicion nueva del Marco Geoestadistico aparece sola en los CSV, pero
-# sig_marcogeoestadistico() no la ofrece hasta que se agrega a
+# sig_mg() no la ofrece hasta que se agrega a
 # marcogeo_ediciones(), en R/marcogeo.R: el script avisa cuando encuentra una.
 
 if (!file.exists("DESCRIPTION") || !file.exists("data-raw/marcogeo_productos.csv")) {
