@@ -82,7 +82,7 @@ Hay tres excepciones:
 \item En 2000, \code{"ageb_urbana"} declara el datum ITRF2008, y no el ITRF92 de los otros mapas de esa edicion.
 \item En 2024, \code{"frentes"} viene en coordenadas geograficas con datum WGS 84 (EPSG:4326).
 }
-El INEGI escribe el nombre de la proyeccion de varias maneras. Por eso \code{sf::st_crs(mapa)$epsg} suele ser \code{NA}, y \code{sf} puede tratar como distintas las proyecciones de dos mapas que usan los mismos parametros. Para sobreponer mapas de ediciones o de proyecciones distintas, o para pasarlos a longitud y latitud, hay que transformarlos a una proyeccion comun con \code{sf::st_transform()}; por ejemplo, \code{sf::st_transform(mapa, 4326)}. La transformacion desde la proyeccion que declara el INEGI da el mismo resultado que desde el codigo EPSG correspondiente.
+El INEGI escribe el nombre de la proyeccion de varias maneras, que cambian entre ediciones, entre los mapas de una misma edicion y entre el archivo de todo el pais y el de una entidad. Por eso \code{sf::st_crs(mapa)$epsg} suele ser \code{NA} (\code{sf} reconoce el codigo EPSG solo en algunos mapas), y \code{sf} puede tratar como distintas las proyecciones de dos mapas que usan los mismos parametros. Para sobreponer mapas de ediciones o de proyecciones distintas, o para pasarlos a longitud y latitud, hay que transformarlos a una proyeccion comun con \code{sf::st_transform()}; por ejemplo, \code{sf::st_transform(mapa, 4326)}. La transformacion desde la proyeccion que declara el INEGI da el mismo resultado que desde el codigo EPSG correspondiente.
 
 Cuando se piden varias entidades, sus archivos se combinan sin transformar las coordenadas. Si esos archivos escriben la misma proyeccion de distinta manera, el mapa combinado conserva la declaracion del primer archivo y la funcion lo avisa. Si declaran proyecciones distintas, la funcion se detiene.
 }
@@ -121,5 +121,5 @@ ediciones <- bases_importinegi("sig_marcogeoestadistico")
 
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin descargar nada, las ediciones y los mapas disponibles.
+\code{\link{bases_importinegi}} para consultar, sin descargar nada, las ediciones y los mapas disponibles. La viñeta del paquete, \code{vignette("importinegi")}, explica la funcion con ejemplos.
 }

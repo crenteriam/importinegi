@@ -145,12 +145,6 @@
     * Con `id` funciona en cualquier sistema operativo (antes solo en Windows) y devuelve la direccion de la ficha.
     * El catalogo se descarga una sola vez por sesion de R.
     * Avisa con un mensaje claro cuando el INEGI no devuelve el catalogo, en lugar de devolver una tabla vacia.
-
-## Documentacion
-
-* Ayuda de `catalogo_inegi()`: describe las columnas del catalogo y agrega ejemplos de busqueda.
-* Ayuda de `cpv_censo()` y seccion del Censo de Poblacion y Vivienda de la viñeta, reescrita para `cpv_censo()`: bases disponibles por año, entidades, niveles de agregacion y tablas. La documentacion ya no menciona las funciones `censo_poblacion_*()`.
-* Ayuda de `bases_importinegi()` y nueva seccion de la viñeta, "Bases de datos disponibles".
 * Nueva funcion `sig_marcogeoestadistico()`, que descarga los mapas del Marco Geoestadistico del INEGI de 1995 a 2026: las 26 ediciones publicadas, por edicion, mapa y entidad.
     * `sig_marcogeoestadistico(year, mapa, estado, version)`: `year` y `mapa` son obligatorios. `year` es el año de edicion que el INEGI asigna a cada producto.
     * `version` distingue las ediciones de un mismo año como las distingue el INEGI: `"4.3"`, `"5.0"`, `"5.0.A"` y `"5.0.A 1:20 000"` en 2010; `"junio"` y `"diciembre"` en 2017; `"febrero"`, `"junio"` y `"diciembre"` en 2018; `"censo agropecuario 2022"` y `"diciembre"` en 2023. Si el año tiene varias ediciones y no se indica `version`, la funcion se detiene y las lista.
@@ -167,6 +161,12 @@
     * `mapa = "ageb"` pasa a ser `"ageb_urbana"` (2000, 2005, 2009, 2010 y 2013) o `"ageb_rural"` (2007); `"urbano"` pasa a ser `"localidades_urbanas"`, y `"rural"`, `"localidades_rurales"`. Con los nombres anteriores, la funcion se detiene e indica el nombre nuevo.
     * `sig_marcogeo()` sin argumentos abria la pagina del Marco Geoestadistico en el navegador (solo en Windows). Las ediciones y sus mapas se consultan ahora con `bases_importinegi("sig_marcogeoestadistico")`.
     * `sig_marcogeo()` cubria 8 ediciones (1995, 2000, 2005, 2007, 2009, dos de 2010 y 2013). Sus direcciones usaban `http` y un dominio anterior del INEGI.
+
+## Documentacion
+
+* Ayuda de `catalogo_inegi()`: describe las columnas del catalogo y agrega ejemplos de busqueda.
+* Ayuda de `cpv_censo()` y seccion del Censo de Poblacion y Vivienda de la viñeta, reescrita para `cpv_censo()`: bases disponibles por año, entidades, niveles de agregacion y tablas. La documentacion ya no menciona las funciones `censo_poblacion_*()`.
+* Ayuda de `bases_importinegi()` y nueva seccion de la viñeta, "Bases de datos disponibles".
 * Ayuda de `cpv_conteo()` y nueva seccion de la viñeta, "Conteo de Poblacion y Vivienda", que explica como se levantaron los conteos de 1995 y 2005.
 * Ayuda de `cpv_intercensal()` y nueva seccion de la viñeta, "Encuesta Intercensal", que explica como se levantaron las encuestas de 2015 y 2025.
 * Ayuda de `cngmd()` y seccion de la viñeta sobre el Censo Nacional de Gobiernos Municipales, reescrita para `cngmd()`: modulos por edicion, temas, tablas, catalogos y siglas del INEGI. La documentacion ya no menciona `censo_municipal()`.
@@ -177,7 +177,7 @@
 * Ayuda de `etoe()` y nueva seccion de la viñeta, "Encuesta Telefonica de Ocupacion y Empleo": meses disponibles, versiones de los ponderadores, tablas, como se integran y como unir varios meses. La ayuda de `enoe()` y la seccion de la ENOE de la viñeta remiten a `etoe()`. La ayuda de `bases_importinegi()` y la seccion "Bases de datos disponibles" de la viñeta describen las filas de la ETOE.
 * La pagina de ayuda del paquete (`?importinegi`) incluye el indice de funciones por proyecto estadistico.
 * La ayuda de `sig_caminos_extrae()` indica que requiere el paquete `sf`.
-* Ayuda de `sig_marcogeoestadistico()`: ediciones, mapas, proyeccion de cada edicion y tamaño de las descargas. La ayuda de `bases_importinegi()` describe las filas del Marco Geoestadistico.
+* Ayuda de `sig_marcogeoestadistico()` y seccion de la viñeta sobre el Marco Geoestadistico Nacional, reescrita para `sig_marcogeoestadistico()`: ediciones, mapas, entidades, proyeccion de cada edicion y tamaño de las descargas. La ayuda de `bases_importinegi()` y la seccion "Bases de datos disponibles" de la viñeta describen las filas del Marco Geoestadistico. La documentacion ya no menciona `sig_marcogeo()`.
 * Viñeta: nueva seccion sobre el catalogo de proyectos estadisticos y requisitos de la version; se corrigieron referencias que ya no eran vigentes (el paquete `rgdal` y dos nombres de funciones).
 * README: instalacion de la version estable y de la version en desarrollo, y ejemplo de uso. Las notas de las versiones anteriores pasan a este archivo.
 * README: lista de los proyectos estadisticos cuyas funciones ya se actualizaron en la version 2.0.0, con sus años.
