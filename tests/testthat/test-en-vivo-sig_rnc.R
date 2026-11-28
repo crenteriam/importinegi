@@ -53,7 +53,13 @@ capa_en_vivo <- function(year, mapa) {
 }
 
 # Celdas de texto que son una marca de dato faltante, por columna, en los
-# archivos tal como los publica el INEGI: sirve para saber donde las usa.
+# archivos tal como los publica el INEGI: sirve para saber donde las usa. El
+# archivo se lee sin convertir su texto, que en algunas capas no esta en UTF-8
+# (los transbordadores y los puentes de 2014 estan en la pagina de codigos de
+# Windows): las funciones de texto de R se detienen con esas celdas. Una marca
+# solo tiene caracteres ASCII, asi que se busca en las celdas que si son
+# UTF-8; las demas se cuentan aparte, para saber en que codificacion publica
+# el INEGI cada capa.
 marcas_en_archivo <- function(year, mapa) {
   if (year > 2024) {
     return("(no se revisa en el GeoPackage)")
@@ -61,10 +67,19 @@ marcas_en_archivo <- function(year, mapa) {
   carpeta <- withr::local_tempdir()
   utils::unzip(rnc_ruta_local(paste0("rnc_", year, "_", mapa, ".zip")), exdir = carpeta)
   crudo <- foreign::read.dbf(file.path(carpeta, paste0(mapa, ".dbf")), as.is = TRUE)
+  marcas_en_tabla(crudo)
+}
+
+marcas_en_tabla <- function(crudo) {
   texto <- names(crudo)[vapply(crudo, is.character, logical(1))]
-  cuentas <- vapply(crudo[texto], function(x) sum(toupper(trimws(x)) %in% c("N/A", "N/D", "NULL")), numeric(1))
+  legibles <- lapply(crudo[texto], function(x) x[!is.na(x) & validUTF8(x)])
+  cuentas <- vapply(legibles, function(x) sum(toupper(trimws(x)) %in% c("N/A", "N/D", "NULL")), numeric(1))
   cuentas <- cuentas[cuentas > 0]
-  if (length(cuentas) == 0) "ninguna" else paste0(names(cuentas), "=", cuentas, collapse = ", ")
+  otras <- sum(vapply(crudo[texto], function(x) sum(!validUTF8(x[!is.na(x)])), numeric(1)))
+  paste0(
+    if (length(cuentas) == 0) "ninguna" else paste0(names(cuentas), "=", cuentas, collapse = ", "),
+    "; celdas del archivo que no son UTF-8: ", otras
+  )
 }
 
 # Comprueba una capa descargada y la describe en el registro de la ejecucion.
@@ -104,6 +119,10 @@ revisar_capa <- function(year, mapa, resultado) {
   texto <- names(datos)[vapply(datos, is.character, logical(1))]
   validos <- vapply(datos[texto], function(x) all(validUTF8(x)), logical(1))
   expect_true(all(validos), info = paste(etiqueta, "texto no valido en:", paste(texto[!validos], collapse = ", ")))
+  # Con la codificacion equivocada, cada acento sale como dos caracteres: una
+  # A con tilde seguida de otro que no es ASCII
+  revueltos <- vapply(datos[texto], function(x) any(grepl("\u00c3[^ -~]", x[validUTF8(x)]), na.rm = TRUE), logical(1))
+  expect_false(any(revueltos), info = paste(etiqueta, "acentos revueltos en:", paste(texto[revueltos], collapse = ", ")))
   # Las marcas de dato faltante llegan como NA
   quedan <- vapply(datos[texto], function(x) any(toupper(trimws(x)) %in% c("N/A", "N/D", "NULL"), na.rm = TRUE), logical(1))
   expect_false(any(quedan), info = paste(etiqueta, "marcas en:", paste(texto[quedan], collapse = ", ")))
