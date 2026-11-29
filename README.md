@@ -21,7 +21,7 @@
 
 La función `bases_importinegi()` muestra los años, las bases de datos y las tablas que se pueden descargar con estas funciones. La función `catalogo_inegi()` consulta el catálogo de proyectos estadísticos del INEGI y da acceso a la documentación de cada proyecto.
 
-La versión `2.1.0` está en desarrollo en este repositorio. La última versión estable es la `2.0.0`, disponible en CRAN.
+La versión `2.1.0` está en desarrollo en este repositorio.
 
 ## Instalacion
 
