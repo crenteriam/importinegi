@@ -6,20 +6,32 @@
 
 `importinegi` es un paquete de R para descargar y gestionar bases de datos abiertas del INEGI. El paquete facilita la búsqueda, descarga y gestión de los datos abiertos del INEGI.
 
-La versión `2.0.0`, la última versión estable en CRAN, descarga los datos de los siguientes proyectos estadísticos:
+La versión `2.0.0`, la última versión estable en CRAN, descarga los datos de los siguientes proyectos estadísticos, ordenados según los programas de información del INEGI:
+
+### Información Demográfica y Social
 
 - Censo de Población y Vivienda (1990, 2000, 2010 y 2020), con la función `cpv_censo()`
 - Conteo de Población y Vivienda (1995 y 2005), con la función `cpv_conteo()`
 - Encuesta Intercensal (2015 y 2025), con la función `cpv_intercensal()`
-- Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (2011-2025), con la función `cngmd()`
-- Censo Nacional de Derechos Humanos Federal (CNDHF) (2017-2025), con la función `cndhf()`
 - Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), serie tradicional (1984-2014), con la función `enigh_tradicional()`
 - Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), Nueva Construcción (2008-2014), con la función `enigh_nc()`
 - Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), Nueva Serie (2016-2024), con la función `enigh_ns()`
 - Encuesta Nacional de Ocupación y Empleo (ENOE), trimestral (2005-2026), con la función `enoe()`
 - Encuesta Telefónica de Ocupación y Empleo (ETOE), mensual (abril, mayo y junio de 2020), con la función `etoe()`
+
+### Información Económica
+
+Todavía no hay funciones de este programa.
+
+### Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano
+
 - Marco Geoestadístico Nacional (1995-2026), con la función `sig_mg()`
 - Red Nacional de Caminos (RNC) (2014-2025), con la función `sig_rnc()`
+
+### Información de Gobierno, Seguridad Pública e Impartición de Justicia
+
+- Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (2011-2025), con la función `cngmd()`
+- Censo Nacional de Derechos Humanos Federal (CNDHF) (2017-2025), con la función `cndhf()`
 
 La función `bases_importinegi()` muestra los años, las bases de datos y las tablas que se pueden descargar con estas funciones. La función `catalogo_inegi()` consulta el catálogo de proyectos estadísticos del INEGI y da acceso a la documentación de cada proyecto.
 
