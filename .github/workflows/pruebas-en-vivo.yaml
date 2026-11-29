@@ -15,6 +15,13 @@
 #   2014 y el GeoPackage de 2025 de la Red Nacional de Caminos (descarga 1 GB,
 #   que ocupa 2.2 GB descomprimido); los pull requests leen las capas pequeñas
 #   de las ediciones en shapefile.
+#   La opcion portabilidad no corre estas pruebas: ejecuta
+#   data-raw/portabilidad.R en Windows (con la version actual de R y con la
+#   4.1), macOS y Ubuntu, con varias configuraciones regionales y con una
+#   carpeta temporal con acentos. Ese script corre la bateria de pruebas sin
+#   red, lee zip sinteticos con cada motor de extraccion y hace una descarga
+#   pequena por funcion contra el INEGI; deja en el registro una linea por
+#   resultado para compararlas entre sistemas.
 # - En pull requests que tocan el codigo del paquete o estas pruebas.
 #
 # Si el sitio del INEGI no responde, esta tarea falla aunque el paquete este
@@ -38,6 +45,10 @@ on:
         description: 'Leer la red vial de 2014 y el GeoPackage de 2025 de la Red Nacional de Caminos (descarga 1 GB)'
         type: boolean
         default: false
+      portabilidad:
+        description: 'En lugar de las pruebas en vivo: pruebas de portabilidad en Windows, macOS y Ubuntu (data-raw/portabilidad.R)'
+        type: boolean
+        default: false
   pull_request:
     paths:
       - 'R/**'
@@ -51,6 +62,7 @@ permissions: read-all
 
 jobs:
   en-vivo:
+    if: ${{ !inputs.portabilidad }}
     runs-on: ubuntu-latest
     # Los pull requests tardaban de 15 a 30 minutos antes de agregar la Nueva
     # serie de la ENIGH, que descarga 250 MB mas; la serie completa de la ENOE,
@@ -85,3 +97,48 @@ jobs:
         run: |
           set -o pipefail
           Rscript -e 'testthat::test_local(filter = "en-vivo", stop_on_failure = TRUE)' 2>&1 | cut -c1-3000
+
+  portabilidad:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.portabilidad }}
+    runs-on: ${{ matrix.config.os }}
+    name: portabilidad ${{ matrix.config.os }} (${{ matrix.config.r }})
+    timeout-minutes: 120
+
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - {os: windows-latest, r: 'release'}
+          # R 4.1 es la version minima declarada y la ultima que en Windows no
+          # usa UTF-8: la sesion trabaja con la pagina de codigos 1252.
+          - {os: windows-latest, r: '4.1', readxl: 'readxl@1.5.0.1'}
+          - {os: macos-latest,   r: 'release'}
+          - {os: ubuntu-latest,  r: 'release'}
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      NOT_CRAN: "true"
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.config.r }}
+
+      - name: Configuraciones regionales de prueba (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo localedef -i es_MX -f UTF-8 es_MX.UTF-8
+          sudo localedef -i es_MX -f ISO-8859-1 es_MX.ISO-8859-1
+          locale -a | grep -i -E "es_MX|^C" || true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          dependencies: '"hard"'
+          extra-packages: any::pkgload, any::testthat, any::withr, any::webfakes, any::sf, ${{ matrix.config.readxl || 'any::readxl' }}
+
+      - name: Pruebas de portabilidad
+        shell: bash
+        run: |
+          Rscript data-raw/portabilidad.R 2>&1 | cut -c1-3000

@@ -10,6 +10,11 @@
 #   cuales siguen publicadas, cuanto pesa cada archivo y si el servidor acepta
 #   solicitudes parciales. No descarga ningun archivo completo, salvo uno de
 #   58 MB para medir la velocidad.
+# - Manual, con la opcion "censo_zip": en lugar de generar el registro, lee el
+#   indice de cada zip (data-raw/censo_zip.R; pide los ultimos 66 000 bytes de
+#   cada archivo) y anota lo que cambia de un sistema operativo a otro o lo que
+#   R no puede abrir: nombres que no son ASCII, "\" como separador, metodos de
+#   compresion, zip64, zip anidados y rutas largas.
 # - Anual (15 de enero): si lo generado difiere de lo que esta en el
 #   repositorio, la ejecucion falla para avisar que el INEGI publico o cambio
 #   archivos.
@@ -20,6 +25,10 @@ on:
     inputs:
       barrido:
         description: 'Barrer las direcciones del registro (512 bytes de cada archivo) en lugar de generarlo'
+        type: boolean
+        default: false
+      censo_zip:
+        description: 'Leer el indice de cada zip del registro (66 000 bytes de cada archivo) en lugar de generarlo'
         type: boolean
         default: false
   schedule:
@@ -40,7 +49,7 @@ permissions: read-all
 
 jobs:
   registro:
-    if: ${{ !inputs.barrido }}
+    if: ${{ !inputs.barrido && !inputs.censo_zip }}
     runs-on: ubuntu-latest
 
     env:
@@ -142,4 +151,32 @@ jobs:
         with:
           name: barrido-registro
           path: barrido_registro.csv
+          if-no-files-found: warn
+
+  censo-zip:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.censo_zip }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: r-lib/actions/setup-r@v2
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          dependencies: '"hard"'
+          extra-packages: any::pkgload
+
+      - name: Leer el indice de cada zip del registro
+        run: Rscript data-raw/censo_zip.R censo_zip.csv
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: censo-zip
+          path: censo_zip.csv
           if-no-files-found: warn
