@@ -107,7 +107,7 @@ preparar_original <- function(tablas, base) {
   if (!is.null(faltantes)) {
     datos <- limpiar_faltantes(datos, faltantes)
   }
-  datos <- convertir_original(datos, texto = columnas_texto(datos), ceros = base %in% c("muestra", "asistencia"))
+  datos <- convertir_original(datos, texto = columnas_texto(datos), ceros = base == "muestra")
   altitud <- grep("^ALTITUD$", names(datos), ignore.case = TRUE, value = TRUE)
   if (length(altitud) > 0) {
     datos[altitud] <- convertir_original(datos[altitud], ceros = TRUE)
@@ -132,7 +132,7 @@ test_that("poblacion_preparar() convierte cada entidad y da el mismo resultado q
     ENT = 1L, MUN = 4L, EDAD = 70L, OCUPA = "0300", PESO = "4", GRANDE = "8", SALDO = "0",
     VACIA = NA_character_, ALTITUD = "0040", NUMVIV = "00010", POBMAS = "2", stringsAsFactors = FALSE
   )
-  for (base in c("muestra", "iter", "asistencia")) {
+  for (base in c("muestra", "iter", "entorno")) {
     for (tablas in list(list(a), list(b), list(a, b), list(b, a))) {
       expect_identical(poblacion_preparar(function() tablas, base), preparar_original(tablas, base), info = base)
     }

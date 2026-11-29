@@ -405,7 +405,7 @@ test_that("bases_importinegi() lista los temas del censo municipal", {
     gobierno_elegir_tema("cngmd", 2025, fila$modulo, fila$descripcion)$url
   )
   # Los demas proyectos no cambian y no tienen modulo
-  expect_identical(nrow(bases_importinegi("cpv_censo", 2020)), 6L)
+  expect_identical(nrow(bases_importinegi("cpv_censo", 2020)), 5L)
   expect_identical(unique(bases_importinegi()$proyecto),
                    c("cpv_censo", "cpv_conteo", "cpv_intercensal", "cngmd", "cndhf", "enigh_tradicional", "enigh_nc", "enigh_ns", "enoe", "etoe",
                      "sig_mg", "sig_rnc"))

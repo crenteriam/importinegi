@@ -158,9 +158,9 @@ test_that("EN VIVO: cpv_censo() descarga cada tabla de la muestra", {
   }
 })
 
-test_that("EN VIVO: cpv_censo() descarga las localidades, el entorno urbano y la asistencia social", {
+test_that("EN VIVO: cpv_censo() descarga las localidades y el entorno urbano", {
   en_vivo()
-  for (base in c("localidades", "entorno", "asistencia")) {
+  for (base in c("localidades", "entorno")) {
     for (year in years_censo()) {
       clave <- entidad_menor("censo", year, base)
       if (is.na(clave)) {

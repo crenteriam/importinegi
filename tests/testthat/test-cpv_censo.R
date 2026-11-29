@@ -206,7 +206,7 @@ test_that("cpv_censo() valida los argumentos de la muestra", {
   expect_error(cpv_censo(2010, "muestra", estado = "Colima", nivel = "municipio"),
                "`nivel` solo se usa con las bases \"iter\" y \"ageb\"")
   expect_error(cpv_censo(2010, "iter", estado = "Colima", tabla = "personas"),
-               "`tabla` solo se usa con las bases \"muestra\", \"entorno\" y \"asistencia\"; la base \"iter\" tiene una sola tabla")
+               "`tabla` solo se usa con las bases \"muestra\" y \"entorno\"; la base \"iter\" tiene una sola tabla")
   expect_error(cpv_censo(2010, "entorno", estado = "Colima", tabla = "vialidades"),
                "La base \"entorno\" de 2010 se publica en una sola tabla")
 })
@@ -336,7 +336,7 @@ test_that("las reglas de cada base encuentran sus archivos en el registro del pa
     c(2010, "iter", 33), c(2010, "ageb", 32), c(2010, "muestra", 32),
     c(2010, "localidades", 33), c(2010, "entorno", 32),
     c(2020, "iter", 33), c(2020, "ageb", 32), c(2020, "muestra", 33),
-    c(2020, "localidades", 33), c(2020, "entorno", 33), c(2020, "asistencia", 33)
+    c(2020, "localidades", 33), c(2020, "entorno", 33)
   )
   for (caso in esperado) {
     archivos <- poblacion_archivos("censo", as.integer(caso[1]), caso[2])
@@ -353,10 +353,10 @@ test_that("las reglas de cada base encuentran sus archivos en el registro del pa
   # Las bases de ejemplo del cuestionario basico (datos ficticios) no entran
   todas <- unlist(lapply(esperado, function(caso) poblacion_archivos("censo", as.integer(caso[1]), caso[2])$url))
   expect_false(any(grepl("ejemplo|dummy", todas, ignore.case = TRUE)))
-  # Cada base encuentra solo sus archivos
-  asistencia <- poblacion_archivos("censo", 2020L, "asistencia")$url
-  expect_true(all(grepl("/microdatos/caas/Censo2020_CAAS_", asistencia)))
-  expect_identical(sum(grepl("/caas/", todas)), length(asistencia))
+  # Los archivos del Censo de Alojamientos de Asistencia Social, que el INEGI
+  # publica junto con los del Censo 2020, son de otro proyecto y no entran en
+  # ninguna base
+  expect_false(any(grepl("/caas/", todas)))
 })
 
 test_that("cpv_censo() descarga el Censo 2020 en CSV desde las rutas del registro", {
@@ -385,35 +385,6 @@ test_that("cpv_censo() descarga las dos tablas del entorno urbano 2020", {
   expect_identical(vialidades$CVEVIAL, c("00012", "00013", "00099"))
   expect_error(cpv_censo(2020, "entorno", estado = "Colima", tabla = "personas"),
                "`tabla = \"personas\"` no es una opci\u00f3n v\u00e1lida.*\"manzanas\", \"vialidades\"")
-})
-
-test_that("cpv_censo() descarga los alojamientos de asistencia social de 2020", {
-  censo_local()
-  colima <- suppressMessages(cpv_censo(2020, "asistencia", estado = "Colima"))
-  expect_match(attr(colima, "fuente"), "/ccpv/2020/microdatos/caas/Censo2020_CAAS_col_csv\\.zip$")
-  expect_identical(colima$ENT, c("06", "06"))
-  expect_identical(colima$MUN, c("002", "007"))
-  expect_identical(colima$RESIDENTES, c(24L, 11L))
-  expect_identical(colima$NOM_ALOJ[1], "Casa Hogar Ni\u00f1os de Colima")
-  nacional <- suppressMessages(cpv_censo(2020, "asistencia"))
-  expect_match(attr(nacional, "fuente"), "/caas/Censo2020_CAAS_eum_csv\\.zip$")
-  expect_identical(nrow(nacional), 3L)
-  expect_identical(suppressMessages(cpv_censo(2020, "asistencia", estado = "Colima", tabla = "alojamientos")), colima)
-
-  # Poblacion usuaria y trabajadora: la edad pasa a numero; el identificador
-  # del alojamiento se conserva como texto
-  usuarios <- suppressMessages(cpv_censo(2020, "asistencia", estado = "Colima", tabla = "usuarios"))
-  expect_identical(nrow(usuarios), 3L)
-  expect_identical(usuarios$ID_ALOJ, c("1", "1", "2"))
-  expect_identical(usuarios$EDAD, c(9L, 11L, 82L))
-  trabajadores <- suppressMessages(cpv_censo(2020, "asistencia", estado = "Colima", tabla = "trabajadores"))
-  expect_identical(nrow(trabajadores), 2L)
-
-  expect_error(cpv_censo(2010, "asistencia"), "La base \"asistencia\" no existe para 2010: el INEGI la publica para 2020")
-  expect_error(cpv_censo(2020, "asistencia", estado = "Colima", tabla = "personas"),
-               "`tabla = \"personas\"` no es una opci\u00f3n v\u00e1lida.*\"alojamientos\", \"usuarios\", \"trabajadores\"")
-  expect_error(cpv_censo(2020, "asistencia", estado = "Colima", nivel = "municipio"),
-               "`nivel` solo se usa con las bases")
 })
 
 test_that("cpv_censo() explica cuando el registro no incluye una base", {

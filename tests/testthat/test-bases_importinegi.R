@@ -26,7 +26,7 @@ test_that("bases_importinegi() describe las bases del Censo de Poblacion y Vivie
   expect_identical(resumen[["1990"]], c("iter", "muestra"))
   expect_identical(resumen[["2000"]], c("iter", "muestra"))
   expect_identical(resumen[["2010"]], c("iter", "ageb", "muestra", "localidades", "entorno"))
-  expect_identical(resumen[["2020"]], c("iter", "ageb", "muestra", "localidades", "entorno", "asistencia"))
+  expect_identical(resumen[["2020"]], c("iter", "ageb", "muestra", "localidades", "entorno"))
 
   fila <- function(year, base) censo_bases[censo_bases$year == year & censo_bases$base == base, ]
   expect_identical(fila(2010, "iter")$cobertura, "nacional y por entidad")
@@ -41,7 +41,6 @@ test_that("bases_importinegi() describe las bases del Censo de Poblacion y Vivie
   expect_identical(fila(2010, "muestra")$descripcion, "Muestra (cuestionario ampliado)")
   expect_identical(fila(2010, "entorno")$tablas, "")
   expect_identical(fila(2020, "entorno")$tablas, "manzanas, vialidades")
-  expect_identical(fila(2020, "asistencia")$tablas, "alojamientos, usuarios, trabajadores")
   expect_identical(fila(2020, "iter")$formato, "csv")
   expect_identical(fila(2020, "muestra")$cobertura, "nacional y por entidad")
   # Tamano: el archivo nacional si existe; si no, la suma de las entidades
@@ -170,14 +169,14 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   expect_identical(bases_importinegi(proyectos), bases_importinegi())
   de_2020 <- bases_importinegi(year = 2020)
   expect_identical(unique(de_2020$year), 2020L)
-  # Seis bases del censo, los 18 temas del censo de derechos humanos federal,
+  # Cinco bases del censo, los 18 temas del censo de derechos humanos federal,
   # la Nueva serie de la ENIGH, tres trimestres de la ENOE, los tres meses de
   # la ETOE, una edicion del Marco Geoestadistico y una de la Red Nacional de
   # Caminos
   expect_identical(
     unique(de_2020$proyecto), c("cpv_censo", "cndhf", "enigh_ns", "enoe", "etoe", "sig_mg", "sig_rnc")
   )
-  expect_identical(nrow(de_2020), 33L)
+  expect_identical(nrow(de_2020), 32L)
   expect_identical(bases_importinegi("cpv_censo", "2020"),
                    structure(de_2020[de_2020$proyecto == "cpv_censo", ], registro = registro_generado()))
   varios <- bases_importinegi(year = c(1990, 2000))

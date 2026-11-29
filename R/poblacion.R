@@ -54,7 +54,6 @@ poblacion_bases <- function() {
     muestra = "\\bmuestra\\b|cuestionario ampliado",
     localidades = "localidades con menos|de las localidades",
     entorno = "entorno urbano",
-    asistencia = "asistencia social",
     viviendas = "viviendas habitadas y deshabitadas",
     resultados = "principales resultados por localidad de 50"
   )
@@ -68,7 +67,7 @@ poblacion_bases <- function() {
     fila("censo", 1990L, c("iter", "muestra")),
     fila("censo", 2000L, c("iter", "muestra")),
     fila("censo", 2010L, c("iter", "ageb", "muestra", "localidades", "entorno")),
-    fila("censo", 2020L, c("iter", "ageb", "muestra", "localidades", "entorno", "asistencia")),
+    fila("censo", 2020L, c("iter", "ageb", "muestra", "localidades", "entorno")),
     fila("conteo", 1995L, c("iter", "muestra")),
     fila("conteo", 2005L, c("iter", "muestra", "viviendas")),
     fila("intercensal", 2015L, "muestra", reconoce = NA_character_, ruta = "/microdatos/eic2015_[0-9]{2}$"),
@@ -85,7 +84,6 @@ poblacion_nombre_base <- function(base) {
     muestra = "la muestra",
     localidades = "los resultados sobre localidades",
     entorno = "los resultados sobre el entorno urbano",
-    asistencia = "los resultados sobre alojamientos de asistencia social",
     viviendas = "las viviendas habitadas y deshabitadas por localidad",
     resultados = "los principales resultados por localidad de 50 000 y m\u00e1s habitantes"
   )
@@ -116,7 +114,6 @@ poblacion_titulo_base <- function(programa, year, base) {
     ageb = "Principales resultados por AGEB y manzana urbana",
     localidades = "Caracter\u00edsticas de las localidades",
     entorno = "Caracter\u00edsticas del entorno urbano",
-    asistencia = "Alojamientos de asistencia social",
     viviendas = "Viviendas habitadas y deshabitadas por localidad",
     resultados = "Principales resultados por localidad de 50 000 y m\u00e1s habitantes"
   )
@@ -147,11 +144,6 @@ poblacion_tablas <- function(programa, year, base) {
   }
   if (base == "entorno" && programa == "censo" && year >= 2020L) {
     return(c(manzanas = "manzana", vialidades = "vialidad"))
-  }
-  if (base == "asistencia") {
-    # TR_ALO_CAAS, TI_USU_CAAS y TI_TRA_CAAS: alojamientos, su poblacion
-    # usuaria residente y su poblacion trabajadora
-    return(c(alojamientos = "(^|_)alo(_|\\.)", usuarios = "(^|_)usu(_|\\.)", trabajadores = "(^|_)tra(_|\\.)"))
   }
   NULL
 }
@@ -820,16 +812,16 @@ columnas_texto <- function(datos) {
 }
 
 # Decide que columnas se convierten a numero, con los valores de todas las
-# entidades. En la muestra y en la base de asistencia social se convierten
-# tambien las que tienen ceros a la izquierda ("008" en la edad, "0012" en el
-# factor de expansion): son respuestas codificadas, no claves. La altitud es
-# una medida: es numerica en todos los censos, aunque algunos la escriban con
-# ceros a la izquierda ("0020").
+# entidades. En la muestra se convierten tambien las que tienen ceros a la
+# izquierda ("008" en la edad, "0012" en el factor de expansion): son
+# respuestas codificadas, no claves. La altitud es una medida: es numerica en
+# todos los censos, aunque algunos la escriban con ceros a la izquierda
+# ("0020").
 poblacion_decidir_conversion <- function(tablas, base) {
   decidir_conversion(
     tablas,
     texto = columnas_texto(tablas[[1]]),
-    ceros = base %in% c("muestra", "asistencia"),
+    ceros = base == "muestra",
     medidas = "ALTITUD"
   )
 }

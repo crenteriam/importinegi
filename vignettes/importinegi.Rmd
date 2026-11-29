@@ -122,7 +122,6 @@ El segundo parámetro es la base de datos (`base`) en formato alfanumérico. La 
 | `muestra` | Microdatos de la muestra censal (cuestionario ampliado desde 2000; en 1990, extracto del 10 % de las viviendas) | 1990, 2000, 2010 y 2020 |
 | `localidades` | Características de las localidades pequeñas | 2010 y 2020 |
 | `entorno` | Características del entorno urbano, por manzana | 2010 y 2020 |
-| `asistencia` | Características de los alojamientos de asistencia social | 2020 |
 
 El tercer parámetro es la entidad federativa (`estado`) en formato alfanumérico. La selección por default es `nacional`, que descarga los datos de todo el país, salvo en la muestra y en las bases que se publican solamente por entidad, donde es `Aguascalientes` (ver el siguiente párrafo). Las entidades se pueden escribir con su nombre, su abreviatura o su clave del INEGI, sin distinguir entre mayúsculas y minúsculas ni entre letras con y sin acento (p. ej. `San Luis Potosi`, `slp` o `24`). También se pueden indicar varias entidades a la vez, que la función combina en una sola base de datos.
 
@@ -166,15 +165,7 @@ Finalmente, en la muestra del Censo la unidad de análisis puede ser personas, v
 muestra.jalisco = cpv_censo(year = 2010, base = "muestra", estado = "Jalisco", tabla = "personas")
 ```
 
-El parámetro `tabla` se utiliza de la misma manera en otras dos bases de datos del Censo 2020 que se publican en varias tablas. En la base `entorno`, las tablas son `manzanas` (default) y `vialidades`. En la base `asistencia`, las tablas son `alojamientos` (default), `usuarios` y `trabajadores`. La tabla `alojamientos` contiene las características de cada alojamiento de asistencia social. Las tablas `usuarios` y `trabajadores` contienen, para cada alojamiento, la población usuaria residente y la población que trabaja en él, por sexo y grupos de edad. En el siguiente bloque de código se ilustra la descarga de las tablas de alojamientos y de usuarios del estado de Tlaxcala.
-
-```{r, eval = FALSE}
-# Descarga la tabla de alojamientos de asistencia social (default)
-alojamientos.tlaxcala = cpv_censo(year = 2020, base = "asistencia", estado = "Tlaxcala")
-
-# Descarga la tabla de poblacion usuaria de los alojamientos
-usuarios.tlaxcala = cpv_censo(year = 2020, base = "asistencia", estado = "Tlaxcala", tabla = "usuarios")
-```
+El parámetro `tabla` se utiliza de la misma manera en otra base de datos del Censo 2020 que se publica en varias tablas. En la base `entorno`, las tablas son `manzanas` (default) y `vialidades`.
 
 La función devuelve una base de datos (data.frame) con los nombres de variables que utiliza el INEGI. Las claves geográficas (entidad, municipio, localidad, AGEB y manzana) se almacenan como texto para conservar los ceros a la izquierda (p. ej. `09`) y los indicadores se almacenan como números. En las bases `iter`, `ageb` y `localidades`, los datos que el INEGI reserva por confidencialidad (`*`) se codifican como valores perdidos (`NA`). En la base `iter`, las localidades con clave `9998` y `9999` son resultados agregados de las localidades de una y de dos viviendas, por lo que solamente se incluyen con `nivel = "todos"`. La dirección de los archivos descargados queda almacenada en el objeto, como se muestra en el siguiente bloque de código.
 

@@ -19,7 +19,7 @@ Catalogo y documentacion de los proyectos estadisticos:
 
 Censo y Conteo de Poblacion y Vivienda, y Encuesta Intercensal:
 \itemize{
-\item \code{\link{cpv_censo}}: todas las bases de datos de los Censos de Poblacion y Vivienda de 1990 a 2020 (ITER, AGEB y manzana, muestra, localidades, entorno urbano y alojamientos de asistencia social) en una sola funcion.
+\item \code{\link{cpv_censo}}: todas las bases de datos de los Censos de Poblacion y Vivienda de 1990 a 2020 (ITER, AGEB y manzana, muestra, localidades y entorno urbano) en una sola funcion.
 \item \code{\link{cpv_conteo}}: bases de datos de los Conteos de Poblacion y Vivienda de 1995 y 2005 (ITER, muestra y viviendas) en una sola funcion.
 \item \code{\link{cpv_intercensal}}: bases de datos de las Encuestas Intercensales de 2015 y 2025 (muestra y, en 2025, principales resultados por localidad de 50 000 y mas habitantes) en una sola funcion.
 }
