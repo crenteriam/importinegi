@@ -49,6 +49,14 @@ on:
         description: 'En lugar de las pruebas en vivo: pruebas de portabilidad en Windows, macOS y Ubuntu (data-raw/portabilidad.R)'
         type: boolean
         default: false
+      portabilidad_tareas:
+        description: 'Portabilidad: tareas, separadas por comas (vacio: todas menos "grandes")'
+        type: string
+        default: ''
+      portabilidad_sistemas:
+        description: 'Portabilidad: sistemas, separados por comas, entre win, win41, mac y ubu (vacio: todos)'
+        type: string
+        default: ''
   pull_request:
     paths:
       - 'R/**'
@@ -102,43 +110,54 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.portabilidad }}
     runs-on: ${{ matrix.config.os }}
     name: portabilidad ${{ matrix.config.os }} (${{ matrix.config.r }})
-    timeout-minutes: 120
+    timeout-minutes: 150
 
     strategy:
       fail-fast: false
       matrix:
         config:
-          - {os: windows-latest, r: 'release'}
+          - {nombre: win,   os: windows-latest, r: 'release', extra: 'any::readxl, any::sf'}
           # R 4.1 es la version minima declarada y la ultima que en Windows no
-          # usa UTF-8: la sesion trabaja con la pagina de codigos 1252.
-          - {os: windows-latest, r: '4.1', readxl: 'readxl@1.5.0.1'}
-          - {os: macos-latest,   r: 'release'}
-          - {os: ubuntu-latest,  r: 'release'}
+          # usa UTF-8: la sesion trabaja con la pagina de codigos 1252. CRAN ya
+          # no publica paquetes compilados para esa version: todo se compila, y
+          # sf no se instala porque s2, del que depende, no compila con las
+          # herramientas de R 4.1. readxl: la ultima version que admite R 4.1.
+          - {nombre: win41, os: windows-latest, r: '4.1', extra: 'readxl@1.5.0.1'}
+          - {nombre: mac,   os: macos-latest,   r: 'release', extra: 'any::readxl, any::sf'}
+          - {nombre: ubu,   os: ubuntu-latest,  r: 'release', extra: 'any::readxl, any::sf'}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       NOT_CRAN: "true"
+      IMPORTINEGI_TAREAS: ${{ inputs.portabilidad_tareas }}
+      # Los pasos de un sistema que no se pidio se omiten.
+      CORRER: ${{ (inputs.portabilidad_sistemas == '' || contains(format(',{0},', inputs.portabilidad_sistemas), format(',{0},', matrix.config.nombre))) && 'si' || 'no' }}
 
     steps:
       - uses: actions/checkout@v6
 
       - uses: r-lib/actions/setup-r@v2
+        if: env.CORRER == 'si'
         with:
           r-version: ${{ matrix.config.r }}
 
       - name: Configuraciones regionales de prueba (Linux)
-        if: runner.os == 'Linux'
+        if: env.CORRER == 'si' && runner.os == 'Linux'
         run: |
           sudo localedef -i es_MX -f UTF-8 es_MX.UTF-8
           sudo localedef -i es_MX -f ISO-8859-1 es_MX.ISO-8859-1
           locale -a | grep -i -E "es_MX|^C" || true
 
       - uses: r-lib/actions/setup-r-dependencies@v2
+        if: env.CORRER == 'si'
         with:
           dependencies: '"hard"'
-          extra-packages: any::pkgload, any::testthat, any::withr, any::webfakes, any::sf, ${{ matrix.config.readxl || 'any::readxl' }}
+          extra-packages: any::pkgload, any::testthat, any::withr, any::webfakes, ${{ matrix.config.extra }}
 
+      # Las lineas se recortan por bytes (LC_ALL=C): con una sesion de R en
+      # Latin-1, la salida trae bytes que no son UTF-8 y cut se detendria.
       - name: Pruebas de portabilidad
+        if: env.CORRER == 'si'
         shell: bash
         run: |
-          Rscript data-raw/portabilidad.R 2>&1 | cut -c1-3000
+          Rscript data-raw/portabilidad.R 2>&1 | LC_ALL=C cut -c1-3000

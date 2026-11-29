@@ -19,6 +19,10 @@
 #   pruebas   la bateria de pruebas del paquete (sin las pruebas en vivo)
 #   vivo      una descarga pequena por funcion contra el sitio del INEGI
 #
+# La variable IMPORTINEGI_TAREAS (nombres separados por comas) limita las
+# tareas que se corren. La tarea "grandes" (dos archivos nacionales, 1.2 GB)
+# solo corre si se nombra ahi.
+#
 # Nunca termina con error: lo que falla queda escrito. Cada resultado es una
 # linea que empieza con "@@|variante|tarea|", en ASCII, para compararla con la
 # de otros sistemas (dos huellas iguales quieren decir que la funcion devolvio
@@ -600,6 +604,18 @@ tarea_vivo <- function() {
   emitir("vivo", "carpeta temporal al terminar", sprintf("%.1f MB mas", (despues - antes) / 1024^2))
 }
 
+# Tarea: grandes ------------------------------------------------------------------
+
+# Los dos archivos nacionales que el censo de zip (data-raw/censo_zip.R) marca
+# como distintos del resto: la muestra del Censo 2020 esta comprimida con
+# Deflate64 (464 MB) y la de la Encuesta Intercensal 2025 usa las estructuras
+# zip64 (727 MB). Solo corre si se pide: IMPORTINEGI_TAREAS=grandes.
+tarea_grandes <- function() {
+  preparar()
+  huella_de_llamada("grandes", 1, quote(cpv_censo(2020, "muestra", estado = "nacional", tabla = "migrantes")))
+  huella_de_llamada("grandes", 2, quote(cpv_intercensal(2025, estado = "nacional", tabla = "migrantes")))
+}
+
 # Director ------------------------------------------------------------------------
 
 director_variantes <- function(raro) {
@@ -610,7 +626,10 @@ director_variantes <- function(raro) {
     return(list(
       list(nombre = "base", locale = "", tmp = "", tareas = c(todas, "vivo")),
       list(nombre = "es_MX", locale = if (antigua) "Spanish_Mexico.1252" else "Spanish_Mexico.utf8", tmp = raro, tareas = c(todas, "vivo")),
-      if (!antigua) list(nombre = "cp1252", locale = "Spanish_Mexico.1252", tmp = raro, tareas = todas),
+      # Desde R 4.2 la sesion de Windows trabaja en UTF-8; al cambiarla a la
+      # pagina 1252, las rutas con acentos ya no corresponden a su
+      # codificacion: esta variante usa la carpeta temporal por omision.
+      if (!antigua) list(nombre = "cp1252", locale = "Spanish_Mexico.1252", tmp = "", tareas = todas),
       list(nombre = "C", locale = "C", tmp = "", tareas = c("entorno", "zip", "contrato"))
     ))
   }
@@ -626,7 +645,7 @@ director_variantes <- function(raro) {
   )
 }
 director <- function() {
-  solo <- strsplit(Sys.getenv("IMPORTINEGI_TAREAS", ""), ",", fixed = TRUE)[[1]]
+  solo <- trimws(strsplit(Sys.getenv("IMPORTINEGI_TAREAS", ""), ",", fixed = TRUE)[[1]])
   raiz <- Sys.getenv("RUNNER_TEMP", dirname(tempdir()))
   rscript <- file.path(R.home("bin"), if (es_windows) "Rscript.exe" else "Rscript")
   # R no arranca si su carpeta temporal tiene espacios (en Windows los evita
@@ -659,7 +678,11 @@ director <- function() {
       if (is.na(originales[[nombre]])) Sys.unsetenv(nombre) else do.call(Sys.setenv, stats::setNames(list(originales[[nombre]]), nombre))
     }
   }, add = TRUE)
-  for (v in Filter(Negate(is.null), director_variantes(raro))) {
+  variantes <- Filter(Negate(is.null), director_variantes(raro))
+  if ("grandes" %in% solo) {
+    variantes[[1]]$tareas <- c(variantes[[1]]$tareas, "grandes")
+  }
+  for (v in variantes) {
     Sys.setenv(IMPORTINEGI_VARIANTE = v$nombre, IMPORTINEGI_LOCALE = v$locale)
     if (nzchar(v$tmp)) Sys.setenv(TMPDIR = v$tmp) else if (is.na(originales[["TMPDIR"]])) Sys.unsetenv("TMPDIR") else Sys.setenv(TMPDIR = originales[["TMPDIR"]])
     if (!es_windows) {
@@ -692,7 +715,7 @@ director <- function() {
 
 tareas <- list(
   entorno = tarea_entorno, zip = tarea_zip, contrato = tarea_contrato,
-  rutas = tarea_rutas, pruebas = tarea_pruebas, vivo = tarea_vivo
+  rutas = tarea_rutas, pruebas = tarea_pruebas, vivo = tarea_vivo, grandes = tarea_grandes
 )
 if (identical(tarea, "director")) {
   director()
