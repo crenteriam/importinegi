@@ -39,7 +39,6 @@ La versión `2.1.0` está en desarrollo en este repositorio.
 
 ## Instalacion
 
-Última versión estable `2.0.0` (desde CRAN):
 ```
 install.packages("importinegi")
 library(importinegi)
@@ -53,3 +52,5 @@ library(importinegi)
 ```
 
 El paquete requiere R 4.1 o posterior. Las funciones de mapas `sig_mg()` y `sig_rnc()` necesitan, además, el paquete `sf`, que se instala aparte con `install.packages("sf")`. La base de datos `"resultados"` de `cpv_intercensal()` necesita el paquete `readxl`, que se instala aparte con `install.packages("readxl")`.
+
+La sintaxis de las funciones, con ejemplos, se explica en `vignette("importinegi")`.
