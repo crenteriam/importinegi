@@ -29,10 +29,29 @@ describir_zip <- function(programa, year, base, clave) {
   on.exit(unlink(carpeta, recursive = TRUE))
   tablas <- buscar_archivos(carpeta, extension = "dbf")
   paginas <- vapply(tablas, function(tabla) sprintf("%02x", as.integer(readBin(tabla, "raw", n = 32)[30])), character(1))
+  # Campos que declara cada DBF y bytes del encabezado que sobran despues de la
+  # lista de campos (Visual FoxPro reserva 263)
+  campos <- vapply(tablas, dbf_campos, integer(1))
+  sobran <- vapply(seq_along(tablas), function(i) {
+    largo <- sum(as.numeric(readBin(tablas[i], "raw", n = 12)[9:10]) * c(1, 256))
+    largo - 32 - 32 * campos[i] - 1
+  }, numeric(1))
   cat("[en vivo] ", programa, " ", year, " ", base, " ", clave, ": ", basename(fila$url), " (", fila$tamano,
       ") contiene: ", paste(list.files(carpeta, recursive = TRUE), collapse = " | "),
-      if (length(tablas) > 0) paste0("; byte de pagina de codigos: ", paste(unique(paginas), collapse = ", ")),
+      if (length(tablas) > 0) paste0("; byte de pagina de codigos: ", paste(unique(paginas), collapse = ", "),
+                                     "; campos declarados: ", paste(campos, collapse = ", "),
+                                     "; bytes de mas en el encabezado: ", paste(sobran, collapse = ", ")),
       "\n", sep = "")
+  invisible(campos)
+}
+
+# Comprueba que una tabla no tenga columnas con los nombres que R pone a las
+# que el archivo no nombra ("X", "X.", "X.1"...), ni los mensajes en ingles de
+# foreign::read.dbf() que las anuncian.
+revisar_columnas <- function(etiqueta, datos, mensajes = character()) {
+  inventadas <- grep("^X(\\.+[0-9]*)*$", names(datos), value = TRUE)
+  expect_identical(inventadas, character(), info = paste(etiqueta, "columnas sin nombre"))
+  expect_false(any(grepl("^Field name", mensajes)), info = paste(etiqueta, "mensajes de foreign::read.dbf()"))
 }
 
 # Comprueba que el texto sea UTF-8 valido y muestra algunos valores con acento.

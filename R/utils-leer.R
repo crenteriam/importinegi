@@ -36,8 +36,19 @@ leer_tabla <- function(archivo, faltantes = NULL, convertir = FALSE, texto = NUL
 #
 # Omite los registros que el archivo marca como borrados: foreign::read.dbf()
 # no revisa esa marca y los devuelve como si fueran vigentes.
+#
+# Quita las columnas que foreign::read.dbf() lee de mas en los DBF con espacio
+# reservado en el encabezado (dbf_quitar_sobrantes()).
 leer_dbf <- function(archivo) {
-  datos <- foreign::read.dbf(archivo, as.is = TRUE)
+  mensajes <- list()
+  datos <- withCallingHandlers(
+    foreign::read.dbf(archivo, as.is = TRUE),
+    message = function(m) {
+      mensajes[[length(mensajes) + 1L]] <<- m
+      invokeRestart("muffleMessage")
+    }
+  )
+  datos <- dbf_quitar_sobrantes(datos, archivo, mensajes)
   borrados <- dbf_borrados(archivo)
   if (any(borrados)) {
     marcas <- c(borrados, rep(FALSE, max(0, nrow(datos) - length(borrados))))
@@ -119,6 +130,61 @@ dbf_borrados <- function(archivo) {
     }
   }
   if (bloque == 0) logical() else unlist(marcas[seq_len(bloque)], use.names = FALSE)
+}
+
+# Numero de campos que declara un DBF: los descriptores de 32 bytes que hay
+# desde el byte 33 hasta la marca 0x0D que cierra la lista. NA si el
+# encabezado no se puede leer.
+dbf_campos <- function(archivo) {
+  inicio <- readBin(archivo, what = "raw", n = 12)
+  if (length(inicio) < 12) {
+    return(NA_integer_)
+  }
+  largo <- sum(as.numeric(inicio[9:10]) * c(1, 256))
+  encabezado <- readBin(archivo, what = "raw", n = largo)
+  if (largo < 33 || length(encabezado) < largo) {
+    return(NA_integer_)
+  }
+  fin <- which(encabezado[seq.int(33, largo, by = 32)] == as.raw(0x0d))
+  if (length(fin) == 0) NA_integer_ else fin[1] - 1L
+}
+
+# Columnas que foreign::read.dbf() lee de mas. Los DBF que escribe Visual
+# FoxPro reservan 263 bytes en el encabezado despues de la lista de campos;
+# foreign calcula el numero de campos con el largo del encabezado y lee ese
+# espacio como ocho campos sin nombre ni datos, a los que llama "X.", "X",
+# "X.1"... y anuncia con un mensaje en ingles cada uno (el ITER del Censo 2010
+# y el del Conteo 2005). Se quitan las columnas que siguen al ultimo campo que
+# declara el archivo, solo si todas tienen uno de esos nombres y ningun valor,
+# y se callan sus mensajes. Los demas mensajes de la lectura (`mensajes`) se
+# vuelven a emitir.
+dbf_quitar_sobrantes <- function(datos, archivo, mensajes) {
+  campos <- dbf_campos(archivo)
+  sobrantes <- character()
+  if (!is.na(campos) && campos < ncol(datos)) {
+    extra <- names(datos)[-seq_len(campos)]
+    vacias <- vapply(datos[extra], function(valores) {
+      all(is.na(valores) | (is.character(valores) & !nzchar(trimws(valores))))
+    }, logical(1))
+    if (all(grepl("^X(\\.+[0-9]*)*$", extra)) && all(vacias)) {
+      sobrantes <- extra
+    }
+  }
+  for (mensaje in mensajes) {
+    texto <- sub("\\s+$", "", conditionMessage(mensaje))
+    if (!any(endsWith(texto, sQuote(sobrantes)))) {
+      message(mensaje)
+    }
+  }
+  if (length(sobrantes) == 0) {
+    return(datos)
+  }
+  tipos <- attr(datos, "data_types")
+  datos <- datos[seq_len(campos)]
+  if (length(tipos) > campos) {
+    attr(datos, "data_types") <- tipos[seq_len(campos)]
+  }
+  datos
 }
 
 # Pagina de codigos que declara un DBF en el byte 29 de su encabezado, o NA.

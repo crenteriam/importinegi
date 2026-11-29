@@ -36,8 +36,9 @@ test_that("EN VIVO: cpv_censo() descarga el ITER de una entidad en cada censo", 
       next
     }
     describir_zip("censo", year, "iter", clave)
-    todos <- suppressMessages(cpv_censo(year, estado = clave, nivel = "todos"))
+    mensajes <- testthat::capture_messages(todos <- cpv_censo(year, estado = clave, nivel = "todos"))
     describir_tabla(paste(year, "iter", clave, "nivel = todos"), todos)
+    revisar_columnas(paste(year, "iter", clave), todos, mensajes)
     niveles <- poblacion_clasificar_nivel(todos, "iter")
     expect_false(is.null(niveles), info = paste(year, "claves geograficas"))
     if (is.null(niveles)) {
@@ -78,8 +79,9 @@ test_that("EN VIVO: cpv_censo() descarga el ITER de una entidad en cada censo", 
 test_that("EN VIVO: cpv_censo() descarga el archivo nacional del ITER", {
   en_vivo()
   # El archivo nacional mas pequeño es el de 1990
-  nacional <- suppressMessages(cpv_censo(1990, nivel = "todos"))
+  mensajes <- testthat::capture_messages(nacional <- cpv_censo(1990, nivel = "todos"))
   describir_tabla("1990 iter nacional", nacional)
+  revisar_columnas("1990 iter nacional", nacional, mensajes)
   niveles <- poblacion_clasificar_nivel(nacional, "iter")
   expect_false(is.null(niveles))
   cat("[en vivo] 1990 iter nacional niveles: ",

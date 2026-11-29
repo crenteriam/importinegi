@@ -108,6 +108,86 @@ test_that("leer_dbf() omite los registros marcados como borrados", {
   expect_identical(rownames(leidos), c("1", "2"))
 })
 
+# Copia de un DBF con el espacio que Visual FoxPro reserva en el encabezado
+# despues de la lista de campos: 263 bytes en cero, como en el ITER del Censo
+# 2010 y el del Conteo 2005.
+dbf_con_reserva <- function(origen, destino) {
+  bytes <- readBin(origen, "raw", n = file.size(origen))
+  largo <- sum(as.numeric(bytes[9:10]) * c(1, 256))
+  nuevo <- largo + 263
+  bytes <- c(bytes[seq_len(largo)], raw(263), bytes[-seq_len(largo)])
+  bytes[9:10] <- as.raw(c(nuevo %% 256, nuevo %/% 256))
+  writeBin(bytes, destino)
+  destino
+}
+
+test_that("leer_dbf() quita las columnas que foreign lee de mas en el encabezado", {
+  original <- withr::local_tempfile(fileext = ".dbf")
+  datos <- data.frame(CLAVE = c("A001", "A002", "A003"), NOM_LOC = c("Le\u00f3n", "Colima", NA),
+                      POBTOT = c(10, 20, 30), stringsAsFactors = FALSE)
+  foreign::write.dbf(datos, original)
+  reservado <- dbf_con_reserva(original, withr::local_tempfile(fileext = ".dbf"))
+
+  # foreign::read.dbf() lee el espacio reservado como ocho campos sin nombre ni
+  # datos y anuncia en ingles el nombre que les pone
+  mensajes <- testthat::capture_messages(crudo <- foreign::read.dbf(reservado, as.is = TRUE))
+  expect_identical(setdiff(names(crudo), names(datos)), c("X.", "X", paste0("X.", 1:6)))
+  expect_length(mensajes, 8)
+  expect_true(all(startsWith(mensajes, "Field name: ")))
+
+  expect_identical(dbf_campos(reservado), 3L)
+  expect_identical(dbf_campos(original), 3L)
+  expect_no_message(leidos <- leer_dbf(reservado))
+  expect_identical(leidos, leer_dbf(original))
+  expect_identical(names(leidos), names(datos))
+  expect_identical(attr(leidos, "data_types"), c("C", "C", "N"))
+})
+
+test_that("leer_dbf() quita las columnas de mas y omite los registros borrados en el mismo archivo", {
+  original <- withr::local_tempfile(fileext = ".dbf")
+  foreign::write.dbf(data.frame(CLAVE = c("A001", "A002", "A003"), stringsAsFactors = FALSE), original)
+  reservado <- dbf_con_reserva(original, withr::local_tempfile(fileext = ".dbf"))
+  bytes <- readBin(reservado, "raw", n = file.size(reservado))
+  inicio <- sum(as.numeric(bytes[9:10]) * c(1, 256))
+  largo <- sum(as.numeric(bytes[11:12]) * c(1, 256))
+  bytes[inicio + 1 + largo] <- as.raw(0x2a)
+  writeBin(bytes, reservado)
+
+  leidos <- leer_dbf(reservado)
+  expect_identical(names(leidos), "CLAVE")
+  expect_identical(leidos$CLAVE, c("A001", "A003"))
+})
+
+test_that("dbf_quitar_sobrantes() no quita columnas con datos o con nombre", {
+  archivo <- withr::local_tempfile(fileext = ".dbf")
+  foreign::write.dbf(data.frame(CLAVE = c("A001", "A002"), stringsAsFactors = FALSE), archivo)
+  base <- foreign::read.dbf(archivo, as.is = TRUE)
+
+  # Una columna de mas con un valor se conserva
+  con_valor <- cbind(base, X. = c(NA, "x"), stringsAsFactors = FALSE)
+  expect_identical(names(dbf_quitar_sobrantes(con_valor, archivo, list())), c("CLAVE", "X."))
+  # Una columna de mas con un nombre que no es de los que pone R se conserva
+  con_nombre <- cbind(base, OTRA = NA_character_, stringsAsFactors = FALSE)
+  expect_identical(names(dbf_quitar_sobrantes(con_nombre, archivo, list())), c("CLAVE", "OTRA"))
+  # Una columna vacia con el nombre que pone R se quita, y su mensaje no sale
+  vacia <- cbind(base, X. = NA_character_, stringsAsFactors = FALSE)
+  aviso <- simpleMessage(paste0("Field name: ", sQuote("\r"), " changed to: ", sQuote("X."), "\n"))
+  expect_no_message(resultado <- dbf_quitar_sobrantes(vacia, archivo, list(aviso)))
+  expect_identical(names(resultado), "CLAVE")
+  # Los mensajes de otras columnas se vuelven a emitir
+  otro <- simpleMessage(paste0("Field name: ", sQuote("1A"), " changed to: ", sQuote("X1A"), "\n"))
+  expect_message(dbf_quitar_sobrantes(vacia, archivo, list(aviso, otro)), "X1A")
+})
+
+test_that("dbf_campos() devuelve NA si el encabezado no se puede leer", {
+  vacio <- withr::local_tempfile(fileext = ".dbf")
+  file.create(vacio)
+  expect_identical(dbf_campos(vacio), NA_integer_)
+  corto <- withr::local_tempfile(fileext = ".dbf")
+  writeBin(as.raw(c(3, 124, 1, 1, 2, 0, 0, 0, 200, 0, 6, 0)), corto)
+  expect_identical(dbf_campos(corto), NA_integer_)
+})
+
 test_that("dbf_borrados() tolera archivos vacios, cortos o con muchos registros", {
   vacio <- withr::local_tempfile(fileext = ".dbf")
   file.create(vacio)

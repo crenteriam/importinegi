@@ -15,8 +15,9 @@ test_that("EN VIVO: cpv_conteo() descarga el ITER de una entidad en cada conteo"
   for (year in years_conteo()) {
     clave <- entidad_menor("conteo", year, "iter")
     describir_zip("conteo", year, "iter", clave)
-    todos <- suppressMessages(cpv_conteo(year, estado = clave, nivel = "todos"))
+    mensajes <- testthat::capture_messages(todos <- cpv_conteo(year, estado = clave, nivel = "todos"))
     describir_tabla(paste(year, "iter", clave, "nivel = todos"), todos)
+    revisar_columnas(paste(year, "iter", clave), todos, mensajes)
     niveles <- poblacion_clasificar_nivel(todos, "iter")
     expect_false(is.null(niveles), info = paste(year, "claves geograficas"))
     if (is.null(niveles)) {
@@ -176,8 +177,9 @@ test_that("EN VIVO: cpv_conteo() descarga las viviendas habitadas y deshabitadas
   en_vivo()
   clave <- entidad_menor("conteo", 2005L, "viviendas")
   describir_zip("conteo", 2005L, "viviendas", clave)
-  viviendas <- suppressMessages(cpv_conteo(2005, "viviendas", estado = clave))
+  mensajes <- testthat::capture_messages(viviendas <- cpv_conteo(2005, "viviendas", estado = clave))
   describir_tabla(paste("2005 viviendas", clave), viviendas)
+  revisar_columnas(paste("2005 viviendas", clave), viviendas, mensajes)
   revisar_texto(paste("2005 viviendas", clave), viviendas)
   expect_gt(nrow(viviendas), 0)
   expect_false(is.na(columna_clave(viviendas, "ent")))
