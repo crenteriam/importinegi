@@ -24,6 +24,7 @@ En la versión `2.0.0`, las funciones que ya se actualizaron amplían los años 
 - Censo Nacional de Derechos Humanos Federal (CNDHF) (2017-2025), con la función nueva `cndhf()`
 - Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), serie tradicional (1984-2014), con la función `enigh_tradicional()`
 - Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), Nueva Construcción (2008-2014), con la función `enigh_nc()`
+- Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), Nueva Serie (2016-2024), con la función `enigh_ns()`
 - Encuesta Nacional de Ocupación y Empleo (ENOE), trimestral (2005-2026), con la función `enoe()`
 - Encuesta Telefónica de Ocupación y Empleo (ETOE), mensual (abril, mayo y junio de 2020), con la función nueva `etoe()`
 - Marco Geoestadístico Nacional (1995-2026), con la función `sig_mg()`

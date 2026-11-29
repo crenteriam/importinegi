@@ -88,6 +88,17 @@ test_that("enigh_nuevaconstruccion() ya no se exporta y enigh_nc() la sustituye"
   expect_identical(formals(enigh_nc), formals(enigh_tradicional))
 })
 
+test_that("enigh_ns() tiene los argumentos de las otras funciones de la ENIGH y agrega `estado`", {
+  expect_true("enigh_ns" %in% getNamespaceExports("importinegi"))
+  argumentos <- formals(enigh_ns)
+  expect_identical(names(argumentos), c("year", "tabla", "estado"))
+  expect_identical(argumentos[c("year", "tabla")], formals(enigh_nc)[c("year", "tabla")])
+  expect_identical(argumentos$tabla, "concentrado")
+  # Por omision, todo el pais, como en enoe()
+  expect_null(argumentos$estado)
+  expect_identical(argumentos["estado"], formals(enoe)["estado"])
+})
+
 test_that("enigh_tradicional() se exporta con sus dos argumentos", {
   expect_true("enigh_tradicional" %in% getNamespaceExports("importinegi"))
   argumentos <- formals(enigh_tradicional)

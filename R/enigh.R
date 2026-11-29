@@ -3,20 +3,25 @@
 # El INEGI publica la ENIGH en tres series: la tradicional (1984 a 2014), la
 # Nueva construccion (2008 a 2014) y la Nueva serie (desde 2016). Cada edicion
 # se publica en varias tablas, todas nacionales. Este archivo reune lo que
-# comparten las funciones de la ENIGH: enigh_tradicional() y enigh_nc().
+# comparten las funciones de la ENIGH: enigh_tradicional(), enigh_nc() y
+# enigh_ns().
 #
 # Las direcciones salen del registro de archivos del INEGI. En la serie
 # tradicional no hay una tabla por archivo: varias tablas pueden venir juntas
 # en un zip (las erogaciones dentro del zip de gastos, los trabajos dentro del
 # de poblacion) y el nombre del DBF dentro del zip cambia con la edicion
 # ("hogares.dbf", "POBLA84.dbf", "Tra_Hogares_2006_concil_2010_DBF/Hogares.dbf").
-# En la Nueva construccion cada tabla viene en su propio zip. Por eso cada
-# tabla se ubica con dos expresiones: una para el archivo del registro y otra
-# para la tabla dentro del zip.
+# En la Nueva construccion y en la Nueva serie cada tabla viene en su propio
+# zip. Por eso cada tabla se ubica con dos expresiones: una para el archivo del
+# registro y otra para la tabla dentro del zip.
 #
 # Las tablas se leen en DBF, con los tipos que declara el INEGI. La excepcion
 # es la tabla de negocios no agropecuarios de la Nueva construccion de 2010,
 # que se lee en CSV (ver enigh_tablas() y enigh_tipos_csv()).
+#
+# La muestra de la Nueva serie se diseno para dar resultados por entidad
+# federativa; por eso enigh_ns() acepta `estado`, que conserva las filas de
+# las entidades pedidas (ver enigh_filtrar_entidades()).
 
 # Series y tablas -------------------------------------------------------------------
 
@@ -35,6 +40,12 @@ enigh_programas <- function() {
       nombre = "Encuesta Nacional de Ingresos y Gastos de los Hogares",
       etiqueta = "Nueva construcci\u00f3n",
       serie = "la Nueva construcci\u00f3n de la ENIGH"
+    ),
+    enigh_ns = list(
+      proyecto = "enigh_ns",
+      nombre = "Encuesta Nacional de Ingresos y Gastos de los Hogares",
+      etiqueta = "Nueva serie",
+      serie = "la Nueva serie de la ENIGH"
     )
   )
 }
@@ -46,7 +57,10 @@ enigh_programas <- function() {
 #            nombre de su archivo en minusculas y sin extension.
 #   formato  Formato en el que se lee la tabla: "dbf" o "csv".
 # Los nombres de las tablas son los mismos en todas las series. Siguen los que
-# el INEGI usa en la Nueva construccion, salvo "agro" y "noagro".
+# el INEGI usa en la Nueva construccion, salvo "agro" y "noagro". En la Nueva
+# serie el INEGI cambio el nombre de tres archivos ("concentradohogar",
+# "gastoshogar" y "gastospersona"); sus tablas conservan aqui el nombre del
+# paquete (ver enigh_nombres_inegi()).
 enigh_tablas <- function(programa) {
   fila <- function(tabla, years, archivo, patron, formato = "dbf") {
     data.frame(tabla = tabla, year = as.integer(years), archivo = archivo, patron = patron,
@@ -120,17 +134,56 @@ enigh_tablas <- function(programa) {
         fila("noagro", 2010, "^noagropecuario$", "^noagro$", formato = "csv")
       )
     },
+    enigh_ns = {
+      # Una tabla por zip: el zip "enigh2024_ns_viviendas_dbf.zip" trae un solo
+      # archivo de datos, "viviendas.dbf", con el mismo nombre en las cinco
+      # ediciones (indice de los 75 zip en DBF, revisado el 27 de noviembre de
+      # 2026). Doce tablas en 2016 y 2018; desde 2020, cinco mas. Las doce
+      # primeras quedan en el orden de la Nueva construccion de 2012 y 2014.
+      todas <- c(2016, 2018, 2020, 2022, 2024)
+      desde_2020 <- c(2020, 2022, 2024)
+      propia <- function(tabla, years, archivo = tabla) {
+        fila(tabla, years, paste0("^", archivo, "$"), paste0("^", archivo, "$"))
+      }
+      rbind(
+        propia("concentrado", todas, "concentradohogar"),
+        propia("viviendas", todas),
+        propia("hogares", todas),
+        propia("poblacion", todas),
+        propia("trabajos", todas),
+        propia("ingresos", todas),
+        propia("ingresos_jcf", desde_2020),
+        propia("gastohogar", todas, "gastoshogar"),
+        propia("gastopersona", todas, "gastospersona"),
+        propia("gastotarjetas", todas),
+        propia("erogaciones", todas),
+        propia("agro", todas),
+        propia("noagro", todas),
+        propia("agroproductos", desde_2020),
+        propia("agroconsumo", desde_2020),
+        propia("agrogasto", desde_2020),
+        propia("noagroimportes", desde_2020)
+      )
+    },
     detener("No se reconoce la serie de la ENIGH \"", programa, "\".")
   )
 }
 
 # Nombre corto de un archivo de la ENIGH: el de su ruta en el registro, en
-# minusculas, sin el prefijo de la serie ("Tra_", "NCV_") ni el sufijo que
-# llevan las ediciones de 2006 a 2014 ("_2006_concil_2010").
+# minusculas, sin el prefijo de la serie ("Tra_", "NCV_", "enigh2024_ns_") ni
+# el sufijo que llevan las ediciones de 2006 a 2014 ("_2006_concil_2010").
 enigh_nombre_archivo <- function(ruta) {
   nombre <- tolower(basename(ruta))
-  nombre <- sub("^(tra|ncv)_", "", nombre)
+  nombre <- sub("^(tra|ncv|enigh[0-9]{4}_ns)_", "", nombre)
   sub("_[0-9]{4}_concil_[0-9]{4}$", "", nombre)
+}
+
+# Nombres que el INEGI da en la Nueva serie a los archivos de tres tablas, y el
+# nombre de cada una en el paquete, que es el mismo en las tres series. La
+# funcion no los acepta en `tabla` (decision del autor): solo sirven para
+# orientar a quien los escribe (ver enigh_validar_tabla()).
+enigh_nombres_inegi <- function() {
+  c(concentradohogar = "concentrado", gastoshogar = "gastohogar", gastospersona = "gastopersona")
 }
 
 # Tablas que se pueden descargar, una fila por tabla y edicion, con el nombre
@@ -234,8 +287,31 @@ enigh_validar_year <- function(programa, year) {
 
 # Aclaracion para un año que pertenece a otra serie de la ENIGH.
 enigh_nota_year <- function(programa, year) {
+  if (identical(programa, "enigh_ns")) {
+    if (year >= 2016) {
+      return("")
+    }
+    en_nc <- year %in% enigh_archivos("enigh_nc")$year
+    en_tradicional <- year %in% enigh_archivos("enigh_tradicional")$year
+    if (en_nc && en_tradicional) {
+      return(paste0(
+        " La Nueva serie empieza en 2016: la edici\u00f3n ", year, " est\u00e1 en la Nueva construcci\u00f3n y en la ",
+        "serie tradicional, que se descargan con enigh_nc() y enigh_tradicional()."
+      ))
+    }
+    if (en_tradicional) {
+      return(paste0(
+        " La Nueva serie empieza en 2016: la edici\u00f3n ", year,
+        " est\u00e1 en la serie tradicional, que se descarga con enigh_tradicional()."
+      ))
+    }
+    return(paste0(
+      " La Nueva serie empieza en 2016: las ediciones anteriores se descargan con enigh_nc() ",
+      "y enigh_tradicional()."
+    ))
+  }
   if (year >= 2016) {
-    return(" Desde 2016 el INEGI publica la ENIGH como Nueva serie, que esta funci\u00f3n no descarga.")
+    return(" Desde 2016 el INEGI publica la ENIGH como Nueva serie, que se descarga con enigh_ns().")
   }
   if (identical(programa, "enigh_nc") && year %in% enigh_archivos("enigh_tradicional")$year) {
     return(paste0(
@@ -262,7 +338,9 @@ enigh_pista_tabla <- function(tabla, year) {
 }
 
 # Las tablas se aceptan con mayusculas, acentos o espacios ("Poblacion",
-# "gasto hogar"). Devuelve los nombres de las tablas, sin repetir.
+# "gasto hogar", "ingresos jcf"). Devuelve los nombres de las tablas, sin repetir. En la Nueva
+# serie, los nombres que el INEGI da a tres archivos no se aceptan: el error
+# dice como se llama esa tabla en el paquete.
 enigh_validar_tabla <- function(programa, year, tabla) {
   archivos <- enigh_archivos(programa)
   propias <- archivos$tabla[archivos$year == year]
@@ -270,11 +348,24 @@ enigh_validar_tabla <- function(programa, year, tabla) {
   if (is.null(tabla) || length(tabla) == 0 || !is.character(tabla) || anyNA(tabla)) {
     detener("`tabla` debe ser el nombre de una o varias tablas. ", disponibles)
   }
-  buscadas <- gsub(" ", "", normalizar_texto(tabla), fixed = TRUE)
+  # La comparacion ignora mayusculas, acentos, espacios y guiones: "Ingresos JCF"
+  # e "ingresos_jcf" son la misma tabla
+  compacto <- function(x) gsub(" ", "", normalizar_texto(x), fixed = TRUE)
+  buscadas <- compacto(tabla)
+  nombres <- unique(archivos$tabla)
+  conocidas <- match(buscadas, compacto(nombres))
+  buscadas[!is.na(conocidas)] <- nombres[conocidas[!is.na(conocidas)]]
   ajenas <- !buscadas %in% propias
   if (any(ajenas)) {
     detalle <- vapply(which(ajenas), function(i) {
       ediciones <- archivos$year[archivos$tabla == buscadas[i]]
+      del_inegi <- enigh_nombres_inegi()
+      if (identical(programa, "enigh_ns") && buscadas[i] %in% names(del_inegi)) {
+        return(paste0(
+          "`tabla = ", comillas(tabla[i]), "` es el nombre que el INEGI da al archivo de esa tabla en la ",
+          "Nueva serie. En el paquete, esa tabla se llama ", comillas(del_inegi[[buscadas[i]]]), "."
+        ))
+      }
       if (length(ediciones) == 0) {
         return(paste0("`tabla = ", comillas(tabla[i]), "` no es una tabla de ", enigh_programas()[[programa]]$serie, "."))
       }
@@ -295,6 +386,49 @@ enigh_avisar_omision <- function(programa, year, tabla) {
     "No indicaste `tabla`: se descarga ", comillas(tabla), ", la tabla con una fila por hogar. ",
     "Otras tablas de ", programa, "(", year, "): ", enumerar(otras), "."
   )
+}
+
+# Aviso antes de descargar una tabla grande. La unica que pasa del umbral es la
+# de gastos del hogar de la Nueva serie: de 4.2 a 5.3 millones de filas y un
+# zip de 39 a 58 MB, que descomprimido pesa de 595 a 851 MB. El archivo mas
+# grande de las otras dos series pesa 13.5 MB. `plan` son las filas de
+# enigh_archivos() de las tablas pedidas y `entidades`, las claves pedidas en
+# `estado` o NULL.
+#
+# La memoria se midio con un archivo inventado con la forma de la tabla de 2024
+# (5.3 millones de filas y 31 columnas): la tabla ocupa 1.49 GB y el proceso de
+# R llega a 2.9 GB mientras la lee, con `estado` o sin el. Las tablas de las
+# otras ediciones son mas chicas (la de 2016, 4.2 millones de filas y 27
+# columnas); su tamaño se estimo en proporcion.
+enigh_avisar_grande <- function(plan, entidades = NULL) {
+  grandes <- plan[!is.na(plan$bytes) & plan$bytes > 30 * 1024^2, , drop = FALSE]
+  for (i in seq_len(nrow(grandes))) {
+    message(
+      "La tabla ", comillas(grandes$tabla[i]), " es grande: su descarga pesa ", tamano_texto(grandes$bytes[i]),
+      " y tiene varios millones de filas. Leerla puede tardar: la tabla ocupa de 1 a 1.5 GB de memoria y, ",
+      "mientras se lee, R usa hasta 3 GB.",
+      if (!is.null(entidades)) " `estado` no lo evita: las filas se eligen despu\u00e9s de leer el archivo nacional."
+    )
+  }
+  invisible(NULL)
+}
+
+# Conserva las filas de las entidades pedidas (claves de dos digitos). En la
+# Nueva serie, los dos primeros digitos de FOLIOVIV son la clave de la entidad
+# en todas las tablas: asi lo documenta el INEGI y asi se comprobo en los 32.7
+# millones de registros de las 75 tablas (27 de noviembre de 2026). No todas
+# las tablas tienen la columna ENTIDAD.
+enigh_filtrar_entidades <- function(datos, entidades) {
+  if (!"FOLIOVIV" %in% names(datos)) {
+    detener(
+      "La tabla no tiene el folio de la vivienda (FOLIOVIV), as\u00ed que `estado` no puede elegir ",
+      "sus filas. Columnas: ", enumerar(names(datos), maximo = 12), "."
+    )
+  }
+  clave <- substr(as.character(datos$FOLIOVIV), 1, 2)
+  datos <- datos[!is.na(clave) & clave %in% entidades, , drop = FALSE]
+  rownames(datos) <- NULL
+  datos
 }
 
 # Descarga y lectura -----------------------------------------------------------------
@@ -394,9 +528,10 @@ enigh_leer_csv <- function(archivo, tipos = NULL) {
 # nombres y `patrones`, las expresiones que reconocen su archivo dentro del
 # zip; `formato` es el formato del zip y `tipos`, una lista con los tipos de
 # las tablas que se leen en CSV (ver enigh_tipos_csv()). Con `destino`, el zip
-# se guarda en esa ruta y se reutiliza si ya existe (ver enigh_obtener()).
+# se guarda en esa ruta y se reutiliza si ya existe (ver enigh_obtener()). Con
+# `entidades`, de cada tabla se conservan solo las filas de esas entidades.
 enigh_leer_archivo <- function(url, tamano, tablas, patrones, destino = NA_character_,
-                               formato = "dbf", tipos = list()) {
+                               formato = "dbf", tipos = list(), entidades = NULL) {
   if (is.na(destino)) {
     zip <- inegi_descargar(url, tamano = tamano)
     conservar <- isTRUE(getOption("importinegi.cache", FALSE))
@@ -426,6 +561,9 @@ enigh_leer_archivo <- function(url, tamano, tablas, patrones, destino = NA_chara
   on.exit(unlink(extraido$carpeta, recursive = TRUE), add = TRUE)
   leidas <- lapply(seq_along(tablas), function(i) {
     datos <- enigh_leer_tabla(extraido$archivos[i], formato, tipos[[tablas[i]]])
+    if (!is.null(entidades)) {
+      datos <- enigh_filtrar_entidades(datos, entidades)
+    }
     attr(datos, "fuente") <- url
     datos
   })
@@ -441,15 +579,18 @@ enigh_leer_archivo <- function(url, tamano, tablas, patrones, destino = NA_chara
 # (importinegi.cache) se usa esa copia.
 #
 # `omision` indica que quien llamo a la funcion no escribio `tabla`: en ese
-# caso se avisa que tabla se descarga.
-enigh_obtener <- function(programa, year, tabla, omision = FALSE) {
+# caso se avisa que tabla se descarga. `estado` son las entidades de las que
+# se conservan las filas (solo enigh_ns() lo ofrece); NULL es todo el pais.
+enigh_obtener <- function(programa, year, tabla, omision = FALSE, estado = NULL) {
   year <- enigh_validar_year(programa, year)
   tablas <- enigh_validar_tabla(programa, year, tabla)
+  entidades <- gobierno_entidades(estado)
   if (isTRUE(omision)) {
     enigh_avisar_omision(programa, year, tablas)
   }
   archivos <- enigh_archivos(programa, year)
   plan <- archivos[match(tablas, archivos$tabla), , drop = FALSE]
+  enigh_avisar_grande(plan, entidades)
   descriptor <- enigh_descriptor(programa, year)
   tipos <- stats::setNames(lapply(plan$tabla, function(nombre) enigh_tipos_csv(programa, year, nombre)), plan$tabla)
 
@@ -462,7 +603,7 @@ enigh_obtener <- function(programa, year, tabla, omision = FALSE) {
     del_archivo <- tryCatch(
       enigh_leer_archivo(
         direcciones[i], plan$tamano[filas[1]], plan$tabla[filas], plan$patron[filas],
-        destino = destinos[i], formato = plan$formato[filas[1]], tipos = tipos
+        destino = destinos[i], formato = plan$formato[filas[1]], tipos = tipos, entidades = entidades
       ),
       error = function(e) {
         guardados <- if (varios) sum(file.exists(destinos)) else 0L
