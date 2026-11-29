@@ -59,7 +59,8 @@ test_that("las llamadas del README son validas", {
   skip_if(is.null(raiz), "El codigo fuente del paquete no esta disponible")
   codigo <- codigo_readme(raiz)
   skip_if(length(codigo) == 0, "El README no se incluye en esta copia del paquete")
-  revisar_fuente(codigo, minimo = 5)
+  # El README de la 2.0.0 solo tiene las instrucciones de instalacion
+  revisar_fuente(codigo, minimo = 0)
 })
 
 test_that("las llamadas equivalentes de NEWS son validas", {
