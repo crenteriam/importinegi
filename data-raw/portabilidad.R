@@ -189,7 +189,8 @@ huella_de_llamada <- function(tarea, numero, llamada, entorno = globalenv()) {
     md5_lineas(normalizar(c(mensajes, "--", avisos))),
     paste0("marcas=", h$marcas), paste0("utf8=", h$validos), sprintf("%.1fs", segundos),
     paste(deparse(llamada, width.cutoff = 500L), collapse = ""),
-    if (inherits(valor, "error")) recortar(normalizar(conditionMessage(valor)), 220) else ""
+    if (inherits(valor, "error")) recortar(normalizar(conditionMessage(valor)), 220) else "",
+    recortar(paste(normalizar(c(mensajes, if (length(avisos) > 0) c("AVISOS:", avisos))), collapse = " // "), 900)
   )
   invisible(valor)
 }
@@ -472,7 +473,10 @@ tarea_contrato <- function() {
 
 # Tarea: rutas --------------------------------------------------------------------
 
-rutas_otra_unidad <- function() {
+# Otra unidad de disco (en Windows) u otro sistema de archivos (en Linux), o
+# NULL si no hay. `raiz = TRUE` devuelve la raiz de la unidad con su barra
+# final ("D:/"), como la escribiria una persona.
+rutas_otra_unidad <- function(raiz = FALSE) {
   if (es_windows) {
     actual <- toupper(substr(normalizePath(tempdir(), winslash = "/"), 1, 2))
     candidatas <- setdiff(c("C:", "D:", "E:"), actual)
@@ -480,10 +484,13 @@ rutas_otra_unidad <- function() {
     if (length(candidatas) == 0) {
       return(NULL)
     }
-    return(file.path(paste0(candidatas[1], "/"), "importinegi_portabilidad"))
+    return(if (raiz) paste0(candidatas[1], "/") else paste0(candidatas[1], "/importinegi_portabilidad"))
+  }
+  if (raiz) {
+    return(NULL)
   }
   if (dir.exists("/dev/shm") && file.access("/dev/shm", 2) == 0) {
-    return(file.path("/dev/shm", "importinegi_portabilidad"))
+    return("/dev/shm/importinegi_portabilidad")
   }
   NULL
 }
@@ -519,7 +526,7 @@ rutas_caso <- function(nombre, carpeta) {
                 length(guardados), if (length(guardados) > 0) max(nchar(file.path(carpeta, guardados))) else 0L)
       })
     })
-    emitir("rutas", nombre, paste(deparse(llamadas[[i]]), collapse = ""), texto_de(resultado, 260))
+    emitir("rutas", nombre, paste(deparse(llamadas[[i]]), collapse = ""), texto_de(resultado, if (inherits(resultado, "fallo")) 900 else 260))
   }
 }
 tarea_rutas <- function() {
@@ -528,6 +535,24 @@ tarea_rutas <- function() {
   rutas_caso("acentos y espacios", file.path(tempdir(), "copia con espacios y acent\u00f3s \u00f1"))
   rutas_caso("ruta de mas de 260 caracteres", file.path(tempdir(), paste(rep("copia_larga_0123456789_0123456789", 8), collapse = "/")))
   rutas_caso("otra unidad de disco", rutas_otra_unidad())
+  rutas_caso("carpeta escrita con barra final", paste0(file.path(tempdir(), "copia_con_barra_final"), "/"))
+  # La raiz de otra unidad ("D:/"): la carpeta de la copia queda con dos
+  # barras seguidas al principio. Lo que se guarda se borra al terminar.
+  raiz <- rutas_otra_unidad(raiz = TRUE)
+  if (!is.null(raiz)) {
+    antes <- list.files(raiz)
+    resultado <- intentar({
+      local({
+        aqui <- environment()
+        servidor_local("censo", aqui)
+        withr::local_options(list(importinegi.cache = TRUE, importinegi.cache_dir = raiz), .local_envir = aqui)
+        datos <- cpv_censo(2020, estado = "Colima")
+        paste0("bien: ", nrow(datos), " filas; ", interno("ruta_cache")("https://www.inegi.org.mx/contenidos/x.zip"))
+      })
+    })
+    unlink(file.path(raiz, setdiff(list.files(raiz), antes)), recursive = TRUE)
+    emitir("rutas", "raiz de otra unidad", "cpv_censo(2020, estado = \"Colima\")", texto_de(resultado, 900))
+  }
   rutas_caso("ruta relativa", file.path("portabilidad_copia_relativa"))
   # Una carpeta donde no se puede escribir: el mensaje debe decirlo
   ocupada <- tempfile("ocupada_")
