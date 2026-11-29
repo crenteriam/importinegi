@@ -153,6 +153,10 @@ jobs:
         with:
           dependencies: '"hard"'
           extra-packages: any::pkgload, any::testthat, any::withr, any::webfakes, ${{ matrix.config.extra }}
+          # Sin esto, en Windows la accion revisa si hace falta pandoc con
+          # todas las dependencias del paquete y se detiene con R 4.1, que no
+          # admite la version actual de readxl.
+          install-pandoc: false
 
       # Las lineas se recortan por bytes (LC_ALL=C): con una sesion de R en
       # Latin-1, la salida trae bytes que no son UTF-8 y cut se detendria.
