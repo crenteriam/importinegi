@@ -70,7 +70,7 @@
     * Los valores de `datos` siguen sirviendo como `tema` en las ediciones donde el tema existe, salvo `"recursos"` en el modulo `"administracion"` de 2017, que coincide con varios temas.
     * `censo_municipal()` sin argumentos abria la pagina del censo en el navegador. Los temas de cada edicion se consultan ahora con `bases_importinegi("cngmd")`.
 * `cngmd()`:
-    * `cngmd(year, modulo, tema, tabla, estado)`: `year` es obligatorio; `modulo` elige entre `"ayuntamiento"`, `"administracion"`, `"catastro"`, `"territorio"`, `"seguridad"`, `"proteccion_civil"`, `"justicia"`, `"agua"` y `"residuos"`; `tema` acepta una parte del titulo que el INEGI le da al tema o del nombre de su archivo.
+    * `cngmd(year, modulo, tema, estado, tabla)`: `year` es obligatorio; `modulo` elige entre `"ayuntamiento"`, `"administracion"`, `"catastro"`, `"territorio"`, `"seguridad"`, `"proteccion_civil"`, `"justicia"`, `"agua"` y `"residuos"`; `tema` acepta una parte del titulo que el INEGI le da al tema o del nombre de su archivo.
     * Ediciones de 2011 a 2025. Las de 2019, 2021, 2023 y 2025 son nuevas en el paquete, igual que los modulos de catastro, planeacion y gestion territorial, proteccion civil, agua potable y saneamiento, y residuos solidos urbanos.
     * Devuelve una lista con todas las tablas del tema, como antes, o una sola tabla si se indica `tabla`. `tabla` tambien da acceso al indice de las tablas (`"indice"`), a los catalogos de las variables codificadas (`"catalogos"`) y al diccionario de datos (`"diccionario"`).
     * El argumento `estado` conserva las filas de una o varias entidades.
@@ -118,7 +118,7 @@
     * Mensajes de error que indican que años y que tablas existen. Con un año que solo esta en la serie tradicional, el mensaje remite a `enigh_tradicional()`.
 * Nueva funcion `enigh_ns()`, que descarga la Nueva serie de la ENIGH, de 2016 a 2024, por tabla y por entidad federativa. Ninguna de sus cinco ediciones estaba en el paquete. Se usa igual que `enigh_tradicional()` y `enigh_nc()` y comparte su programacion.
 * `enigh_ns()`:
-    * `enigh_ns(year, tabla, estado)`: `year` es obligatorio; `tabla` elige una o varias tablas de la edicion y, por omision, descarga `"concentrado"`, con el mismo aviso que las otras dos funciones; `estado` conserva las filas de una o varias entidades federativas y, por omision, devuelve todo el pais.
+    * `enigh_ns(year, estado, tabla)`: `year` es obligatorio; `tabla` elige una o varias tablas de la edicion y, por omision, descarga `"concentrado"`, con el mismo aviso que las otras dos funciones; `estado` conserva las filas de una o varias entidades federativas y, por omision, devuelve todo el pais.
     * Las cinco ediciones de la serie: 2016, 2018, 2020, 2022 y 2024.
     * Tablas: las doce de la Nueva construccion de 2012 y 2014, con los mismos nombres (`"concentrado"`, `"viviendas"`, `"hogares"`, `"poblacion"`, `"trabajos"`, `"ingresos"`, `"gastohogar"`, `"gastopersona"`, `"gastotarjetas"`, `"erogaciones"`, `"agro"` y `"noagro"`), y cinco que el INEGI publica desde 2020: `"ingresos_jcf"`, `"agroproductos"`, `"agroconsumo"`, `"agrogasto"` y `"noagroimportes"`. `bases_importinegi("enigh_ns")` lista las de cada edicion.
     * `estado`: el INEGI publica cada tabla en un archivo nacional; la funcion lo descarga y conserva las filas de las entidades indicadas, que reconoce por los dos primeros digitos de `FOLIOVIV`.
@@ -131,7 +131,7 @@
     * Mensajes de error que indican que años y que tablas existen. Con un año anterior a 2016, el mensaje dice en cual de las otras dos series esta esa edicion y con que funcion se descarga. Si en `tabla` se escribe el nombre que el INEGI da al archivo de una tabla, el mensaje dice como se llama esa tabla en el paquete.
 * `enigh_tradicional()` y `enigh_nc()`: con un año de 2016 en adelante, el mensaje de error remite a `enigh_ns()`.
 * `enoe()`:
-    * `enoe(year, trimestre, integrar, tabla, estado)`: los tres primeros argumentos son los de la serie 1.x, en el mismo orden; `tabla` y `estado` son nuevos. `trimestre` acepta tambien el numero del trimestre (de 1 a 4).
+    * `enoe(year, trimestre, integrar, estado, tabla)`: los tres primeros argumentos son los de la serie 1.x, en el mismo orden; `tabla` y `estado` son nuevos. `trimestre` acepta tambien el numero del trimestre (de 1 a 4).
     * Trimestres de 2005-T1 a 2026-T3 (86), de la serie de la poblacion de 15 años y mas. La funcion anterior no podia descargar los trimestres de 2023 en adelante: armaba la direccion con el nombre que tuvieron los archivos de 2020-T3 a 2022-T4.
     * Las direcciones salen del registro de archivos del INEGI. Un trimestre posterior al registro se busca, con un aviso, en la direccion que usa el INEGI desde 2023.
     * El segundo trimestre de 2020 no existe: el INEGI levanto en su lugar la Encuesta Telefonica de Ocupacion y Empleo (ETOE). La funcion lo explica y remite a `etoe()`, en lugar de fallar en la descarga.
@@ -146,7 +146,7 @@
     * **Cambio incompatible:** `enoe()` sin argumentos ya no abre la pagina de la encuesta en el navegador (solo funcionaba en Windows). Los trimestres disponibles se consultan con `bases_importinegi("enoe")`.
     * Mensajes de error que indican que años, trimestres y tablas existen.
 * Nueva funcion `etoe()`, que descarga la Encuesta Telefonica de Ocupacion y Empleo (ETOE), que el INEGI levanto en abril, mayo y junio de 2020, cuando suspendio las entrevistas de la ENOE. Se usa igual que `enoe()` y comparte su programacion.
-    * `etoe(year, mes, integrar, tabla, estado, poblacion)`: `year` y `mes` son obligatorios; `mes` acepta `"abril"`, `"mayo"` y `"junio"`, o el numero del mes (de 4 a 6); `integrar`, `tabla` y `estado` funcionan como en `enoe()`.
+    * `etoe(year, mes, integrar, estado, tabla, poblacion)`: `year` y `mes` son obligatorios; `mes` acepta `"abril"`, `"mayo"` y `"junio"`, o el numero del mes (de 4 a 6); `integrar`, `tabla` y `estado` funcionan como en `enoe()`.
     * `poblacion` elige la version de los ponderadores: `"cpv2020"` (por omision), con la estimacion de poblacion con base en el Censo de Poblacion y Vivienda 2020 (`FAC_NP`, `FAC32_NP` y `FAC39_NP`), o `"conapo"`, con las proyecciones de poblacion del CONAPO (`FAC`, `FAC32` y `FAC39`), que reproduce las cifras que el INEGI publico en 2020.
     * Devuelve las mismas cinco tablas que `enoe()` (`coe1`, `coe2`, `hog`, `sdem` y `viv`), con los nombres y los tipos de los archivos DBF del INEGI, y los atributos `"fuente"` y `"llave"`.
     * `integrar = TRUE` sigue las reglas de `enoe()`. La tabla integrada mantiene los tres ponderadores de cada tabla (el nacional, el de 32 ciudades y el de 39 ciudades) para el residente, el hogar y la vivienda: nueve columnas.

@@ -4,14 +4,14 @@
 \alias{enigh_ns}
 \title{Encuesta Nacional de Ingresos y Gastos de los Hogares, Nueva serie}
 \usage{
-enigh_ns(year, tabla = "concentrado", estado = NULL)
+enigh_ns(year, estado = NULL, tabla = "concentrado")
 }
 \arguments{
 \item{year}{Año del levantamiento de la encuesta en formato numerico. Es obligatorio. Los años disponibles son 2016, 2018, 2020, 2022 y 2024.}
 
-\item{tabla}{Tabla o tablas que se descargan, en formato alfanumerico. Por omision, \code{"concentrado"}; en ese caso la funcion avisa que tabla descarga y cuales son las demas tablas de la edicion. Las opciones son: \code{"concentrado"}, \code{"viviendas"}, \code{"hogares"}, \code{"poblacion"}, \code{"trabajos"}, \code{"ingresos"}, \code{"ingresos_jcf"}, \code{"gastohogar"}, \code{"gastopersona"}, \code{"gastotarjetas"}, \code{"erogaciones"}, \code{"agro"}, \code{"agroproductos"}, \code{"agroconsumo"}, \code{"agrogasto"}, \code{"noagro"} y \code{"noagroimportes"}. Cinco de ellas existen solo desde 2020 (ver Detalles).}
-
 \item{estado}{Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de Mexico"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayusculas ni acentos, y varias entidades a la vez. La funcion descarga el archivo nacional y conserva las filas de las entidades indicadas. Por omision, todo el pais.}
+
+\item{tabla}{Tabla o tablas que se descargan, en formato alfanumerico. Por omision, \code{"concentrado"}; en ese caso la funcion avisa que tabla descarga y cuales son las demas tablas de la edicion. Las opciones son: \code{"concentrado"}, \code{"viviendas"}, \code{"hogares"}, \code{"poblacion"}, \code{"trabajos"}, \code{"ingresos"}, \code{"ingresos_jcf"}, \code{"gastohogar"}, \code{"gastopersona"}, \code{"gastotarjetas"}, \code{"erogaciones"}, \code{"agro"}, \code{"agroproductos"}, \code{"agroconsumo"}, \code{"agrogasto"}, \code{"noagro"} y \code{"noagroimportes"}. Cinco de ellas existen solo desde 2020 (ver Detalles).}
 }
 \value{
 Si se indica una sola tabla, un data.frame. Si se indican varias, una lista con un data.frame por tabla, cada uno con el nombre de su tabla. Si se indica \code{estado}, cada tabla contiene solo las filas de esas entidades. El atributo \code{"fuente"} contiene la direccion de los archivos descargados y el atributo \code{"descriptor"}, la direccion del descriptor de archivos de la edicion.

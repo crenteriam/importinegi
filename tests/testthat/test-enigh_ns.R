@@ -132,16 +132,16 @@ test_that("las otras dos funciones de la ENIGH remiten a enigh_ns() desde 2016",
 
 test_that("enigh_ns() valida la tabla y dice en que ediciones existe", {
   expect_error(
-    enigh_ns(2016, "salud"),
+    enigh_ns(2016, tabla = "salud"),
     "`tabla = \"salud\"` no es una tabla de la Nueva serie de la ENIGH\\. Tablas de enigh_ns\\(2016\\): \"concentrado\", \"viviendas\", "
   )
   expect_error(
-    enigh_ns(2016, "ingresos_jcf"),
+    enigh_ns(2016, tabla = "ingresos_jcf"),
     "La tabla \"ingresos_jcf\" no existe en la edici\u00f3n 2016: existe en 2020, 2022 y 2024\\. Tablas de enigh_ns\\(2016\\)"
   )
-  expect_error(enigh_ns(2018, "Noagro Importes"), "La tabla \"noagroimportes\" no existe en la edici\u00f3n 2018")
-  expect_error(enigh_ns(2024, NULL), "`tabla` debe ser el nombre de una o varias tablas")
-  expect_error(enigh_ns(2024, 3), "`tabla` debe ser el nombre de una o varias tablas")
+  expect_error(enigh_ns(2018, tabla = "Noagro Importes"), "La tabla \"noagroimportes\" no existe en la edici\u00f3n 2018")
+  expect_error(enigh_ns(2024, tabla = NULL), "`tabla` debe ser el nombre de una o varias tablas")
+  expect_error(enigh_ns(2024, tabla = 3), "`tabla` debe ser el nombre de una o varias tablas")
   # Las tablas se aceptan con mayusculas, acentos y espacios
   expect_identical(
     enigh_validar_tabla("enigh_ns", 2024, c("Poblaci\u00f3n", "GASTO HOGAR", "ingresos jcf", "Ingresos_JCF", "noagro")),
@@ -156,14 +156,14 @@ test_that("enigh_ns() valida la tabla y dice en que ediciones existe", {
 test_that("los nombres del INEGI no se aceptan: el error dice como se llama la tabla en el paquete", {
   servidor <- censo_local()
   expect_error(
-    enigh_ns(2024, "concentradohogar"),
+    enigh_ns(2024, tabla = "concentradohogar"),
     "`tabla = \"concentradohogar\"` es el nombre que el INEGI da al archivo de esa tabla en la Nueva serie\\. En el paquete, esa tabla se llama \"concentrado\"\\. Tablas de enigh_ns\\(2024\\): \"concentrado\", "
   )
-  expect_error(enigh_ns(2016, "gastoshogar"), "En el paquete, esa tabla se llama \"gastohogar\"\\.")
-  expect_error(enigh_ns(2022, "Gastos Persona"), "`tabla = \"Gastos Persona\"` es el nombre .* se llama \"gastopersona\"\\.")
+  expect_error(enigh_ns(2016, tabla = "gastoshogar"), "En el paquete, esa tabla se llama \"gastohogar\"\\.")
+  expect_error(enigh_ns(2022, tabla = "Gastos Persona"), "`tabla = \"Gastos Persona\"` es el nombre .* se llama \"gastopersona\"\\.")
   # Tambien cuando se pide junto con otras tablas
   expect_error(
-    enigh_ns(2020, c("hogares", "gastoshogar", "concentradohogar")),
+    enigh_ns(2020, tabla = c("hogares", "gastoshogar", "concentradohogar")),
     "se llama \"gastohogar\"\\. `tabla = \"concentradohogar\"` es el nombre .* se llama \"concentrado\"\\."
   )
   # Nada se descarga
@@ -179,7 +179,7 @@ test_that("los nombres del INEGI no se aceptan: el error dice como se llama la t
 test_that("enigh_ns() valida `estado` antes de descargar y antes de avisar", {
   servidor <- censo_local()
   expect_error(enigh_ns(2024, estado = "Jalisko"), "Jalisco")
-  expect_error(enigh_ns(2024, "poblacion", estado = 40), "no es una clave de entidad v\u00e1lida")
+  expect_error(enigh_ns(2024, tabla = "poblacion", estado = 40), "no es una clave de entidad v\u00e1lida")
   expect_error(enigh_ns(2024, estado = NA), "`estado` debe ser una o varias entidades")
   expect_error(enigh_ns(2024, estado = character()), "`estado` debe ser una o varias entidades")
   mensajes <- testthat::capture_messages(try(enigh_ns(2024, estado = "Jalisko"), silent = TRUE))
@@ -220,7 +220,7 @@ test_that("enigh_ns() descarga el concentrado por omision y lo avisa", {
   expect_null(attr(concentrado, "data_types"))
 
   # Si se escribe la tabla, no hay aviso; el resultado es el mismo
-  mensajes <- testthat::capture_messages(escrita <- enigh_ns("2024", "Concentrado"))
+  mensajes <- testthat::capture_messages(escrita <- enigh_ns("2024", tabla = "Concentrado"))
   expect_false(any(grepl("No indicaste", mensajes)))
   expect_identical(escrita, concentrado)
   # Con `estado` y sin `tabla`, el aviso es el mismo
@@ -230,7 +230,7 @@ test_that("enigh_ns() descarga el concentrado por omision y lo avisa", {
 test_that("los nombres quedan en mayusculas y las columnas conservan el tipo del INEGI", {
   censo_local()
   # 2016: el zip trae ademas una nota de texto, que no estorba
-  concentrado <- enigh_ns(2016, "concentrado")
+  concentrado <- enigh_ns(2016, tabla = "concentrado")
   expect_identical(
     vapply(concentrado, typeof, character(1)),
     c(FOLIOVIV = "character", FOLIOHOG = "character", UBICA_GEO = "character", AGEB = "character",
@@ -252,11 +252,11 @@ test_that("los nombres quedan en mayusculas y las columnas conservan el tipo del
   # En 2016 la ubicacion geografica tiene 9 caracteres y hay AGEB; desde 2018, 5 y sin AGEB
   expect_identical(concentrado$UBICA_GEO, c("010010000", "060020000", "140390000", "140940000"))
   expect_identical(concentrado$AGEB, rep("000-0", 4))
-  de_2018 <- enigh_ns(2018, "concentrado")
+  de_2018 <- enigh_ns(2018, tabla = "concentrado")
   expect_identical(de_2018$UBICA_GEO, c("01001", "14039", "26030"))
   expect_false("AGEB" %in% names(de_2018))
   expect_identical(de_2018$FACTOR, c(250L, 1340L, 415L))
-  expect_identical(typeof(enigh_ns(2020, "concentrado")$FACTOR), "integer")
+  expect_identical(typeof(enigh_ns(2020, tabla = "concentrado")$FACTOR), "integer")
 
   # Los dos primeros digitos del folio son la entidad, y coinciden con UBICA_GEO
   expect_identical(substr(concentrado$FOLIOVIV, 1, 2), substr(concentrado$UBICA_GEO, 1, 2))
@@ -265,7 +265,7 @@ test_that("los nombres quedan en mayusculas y las columnas conservan el tipo del
 
 test_that("los codigos de no especificado se conservan y los nombres recortados quedan como en el DBF", {
   censo_local()
-  viviendas <- enigh_ns(2016, "viviendas")
+  viviendas <- enigh_ns(2016, tabla = "viviendas")
   # De 2016 a 2022, dos nombres llegan recortados a 10 caracteres
   expect_identical(
     names(viviendas),
@@ -278,7 +278,7 @@ test_that("los codigos de no especificado se conservan y los nombres recortados 
   expect_identical(viviendas$ESTIM_PAGO, c(-1L, 2500L, NA, 1800L))
   expect_identical(viviendas$ANTIGUEDAD, c(35L, NA, 20L, 8L))
   expect_identical(viviendas$MEDIDOR_LU, c("1", "1", "2", NA))
-  hogares <- enigh_ns(2016, "hogares")
+  hogares <- enigh_ns(2016, tabla = "hogares")
   expect_identical(
     names(hogares),
     c("FOLIOVIV", "FOLIOHOG", "HUESPEDES", "NUM_PICKUP", "ANIO_PICKU", "NUM_CARRET", "ANIO_CARRE", "ACC_ALIM1")
@@ -286,12 +286,12 @@ test_that("los codigos de no especificado se conservan y los nombres recortados 
   expect_identical(hogares$ANIO_PICKU, c(NA, "98", NA, "&"))
   expect_identical(hogares$NUM_PICKUP, c(0L, 1L, 0L, -1L))
   expect_identical(hogares$ANIO_CARRE, c(NA, NA, "05", NA))
-  de_2018 <- enigh_ns(2018, "viviendas")
+  de_2018 <- enigh_ns(2018, tabla = "viviendas")
   expect_true(all(c("COMBUSTIBL", "MEDIDOR_LU", "PROCAPTAR") %in% names(de_2018)))
   expect_identical(de_2018$PROCAPTAR, c("2", "&", "1"))
 
   # En 2024 el INEGI acorto esos nombres
-  de_2024 <- enigh_ns(2024, c("viviendas", "hogares"))
+  de_2024 <- enigh_ns(2024, tabla = c("viviendas", "hogares"))
   expect_true(all(c("COMBUS", "MEDID_LUZ") %in% names(de_2024$viviendas)))
   expect_false(any(c("COMBUSTIBL", "MEDIDOR_LU") %in% names(de_2024$viviendas)))
   expect_true(all(c("ANIO_PICK", "ANIO_CARRE") %in% names(de_2024$hogares)))
@@ -299,14 +299,14 @@ test_that("los codigos de no especificado se conservan y los nombres recortados 
   expect_identical(de_2024$viviendas$ANTIGUEDAD, c(40L, 12L, NA, 25L, -1L))
   expect_identical(de_2024$hogares$ANIO_PICK, c("12", NA, NA, NA, "&"))
   # Un codigo -1 en una cantidad con decimales
-  expect_identical(enigh_ns(2024, "concentrado")$MEDIC_PROD, c(0, 150.25, 0, -1, 80))
+  expect_identical(enigh_ns(2024, tabla = "concentrado")$MEDIC_PROD, c(0, 150.25, 0, -1, 80))
 })
 
 test_that("la clave de gasto tiene 4 caracteres hasta 2022 y 6 en 2024", {
   censo_local()
-  expect_identical(enigh_ns(2022, "ingresos")$CLAVE, c("P032", "P001", "P009", "P001"))
-  expect_identical(enigh_ns(2020, "ingresos_jcf")$CLAVE, c("P108", "P108"))
-  gastos <- suppressMessages(enigh_ns(2024, "gastohogar"))
+  expect_identical(enigh_ns(2022, tabla = "ingresos")$CLAVE, c("P032", "P001", "P009", "P001"))
+  expect_identical(enigh_ns(2020, tabla = "ingresos_jcf")$CLAVE, c("P108", "P108"))
+  gastos <- suppressMessages(enigh_ns(2024, tabla = "gastohogar"))
   expect_identical(gastos$CLAVE, c("011111", "045111", "011111", "072211", "011111", "181212"))
   expect_identical(gastos$MES_DIA, c("0914", NA, "1002", NA, "0921", NA))
   expect_identical(gastos$GASTO, c(151.2, 900, 77, NA, 210.4, 3300))
@@ -315,7 +315,7 @@ test_that("la clave de gasto tiene 4 caracteres hasta 2022 y 6 en 2024", {
 
 test_that("varias tablas se devuelven en una lista, con una descarga por tabla", {
   servidor <- censo_local()
-  tablas <- enigh_ns(2022, c("poblacion", "ingresos", "poblacion"))
+  tablas <- enigh_ns(2022, tabla = c("poblacion", "ingresos", "poblacion"))
   expect_type(tablas, "list")
   expect_false(is.data.frame(tablas))
   expect_named(tablas, c("poblacion", "ingresos"))
@@ -342,7 +342,7 @@ test_that("el factor del concentrado se une a una tabla que no lo trae, como en 
   expect_identical(sum(personas$FACTOR), 260L + 260L + 1405L + 101L + 101L)
   expect_identical(tablas$poblacion$DISC_CAMIN, c("4", "4", "4", "2", "&"))
   # Hogares que representa la muestra de cada entidad
-  concentrado <- enigh_ns(2024, "concentrado")
+  concentrado <- enigh_ns(2024, tabla = "concentrado")
   expect_identical(
     c(tapply(concentrado$FACTOR, substr(concentrado$FOLIOVIV, 1, 2), sum)),
     c("01" = 270L, "06" = 195L, "14" = 1590L, "26" = 440L)
@@ -353,7 +353,7 @@ test_that("el factor del concentrado se une a una tabla que no lo trae, como en 
 
 test_that("`estado` conserva las filas de la entidad, que se toma del folio de la vivienda", {
   servidor <- censo_local()
-  completo <- enigh_ns(2024, "concentrado")
+  completo <- enigh_ns(2024, tabla = "concentrado")
   jalisco <- enigh_ns(year = 2024, tabla = "concentrado", estado = "Jalisco")
   # El archivo es nacional: se descarga igual
   expect_identical(descargas_enigh(servidor), 2L)
@@ -372,16 +372,16 @@ test_that("`estado` conserva las filas de la entidad, que se toma del folio de l
   expect_equal(jalisco, esperado, ignore_attr = TRUE)
 
   # La entidad se escribe con su nombre, su abreviatura o su clave
-  expect_identical(enigh_ns(2024, "concentrado", estado = "jal"), jalisco)
-  expect_identical(enigh_ns(2024, "concentrado", estado = 14), jalisco)
-  expect_identical(enigh_ns(2024, "concentrado", estado = "14"), jalisco)
-  expect_identical(enigh_ns(2024, "concentrado", estado = "JALISCO"), jalisco)
+  expect_identical(enigh_ns(2024, tabla = "concentrado", estado = "jal"), jalisco)
+  expect_identical(enigh_ns(2024, tabla = "concentrado", estado = 14), jalisco)
+  expect_identical(enigh_ns(2024, tabla = "concentrado", estado = "14"), jalisco)
+  expect_identical(enigh_ns(2024, tabla = "concentrado", estado = "JALISCO"), jalisco)
   # Una clave de un digito no se confunde con el inicio de otra
-  expect_identical(enigh_ns(2024, "concentrado", estado = 1)$FOLIOVIV, "0100013605")
-  expect_identical(enigh_ns(2024, "concentrado", estado = "06")$FOLIOVIV, "0600123401")
+  expect_identical(enigh_ns(2024, tabla = "concentrado", estado = 1)$FOLIOVIV, "0100013605")
+  expect_identical(enigh_ns(2024, tabla = "concentrado", estado = "06")$FOLIOVIV, "0600123401")
   # Todo el pais
-  expect_identical(enigh_ns(2024, "concentrado", estado = "nacional"), completo)
-  expect_identical(enigh_ns(2024, "concentrado", estado = NULL), completo)
+  expect_identical(enigh_ns(2024, tabla = "concentrado", estado = "nacional"), completo)
+  expect_identical(enigh_ns(2024, tabla = "concentrado", estado = NULL), completo)
 })
 
 test_that("`estado` acepta varias entidades y se aplica a cada tabla", {
@@ -389,11 +389,11 @@ test_that("`estado` acepta varias entidades y se aplica a cada tabla", {
   poblacion <- enigh_ns(year = 2022, tabla = "poblacion", estado = c("Jalisco", "Colima"))
   expect_identical(poblacion$FOLIOVIV, c("0600123401", "1400456702", "1400456702", "1460456703"))
   expect_identical(poblacion$ENTIDAD, c("06", "14", "14", "14"))
-  expect_identical(enigh_ns(2022, "poblacion", estado = c("col", "jal", "col")), poblacion)
-  expect_identical(enigh_ns(2022, "poblacion", estado = c(14, 6)), poblacion)
+  expect_identical(enigh_ns(2022, tabla = "poblacion", estado = c("col", "jal", "col")), poblacion)
+  expect_identical(enigh_ns(2022, tabla = "poblacion", estado = c(14, 6)), poblacion)
 
   # Una tabla sin la columna ENTIDAD se filtra igual: la entidad sale del folio
-  tablas <- enigh_ns(2020, c("concentrado", "poblacion", "ingresos_jcf"), estado = "Jalisco")
+  tablas <- enigh_ns(2020, tabla = c("concentrado", "poblacion", "ingresos_jcf"), estado = "Jalisco")
   expect_named(tablas, c("concentrado", "poblacion", "ingresos_jcf"))
   expect_false(any(c("ENTIDAD", "ENT") %in% unlist(lapply(tablas, names))))
   expect_identical(vapply(tablas, nrow, integer(1)), c(concentrado = 2L, poblacion = 3L, ingresos_jcf = 2L))
@@ -408,14 +408,14 @@ test_that("`estado` acepta varias entidades y se aplica a cada tabla", {
 
 test_that("una entidad sin filas en la tabla devuelve la tabla vacia, con sus columnas", {
   censo_local()
-  completa <- enigh_ns(2020, "ingresos_jcf")
-  vacia <- enigh_ns(2020, "ingresos_jcf", estado = "Sonora")
+  completa <- enigh_ns(2020, tabla = "ingresos_jcf")
+  vacia <- enigh_ns(2020, tabla = "ingresos_jcf", estado = "Sonora")
   expect_identical(nrow(vacia), 0L)
   expect_identical(names(vacia), names(completa))
   expect_identical(vapply(vacia, typeof, character(1)), vapply(completa, typeof, character(1)))
   expect_identical(attr(vacia, "fuente"), attr(completa, "fuente"))
   # Sonora si esta en el concentrado de 2018
-  expect_identical(enigh_ns(2018, "concentrado", estado = "son")$FOLIOVIV, "2600789104")
+  expect_identical(enigh_ns(2018, tabla = "concentrado", estado = "son")$FOLIOVIV, "2600789104")
 })
 
 test_that("enigh_filtrar_entidades() usa los dos primeros digitos del folio y exige que exista", {
@@ -436,7 +436,7 @@ test_that("enigh_filtrar_entidades() usa los dos primeros digitos del folio y ex
 
 test_that("enigh_ns() avisa antes de descargar la tabla de gastos del hogar", {
   servidor <- censo_local()
-  mensajes <- testthat::capture_messages(gastos <- enigh_ns(2024, "gastohogar"))
+  mensajes <- testthat::capture_messages(gastos <- enigh_ns(2024, tabla = "gastohogar"))
   aviso <- mensajes[grepl("es grande", mensajes)]
   expect_length(aviso, 1L)
   expect_identical(
@@ -452,7 +452,7 @@ test_that("enigh_ns() avisa antes de descargar la tabla de gastos del hogar", {
   expect_match(attr(gastos, "fuente"), "enigh2024_ns_gastoshogar_dbf[.]zip$")
 
   # `estado` no evita la descarga, y el aviso lo dice
-  mensajes <- testthat::capture_messages(de_sonora <- enigh_ns(2024, "gastohogar", estado = "Sonora"))
+  mensajes <- testthat::capture_messages(de_sonora <- enigh_ns(2024, tabla = "gastohogar", estado = "Sonora"))
   aviso <- mensajes[grepl("es grande", mensajes)]
   expect_match(
     aviso,
@@ -463,10 +463,10 @@ test_that("enigh_ns() avisa antes de descargar la tabla de gastos del hogar", {
   expect_identical(descargas_enigh(servidor), 2L)
 
   # Solo se avisa de la tabla grande, tambien cuando se piden varias
-  mensajes <- testthat::capture_messages(enigh_ns(2024, c("hogares", "gastohogar", "viviendas")))
+  mensajes <- testthat::capture_messages(enigh_ns(2024, tabla = c("hogares", "gastohogar", "viviendas")))
   expect_identical(sum(grepl("es grande", mensajes)), 1L)
   expect_match(mensajes[grepl("es grande", mensajes)], "^La tabla \"gastohogar\" es grande")
-  mensajes <- testthat::capture_messages(enigh_ns(2024, c("hogares", "viviendas")))
+  mensajes <- testthat::capture_messages(enigh_ns(2024, tabla = c("hogares", "viviendas")))
   expect_false(any(grepl("es grande", mensajes)))
 })
 
@@ -498,17 +498,17 @@ test_that("el aviso de tabla grande dice lo que pesa cada edicion y no aparece e
 test_that("enigh_ns() explica cuando el archivo no trae la tabla o no existe", {
   censo_local()
   expect_error(
-    enigh_ns(2024, "gastotarjetas"),
+    enigh_ns(2024, tabla = "gastotarjetas"),
     "El archivo enigh2024_ns_gastotarjetas_dbf.zip no contiene la tabla \"gastotarjetas\" con el nombre que se esperaba\\. Tablas que contiene: \"otra_tabla.dbf\""
   )
   # El servidor local no tiene los ingresos de 2024
-  expect_error(enigh_ns(2024, "ingresos"), "El INEGI no tiene publicado el archivo")
+  expect_error(enigh_ns(2024, tabla = "ingresos"), "El INEGI no tiene publicado el archivo")
   # Si falla una tabla de varias, las ya descargadas se conservan para repetir la llamada
   expect_error(
-    suppressMessages(enigh_ns(2024, c("hogares", "ingresos"))),
+    suppressMessages(enigh_ns(2024, tabla = c("hogares", "ingresos"))),
     "El INEGI no tiene publicado el archivo .*El archivo que ya se descarg\u00f3 se conserva"
   )
-  mensajes <- testthat::capture_messages(dos <- enigh_ns(2024, c("hogares", "viviendas"), estado = "Colima"))
+  mensajes <- testthat::capture_messages(dos <- enigh_ns(2024, tabla = c("hogares", "viviendas"), estado = "Colima"))
   expect_true(any(grepl("Usando la copia local de enigh2024_ns_hogares_dbf.zip", mensajes, fixed = TRUE)))
   expect_named(dos, c("hogares", "viviendas"))
   expect_identical(dos$hogares$FOLIOVIV, "0600123401")

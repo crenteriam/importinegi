@@ -49,8 +49,8 @@
 #' Los datos que el INEGI deja en blanco se devuelven como \code{NA}. Los codigos no se sustituyen por sus descripciones. En algunas variables el INEGI usa un codigo de "no especificado": \code{&} en las columnas de texto y \code{-1} en las numericas. La funcion los deja como estan.
 #'
 #' @param year Año del levantamiento de la encuesta en formato numerico. Es obligatorio. Los años disponibles son 2016, 2018, 2020, 2022 y 2024.
-#' @param tabla Tabla o tablas que se descargan, en formato alfanumerico. Por omision, \code{"concentrado"}; en ese caso la funcion avisa que tabla descarga y cuales son las demas tablas de la edicion. Las opciones son: \code{"concentrado"}, \code{"viviendas"}, \code{"hogares"}, \code{"poblacion"}, \code{"trabajos"}, \code{"ingresos"}, \code{"ingresos_jcf"}, \code{"gastohogar"}, \code{"gastopersona"}, \code{"gastotarjetas"}, \code{"erogaciones"}, \code{"agro"}, \code{"agroproductos"}, \code{"agroconsumo"}, \code{"agrogasto"}, \code{"noagro"} y \code{"noagroimportes"}. Cinco de ellas existen solo desde 2020 (ver Detalles).
 #' @param estado Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de Mexico"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayusculas ni acentos, y varias entidades a la vez. La funcion descarga el archivo nacional y conserva las filas de las entidades indicadas. Por omision, todo el pais.
+#' @param tabla Tabla o tablas que se descargan, en formato alfanumerico. Por omision, \code{"concentrado"}; en ese caso la funcion avisa que tabla descarga y cuales son las demas tablas de la edicion. Las opciones son: \code{"concentrado"}, \code{"viviendas"}, \code{"hogares"}, \code{"poblacion"}, \code{"trabajos"}, \code{"ingresos"}, \code{"ingresos_jcf"}, \code{"gastohogar"}, \code{"gastopersona"}, \code{"gastotarjetas"}, \code{"erogaciones"}, \code{"agro"}, \code{"agroproductos"}, \code{"agroconsumo"}, \code{"agrogasto"}, \code{"noagro"} y \code{"noagroimportes"}. Cinco de ellas existen solo desde 2020 (ver Detalles).
 #'
 #' @examples
 #'
@@ -86,7 +86,7 @@
 #' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, las tablas de cada edicion y cuanto pesan. \code{\link{enigh_nc}} para la Nueva construccion de la ENIGH, de 2008 a 2014, y \code{\link{enigh_tradicional}} para la serie tradicional, de 1984 a 2014. \code{\link{catalogo_inegi}} para la documentacion de la encuesta en la Red Nacional de Metadatos.
 #' @export
 
-enigh_ns <- function(year, tabla = "concentrado", estado = NULL) {
+enigh_ns <- function(year, estado = NULL, tabla = "concentrado") {
   if (missing(year)) {
     year <- NULL
   }

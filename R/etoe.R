@@ -52,8 +52,8 @@
 #' @param year Año de levantamiento de la encuesta en formato numerico. La ETOE solo se levanto en 2020.
 #' @param mes Mes de levantamiento de la encuesta en formato alfanumerico. Las opciones son: "abril", "mayo" y "junio". Tambien se acepta el numero del mes, de 4 a 6.
 #' @param integrar \code{FALSE}: descarga por separado y en una lista las cinco bases de datos que componen la ETOE. \code{TRUE}: integra las cinco bases de datos en una sola, utilizando el identificador unico del entrevistado. La base de datos integrada tiene una fila por residente, conserva los hogares sin residentes y mantiene los ponderadores del residente, del hogar y de la vivienda (ver las secciones Como unir las bases de datos y Ponderadores).
-#' @param tabla Tabla o tablas que se devuelven: \code{"viv"} (vivienda), \code{"hog"} (hogar), \code{"sdem"} (sociodemografico), \code{"coe1"} y \code{"coe2"} (cuestionario de ocupacion y empleo, primera y segunda parte). Por omision, las cinco.
 #' @param estado Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de Mexico"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayusculas ni acentos, y varias entidades a la vez. La funcion descarga el archivo nacional, conserva las filas de las entidades indicadas y avisa que la encuesta tiene alcance nacional. Por omision, todo el pais.
+#' @param tabla Tabla o tablas que se devuelven: \code{"viv"} (vivienda), \code{"hog"} (hogar), \code{"sdem"} (sociodemografico), \code{"coe1"} y \code{"coe2"} (cuestionario de ocupacion y empleo, primera y segunda parte). Por omision, las cinco.
 #' @param poblacion Version de los ponderadores: \code{"cpv2020"} (estimacion de poblacion con base en el Censo de Poblacion y Vivienda 2020) o \code{"conapo"} (proyecciones de poblacion del CONAPO). Por omision, \code{"cpv2020"} (ver la seccion Ponderadores).
 #'
 #' @examples
@@ -82,7 +82,7 @@
 #' @seealso \code{\link{bases_importinegi}} para consultar los archivos disponibles.
 #' @export
 
-etoe <- function(year, mes, integrar = FALSE, tabla = NULL, estado = NULL, poblacion = "cpv2020") {
+etoe <- function(year, mes, integrar = FALSE, estado = NULL, tabla = NULL, poblacion = "cpv2020") {
   if (missing(year)) {
     year <- NULL
   }

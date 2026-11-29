@@ -8,8 +8,8 @@ etoe(
   year,
   mes,
   integrar = FALSE,
-  tabla = NULL,
   estado = NULL,
+  tabla = NULL,
   poblacion = "cpv2020"
 )
 }
@@ -20,9 +20,9 @@ etoe(
 
 \item{integrar}{\code{FALSE}: descarga por separado y en una lista las cinco bases de datos que componen la ETOE. \code{TRUE}: integra las cinco bases de datos en una sola, utilizando el identificador unico del entrevistado. La base de datos integrada tiene una fila por residente, conserva los hogares sin residentes y mantiene los ponderadores del residente, del hogar y de la vivienda (ver las secciones Como unir las bases de datos y Ponderadores).}
 
-\item{tabla}{Tabla o tablas que se devuelven: \code{"viv"} (vivienda), \code{"hog"} (hogar), \code{"sdem"} (sociodemografico), \code{"coe1"} y \code{"coe2"} (cuestionario de ocupacion y empleo, primera y segunda parte). Por omision, las cinco.}
-
 \item{estado}{Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de Mexico"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayusculas ni acentos, y varias entidades a la vez. La funcion descarga el archivo nacional, conserva las filas de las entidades indicadas y avisa que la encuesta tiene alcance nacional. Por omision, todo el pais.}
+
+\item{tabla}{Tabla o tablas que se devuelven: \code{"viv"} (vivienda), \code{"hog"} (hogar), \code{"sdem"} (sociodemografico), \code{"coe1"} y \code{"coe2"} (cuestionario de ocupacion y empleo, primera y segunda parte). Por omision, las cinco.}
 
 \item{poblacion}{Version de los ponderadores: \code{"cpv2020"} (estimacion de poblacion con base en el Censo de Poblacion y Vivienda 2020) o \code{"conapo"} (proyecciones de poblacion del CONAPO). Por omision, \code{"cpv2020"} (ver la seccion Ponderadores).}
 }

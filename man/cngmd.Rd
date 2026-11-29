@@ -4,7 +4,7 @@
 \alias{cngmd}
 \title{Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de Mexico}
 \usage{
-cngmd(year, modulo, tema = NULL, tabla = NULL, estado = NULL)
+cngmd(year, modulo, tema = NULL, estado = NULL, tabla = NULL)
 }
 \arguments{
 \item{year}{Año del levantamiento del censo en formato numerico. Es obligatorio. Los años disponibles son 2011, 2013, 2015, 2017, 2019, 2021, 2023 y 2025.}
@@ -13,9 +13,9 @@ cngmd(year, modulo, tema = NULL, tabla = NULL, estado = NULL)
 
 \item{tema}{Tema del modulo en formato alfanumerico: una parte del titulo que le da el INEGI (\code{"comisiones"}, \code{"recursos humanos"}) o del nombre de su archivo (\code{"ayu_comisiones"}), sin distinguir mayusculas ni acentos. Solo se puede omitir cuando el modulo tiene un solo tema.}
 
-\item{tabla}{Tabla o tablas del tema que se devuelven, con el nombre que les da el INEGI (\code{"act_ayun"}, \code{"m1s1p3"}). Por omision, todas. Tres valores devuelven la documentacion del tema en lugar de sus datos: \code{"indice"}, \code{"catalogos"} y \code{"diccionario"}.}
-
 \item{estado}{Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de Mexico"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayusculas ni acentos, y varias entidades a la vez. La funcion descarga el archivo nacional y conserva las filas de las entidades indicadas; las tablas sin clave geografica se devuelven completas, con un aviso. Por omision, todo el pais.}
+
+\item{tabla}{Tabla o tablas del tema que se devuelven, con el nombre que les da el INEGI (\code{"act_ayun"}, \code{"m1s1p3"}). Por omision, todas. Tres valores devuelven la documentacion del tema en lugar de sus datos: \code{"indice"}, \code{"catalogos"} y \code{"diccionario"}.}
 }
 \value{
 Si no se indica \code{tabla}, o si se indican varias tablas, una lista con un data.frame por tabla, cada uno con el nombre de su tabla. Si se indica una sola tabla, un data.frame. Con \code{tabla = "indice"}, un data.frame con el nombre de cada tabla y, desde la edicion 2021, su contenido. Con \code{tabla = "catalogos"}, una lista con los catalogos del tema. Con \code{tabla = "diccionario"}, un data.frame con la descripcion de las variables de cada tabla (ediciones de 2021 en adelante). El atributo \code{"fuente"} contiene la direccion del archivo descargado y, en las listas de tablas, el atributo \code{"indice"} contiene el indice del tema.

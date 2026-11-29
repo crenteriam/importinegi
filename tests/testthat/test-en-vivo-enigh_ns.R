@@ -116,7 +116,7 @@ test_that("EN VIVO: enigh_ns() lee las tablas de las cinco ediciones", {
     # La tabla de gastos del hogar se lee aparte (ver las pruebas siguientes)
     pedidas <- setdiff(nombres, "gastohogar")
     inicio <- Sys.time()
-    tablas <- suppressMessages(enigh_ns(year, pedidas))
+    tablas <- suppressMessages(enigh_ns(year, tabla = pedidas))
     segundos <- round(as.numeric(difftime(Sys.time(), inicio, units = "secs")))
     expect_named(tablas, pedidas)
     archivos <- enigh_archivos("enigh_ns", year)
@@ -229,7 +229,7 @@ test_that("EN VIVO: enigh_ns() lee las tablas de las cinco ediciones", {
     # `estado` conserva las filas de la entidad. En 2022 se compara con la
     # columna ENTIDAD y en 2016, que no la tiene, con UBICA_GEO
     if (year == 2022) {
-      dos <- suppressMessages(enigh_ns(year, c("hogares", "trabajos"), estado = c("Jalisco", "Colima")))
+      dos <- suppressMessages(enigh_ns(year, tabla = c("hogares", "trabajos"), estado = c("Jalisco", "Colima")))
       for (nombre in names(dos)) {
         completa <- tablas[[nombre]]
         de_las_dos <- completa[completa$ENTIDAD %in% c("06", "14"), ]
@@ -240,7 +240,7 @@ test_that("EN VIVO: enigh_ns() lee las tablas de las cinco ediciones", {
       }
     }
     if (year == 2016) {
-      jalisco <- suppressMessages(enigh_ns(year, "viviendas", estado = "Jalisco"))
+      jalisco <- suppressMessages(enigh_ns(year, tabla = "viviendas", estado = "Jalisco"))
       de_jalisco <- viviendas[substr(viviendas$UBICA_GEO, 1, 2) == "14", ]
       expect_gt(nrow(jalisco), 1000)
       expect_equal(jalisco, de_jalisco, ignore_attr = TRUE, info = "2016 viviendas estado")
@@ -266,7 +266,7 @@ test_that("EN VIVO: la tabla de gastos del hogar de 2024 se lee completa, con el
   esperada <- esperadas[esperadas$year == 2024 & esperadas$tabla == "gastohogar", ]
   invisible(gc(reset = TRUE))
   inicio <- Sys.time()
-  mensajes <- testthat::capture_messages(gastos <- enigh_ns(2024, "gastohogar"))
+  mensajes <- testthat::capture_messages(gastos <- enigh_ns(2024, tabla = "gastohogar"))
   segundos <- as.numeric(difftime(Sys.time(), inicio, units = "secs"))
   memoria <- gc()
   pico <- sum(memoria[, max(which(colnames(memoria) == "(Mb)"))])
@@ -309,7 +309,7 @@ test_that("EN VIVO (medicion): las tablas de gastos del hogar de 2016 a 2022", {
     etiqueta <- paste("ENIGH Nueva serie", year, "gastohogar")
     invisible(gc(reset = TRUE))
     inicio <- Sys.time()
-    gastos <- suppressMessages(enigh_ns(year, "gastohogar"))
+    gastos <- suppressMessages(enigh_ns(year, tabla = "gastohogar"))
     segundos <- as.numeric(difftime(Sys.time(), inicio, units = "secs"))
     memoria <- gc()
     pico <- sum(memoria[, max(which(colnames(memoria) == "(Mb)"))])

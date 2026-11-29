@@ -44,8 +44,8 @@
 #' @param year Año de levantamiento de la encuesta en formato numerico, de 2005 en adelante.
 #' @param trimestre Trimestre de levantamiento de la encuesta en formato alfanumerico. Las opciones son: "trim1", "trim2", "trim3" y "trim4". Tambien se acepta el numero del trimestre, de 1 a 4.
 #' @param integrar \code{FALSE}: descarga por separado y en una lista las cinco bases de datos que componen la ENOE. \code{TRUE}: integra las cinco bases de datos en una sola, utilizando el identificador unico del entrevistado. La base de datos integrada tiene una fila por residente, conserva los hogares sin residentes y mantiene los ponderadores del residente, del hogar y de la vivienda (ver las secciones Como unir las bases de datos y Ponderadores).
-#' @param tabla Tabla o tablas que se devuelven: \code{"viv"} (vivienda), \code{"hog"} (hogar), \code{"sdem"} (sociodemografico), \code{"coe1"} y \code{"coe2"} (cuestionario de ocupacion y empleo, primera y segunda parte). Por omision, las cinco.
 #' @param estado Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de Mexico"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayusculas ni acentos, y varias entidades a la vez. La funcion descarga el archivo nacional y conserva las filas de las entidades indicadas. Por omision, todo el pais.
+#' @param tabla Tabla o tablas que se devuelven: \code{"viv"} (vivienda), \code{"hog"} (hogar), \code{"sdem"} (sociodemografico), \code{"coe1"} y \code{"coe2"} (cuestionario de ocupacion y empleo, primera y segunda parte). Por omision, las cinco.
 #'
 #' @examples
 #'
@@ -65,7 +65,7 @@
 #' @seealso \code{\link{etoe}} para descargar la Encuesta Telefonica de Ocupacion y Empleo, que sustituyo a la ENOE en abril, mayo y junio de 2020.
 #' @export
 
-enoe <- function(year, trimestre, integrar = FALSE, tabla = NULL, estado = NULL) {
+enoe <- function(year, trimestre, integrar = FALSE, estado = NULL, tabla = NULL) {
   if (missing(year)) {
     year <- NULL
   }
