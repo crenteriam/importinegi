@@ -192,7 +192,37 @@ huella_de_llamada <- function(tarea, numero, llamada, entorno = globalenv()) {
     if (inherits(valor, "error")) recortar(normalizar(conditionMessage(valor)), 220) else "",
     recortar(paste(normalizar(c(mensajes, if (length(avisos) > 0) c("AVISOS:", avisos))), collapse = " // "), 900)
   )
+  dudosas <- tryCatch(columnas_dudosas(valor), error = function(e) character())
+  if (length(dudosas) > 0) {
+    emitir(tarea, sprintf("%02d", numero), "COLUMNAS DUDOSAS", paste(dudosas, collapse = " ; "))
+  }
   invisible(valor)
+}
+# Columnas cuyo nombre no viene del INEGI (lo puso R porque el archivo no lo
+# trae: "X", "X.1", "V3") o que tiene caracteres que no son letras, digitos o
+# "_": posicion, nombre, clase, cuantos valores no vacios y dos ejemplos.
+columnas_dudosas <- function(x) {
+  if (is.data.frame(x)) {
+    x <- list(x)
+  }
+  if (!is.list(x)) {
+    return(character())
+  }
+  unlist(lapply(seq_along(x), function(i) {
+    tabla <- x[[i]]
+    if (!is.data.frame(tabla)) {
+      return(character())
+    }
+    nombres <- setdiff(names(tabla), attr(tabla, "sf_column"))
+    raros <- nombres[grepl("^(X|V)[0-9.]*$|^$|[^A-Za-z0-9_]", nombres)]
+    vapply(raros, function(nombre) {
+      valores <- as.character(tabla[[nombre]])
+      llenos <- valores[!is.na(valores) & nzchar(trimws(valores))]
+      sprintf("%s[%d] \"%s\" %s: %d de %d con valor (%s)", if (length(x) > 1) paste0(names(x)[i], " ") else "",
+              match(nombre, names(tabla)), nombre, class(tabla[[nombre]])[1], length(llenos), length(valores),
+              paste(utils::head(unique(llenos), 2), collapse = ", "))
+    }, character(1))
+  }), use.names = FALSE)
 }
 
 # Preparacion comun de las tareas ------------------------------------------------
@@ -598,7 +628,7 @@ vivo_llamadas <- function() {
     quote(cpv_censo(2010, estado = "Colima")),
     quote(cpv_censo(2020, "muestra", estado = "Colima", tabla = "viviendas")),
     quote(cpv_conteo(2005, estado = "Colima")),
-    quote(cpv_intercensal(2015, estado = "Colima", tabla = "vivienda")),
+    quote(cpv_intercensal(2015, estado = "Colima", tabla = "viviendas")),
     quote(cpv_intercensal(2025, "resultados", estado = "Colima")),
     quote(enigh_tradicional(1984)),
     quote(enigh_nc(2014)),
@@ -607,12 +637,18 @@ vivo_llamadas <- function() {
     quote(etoe(2020, "abril", tabla = "viv")),
     quote(sig_mg(2025, "municipios", estado = "Colima")),
     quote(sig_mg(2018, "municipios", estado = "Colima", version = "febrero")),
-    quote(sig_mg(2010, "municipios", estado = "Colima")),
+    # Producto con zip anidados y comprimidos, nombres que no son ASCII y
+    # capas en Latin-1 sin archivo .cpg (59 MB)
+    quote(sig_mg(2010, "municipios", estado = "Colima", version = "5.0.A")),
     quote(sig_rnc(2024, "puente")),
     quote(sig_rnc(2024, "tarifas")),
     quote(sig_rnc(2014, "puente")),
     quote(cngmd(2021, "ayuntamiento", "alcaldias")),
-    quote(cngmd(2011, "ayuntamiento", "tramites")),
+    # Zip con nombres en una pagina de codigos de DOS, con "\\" como separador
+    # y con las rutas internas mas largas del registro
+    quote(cngmd(2011, "ayuntamiento", "ayu_comisiones")),
+    quote(cngmd(2015, "catastro", "estructura_organizacional_catastro")),
+    quote(cndhf(2017, "estructura", "admon_archivo_gestion")),
     quote(cndhf(2025, "proteccion", "hechos violatorios")),
     quote(catalogo_inegi(buscar = "poblaci\u00f3n y vivienda")),
     quote(bases_importinegi("enoe", 2024))
