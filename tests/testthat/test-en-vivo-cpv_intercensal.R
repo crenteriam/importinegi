@@ -122,8 +122,8 @@ test_that("EN VIVO: cpv_intercensal() lee los principales resultados por localid
   expect_true("ESTIMADOR" %in% names(todos))
   estimadores <- unique(todos$ESTIMADOR)
   cat("[en vivo] 2025 resultados ESTIMADOR: ", paste(estimadores, collapse = " | "), "\n", sep = "")
-  expect_identical(estimadores, c("Valor", "Error estándar", "Límite inferior de confianza",
-                                  "Límite superior de confianza", "Coeficiente de variación"))
+  expect_identical(estimadores, c("Valor", "Error est\u00e1ndar", "L\u00edmite inferior de confianza",
+                                  "L\u00edmite superior de confianza", "Coeficiente de variaci\u00f3n"))
   # Cada dominio ocupa cinco filas
   dominios <- table(paste(todos$CVE_ENT, todos$CVE_MUN, todos$CVE_LOC))
   expect_true(all(dominios == 5))

@@ -185,7 +185,7 @@ test_that("la entidad por omision es Aguascalientes en la muestra y en las bases
   expect_identical(poblacion_estado_omision("entorno", poblacion_archivos("censo", 2010L, "entorno")), "01")
   expect_message(
     poblacion_avisar_omision("muestra", poblacion_archivos("censo", 2020L, "muestra")),
-    "se descarga la muestra de Aguascalientes. Para todo el país usa estado = \"nacional\" \\(archivo nacional de 464 MB\\)\\."
+    "se descarga la muestra de Aguascalientes. Para todo el pa\u00eds usa estado = \"nacional\" \\(archivo nacional de 464 MB\\)\\."
   )
 })
 
@@ -217,7 +217,7 @@ test_that("poblacion_elegir_tabla() encuentra la tabla dentro del archivo descar
   writeLines("distinta", file.path(copias, "y", "trpmue03.DBF"))
   expect_error(
     poblacion_elegir_tabla(copias, "dbf", "^trpmue", "personas", archivo = "cpv2005_03_dbf.zip"),
-    "más de un archivo para la tabla \"personas\" en el archivo descargado cpv2005_03_dbf.zip, que contiene: \"x/trpmue03.DBF\", \"y/trpmue03.DBF\""
+    "m\u00e1s de un archivo para la tabla \"personas\" en el archivo descargado cpv2005_03_dbf.zip, que contiene: \"x/trpmue03.DBF\", \"y/trpmue03.DBF\""
   )
 
   # En los zip de datos abiertos se descartan diccionario, catalogos y metadatos
@@ -356,13 +356,13 @@ test_that("poblacion_archivos() reconoce las cuatro formas de describir los arch
   }
   registro <- rbind(
     base,
-    fila("eic", 2015L, " México    ", "/programas/intercensal/2015/microdatos/eic2015_15"),
+    fila("eic", 2015L, "\u00a0M\u00e9xico \u00a0\u00a0\u00a0", "/programas/intercensal/2015/microdatos/eic2015_15"),
     fila("eic", 2015L, "Colima", "/programas/intercensal/2015/microdatos/eic2015_06"),
     fila("eic", 2015L, "Descriptor de archivos (FD)", "/programas/intercensal/2015/doc/eic2015_fd", "xls"),
     fila("eic", 2025L, "Encuesta Intercensal|Bases de datos|Colima", "/programas/eic/2025/microdatos/eic2025_micro_06"),
-    fila("eic", 2025L, "Encuesta Intercensal|Documentación de la base de datos|Clasificaciones (CSV)",
+    fila("eic", 2025L, "Encuesta Intercensal|Documentaci\u00f3n de la base de datos|Clasificaciones (CSV)",
          "/programas/eic/2025/microdatos/889463931966"),
-    fila("eic", 2025L, "Principales resultados por localidad de 50 000 y más habitantes|Base de datos",
+    fila("eic", 2025L, "Principales resultados por localidad de 50 000 y m\u00e1s habitantes|Base de datos",
          "/programas/eic/2025/microdatos/eic2025_micro_105", "xlsx")
   )
   attr(registro, "generado") <- "2026-11-22"

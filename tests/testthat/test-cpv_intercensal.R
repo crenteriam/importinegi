@@ -35,7 +35,7 @@ test_that("cpv_intercensal() descarga Aguascalientes por omision en 2015 y lo av
   mensajes <- testthat::capture_messages(personas <- cpv_intercensal(2015))
   expect_match(
     mensajes[1],
-    "No indicaste `estado`: se descarga la muestra de Aguascalientes. Para todo el país usa estado = \"nacional\" \\(32 archivos, 814 MB en total\\)."
+    "No indicaste `estado`: se descarga la muestra de Aguascalientes. Para todo el pa\u00eds usa estado = \"nacional\" \\(32 archivos, 814 MB en total\\)."
   )
   expect_identical(descargas_censo(servidor), 1L)
   expect_match(attr(personas, "fuente"), "/intercensal/2015/microdatos/eic2015_01_csv\\.zip$")
@@ -69,7 +69,7 @@ test_that("cpv_intercensal() lee la muestra de 2015 de otra entidad, con acentos
   censo_local()
   mensajes <- testthat::capture_messages(colima <- cpv_intercensal(2015, estado = "Colima"))
   expect_false(any(grepl("No indicaste", mensajes)))
-  expect_identical(colima$NOM_MUN, rep("Villa de Álvarez", 2))
+  expect_identical(colima$NOM_MUN, rep("Villa de \u00c1lvarez", 2))
   expect_identical(colima$EDAD, c(41L, 39L))
   expect_identical(suppressMessages(cpv_intercensal(2015, estado = 6)), colima)
 })
@@ -78,7 +78,7 @@ test_that("cpv_intercensal() combina las entidades de la muestra de 2015 con est
   censo_local()
   withr::local_options(importinegi.registro = registro_reducido("intercensal", 2015L, "muestra", c("01", "06")))
   mensajes <- testthat::capture_messages(nacional <- cpv_intercensal(2015, estado = "nacional"))
-  expect_true(any(grepl("Se descargarán 2 archivos del INEGI", mensajes)))
+  expect_true(any(grepl("Se descargar\u00e1n 2 archivos del INEGI", mensajes)))
   expect_false(any(grepl("memoria", mensajes)))
   expect_identical(nacional$ENT, c("01", "01", "01", "06", "06"))
   expect_identical(nacional$EDAD, c(34L, 8L, 0L, 41L, 39L))
@@ -95,7 +95,7 @@ test_that("cpv_intercensal() avisa de la memoria en las muestras de mas de 500 M
   withr::local_options(importinegi.registro = registro)
   mensajes <- testthat::capture_messages(cpv_intercensal(2015, estado = "nacional"))
   expect_true(any(grepl(
-    "Leer esta muestra \\(800 MB comprimidos\\) puede requerir más memoria de la que tienen muchas computadoras. Si solo necesitas algunas entidades, indícalas en `estado`.",
+    "Leer esta muestra \\(800 MB comprimidos\\) puede requerir m\u00e1s memoria de la que tienen muchas computadoras. Si solo necesitas algunas entidades, ind\u00edcalas en `estado`.",
     mensajes
   )))
   # Una sola entidad no llega al umbral
@@ -110,7 +110,7 @@ test_that("cpv_intercensal() descarga las tres tablas de la muestra de 2025", {
   mensajes <- testthat::capture_messages(personas <- cpv_intercensal(2025))
   expect_match(
     mensajes[1],
-    "se descarga la muestra de Aguascalientes. Para todo el país usa estado = \"nacional\" \\(archivo nacional de 727 MB\\)."
+    "se descarga la muestra de Aguascalientes. Para todo el pa\u00eds usa estado = \"nacional\" \\(archivo nacional de 727 MB\\)."
   )
   expect_identical(descargas_censo(servidor), 1L)
   expect_match(attr(personas, "fuente"), "/eic/2025/microdatos/eic2025_micro_01_csv\\.zip$")
@@ -169,20 +169,20 @@ test_that("cpv_intercensal() lee los resultados de 2025 y devuelve las localidad
   expect_identical(unique(localidades$CVE_ENT), c("01", "06"))
   expect_identical(unique(localidades$CVE_LOC), "0001")
   expect_identical(localidades$ESTIMADOR[1:5],
-                   c("Valor", "Error estándar", "Límite inferior de confianza", "Límite superior de confianza",
-                     "Coeficiente de variación"))
+                   c("Valor", "Error est\u00e1ndar", "L\u00edmite inferior de confianza", "L\u00edmite superior de confianza",
+                     "Coeficiente de variaci\u00f3n"))
   puntual <- localidades[localidades$ESTIMADOR == "Valor", ]
   expect_type(localidades$POBTOT, "double")
   expect_equal(puntual$POBTOT, c(900000, 250000, 150000))
   expect_equal(puntual$PROM_HNV, c(1.89, 1.94, 1.96))
-  expect_identical(puntual$NOM_LOC[3], "Ciudad de Villa de Álvarez")
+  expect_identical(puntual$NOM_LOC[3], "Ciudad de Villa de \u00c1lvarez")
   # El dato que no aplica ("NA") es NA; la columna es numerica
   expect_type(localidades$PCN_POB_AFRO, "double")
   expect_identical(is.na(puntual$PCN_POB_AFRO), c(FALSE, FALSE, TRUE))
   expect_equal(puntual$PCN_POB_AFRO[1:2], c(2.4, 2.4))
   # Los nombres llegan como los publica el INEGI: un asterisco en el municipio
   # indica que se censo
-  expect_identical(puntual$NOM_MUN, c("Aguascalientes", "Colima", "Villa de Álvarez*"))
+  expect_identical(puntual$NOM_MUN, c("Aguascalientes", "Colima", "Villa de \u00c1lvarez*"))
 })
 
 test_that("cpv_intercensal() filtra los niveles de los resultados", {
@@ -193,7 +193,7 @@ test_that("cpv_intercensal() filtra los niveles de los resultados", {
   expect_equal(municipios$POBTOT[municipios$ESTIMADOR == "Valor"], c(1000000, 500000, 300000, 200000))
   # En el municipio de muestra insuficiente (**), los indicadores marcados con
   # "MI" son NA, pero la poblacion si se publica
-  expect_identical(unique(municipios$NOM_MUN), c("Aguascalientes", "Jesús María**", "Colima", "Villa de Álvarez*"))
+  expect_identical(unique(municipios$NOM_MUN), c("Aguascalientes", "Jes\u00fas Mar\u00eda**", "Colima", "Villa de \u00c1lvarez*"))
   insuficiente <- municipios$CVE_MUN == "005"
   expect_type(municipios$PROM_HNV, "double")
   expect_true(all(is.na(municipios$PROM_HNV[insuficiente])) && all(is.na(municipios$PCN_POB_AFRO[insuficiente])))
@@ -225,7 +225,7 @@ test_that("cpv_intercensal() conserva las filas de las entidades pedidas en los 
   servidor <- censo_local()
   mensajes <- testthat::capture_messages(colima <- cpv_intercensal(2025, "resultados", estado = "Colima", nivel = "todos"))
   expect_true(any(grepl(
-    "El INEGI publica los principales resultados por localidad de 50 000 y más habitantes de 2025 en un solo archivo nacional: se descarga ese archivo \\(28 MB\\) y se conservan las filas de Colima.",
+    "El INEGI publica los principales resultados por localidad de 50 000 y m\u00e1s habitantes de 2025 en un solo archivo nacional: se descarga ese archivo \\(28 MB\\) y se conservan las filas de Colima.",
     mensajes
   )))
   expect_identical(descargas_censo(servidor), 1L)
@@ -239,7 +239,7 @@ test_that("cpv_intercensal() conserva las filas de las entidades pedidas en los 
   expect_identical(nrow(varias), 15L)
   expect_error(
     cpv_intercensal(2025, "resultados", estado = "Colima", nivel = "nacional"),
-    "`nivel = \"nacional\"` solo está en el archivo nacional"
+    "`nivel = \"nacional\"` solo est\u00e1 en el archivo nacional"
   )
 })
 
@@ -306,16 +306,16 @@ test_that("cpv_intercensal() avisa si el INEGI no tiene el archivo XLSX", {
 # Argumentos y mensajes cruzados ---------------------------------------------------
 
 test_that("cpv_intercensal() valida sus argumentos y remite a cpv_censo() y cpv_conteo()", {
-  expect_error(cpv_intercensal(), "Falta indicar el año en `year`")
-  expect_error(cpv_intercensal(2020), "corresponde al Censo de Población y Vivienda, no a la Encuesta Intercensal: usa cpv_censo\\(2020\\)")
-  expect_error(cpv_intercensal(2005), "corresponde al Conteo de Población y Vivienda, no a la Encuesta Intercensal: usa cpv_conteo\\(2005\\)")
-  expect_error(cpv_censo(2015), "corresponde a la Encuesta Intercensal, no al Censo de Población y Vivienda: usa cpv_intercensal\\(2015\\)")
-  expect_error(cpv_conteo(2025), "corresponde a la Encuesta Intercensal, no al Conteo de Población y Vivienda: usa cpv_intercensal\\(2025\\)")
-  expect_error(cpv_intercensal(2010), "Años disponibles en cpv_intercensal\\(\\): 2015, 2025")
+  expect_error(cpv_intercensal(), "Falta indicar el a\u00f1o en `year`")
+  expect_error(cpv_intercensal(2020), "corresponde al Censo de Poblaci\u00f3n y Vivienda, no a la Encuesta Intercensal: usa cpv_censo\\(2020\\)")
+  expect_error(cpv_intercensal(2005), "corresponde al Conteo de Poblaci\u00f3n y Vivienda, no a la Encuesta Intercensal: usa cpv_conteo\\(2005\\)")
+  expect_error(cpv_censo(2015), "corresponde a la Encuesta Intercensal, no al Censo de Poblaci\u00f3n y Vivienda: usa cpv_intercensal\\(2015\\)")
+  expect_error(cpv_conteo(2025), "corresponde a la Encuesta Intercensal, no al Conteo de Poblaci\u00f3n y Vivienda: usa cpv_intercensal\\(2025\\)")
+  expect_error(cpv_intercensal(2010), "A\u00f1os disponibles en cpv_intercensal\\(\\): 2015, 2025")
   expect_error(cpv_intercensal(2015, "resultados"), "La base \"resultados\" no existe para 2015: el INEGI la publica para 2025")
-  expect_error(cpv_intercensal(2015, "iter"), "`base = \"iter\"` no es una opción válida. Bases de 2015: \"muestra\"")
+  expect_error(cpv_intercensal(2015, "iter"), "`base = \"iter\"` no es una opci\u00f3n v\u00e1lida. Bases de 2015: \"muestra\"")
   expect_error(cpv_intercensal(2015, tabla = "migrantes"), "migrantes")
   expect_error(cpv_intercensal(2025, "resultados", tabla = "personas"), "`tabla` solo se usa con la base \"muestra\"")
   expect_error(cpv_intercensal(2015, nivel = "municipio"), "`nivel` solo se usa con la base \"resultados\"")
-  expect_error(cpv_intercensal(2025, "resultados", nivel = "manzana"), "no es una opción válida para la base \"resultados\"")
+  expect_error(cpv_intercensal(2025, "resultados", nivel = "manzana"), "no es una opci\u00f3n v\u00e1lida para la base \"resultados\"")
 })

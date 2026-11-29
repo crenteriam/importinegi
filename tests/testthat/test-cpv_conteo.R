@@ -34,7 +34,7 @@ test_that("cpv_conteo() descarga el ITER de una entidad y filtra sus niveles", {
   expect_identical(colima$P_MAS, c(148L, NA, 340L))
   expect_identical(colima$ALTITUD, c(20L, 50L, 490L))
   expect_identical(colima$LONGITUD, c("1035752", "1035910", "1034330"))
-  expect_identical(colima$NOM_LOC[2], "Cofradía de Juárez")
+  expect_identical(colima$NOM_LOC[2], "Cofrad\u00eda de Ju\u00e1rez")
 
   totales <- suppressMessages(cpv_conteo(2005, estado = "col", nivel = c("entidad", "municipio")))
   expect_identical(totales$P_TOTAL, c(1000L, 300L, 700L))
@@ -148,16 +148,16 @@ test_that("cpv_conteo() descarga las viviendas habitadas y deshabitadas de 2005 
 
 # Validacion ---------------------------------------------------------------------
 
-test_that("cpv_conteo() valida el año, la base, la tabla y el nivel", {
+test_that("cpv_conteo() valida el a\u00f1o, la base, la tabla y el nivel", {
   servidor <- censo_local()
-  expect_error(cpv_conteo(), "Falta indicar el año en `year`.*1995, 2005")
-  expect_error(cpv_conteo(2010), "`year = 2010` corresponde al Censo de Población y Vivienda, no al Conteo de Población y Vivienda: usa cpv_censo\\(2010\\)")
+  expect_error(cpv_conteo(), "Falta indicar el a\u00f1o en `year`.*1995, 2005")
+  expect_error(cpv_conteo(2010), "`year = 2010` corresponde al Censo de Poblaci\u00f3n y Vivienda, no al Conteo de Poblaci\u00f3n y Vivienda: usa cpv_censo\\(2010\\)")
   expect_error(cpv_conteo(2015), "corresponde a la Encuesta Intercensal, no al Conteo")
   expect_error(cpv_conteo(2000), "usa cpv_censo\\(2000\\)")
   expect_error(cpv_conteo(1995, "viviendas"), "La base \"viviendas\" no existe para 1995: el INEGI la publica para 2005")
-  expect_error(cpv_conteo(1995, "ageb"), "`base = \"ageb\"` no es una opción válida. Bases de 1995: \"iter\", \"muestra\"")
+  expect_error(cpv_conteo(1995, "ageb"), "`base = \"ageb\"` no es una opci\u00f3n v\u00e1lida. Bases de 1995: \"iter\", \"muestra\"")
   expect_error(cpv_conteo(1995, "muestra", estado = "Colima", tabla = "hogares"),
-               "`tabla = \"hogares\"` no es una opción válida.*\"personas\", \"migrantes\"")
+               "`tabla = \"hogares\"` no es una opci\u00f3n v\u00e1lida.*\"personas\", \"migrantes\"")
   expect_error(cpv_conteo(2005, "muestra", estado = "Colima", tabla = "migrantes"),
                "\"personas\", \"viviendas\", \"hogares\"")
   expect_error(cpv_conteo(2005, "viviendas", tabla = "personas"),
@@ -169,8 +169,8 @@ test_that("cpv_conteo() valida el año, la base, la tabla y el nivel", {
   expect_identical(descargas_censo(servidor), 0L)
 })
 
-test_that("cpv_censo() remite a cpv_conteo() en los años de los conteos", {
-  expect_error(cpv_censo(1995), "`year = 1995` corresponde al Conteo de Población y Vivienda, no al Censo de Población y Vivienda: usa cpv_conteo\\(1995\\)")
+test_that("cpv_censo() remite a cpv_conteo() en los a\u00f1os de los conteos", {
+  expect_error(cpv_censo(1995), "`year = 1995` corresponde al Conteo de Poblaci\u00f3n y Vivienda, no al Censo de Poblaci\u00f3n y Vivienda: usa cpv_conteo\\(1995\\)")
   expect_error(cpv_censo(2005), "usa cpv_conteo\\(2005\\)")
 })
 

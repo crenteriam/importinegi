@@ -1,9 +1,10 @@
-# El codigo de R/ se escribe en ASCII.
+# El codigo de R/ y de las pruebas se escribe en ASCII (reglas T-8 y X-7).
 #
-# Los acentos de los mensajes van como escapes \uXXXX, para que el paquete se
-# comporte igual con cualquier configuracion regional. R CMD check tambien lo
-# revisa, pero al final y sin decir la linea: esta prueba falla antes y dice
-# donde. Los comentarios, incluidos los de roxygen, si pueden llevar "ñ".
+# Los acentos y la eñe de las cadenas de texto van como escapes \uXXXX, para
+# que el paquete y sus pruebas se comporten igual con cualquier configuracion
+# regional. En R/, R CMD check tambien lo revisa, pero al final y sin decir la
+# linea; en las pruebas no lo revisa. Esta prueba falla antes y dice donde.
+# Los comentarios, incluidos los de roxygen, si pueden llevar acentos y eñe.
 
 no_ascii_en_codigo <- function(archivo) {
   expresiones <- parse(archivo, keep.source = TRUE, encoding = "UTF-8")
@@ -18,6 +19,18 @@ test_that("el codigo de R/ no tiene caracteres fuera de ASCII", {
   skip_if(is.null(raiz), "El codigo fuente del paquete no esta disponible")
   archivos <- list.files(file.path(raiz, "R"), pattern = "[.][Rr]$", full.names = TRUE)
   expect_gt(length(archivos), 20)
+  lineas <- unlist(lapply(archivos, no_ascii_en_codigo))
+  expect_identical(lineas, character())
+})
+
+test_that("el codigo de las pruebas no tiene caracteres fuera de ASCII", {
+  raiz <- raiz_fuente()
+  skip_if(is.null(raiz), "El codigo fuente del paquete no esta disponible")
+  archivos <- c(
+    list.files(file.path(raiz, "tests", "testthat"), pattern = "[.][Rr]$", full.names = TRUE),
+    list.files(file.path(raiz, "tests"), pattern = "[.][Rr]$", full.names = TRUE)
+  )
+  expect_gt(length(archivos), 40)
   lineas <- unlist(lapply(archivos, no_ascii_en_codigo))
   expect_identical(lineas, character())
 })
