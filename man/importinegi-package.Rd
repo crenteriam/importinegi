@@ -31,7 +31,7 @@ Información Demográfica y Social:
 
 Información Económica:
 
-Todavía no hay funciones para los proyectos de este programa. Se incorporarán en la versión 2.1 del paquete.
+Todavía no hay funciones para los proyectos de este programa. Se incorporarán en la versión \code{2.1.0} del paquete.
 
 Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano:
 \itemize{
