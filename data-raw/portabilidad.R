@@ -64,7 +64,10 @@ intentar <- function(expr) {
       },
       message = function(m) invokeRestart("muffleMessage")
     ),
-    error = function(e) structure(paste0("ERROR: ", conditionMessage(e)), class = "fallo")
+    error = function(e) structure(paste0("ERROR: ", conditionMessage(e)), class = "fallo"),
+    # Los ayudantes de las pruebas omiten lo que necesita un paquete opcional
+    # que no esta instalado.
+    skip = function(o) structure(paste0("OMITIDO: ", conditionMessage(o)), class = "fallo")
   )
   attr(valor, "avisos") <- avisos
   valor
@@ -285,12 +288,12 @@ tarea_entorno <- function() {
   writeLines("a", file.path(prueba, "Mayus.txt"))
   emitir("entorno", "distingue mayusculas", !file.exists(file.path(prueba, "mayus.txt")))
   larga <- file.path(prueba, paste(rep("carpeta_larga_0123456789_0123456789", 8), collapse = "/"))
-  creada <- suppressWarnings(dir.create(larga, recursive = TRUE))
-  escrita <- creada && isTRUE(tryCatch({
+  escrita <- intentar({
+    creada <- dir.create(larga, recursive = TRUE)
     writeLines("a", file.path(larga, "archivo.txt"))
-    file.exists(file.path(larga, "archivo.txt"))
-  }, error = function(e) FALSE, warning = function(w) FALSE))
-  emitir("entorno", "rutas de mas de 260 caracteres", escrita, paste0("probada=", nchar(file.path(larga, "archivo.txt"))))
+    creada && file.exists(file.path(larga, "archivo.txt"))
+  })
+  emitir("entorno", "rutas de mas de 260 caracteres", texto_de(escrita), paste0("probada=", nchar(file.path(larga, "archivo.txt"))))
   acentos <- intentar({
     carpeta_acentos <- file.path(prueba, "acent\u00f3s \u00f1")
     creada <- dir.create(carpeta_acentos) && dir.exists(carpeta_acentos)
@@ -417,6 +420,9 @@ tarea_zip <- function() {
   }
   for (nombre in names(rutas)) {
     for (motor in names(motores)) {
+      if (nzchar(Sys.getenv("IMPORTINEGI_TRAZA")) || getRversion() < "4.2.0") {
+        emitir("zip", nombre, motor, "(inicio)")
+      }
       valor <- intentar(motores[[motor]](rutas[[nombre]]))
       fuera <- fugas()
       if (length(fuera) > 0) {
@@ -496,7 +502,8 @@ tarea_contrato <- function() {
   for (i in seq_along(llamadas)) {
     resultado <- tryCatch(
       con_servidor("contrato", i, names(llamadas)[i], llamadas[[i]]),
-      error = function(e) emitir("contrato", sprintf("%02d", i), "NO SE PUDO EJECUTAR", recortar(conditionMessage(e), 220))
+      error = function(e) emitir("contrato", sprintf("%02d", i), "NO SE PUDO EJECUTAR", recortar(conditionMessage(e), 220)),
+      skip = function(o) emitir("contrato", sprintf("%02d", i), "OMITIDO", recortar(conditionMessage(o), 220))
     )
   }
 }
