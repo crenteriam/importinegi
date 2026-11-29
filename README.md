@@ -4,7 +4,9 @@
  
 ## Introduccion
 
-`importinegi` es un paquete de R para descargar y gestionar bases de datos abiertas del INEGI. El paquete facilita la búsqueda, descarga y gestión de los datos abiertos del INEGI. Con la versión `2.0.0` del paquete se pueden descargar y gestionar los datos de los siguientes proyectos estadísticos:
+`importinegi` es un paquete de R para descargar y gestionar bases de datos abiertas del INEGI. El paquete facilita la búsqueda, descarga y gestión de los datos abiertos del INEGI.
+
+La versión `2.0.0`, la última versión estable en CRAN, descarga los datos de los siguientes proyectos estadísticos:
 
 - Censo de Población y Vivienda (1990, 2000, 2010 y 2020), con la función `cpv_censo()`
 - Conteo de Población y Vivienda (1995 y 2005), con la función `cpv_conteo()`
