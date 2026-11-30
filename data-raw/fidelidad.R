@@ -9,7 +9,10 @@
 # linea que empieza con "@@|fid|", en ASCII. La usa la opcion "revision" de
 # .github/workflows/pruebas-en-vivo.yaml.
 #
-# Familias: poblacion (cpv_censo(), cpv_conteo() y cpv_intercensal()).
+# Familias: poblacion (cpv_censo(), cpv_conteo() y cpv_intercensal()), con
+# poblacion_detalle y poblacion_barrido. A poblacion_barrido se le pueden
+# indicar las ediciones despues de dos puntos:
+#   Rscript data-raw/fidelidad.R poblacion_barrido:censo-1990,censo-2000
 #
 # Bloques de la familia poblacion:
 #   estructura  cada edicion, base y tabla, con la entidad de archivo mas chico:
@@ -22,9 +25,26 @@
 #               cuya clase dependeria de la entidad
 #   muestras    suma del factor de expansion contra el total de la misma
 #               entidad en el ITER o contra la cifra publicada
+#
+# poblacion_detalle mira de cerca lo que salio distinto en la familia
+# poblacion: total de cada entidad en el ITER de 1995, valores que impiden
+# convertir una columna a numero, columnas cuya clase depende de la entidad,
+# resultados de la Encuesta Intercensal 2025 y memoria de las descargas
+# nacionales que se hacen por omision.
+#
+# poblacion_barrido lee el archivo de cada entidad de cada edicion, base y
+# tabla (bloque "barrido", una linea por archivo) y resume, por tabla, las
+# columnas cuya clase cambia entre entidades, la suma de los factores de
+# expansion y si cada archivo es de la entidad que se pidio (bloque
+# "barrido_resumen").
 
 argumentos <- commandArgs(trailingOnly = TRUE)
 familia <- if (length(argumentos) >= 1) argumentos[1] else "poblacion"
+filtro <- NA_character_
+if (grepl(":", familia, fixed = TRUE)) {
+  filtro <- sub("^[^:]*:", "", familia)
+  familia <- sub(":.*$", "", familia)
+}
 en_local <- identical(Sys.getenv("IMPORTINEGI_FIDELIDAD_LOCAL"), "true")
 
 Sys.setenv(NOT_CRAN = "true")
@@ -70,6 +90,9 @@ llamar <- function(funcion, argumentos) {
        segundos = as.numeric(difftime(Sys.time(), inicio, units = "secs")))
 }
 texto_llamada <- function(nombre, argumentos) {
+  if (is.null(names(argumentos))) {
+    names(argumentos) <- rep("", length(argumentos))
+  }
   partes <- vapply(seq_along(argumentos), function(i) {
     valor <- argumentos[[i]]
     escrito <- if (is.character(valor)) paste0("\"", valor, "\"") else as.character(valor)
@@ -393,9 +416,357 @@ fidelidad_poblacion <- function() {
   emitir("fin", "poblacion")
 }
 
+# Familia: poblacion_detalle -------------------------------------------------------
+
+patron_entidad <- "^(ENTIDAD|ENT|CVE_ENT)$"
+# Marcas que pueden quedar como texto en una columna.
+contar_marcas <- function(d) {
+  marcas <- c("*" = 0, "N/D" = 0, "N/A" = 0, "NA" = 0, "ND" = 0, "NULL" = 0, "(vacio)" = 0)
+  for (nombre in names(d)[clases(d) == "character"]) {
+    valores <- d[[nombre]]
+    valores <- trimws(valores[!is.na(valores)])
+    if (length(valores) == 0) {
+      next
+    }
+    for (marca in setdiff(names(marcas), c("NULL", "(vacio)"))) {
+      marcas[[marca]] <- marcas[[marca]] + sum(valores == marca)
+    }
+    marcas[["NULL"]] <- marcas[["NULL"]] + sum(toupper(valores) == "NULL")
+    marcas[["(vacio)"]] <- marcas[["(vacio)"]] + sum(valores == "")
+  }
+  if (any(marcas > 0)) paste(names(marcas)[marcas > 0], marcas[marcas > 0], sep = "=", collapse = " ") else ""
+}
+frecuentes <- function(valores, n) {
+  cuenta <- sort(table(valores), decreasing = TRUE)
+  cuenta <- utils::head(cuenta, n)
+  paste(sprintf("'%s'x%d", recortar(names(cuenta), 25), as.integer(cuenta)), collapse = ",")
+}
+# Columnas de texto que no son claves, nombres ni coordenadas.
+columnas_de_datos <- function(d) {
+  texto <- setdiff(names(d)[clases(d) == "character"], grep(patron_claves, names(d), value = TRUE))
+  texto[!grepl("^NOM|^LONGITUD$|^LATITUD$", texto)]
+}
+# Perfil de cada columna: cuantos valores, cuantos distintos, que parte son
+# numeros, los valores no numericos mas frecuentes y los mas frecuentes.
+perfil_columnas <- function(bloque, etiqueta, d, columnas, por_linea = 5, valores = 5) {
+  if (length(columnas) == 0) {
+    emitir(bloque, etiqueta, "perfil", "(ninguna columna)")
+    return(invisible(NULL))
+  }
+  partes <- vapply(columnas, function(columna) {
+    v <- d[[columna]]
+    v <- trimws(v[!is.na(v)])
+    if (length(v) == 0) {
+      return(sprintf("%s[sin valores]", columna))
+    }
+    numericos <- es_numero(v)
+    sprintf("%s[n=%d distintos=%d numeros=%.2f%% ceros=%s no_numeros={%s} frecuentes={%s}]", columna, length(v),
+            length(unique(v)), 100 * mean(numericos), any(grepl("^0[0-9]", v[numericos])),
+            frecuentes(v[!numericos], valores), frecuentes(v, valores))
+  }, character(1))
+  for (inicio in seq(1, length(partes), by = por_linea)) {
+    emitir(bloque, etiqueta, "perfil", paste(partes[inicio:min(inicio + por_linea - 1, length(partes))], collapse = " ; "))
+  }
+}
+# Columnas de texto que el paquete convertiria a numero si solo se leyera una
+# entidad: usa la misma regla que el paquete, entidad por entidad.
+decision_por_entidad <- function(bloque, etiqueta, d, base) {
+  entidad <- grep(patron_entidad, names(d), value = TRUE)
+  if (length(entidad) == 0) {
+    return(invisible(NULL))
+  }
+  texto <- names(d)[clases(d) == "character"]
+  grupos <- split(seq_len(nrow(d)), d[[entidad[1]]])
+  grupos <- grupos[setdiff(names(grupos), "00")]
+  convierte <- lapply(grupos, function(filas) {
+    names(interno("poblacion_decidir_conversion")(list(d[filas, texto, drop = FALSE]), base))
+  })
+  columnas <- unique(unlist(convierte))
+  if (length(columnas) == 0) {
+    emitir(bloque, etiqueta, "clase_por_entidad", paste0(length(grupos), " entidades"), "ninguna columna de texto seria numero en alguna entidad")
+    return(invisible(NULL))
+  }
+  partes <- vapply(columnas, function(columna) {
+    donde <- names(convierte)[vapply(convierte, function(x) columna %in% x, logical(1))]
+    sprintf("%s: numero en %d de %d (%s)", columna, length(donde), length(grupos), paste(donde, collapse = ","))
+  }, character(1))
+  emitir(bloque, etiqueta, "clase_por_entidad", paste0(length(grupos), " entidades"), paste(partes, collapse = " ; "))
+}
+# Llama y mide el maximo de memoria de la sesion durante la llamada.
+medir <- function(funcion, argumentos) {
+  invisible(gc(reset = TRUE))
+  resultado <- llamar(funcion, argumentos)
+  memoria <- gc()
+  resultado$mb_max <- sum(memoria[, 6])
+  resultado
+}
+
+fidelidad_poblacion_detalle <- function() {
+  emitir("inicio", "poblacion_detalle", R.version.string)
+
+  # ITER de 1995: total de cada entidad en el archivo nacional y en su archivo
+  resultado <- llamar(interno("cpv_conteo"), list(1995, "iter", estado = "nacional", nivel = "todos"))
+  valor <- resultado$valor
+  if (is.data.frame(valor)) {
+    niveles <- interno("poblacion_clasificar_nivel")(valor, "iter")
+    filas <- valor[niveles == "entidad", , drop = FALSE]
+    emitir("d1995", "archivo nacional, fila de cada entidad",
+           paste(sprintf("%s=%.0f", filas$ENTIDAD, as.numeric(filas$POBTOTAL)), collapse = " "))
+    emitir("d1995", "archivo nacional, fila nacional",
+           paste(sprintf("%s=%s", names(valor), vapply(valor[niveles == "nacional", , drop = FALSE], function(x) format(x[1], scientific = FALSE, trim = TRUE), character(1)))[1:min(20, ncol(valor))], collapse = " "))
+    municipios <- tapply(as.numeric(valor$POBTOTAL)[niveles == "municipio"], valor$ENTIDAD[niveles == "municipio"], sum, na.rm = TRUE)
+    emitir("d1995", "archivo nacional, suma de los municipios de cada entidad",
+           paste(sprintf("%s=%.0f", names(municipios), municipios), collapse = " "))
+    emitir("d1995", "archivo nacional, columnas", paste(names(valor), collapse = ","))
+    raras <- which(!is.na(valor$ALTITUD) & !es_numero(trimws(valor$ALTITUD)))
+    emitir("d1995", "ALTITUD que no es numero",
+           paste(utils::head(sprintf("%s-%s-%s %s '%s'", valor$ENTIDAD[raras], valor$MUN[raras], valor$LOC[raras],
+                                     valor$NOM_LOC[raras], valor$ALTITUD[raras]), 20), collapse = " ; "))
+    perfil_columnas("d1995", "archivo nacional", valor, columnas_de_datos(valor))
+    decision_por_entidad("d1995", "archivo nacional", valor, "iter")
+  } else {
+    emitir("d1995", "archivo nacional", "ERROR", recortar(conditionMessage(valor), 300))
+  }
+  rm(resultado, valor)
+  claves <- sprintf("%02d", 1:32)
+  totales <- vapply(claves, function(clave) {
+    r <- llamar(interno("cpv_conteo"), list(1995, "iter", estado = clave, nivel = "entidad"))
+    if (is.data.frame(r$valor) && nrow(r$valor) == 1) sprintf("%s=%.0f", clave, as.numeric(r$valor$POBTOTAL)) else paste0(clave, "=ERROR")
+  }, character(1))
+  emitir("d1995", "archivo de cada entidad, fila de la entidad", paste(totales, collapse = " "))
+
+  # Archivos nacionales con columnas que no se convierten a numero
+  casos <- list(
+    list("cpv_censo", list(2020, "iter", estado = "nacional", nivel = "todos"), "iter"),
+    list("cpv_censo", list(2020, "localidades", estado = "nacional"), "localidades"),
+    list("cpv_censo", list(2010, "localidades", estado = "nacional"), "localidades"),
+    list("cpv_censo", list(1990, "iter", estado = "nacional", nivel = "todos"), "iter"),
+    list("cpv_conteo", list(2005, "viviendas", estado = "nacional", nivel = "todos"), "viviendas")
+  )
+  for (caso in casos) {
+    etiqueta <- texto_llamada(caso[[1]], caso[[2]])
+    resultado <- llamar(interno(caso[[1]]), caso[[2]])
+    valor <- resultado$valor
+    if (!is.data.frame(valor)) {
+      emitir("dtexto", etiqueta, "ERROR", recortar(conditionMessage(valor), 300))
+      next
+    }
+    emitir("dtexto", etiqueta, paste0(nrow(valor), "x", ncol(valor)), paste0("marcas=", contar_marcas(valor)),
+           paste0("texto=", paste(columnas_de_datos(valor), collapse = ",")))
+    perfil_columnas("dtexto", etiqueta, valor, columnas_de_datos(valor))
+    decision_por_entidad("dtexto", etiqueta, valor, caso[[3]])
+    if (identical(caso[[2]][[1]], 2020) && identical(caso[[3]], "iter")) {
+      niveles <- interno("poblacion_clasificar_nivel")(valor, "iter")
+      for (columna in intersect(c("REL_H_M", "PROM_HNV"), names(valor))) {
+        marca <- !is.na(valor[[columna]]) & trimws(valor[[columna]]) == "N/A"
+        divisor <- if (columna == "REL_H_M") "POBFEM" else "P_12YMAS_F"
+        ceros <- if (divisor %in% names(valor)) sum(marca & !is.na(valor[[divisor]]) & as.numeric(valor[[divisor]]) == 0) else NA
+        emitir("dtexto", etiqueta, paste0(columna, " = 'N/A'"),
+               paste0("por nivel: ", paste(names(table(niveles[marca])), as.integer(table(niveles[marca])), sep = ":", collapse = " ")),
+               paste0("con ", divisor, " = 0: ", ceros, " de ", sum(marca)),
+               paste0("NA en la columna: ", sum(is.na(valor[[columna]]))))
+      }
+      raras <- trimws(valor$ALTITUD[!is.na(valor$ALTITUD) & !es_numero(trimws(valor$ALTITUD))])
+      emitir("dtexto", etiqueta, "ALTITUD que no es numero", paste0(length(raras), " valores"), frecuentes(raras, 40))
+    }
+    rm(resultado, valor)
+    invisible(gc())
+  }
+
+  # Muestra del Conteo de 1995: columnas cuya clase cambia entre entidades
+  for (clave in c("03", "30")) {
+    argumentos <- list(1995, "muestra", estado = clave, tabla = "personas")
+    etiqueta <- texto_llamada("cpv_conteo", argumentos)
+    resultado <- llamar(interno("cpv_conteo"), argumentos)
+    valor <- resultado$valor
+    if (is.data.frame(valor)) {
+      emitir("d1995m", etiqueta, paste0(nrow(valor), "x", ncol(valor)), paste0("texto=", paste(names(valor)[clases(valor) == "character"], collapse = ",")),
+             paste0("factores=", paste(grep(patron_factor, names(valor), value = TRUE), collapse = ",")),
+             paste0("columnas=", paste(names(valor), collapse = ",")))
+      perfil_columnas("d1995m", etiqueta, valor, intersect(c("P8_2H", "P8_3I", columnas_de_datos(valor)), names(valor)))
+    }
+  }
+
+  # Resultados de la Encuesta Intercensal 2025
+  resultado <- llamar(interno("cpv_intercensal"), list(2025, "resultados", nivel = "todos"))
+  valor <- resultado$valor
+  if (is.data.frame(valor)) {
+    niveles <- interno("poblacion_clasificar_nivel")(valor, "resultados")
+    puntual <- valor$ESTIMADOR == "Valor"
+    emitir("d2025", "filas con el valor puntual, por nivel",
+           paste(names(table(niveles[puntual])), as.integer(table(niveles[puntual])), sep = ":", collapse = " "))
+    nacional <- valor[puntual & niveles == "nacional", , drop = FALSE]
+    emitir("d2025", "nacional", paste(sprintf("%s=%s", names(nacional)[1:min(16, ncol(nacional))],
+                                               vapply(nacional[1:min(16, ncol(nacional))], function(x) format(x[1], scientific = FALSE, trim = TRUE), character(1))), collapse = " "))
+    entidades <- valor[puntual & niveles == "entidad", , drop = FALSE]
+    emitir("d2025", "POBTOT de cada entidad", paste(sprintf("%s=%.0f", entidades$CVE_ENT, as.numeric(entidades$POBTOT)), collapse = " "),
+           sprintf("suma=%.0f", sum(as.numeric(entidades$POBTOT))))
+    municipios <- valor[puntual & niveles == "municipio", , drop = FALSE]
+    emitir("d2025", "municipios", paste0("filas=", nrow(municipios)),
+           paste0("NOM_MUN con un asterisco=", sum(grepl("[^*][*]$", municipios$NOM_MUN))),
+           paste0("NOM_MUN con dos asteriscos=", sum(grepl("[*][*]$", municipios$NOM_MUN))),
+           paste0("con dos: ", paste(utils::head(municipios$NOM_MUN[grepl("[*][*]$", municipios$NOM_MUN)], 10), collapse = " ; ")),
+           sprintf("suma POBTOT=%.0f", sum(as.numeric(municipios$POBTOT), na.rm = TRUE)))
+    indicadores <- names(valor)[clases(valor) != "character"]
+    faltantes <- vapply(valor[puntual, indicadores, drop = FALSE], function(x) sum(is.na(x)), numeric(1))
+    emitir("d2025", "indicadores", paste0("columnas=", length(indicadores)), paste0("con algun NA en el valor puntual=", sum(faltantes > 0)),
+           paste0("celdas NA=", sum(faltantes)), paste0("columnas de texto=", paste(names(valor)[clases(valor) == "character"], collapse = ",")))
+    emitir("d2025", "marcas que quedan como texto", contar_marcas(valor))
+  } else {
+    emitir("d2025", "ERROR", recortar(conditionMessage(valor), 300))
+  }
+  rm(resultado, valor)
+  invisible(gc())
+
+  # Descargas nacionales que se hacen por omision: tiempo y memoria
+  casos <- list(
+    list("cpv_censo", list(2020, "entorno")),
+    list("cpv_censo", list(2020, "entorno", tabla = "vialidades")),
+    list("cpv_censo", list(2020, "iter")),
+    list("cpv_censo", list(2020, "localidades")),
+    list("cpv_censo", list(2010, "localidades")),
+    list("cpv_conteo", list(2005, "viviendas"))
+  )
+  for (caso in casos) {
+    etiqueta <- texto_llamada(caso[[1]], caso[[2]])
+    resultado <- medir(interno(caso[[1]]), caso[[2]])
+    valor <- resultado$valor
+    if (is.data.frame(valor)) {
+      emitir("dmemoria", etiqueta, paste0(nrow(valor), "x", ncol(valor)),
+             sprintf("objeto=%.0f MB", as.numeric(utils::object.size(valor)) / 1024^2),
+             sprintf("maximo de la sesion=%.0f MB", resultado$mb_max), sprintf("segundos=%.0f", resultado$segundos),
+             paste0("marcas=", contar_marcas(valor)),
+             paste0("mensajes=", recortar(paste(resultado$mensajes, collapse = " // "), 400)),
+             paste0("avisos=", recortar(paste(resultado$avisos, collapse = " // "), 300)))
+    } else {
+      emitir("dmemoria", etiqueta, "ERROR", recortar(conditionMessage(valor), 300))
+    }
+    rm(resultado, valor)
+    invisible(gc())
+  }
+  emitir("fin", "poblacion_detalle")
+}
+
+# Familia: poblacion_barrido -------------------------------------------------------
+
+fidelidad_poblacion_barrido <- function() {
+  funciones <- poblacion_funciones()
+  combinaciones <- poblacion_combinaciones()
+  if (!is.na(filtro)) {
+    ediciones <- strsplit(filtro, ",", fixed = TRUE)[[1]]
+    combinaciones <- combinaciones[paste(combinaciones$programa, combinaciones$year, sep = "-") %in% ediciones, , drop = FALSE]
+  }
+  # Cada zip se descarga una sola vez aunque tenga varias tablas
+  copia <- file.path(tempdir(), "copia_barrido")
+  if (!en_local) {
+    options(importinegi.cache = TRUE, importinegi.cache_dir = copia)
+  }
+  emitir("inicio", "poblacion_barrido", paste(nrow(combinaciones), "combinaciones de edicion, base y tabla"),
+         paste0("filtro=", filtro), R.version.string)
+  bases <- unique(combinaciones[c("programa", "year", "base")])
+  for (b in seq_len(nrow(bases))) {
+    tablas <- combinaciones[combinaciones$programa == bases$programa[b] & combinaciones$year == bases$year[b] &
+                              combinaciones$base == bases$base[b], , drop = FALSE]
+    archivos <- interno("poblacion_archivos")(bases$programa[b], bases$year[b], bases$base[b])
+    entidades <- sort(archivos$clave[archivos$clave != "00"])
+    if (length(entidades) == 0) {
+      next
+    }
+    nombre <- funciones[[bases$programa[b]]]
+    registros <- list()
+    for (clave in entidades) {
+      for (t in seq_len(nrow(tablas))) {
+        fila <- tablas[t, ]
+        etiqueta <- paste(fila$programa, fila$year, fila$base, if (is.na(fila$tabla)) "-" else fila$tabla)
+        resultado <- llamar(interno(nombre), poblacion_argumentos(fila, clave))
+        valor <- resultado$valor
+        if (!is.data.frame(valor)) {
+          emitir("barrido", etiqueta, clave, "ERROR", recortar(conditionMessage(valor), 300))
+          registros[[etiqueta]][[clave]] <- list(error = TRUE)
+          next
+        }
+        entidad <- grep(patron_entidad, names(valor), value = TRUE)
+        misma <- if (length(entidad) > 0) all(!is.na(valor[[entidad[1]]]) & valor[[entidad[1]]] == clave) else NA
+        factores <- grep(patron_factor, names(valor), value = TRUE)
+        sumas <- vapply(factores, function(columna) sum(as.numeric(valor[[columna]]), na.rm = TRUE), numeric(1))
+        poblacion <- NA_real_
+        columna_poblacion <- grep(patron_poblacion, names(valor), value = TRUE)
+        niveles <- tryCatch(interno("poblacion_clasificar_nivel")(valor, fila$base), error = function(e) NULL)
+        if (length(columna_poblacion) > 0 && !is.null(niveles) && any(niveles == "entidad")) {
+          poblacion <- sum(as.numeric(valor[[columna_poblacion[1]]])[niveles == "entidad"], na.rm = TRUE)
+        }
+        marcas <- contar_marcas(valor)
+        registros[[etiqueta]][[clave]] <- list(error = FALSE, clases = clases(valor), filas = nrow(valor), sumas = sumas,
+                                               poblacion = poblacion, misma = misma, marcas = marcas)
+        emitir("barrido", etiqueta, clave, paste0("filas=", nrow(valor)), paste0("columnas=", ncol(valor)),
+               paste0("entidad_ok=", misma),
+               paste0("factores=", paste(sprintf("%s:%.0f", names(sumas), sumas), collapse = " ")),
+               sprintf("poblacion=%.0f", poblacion), paste0("marcas=", marcas), sprintf("seg=%.1f", resultado$segundos),
+               paste0("avisos=", recortar(paste(resultado$avisos, collapse = " // "), 200)))
+        rm(resultado, valor)
+        invisible(gc())
+      }
+      unlink(copia, recursive = TRUE)
+    }
+    for (etiqueta in names(registros)) {
+      leidos <- Filter(function(r) !isTRUE(r$error), registros[[etiqueta]])
+      if (length(leidos) == 0) {
+        emitir("barrido_resumen", etiqueta, "ninguna entidad leida")
+        next
+      }
+      columnas <- unique(unlist(lapply(leidos, function(r) names(r$clases))))
+      mismas_columnas <- vapply(leidos, function(r) identical(names(r$clases), names(leidos[[1]]$clases)), logical(1))
+      texto_numero <- character()
+      entero_real <- character()
+      for (columna in columnas) {
+        clase <- vapply(leidos, function(r) if (columna %in% names(r$clases)) r$clases[[columna]] else NA_character_, character(1))
+        presentes <- clase[!is.na(clase)]
+        if (length(unique(presentes)) < 2) {
+          next
+        }
+        cuenta <- sort(table(presentes), decreasing = TRUE)
+        menor <- names(cuenta)[length(cuenta)]
+        detalle <- sprintf("%s: %s; %s en %s", columna, paste(names(cuenta), as.integer(cuenta), sep = "=", collapse = " "),
+                           menor, paste(names(presentes)[presentes == menor], collapse = ","))
+        if ("character" %in% presentes) {
+          texto_numero <- c(texto_numero, detalle)
+        } else {
+          entero_real <- c(entero_real, detalle)
+        }
+      }
+      nombres_factor <- unique(unlist(lapply(leidos, function(r) names(r$sumas))))
+      suma_factores <- vapply(nombres_factor, function(columna) {
+        sum(vapply(leidos, function(r) if (columna %in% names(r$sumas)) r$sumas[[columna]] else 0, numeric(1)))
+      }, numeric(1))
+      con_marcas <- vapply(leidos, function(r) nzchar(r$marcas), logical(1))
+      emitir("barrido_resumen", etiqueta,
+             paste0("entidades=", length(leidos), " de ", length(registros[[etiqueta]])),
+             sprintf("filas=%.0f", sum(vapply(leidos, function(r) r$filas, numeric(1)))),
+             paste0("entidad_ok=", sum(vapply(leidos, function(r) isTRUE(r$misma), logical(1))), " de ", length(leidos)),
+             paste0("mismas_columnas=", sum(mismas_columnas), " de ", length(leidos),
+                    if (!all(mismas_columnas)) paste0(" (distintas: ", paste(names(leidos)[!mismas_columnas], collapse = ","), ")") else ""),
+             paste0("factores=", paste(sprintf("%s:%.0f", names(suma_factores), suma_factores), collapse = " ")),
+             sprintf("poblacion=%.0f", sum(vapply(leidos, function(r) r$poblacion, numeric(1)), na.rm = TRUE)),
+             paste0("entidades_con_marcas=", sum(con_marcas)),
+             paste0("texto_o_numero=", length(texto_numero)), paste0("entero_o_real=", length(entero_real)))
+      for (inicio in seq(1, max(1, length(texto_numero)), by = 6)) {
+        if (length(texto_numero) > 0) {
+          emitir("barrido_tipos", etiqueta, "texto_o_numero",
+                 paste(texto_numero[inicio:min(inicio + 5, length(texto_numero))], collapse = " ; "))
+        }
+      }
+      if (length(entero_real) > 0) {
+        emitir("barrido_tipos", etiqueta, "entero_o_real", paste(utils::head(entero_real, 12), collapse = " ; "))
+      }
+    }
+  }
+  emitir("fin", "poblacion_barrido")
+}
+
 # Ejecucion -----------------------------------------------------------------------
 
-familias <- list(poblacion = fidelidad_poblacion)
+familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_poblacion_detalle,
+                 poblacion_barrido = fidelidad_poblacion_barrido)
 if (!familia %in% names(familias)) {
   stop("Familia desconocida: ", familia, ". Familias: ", paste(names(familias), collapse = ", "), ".")
 }

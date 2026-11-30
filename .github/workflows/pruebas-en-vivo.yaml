@@ -50,7 +50,7 @@ on:
         type: boolean
         default: false
       revision:
-        description: 'En lugar de las pruebas en vivo: "cobertura" (archivos que lee la bateria en vivo) o una familia para data-raw/fidelidad.R ("poblacion")'
+        description: 'En lugar de las pruebas en vivo: "cobertura" (archivos que lee la bateria en vivo) o una familia para data-raw/fidelidad.R ("poblacion", "poblacion_detalle", "poblacion_barrido:censo-2020")'
         type: string
         default: ''
       portabilidad_tareas:
