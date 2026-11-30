@@ -802,6 +802,12 @@ fidelidad_poblacion_llaves <- function() {
           emitir("llaves", edicion, etiqueta, paste0("entidad ", clave, ", ", nrow(d), "x", ncol(d)), "columnas",
                  paste(columnas[inicio:min(inicio + 59, length(columnas))], collapse = " "))
         }
+        personas <- grep("^(ID_PERSONA|ID_PER|NUMPER|NUM_PER|ID_MII|ID_MIN)$", names(d), value = TRUE)
+        for (columna in personas) {
+          emitir("llaves", edicion, etiqueta, "identificador", columna, paste0("clase=", class(d[[columna]])[1]),
+                 paste0("repetidos=", sum(duplicated(d[[columna]])), " de ", nrow(d)),
+                 paste0("ejemplo=", paste(utils::head(d[[columna]], 2), collapse = ",")))
+        }
         diseno <- grep("^(FACTOR|FAC_[A-Z]+|ESTRATO|UPM|COBERTURA)$", names(d), value = TRUE)
         emitir("llaves", edicion, etiqueta, "diseno muestral", paste(vapply(diseno, function(columna) {
           v <- d[[columna]]
@@ -829,7 +835,11 @@ fidelidad_poblacion_llaves <- function() {
       sin_factor <- comunes[!grepl("^(FACTOR|FAC_[A-Z]+|NOM_.*)$", comunes)]
       pruebas <- list(identificadores = identificadores, "identificadores y geografia" = c(geografia, identificadores),
                       "todas las comunes que no son de diseno" = candidatas,
-                      "todas las comunes salvo los factores" = sin_factor)
+                      "todas las comunes salvo los factores" = sin_factor,
+                      "comunes que no son factores ni preguntas" = sin_factor[!grepl("^P[0-9]", sin_factor)],
+                      "entidad, municipio, UPM, vivienda y hogar" = intersect(c("ENT", "MUN", "UPM", "VIV", "HOGAR"), comunes),
+                      "entidad, UPM, vivienda y hogar" = intersect(c("ENT", "UPM", "VIV", "HOGAR"), comunes),
+                      "entidad, UPM y vivienda" = intersect(c("ENT", "UPM", "VIV"), comunes))
       if ("ID_VIV" %in% candidatas) {
         pruebas <- c(list(ID_VIV = "ID_VIV"), pruebas)
       }
