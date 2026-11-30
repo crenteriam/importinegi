@@ -49,6 +49,10 @@ on:
         description: 'En lugar de las pruebas en vivo: pruebas de portabilidad en Windows, macOS y Ubuntu (data-raw/portabilidad.R)'
         type: boolean
         default: false
+      revision:
+        description: 'En lugar de las pruebas en vivo: "cobertura" (archivos que lee la bateria en vivo) o una familia para data-raw/fidelidad.R ("poblacion")'
+        type: string
+        default: ''
       portabilidad_tareas:
         description: 'Portabilidad: tareas, separadas por comas (vacio: todas menos "grandes")'
         type: string
@@ -70,7 +74,7 @@ permissions: read-all
 
 jobs:
   en-vivo:
-    if: ${{ !inputs.portabilidad }}
+    if: ${{ !inputs.portabilidad && !inputs.revision }}
     runs-on: ubuntu-latest
     # Los pull requests tardaban de 15 a 30 minutos antes de agregar la Nueva
     # serie de la ENIGH, que descarga 250 MB mas; la serie completa de la ENOE,
@@ -105,6 +109,39 @@ jobs:
         run: |
           set -o pipefail
           Rscript -e 'testthat::test_local(filter = "en-vivo", stop_on_failure = TRUE)' 2>&1 | cut -c1-3000
+
+  # Herramientas de la revision funcion por funcion. Con "cobertura", corre la
+  # bateria en vivo y escribe cada archivo del INEGI que pide
+  # (data-raw/cobertura.R). Con el nombre de una familia, lee sus bases y las
+  # compara con cifras publicadas (data-raw/fidelidad.R).
+  revision:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.revision && !inputs.portabilidad }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      NOT_CRAN: "true"
+      REVISION: ${{ inputs.revision }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: r-lib/actions/setup-r@v2
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          dependencies: '"hard"'
+          extra-packages: any::pkgload, any::testthat, any::withr, any::webfakes, any::readxl, any::sf
+
+      - name: Herramienta de revision
+        shell: bash
+        run: |
+          if [ "$REVISION" = "cobertura" ]; then
+            IMPORTINEGI_EN_VIVO=true Rscript data-raw/cobertura.R en-vivo 2>&1 | LC_ALL=C cut -c1-3000
+          else
+            Rscript data-raw/fidelidad.R "$REVISION" 2>&1 | LC_ALL=C cut -c1-3000
+          fi
 
   portabilidad:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.portabilidad }}
