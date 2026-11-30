@@ -10,7 +10,7 @@
 # .github/workflows/pruebas-en-vivo.yaml.
 #
 # Familias: poblacion (cpv_censo(), cpv_conteo() y cpv_intercensal()), con
-# poblacion_detalle, poblacion_llaves (columnas de las muestras y llaves para
+# poblacion_detalle, poblacion_detalle2, poblacion_llaves (columnas de las muestras y llaves para
 # unir sus tablas) y poblacion_barrido. A poblacion_barrido se le pueden
 # indicar las ediciones despues de dos puntos:
 #   Rscript data-raw/fidelidad.R poblacion_barrido:censo-1990,censo-2000
@@ -863,10 +863,104 @@ fidelidad_poblacion_llaves <- function() {
   emitir("fin", "poblacion_llaves")
 }
 
+# Familia: poblacion_detalle2 ------------------------------------------------------
+
+# Segunda mirada, con lo que dejo ver el barrido: columnas distintas del
+# archivo del Estado de Mexico en la muestra de 2010, columnas cuya clase
+# cambia en un solo archivo y coordenadas del ITER de 1990.
+fidelidad_poblacion_detalle2 <- function() {
+  emitir("inicio", "poblacion_detalle2", R.version.string)
+  comparar_nombres <- function(etiqueta, a, b, nombre_a, nombre_b) {
+    emitir("d2nombres", etiqueta, paste0(nombre_a, ": ", ncol(a), " columnas; ", nombre_b, ": ", ncol(b)),
+           paste0("mismos nombres=", setequal(names(a), names(b))), paste0("mismo orden=", identical(names(a), names(b))),
+           paste0("solo en ", nombre_a, "=", paste(setdiff(names(a), names(b)), collapse = ",")),
+           paste0("solo en ", nombre_b, "=", paste(setdiff(names(b), names(a)), collapse = ",")),
+           paste0("iguales sin mayusculas=", setequal(toupper(names(a)), toupper(names(b)))),
+           paste0("posiciones distintas=", paste(utils::head(which(names(a)[seq_len(min(ncol(a), ncol(b)))] != names(b)[seq_len(min(ncol(a), ncol(b)))]), 20), collapse = ",")))
+    emitir("d2nombres", etiqueta, nombre_a, paste(names(a), collapse = ","))
+    emitir("d2nombres", etiqueta, nombre_b, paste(names(b), collapse = ","))
+  }
+  for (tabla in c("personas", "viviendas", "migrantes")) {
+    a <- llamar(interno("cpv_censo"), list(2010, "muestra", estado = "06", tabla = tabla))$valor
+    b <- llamar(interno("cpv_censo"), list(2010, "muestra", estado = "15", tabla = tabla))$valor
+    if (is.data.frame(a) && is.data.frame(b)) {
+      comparar_nombres(paste("censo 2010 muestra", tabla), a, b, "06", "15")
+    }
+    rm(a, b)
+    invisible(gc())
+  }
+  # Lo que recibe quien pide juntas dos entidades con columnas distintas
+  junto <- llamar(interno("cpv_censo"), list(2010, "muestra", estado = c("06", "15"), tabla = "migrantes"))
+  if (is.data.frame(junto$valor)) {
+    emitir("d2nombres", "cpv_censo(2010, \"muestra\", estado = c(\"06\", \"15\"), tabla = \"migrantes\")",
+           paste0(nrow(junto$valor), "x", ncol(junto$valor)), paste0("avisos=", recortar(paste(junto$avisos, collapse = " // "), 400)),
+           paste0("mensajes=", recortar(paste(junto$mensajes, collapse = " // "), 300)),
+           paste0("columnas=", paste(names(junto$valor), collapse = ",")),
+           paste0("NA por columna (las que tienen)=", paste(vapply(names(junto$valor), function(columna) {
+             n <- sum(is.na(junto$valor[[columna]]))
+             if (n > 0) paste0(columna, ":", n) else ""
+           }, character(1))[vapply(junto$valor, function(x) any(is.na(x)), logical(1))], collapse = " ")))
+  } else {
+    emitir("d2nombres", "dos entidades juntas", "ERROR", recortar(conditionMessage(junto$valor), 300))
+  }
+  rm(junto)
+
+  # Columnas cuya clase cambia en un archivo
+  casos <- list(
+    list("cpv_censo", list(2010, "iter", estado = "15", nivel = "todos"), "TAM_LOC"),
+    list("cpv_censo", list(2010, "iter", estado = "14", nivel = "todos"), "TAM_LOC"),
+    list("cpv_censo", list(2000, "muestra", estado = "02", tabla = "personas"), "DISOTRA_V"),
+    list("cpv_censo", list(2000, "muestra", estado = "03", tabla = "personas"), "DISOTRA_V"),
+    list("cpv_censo", list(2020, "localidades", estado = "01"), c("OTROTIPO_C", "BARCOCAB", "OTRO_DANO_DES_C")),
+    list("cpv_censo", list(2020, "localidades", estado = "02"), c("OTROTIPO_C", "BARCOCAB", "OTRO_DANO_DES_C")),
+    list("cpv_censo", list(2020, "entorno", estado = "08", tabla = "vialidades"), character())
+  )
+  for (caso in casos) {
+    etiqueta <- texto_llamada(caso[[1]], caso[[2]])
+    valor <- llamar(interno(caso[[1]]), caso[[2]])$valor
+    if (!is.data.frame(valor)) {
+      emitir("d2clases", etiqueta, "ERROR", recortar(conditionMessage(valor), 300))
+      next
+    }
+    for (columna in intersect(caso[[3]], names(valor))) {
+      v <- valor[[columna]]
+      emitir("d2clases", etiqueta, columna, paste0("clase=", class(v)[1]), paste0("con valor=", sum(!is.na(v)), " de ", length(v)),
+             paste0("frecuentes=", frecuentes(v[!is.na(v)], 8)))
+    }
+    if (length(caso[[3]]) == 0) {
+      for (columna in names(valor)[clases(valor) == "character"]) {
+        v <- valor[[columna]]
+        if (any(!is.na(v) & trimws(v) == "ND")) {
+          emitir("d2clases", etiqueta, columna, paste0("valores ND=", sum(!is.na(v) & trimws(v) == "ND")),
+                 paste0("frecuentes=", frecuentes(v[!is.na(v)], 6)))
+        }
+      }
+    }
+    rm(valor)
+    invisible(gc())
+  }
+
+  # Coordenadas y altitud del ITER: cuantas filas las traen, por edicion
+  casos <- list(list("cpv_censo", 1990), list("cpv_conteo", 1995), list("cpv_censo", 2000), list("cpv_conteo", 2005),
+                list("cpv_censo", 2010), list("cpv_censo", 2020))
+  for (caso in casos) {
+    valor <- llamar(interno(caso[[1]]), list(caso[[2]], "iter", estado = "06"))$valor
+    if (is.data.frame(valor)) {
+      emitir("d2coordenadas", paste0(caso[[1]], "(", caso[[2]], ", estado = \"06\")"), paste0(nrow(valor), " localidades"),
+             paste(vapply(intersect(c("LONGITUD", "LATITUD", "ALTITUD"), names(valor)), function(columna) {
+               v <- valor[[columna]]
+               sprintf("%s[%s; con valor=%d; ejemplo=%s]", columna, class(v)[1], sum(!is.na(v)), paste(utils::head(v[!is.na(v)], 2), collapse = ","))
+             }, character(1)), collapse = " "))
+    }
+  }
+  emitir("fin", "poblacion_detalle2")
+}
+
 # Ejecucion -----------------------------------------------------------------------
 
 familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_poblacion_detalle,
-                 poblacion_barrido = fidelidad_poblacion_barrido, poblacion_llaves = fidelidad_poblacion_llaves)
+                 poblacion_barrido = fidelidad_poblacion_barrido, poblacion_llaves = fidelidad_poblacion_llaves,
+                 poblacion_detalle2 = fidelidad_poblacion_detalle2)
 if (!familia %in% names(familias)) {
   stop("Familia desconocida: ", familia, ". Familias: ", paste(names(familias), collapse = ", "), ".")
 }
