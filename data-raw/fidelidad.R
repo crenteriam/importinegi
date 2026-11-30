@@ -10,7 +10,8 @@
 # .github/workflows/pruebas-en-vivo.yaml.
 #
 # Familias: poblacion (cpv_censo(), cpv_conteo() y cpv_intercensal()), con
-# poblacion_detalle y poblacion_barrido. A poblacion_barrido se le pueden
+# poblacion_detalle, poblacion_llaves (columnas de las muestras y llaves para
+# unir sus tablas) y poblacion_barrido. A poblacion_barrido se le pueden
 # indicar las ediciones despues de dos puntos:
 #   Rscript data-raw/fidelidad.R poblacion_barrido:censo-1990,censo-2000
 #
@@ -763,10 +764,99 @@ fidelidad_poblacion_barrido <- function() {
   emitir("fin", "poblacion_barrido")
 }
 
+# Familia: poblacion_llaves --------------------------------------------------------
+
+# Columnas de cada tabla de las muestras y llaves para unirlas, con una entidad
+# de archivo chico: columnas comunes entre tablas, si una combinacion de
+# columnas identifica a cada vivienda (o a cada hogar) y si todas las filas de
+# la otra tabla encuentran su par.
+fidelidad_poblacion_llaves <- function() {
+  funciones <- poblacion_funciones()
+  combinaciones <- poblacion_combinaciones()
+  combinaciones <- combinaciones[combinaciones$base == "muestra", , drop = FALSE]
+  emitir("inicio", "poblacion_llaves", R.version.string)
+  ediciones <- unique(combinaciones[c("programa", "year")])
+  no_llave <- "^(FACTOR|FAC_[A-Z]+|ESTRATO|UPM|NOM_.*|COBERTURA|TAMLOC|TAM_LOC)$"
+  for (e in seq_len(nrow(ediciones))) {
+    filas <- combinaciones[combinaciones$programa == ediciones$programa[e] & combinaciones$year == ediciones$year[e], , drop = FALSE]
+    nombre <- funciones[[ediciones$programa[e]]]
+    edicion <- paste(ediciones$programa[e], ediciones$year[e])
+    entidades <- poblacion_entidades(filas[1, ])
+    if (nrow(entidades) == 0) {
+      next
+    }
+    clave <- entidades$clave[1]
+    if (en_local && "06" %in% entidades$clave) {
+      clave <- "06"
+    }
+    tablas <- list()
+    for (t in seq_len(nrow(filas))) {
+      resultado <- llamar(interno(nombre), poblacion_argumentos(filas[t, ], clave))
+      etiqueta <- if (is.na(filas$tabla[t])) "unica" else filas$tabla[t]
+      if (is.data.frame(resultado$valor)) {
+        tablas[[etiqueta]] <- resultado$valor
+        d <- resultado$valor
+        tipos <- clases(d)
+        columnas <- sprintf("%s:%s", names(d), substr(tipos, 1, 3))
+        for (inicio in seq(1, length(columnas), by = 60)) {
+          emitir("llaves", edicion, etiqueta, paste0("entidad ", clave, ", ", nrow(d), "x", ncol(d)), "columnas",
+                 paste(columnas[inicio:min(inicio + 59, length(columnas))], collapse = " "))
+        }
+        diseno <- grep("^(FACTOR|FAC_[A-Z]+|ESTRATO|UPM|COBERTURA)$", names(d), value = TRUE)
+        emitir("llaves", edicion, etiqueta, "diseno muestral", paste(vapply(diseno, function(columna) {
+          v <- d[[columna]]
+          sprintf("%s[%s; distintos=%d; NA=%d; ejemplo=%s]", columna, class(v)[1], length(unique(v)), sum(is.na(v)),
+                  paste(utils::head(unique(v), 3), collapse = ","))
+        }, character(1)), collapse = " "))
+      } else {
+        emitir("llaves", edicion, etiqueta, "ERROR", recortar(conditionMessage(resultado$valor), 300))
+      }
+    }
+    if (length(tablas) < 2) {
+      next
+    }
+    # la tabla de referencia es la de viviendas si existe; si no, la de menos filas
+    referencia <- if ("viviendas" %in% names(tablas)) "viviendas" else names(tablas)[which.min(vapply(tablas, nrow, numeric(1)))]
+    for (otra in setdiff(names(tablas), referencia)) {
+      a <- tablas[[referencia]]
+      b <- tablas[[otra]]
+      comunes <- intersect(names(a), names(b))
+      candidatas <- comunes[!grepl(no_llave, comunes)]
+      emitir("llaves", edicion, paste(referencia, "y", otra), "columnas comunes", paste(comunes, collapse = ","))
+      # combinaciones por probar: los identificadores, y los identificadores con la geografia
+      identificadores <- grep("^(ID_VIV|NUMVIV|NUM_VIV|FOLIO.*|VIVIENDA|ID_HOG|NUMHOG|HOGAR|CONSEC.*|NUMREN|ID_.*)$", candidatas, value = TRUE)
+      geografia <- grep("^(ENTIDAD|ENT|CVE_ENT|MUN|CVE_MUN|LOC|CVE_LOC|LOC50K|AGEB|MZA|CVEGEO)$", candidatas, value = TRUE)
+      sin_factor <- comunes[!grepl("^(FACTOR|FAC_[A-Z]+|NOM_.*)$", comunes)]
+      pruebas <- list(identificadores = identificadores, "identificadores y geografia" = c(geografia, identificadores),
+                      "todas las comunes que no son de diseno" = candidatas,
+                      "todas las comunes salvo los factores" = sin_factor)
+      if ("ID_VIV" %in% candidatas) {
+        pruebas <- c(list(ID_VIV = "ID_VIV"), pruebas)
+      }
+      for (nombre_prueba in names(pruebas)) {
+        columnas <- unique(pruebas[[nombre_prueba]])
+        if (length(columnas) == 0) {
+          next
+        }
+        llave_a <- do.call(paste, c(lapply(a[columnas], as.character), sep = "\r"))
+        llave_b <- do.call(paste, c(lapply(b[columnas], as.character), sep = "\r"))
+        emitir("llaves", edicion, paste(referencia, "y", otra), nombre_prueba, paste(columnas, collapse = "+"),
+               paste0("repetidas en ", referencia, "=", sum(duplicated(llave_a)), " de ", length(llave_a)),
+               paste0("repetidas en ", otra, "=", sum(duplicated(llave_b)), " de ", length(llave_b)),
+               paste0("filas de ", otra, " sin par=", sum(!llave_b %in% llave_a)),
+               paste0("filas de ", referencia, " sin par=", sum(!llave_a %in% llave_b)))
+      }
+    }
+    rm(tablas)
+    invisible(gc())
+  }
+  emitir("fin", "poblacion_llaves")
+}
+
 # Ejecucion -----------------------------------------------------------------------
 
 familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_poblacion_detalle,
-                 poblacion_barrido = fidelidad_poblacion_barrido)
+                 poblacion_barrido = fidelidad_poblacion_barrido, poblacion_llaves = fidelidad_poblacion_llaves)
 if (!familia %in% names(familias)) {
   stop("Familia desconocida: ", familia, ". Familias: ", paste(names(familias), collapse = ", "), ".")
 }
