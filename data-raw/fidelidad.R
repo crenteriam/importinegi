@@ -1329,13 +1329,183 @@ fidelidad_poblacion_muestra2020 <- function() {
   emitir("fin", "poblacion_muestra2020")
 }
 
+# Censos nacionales de gobierno: cngmd() y cndhf(). Lee todas las tablas de
+# cada tema del registro y escribe una linea por tema (bloque "gtema") y un
+# resumen por edicion (bloque "gresumen"). Despues de dos puntos se pueden
+# indicar el censo y las ediciones: gobierno:cndhf, gobierno:cngmd-2023,cngmd-2025.
+fidelidad_gobierno <- function() {
+  emitir("inicio", "gobierno", R.version.string, paste0("filtro=", filtro))
+  options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_gobierno"))
+  pedidos <- if (is.na(filtro)) c("cngmd", "cndhf") else strsplit(filtro, ",", fixed = TRUE)[[1]]
+  siglas <- c("NA", "NSS", "ND", "NP", "NULL", "N/A", "N/D", "NS", "NE", "-", "*")
+  contar <- function(x, sep = ":") if (length(x) == 0) "" else paste(names(x), as.vector(x), sep = sep, collapse = " ")
+  resumenes <- list()
+  for (programa in unique(sub("-.*$", "", pedidos))) {
+    temas <- interno("gobierno_temas")(programa)
+    de_este <- pedidos[sub("-.*$", "", pedidos) == programa]
+    if (!programa %in% de_este) {
+      temas <- temas[temas$year %in% as.integer(sub("^.*-", "", de_este)), ]
+    }
+    if (en_local) {
+      temas <- utils::head(temas[grepl("agua|comision|estructura|actividad|alcaldia|ayuntamiento|capacitacion|participacion|seguimiento|consejo|hechos",
+                                       tolower(temas$archivo)), ], 40)
+    }
+    temas <- temas[order(temas$year, temas$modulo, temas$archivo), ]
+    funcion <- interno(programa)
+    claves_de <- function(d) interno("gobierno_columnas_clave")(d, programa)
+    for (i in seq_len(nrow(temas))) {
+      tema <- temas[i, ]
+      etiqueta <- c(programa, tema$year, tema$modulo, tema$archivo)
+      inicio <- Sys.time()
+      linea <- tryCatch({
+        base <- list(tema$year, tema$modulo, tema = tema$archivo)
+        todas <- llamar(funcion, base)
+        if (inherits(todas$valor, "error")) {
+          stop(conditionMessage(todas$valor))
+        }
+        tablas <- if (is.data.frame(todas$valor)) list(unica = todas$valor) else todas$valor
+        marcas <- stats::setNames(numeric(length(siglas)), siglas)
+        otras <- character()
+        cuenta <- c(filas = 0, columnas = 0, texto = 0, vacias = 0, sin_filas = 0, minusculas = 0, inventadas = 0, repetidas = 0,
+                    invalidos = 0, revueltos = 0, espacios = 0, duplicadas = 0, todo_na = 0, ceros = 0,
+                    con_mun = 0, con_ent = 0, sin_clave = 0, mun_malas = 0, ent_malas = 0, ent_distinta = 0, filas_de_texto = 0)
+        municipios <- 0
+        ejemplo_mun <- character()
+        for (nombre in names(tablas)) {
+          d <- tablas[[nombre]]
+          cuenta[["filas"]] <- cuenta[["filas"]] + nrow(d)
+          cuenta[["columnas"]] <- cuenta[["columnas"]] + ncol(d)
+          cuenta[["sin_filas"]] <- cuenta[["sin_filas"]] + (nrow(d) == 0)
+          cuenta[["minusculas"]] <- cuenta[["minusculas"]] + sum(names(d) != toupper(names(d)))
+          cuenta[["inventadas"]] <- cuenta[["inventadas"]] + sum(grepl("^(X|V)[.0-9]*$", names(d)))
+          cuenta[["repetidas"]] <- cuenta[["repetidas"]] + sum(duplicated(toupper(names(d))))
+          cuenta[["filas_de_texto"]] <- cuenta[["filas_de_texto"]] + (.row_names_info(d) > 0)
+          cuenta[["todo_na"]] <- cuenta[["todo_na"]] + sum(vapply(d, function(x) nrow(d) > 0 && all(is.na(x)), logical(1)))
+          if (nrow(d) > 0 && nrow(d) <= 300000) {
+            cuenta[["duplicadas"]] <- cuenta[["duplicadas"]] + sum(duplicated(d))
+          }
+          claves <- claves_de(d)
+          if (length(claves$municipio) > 0) {
+            cuenta[["con_mun"]] <- cuenta[["con_mun"]] + 1
+            m <- d[[claves$municipio[1]]]
+            malas <- !is.na(m) & !grepl("^(0[1-9]|[12][0-9]|3[0-2])[0-9]{3}$", m)
+            cuenta[["mun_malas"]] <- cuenta[["mun_malas"]] + sum(malas)
+            ejemplo_mun <- unique(c(ejemplo_mun, utils::head(unique(m[malas]), 3)))
+            municipios <- max(municipios, length(unique(m[!is.na(m) & !malas])))
+          }
+          if (length(claves$entidad) > 0) {
+            cuenta[["con_ent"]] <- cuenta[["con_ent"]] + 1
+            e <- d[[claves$entidad[1]]]
+            cuenta[["ent_malas"]] <- cuenta[["ent_malas"]] + sum(!is.na(e) & !grepl("^(0[1-9]|[12][0-9]|3[0-2])$", e))
+            if (length(claves$municipio) > 0) {
+              m <- d[[claves$municipio[1]]]
+              cuenta[["ent_distinta"]] <- cuenta[["ent_distinta"]] + sum(!is.na(e) & !is.na(m) & substr(m, 1, 2) != e)
+            }
+          }
+          if (length(claves$municipio) == 0 && length(claves$entidad) == 0) {
+            cuenta[["sin_clave"]] <- cuenta[["sin_clave"]] + 1
+          }
+          de_clave <- unlist(claves, use.names = FALSE)
+          for (columna in names(d)[clases(d) == "character"]) {
+            v <- d[[columna]]
+            v <- v[!is.na(v)]
+            cuenta[["texto"]] <- cuenta[["texto"]] + 1
+            if (length(v) == 0) {
+              next
+            }
+            limpio <- trimws(v)
+            cuenta[["vacias"]] <- cuenta[["vacias"]] + sum(limpio == "")
+            cuenta[["espacios"]] <- cuenta[["espacios"]] + sum(limpio != v)
+            for (sigla in siglas) {
+              marcas[[sigla]] <- marcas[[sigla]] + sum(toupper(limpio) == sigla)
+            }
+            raros <- grepl("[^\x01-\x7f]", v, useBytes = TRUE)
+            cuenta[["invalidos"]] <- cuenta[["invalidos"]] + sum(!validUTF8(v[raros]))
+            cuenta[["revueltos"]] <- cuenta[["revueltos"]] + sum(grepl("\u00c3[\u0080-\u00bf]|\u00c2[\u0080-\u00bf]|\ufffd", v[raros]))
+            if (columna %in% de_clave) {
+              next
+            }
+            numeros <- es_numero(limpio)
+            if (all(numeros)) {
+              cuenta[["ceros"]] <- cuenta[["ceros"]] + 1
+            } else if (mean(numeros) >= 0.5) {
+              ajenos <- toupper(limpio[!numeros])
+              ajenos <- ajenos[!ajenos %in% siglas]
+              otras <- c(otras, ajenos)
+            }
+          }
+        }
+        indice <- attr(todas$valor, "indice")
+        catalogos <- llamar(funcion, c(base, list(tabla = "catalogos")))$valor
+        diccionario <- llamar(funcion, c(base, list(tabla = "diccionario")))$valor
+        partes <- c(
+          paste0("tablas=", length(tablas)), paste0(names(cuenta), "=", cuenta, collapse = " "),
+          paste0("municipios=", municipios), paste0("mun_ej=", paste(utils::head(ejemplo_mun, 4), collapse = ",")),
+          paste0("siglas=", contar(marcas[marcas > 0])),
+          paste0("otras=", if (length(otras) > 0) recortar(frecuentes(otras, 6), 160) else ""),
+          paste0("indice=", if (is.data.frame(indice)) paste0(nrow(indice), "/", sum(!is.na(indice[[ncol(indice)]]))) else "no"),
+          paste0("catalogos=", if (inherits(catalogos, "error")) paste0("E:", recortar(conditionMessage(catalogos), 40)) else length(catalogos)),
+          paste0("diccionario=", if (inherits(diccionario, "error")) paste0("E:", recortar(conditionMessage(diccionario), 40)) else
+            paste0(NROW(diccionario), "x", NCOL(diccionario))),
+          paste0("avisos=", length(todas$avisos), if (length(todas$avisos) > 0) paste0(":", recortar(todas$avisos[1], 120))),
+          paste0("mensajes=", recortar(paste(todas$mensajes[!grepl("^Descargando|^Usando", todas$mensajes)], collapse = " // "), 160))
+        )
+        # El filtro por entidad, con Colima
+        if (programa == "cngmd") {
+          filtradas <- llamar(funcion, c(base, list(estado = "Colima")))
+          if (inherits(filtradas$valor, "error")) {
+            partes <- c(partes, paste0("estado=E:", recortar(conditionMessage(filtradas$valor), 60)))
+          } else {
+            f <- if (is.data.frame(filtradas$valor)) list(unica = filtradas$valor) else filtradas$valor
+            distintas <- 0
+            completas <- 0
+            for (nombre in names(tablas)) {
+              entidad <- interno("gobierno_entidad_fila")(tablas[[nombre]], programa)
+              if (is.null(entidad)) {
+                completas <- completas + 1
+                distintas <- distintas + (nrow(f[[nombre]]) != nrow(tablas[[nombre]]))
+              } else {
+                distintas <- distintas + (nrow(f[[nombre]]) != sum(!is.na(entidad) & entidad == "06"))
+              }
+            }
+            partes <- c(partes, paste0("estado=tablas_distintas:", distintas, " completas:", completas, " filas06:", sum(vapply(f, nrow, numeric(1))),
+                                       " aviso:", sum(grepl("Sin clave", filtradas$mensajes))))
+          }
+        }
+        resumenes[[length(resumenes) + 1]] <- data.frame(programa = programa, year = tema$year, error = FALSE, tablas = length(tablas),
+                                                         t(cuenta), municipios = municipios, stringsAsFactors = FALSE)
+        c(partes, paste0("seg=", round(as.numeric(difftime(Sys.time(), inicio, units = "secs")), 1)))
+      }, error = function(e) {
+        resumenes[[length(resumenes) + 1]] <<- data.frame(programa = programa, year = tema$year, error = TRUE, tablas = 0, stringsAsFactors = FALSE)
+        c("ERROR", recortar(conditionMessage(e), 300))
+      })
+      do.call(emitir, as.list(c("gtema", etiqueta, linea)))
+      invisible(gc())
+    }
+  }
+  columnas <- unique(unlist(lapply(resumenes, names)))
+  todo <- do.call(rbind, lapply(resumenes, function(x) {
+    x[setdiff(columnas, names(x))] <- 0
+    x[columnas]
+  }))
+  if (!is.null(todo)) {
+    for (grupo in split(todo, paste(todo$programa, todo$year))) {
+      numeros <- setdiff(names(grupo), c("programa", "year", "error", "municipios"))
+      emitir("gresumen", grupo$programa[1], grupo$year[1], paste0("temas=", nrow(grupo)), paste0("errores=", sum(grupo$error)),
+             paste0(numeros, "=", colSums(grupo[numeros]), collapse = " "), paste0("municipios_max=", max(grupo$municipios)))
+    }
+  }
+  emitir("fin", "gobierno")
+}
+
 # Ejecucion -----------------------------------------------------------------------
 
 familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_poblacion_detalle,
                  poblacion_barrido = fidelidad_poblacion_barrido, poblacion_llaves = fidelidad_poblacion_llaves,
                  poblacion_detalle2 = fidelidad_poblacion_detalle2,
                  poblacion_correcciones = fidelidad_poblacion_correcciones,
-                 poblacion_muestra2020 = fidelidad_poblacion_muestra2020)
+                 poblacion_muestra2020 = fidelidad_poblacion_muestra2020,
+                 gobierno = fidelidad_gobierno)
 if (!familia %in% names(familias)) {
   stop("Familia desconocida: ", familia, ". Familias: ", paste(names(familias), collapse = ", "), ".")
 }
