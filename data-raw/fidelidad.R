@@ -1688,6 +1688,127 @@ fidelidad_gobierno_detalle <- function() {
   emitir("fin", "gobierno_detalle")
 }
 
+# Censos de gobierno, segundo detalle: las tablas cuyo numero de filas no es el
+# de lineas de su CSV, contadas con otro programa (gd9); las columnas que
+# parecen claves geograficas en las tablas donde el paquete no reconoce
+# ninguna (gd10); la pagina de codigos de los DBF (gd11); y dos tablas vistas
+# en el primer detalle (gd12). Acepta el mismo filtro que "gobierno".
+fidelidad_gobierno_detalle2 <- function() {
+  emitir("inicio", "gobierno_detalle2", R.version.string, paste0("filtro=", filtro))
+  options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_gobierno"))
+  pedidos <- if (is.na(filtro)) c("cngmd", "cndhf") else strsplit(filtro, ",", fixed = TRUE)[[1]]
+  contador <- tempfile(fileext = ".py")
+  writeLines(c(
+    "import csv, sys, collections",
+    "csv.field_size_limit(10**9)",
+    "campos = collections.Counter(); n = 0; largo = 0",
+    "with open(sys.argv[1], newline='', encoding='latin-1') as f:",
+    "    for fila in csv.reader(f):",
+    "        n += 1; campos[len(fila)] += 1",
+    "        for c in fila:",
+    "            if len(c) > largo: largo = len(c)",
+    "print(n - 1, ' '.join('%d:%d' % par for par in sorted(campos.items())), largo)"
+  ), contador)
+  for (pedido in pedidos) {
+    programa <- sub("-.*$", "", pedido)
+    temas <- interno("gobierno_temas")(programa)
+    years <- if (grepl("-", pedido)) as.integer(sub("^.*-", "", pedido)) else sort(unique(temas$year))
+    funcion <- interno(programa)
+    for (year in years) {
+      de_year <- temas[temas$year == year, ]
+      if (en_local) {
+        de_year <- de_year[grepl("agua|comision|estructura|actividad|alcaldia|ayuntamiento|capacitacion|participacion|seguimiento|consejo|hechos",
+                                 tolower(de_year$archivo)), ]
+      }
+      geo <- list()
+      revisadas <- 0
+      for (i in seq_len(nrow(de_year))) {
+        tema <- de_year[i, ]
+        tryCatch({
+          todas <- llamar(funcion, list(tema$year, tema$modulo, tema = tema$archivo))
+          if (inherits(todas$valor, "error")) {
+            stop(conditionMessage(todas$valor))
+          }
+          tablas <- if (is.data.frame(todas$valor)) list(unica = todas$valor) else todas$valor
+          zip <- suppressMessages(interno("inegi_descargar")(tema$url, tamano = tema$tamano))
+          contenido <- interno("gobierno_contenido")(zip, tema$formato, programa)
+          datos <- contenido[contenido$tipo == "datos", ]
+          extraido <- interno("gobierno_extraer")(zip, datos)
+          names(extraido$archivos) <- datos$tabla
+          for (nombre in names(tablas)) {
+            d <- tablas[[nombre]]
+            archivo <- extraido$archivos[[nombre]]
+            donde <- paste0(tema$archivo, "/", nombre)
+            es_csv <- grepl("[.]csv$", archivo, ignore.case = TRUE)
+            if (es_csv) {
+              lineas <- length(readLines(archivo, warn = FALSE, skipNul = TRUE)) - 1
+              if (lineas != nrow(d) || length(todas$avisos) > 0) {
+                revisadas <- revisadas + 1
+                otro <- suppressWarnings(tryCatch(system2("python3", c(contador, shQuote(archivo)), stdout = TRUE, stderr = TRUE), error = function(e) conditionMessage(e)))
+                texto <- names(d)[clases(d) == "character"]
+                con_salto <- sum(vapply(d[texto], function(x) sum(grepl("\n", x, fixed = TRUE)), numeric(1)))
+                largo <- max(c(0, unlist(lapply(d[texto], function(x) suppressWarnings(max(nchar(x, type = "bytes"), na.rm = TRUE))))))
+                emitir("gd9filas", programa, year, donde, paste0("paquete=", nrow(d), "x", ncol(d)), paste0("lineas=", lineas),
+                       paste0("python (registros, campos:registros, campo mas largo)=", recortar(paste(otro, collapse = " "), 160)),
+                       paste0("celdas con salto de linea=", con_salto), paste0("celda mas larga=", largo),
+                       paste0("avisos=", recortar(paste(todas$avisos, collapse = " // "), 120)))
+              }
+            } else if (revisadas < 400) {
+              # DBF: pagina de codigos declarada y un valor con letras fuera de ASCII
+              cabeza <- readBin(archivo, "raw", n = 32)
+              crudo <- tryCatch(suppressWarnings(foreign::read.dbf(archivo, as.is = TRUE)), error = function(e) NULL)
+              ejemplo <- ""
+              if (!is.null(crudo)) {
+                for (columna in names(crudo)[vapply(crudo, is.character, logical(1))]) {
+                  v <- crudo[[columna]]
+                  raros <- which(grepl("[^\x01-\x7f]", v, useBytes = TRUE))
+                  if (length(raros) > 0) {
+                    bruto <- v[raros[1]]
+                    leido <- d[[columna]]
+                    leido <- leido[grepl("[^\x01-\x7f]", leido, useBytes = TRUE)][1]
+                    ejemplo <- paste0(columna, ": bytes=", paste(as.character(charToRaw(bruto)), collapse = ""), " paquete='", leido,
+                                      "' cp850='", iconv(bruto, "CP850", "UTF-8", sub = "?"), "' cp1252='", iconv(bruto, "CP1252", "UTF-8", sub = "?"),
+                                      "' filas con letras fuera de ASCII=", length(raros))
+                    break
+                  }
+                }
+              }
+              emitir("gd11dbf", programa, year, donde, paste0("byte 29=", as.character(cabeza[30])), paste0("version=", as.character(cabeza[1])), recortar(ejemplo, 400))
+            }
+            claves <- interno("gobierno_columnas_clave")(d, programa)
+            if (length(claves$municipio) == 0 && length(claves$entidad) == 0) {
+              parecidas <- grep("ent|mun|geo|folio|clave|cve|loc$|^id", names(d), value = TRUE, ignore.case = TRUE)
+              for (columna in utils::head(parecidas, 8)) {
+                v <- d[[columna]]
+                v <- v[!is.na(v)]
+                llave <- tolower(columna)
+                geo[[llave]] <- c(geo[[llave]], paste0(class(d[[columna]])[1], ":", paste(utils::head(unique(v), 2), collapse = "/")))
+              }
+              if (length(parecidas) == 0) {
+                geo[["(ninguna)"]] <- c(geo[["(ninguna)"]], donde)
+              }
+            }
+            if (identical(nombre, "esta_geo") || grepl("sdfn_rsur$", nombre)) {
+              veces <- table(table(do.call(paste, c(d, sep = "\r"))))
+              emitir("gd12tabla", programa, year, donde, paste0(nrow(d), "x", ncol(d)),
+                     paste0("veces que aparece cada fila=", paste(names(veces), as.integer(veces), sep = ":", collapse = " ")),
+                     paste0("primeras lineas=", recortar(paste(readLines(archivo, n = 2, warn = FALSE), collapse = " // "), 500)))
+            }
+          }
+          unlink(extraido$carpeta, recursive = TRUE)
+        }, error = function(e) emitir("gd9filas", programa, year, tema$archivo, "ERROR", recortar(conditionMessage(e), 200)))
+        invisible(gc())
+      }
+      orden <- order(-lengths(geo))
+      emitir("gd10claves", programa, year, paste0("tablas con salto revisadas=", revisadas),
+             recortar(paste(vapply(utils::head(orden, 22), function(j) {
+               paste0(names(geo)[j], "(", length(geo[[j]]), " tablas; ", recortar(paste(utils::head(unique(geo[[j]]), 2), collapse = " | "), 60), ")")
+             }, character(1)), collapse = " ; "), 2300))
+    }
+  }
+  emitir("fin", "gobierno_detalle2")
+}
+
 # Ejecucion -----------------------------------------------------------------------
 
 familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_poblacion_detalle,
@@ -1695,7 +1816,8 @@ familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_
                  poblacion_detalle2 = fidelidad_poblacion_detalle2,
                  poblacion_correcciones = fidelidad_poblacion_correcciones,
                  poblacion_muestra2020 = fidelidad_poblacion_muestra2020,
-                 gobierno = fidelidad_gobierno, gobierno_detalle = fidelidad_gobierno_detalle)
+                 gobierno = fidelidad_gobierno, gobierno_detalle = fidelidad_gobierno_detalle,
+                 gobierno_detalle2 = fidelidad_gobierno_detalle2)
 if (!familia %in% names(familias)) {
   stop("Familia desconocida: ", familia, ". Familias: ", paste(names(familias), collapse = ", "), ".")
 }
