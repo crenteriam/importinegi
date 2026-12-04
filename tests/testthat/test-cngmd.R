@@ -159,11 +159,11 @@ test_that("se reconocen las tablas, los catalogos y el diccionario de cada forma
   expect_identical(y2015$catalogo, "entidad")
   # DBF
   dbf <- tipos("cngmd2011_agua.zip", "dbf")
-  expect_setequal(dbf$datos, c("agua_red", "plantas"))
+  expect_setequal(dbf$datos, c("secc_i_td_m5_2011_admn_aps", "secc_i_tr_m5_2011", "secc_iii_td_m5_2011_agua_bloq"))
   expect_identical(dbf$catalogo, "cat_prest")
 })
 
-test_that("las claves se completan con ceros y solo la sigla NA pasa a ser NA", {
+test_that("las claves se completan con ceros y las marcas de no aplica pasan a ser NA", {
   cruda <- data.frame(
     ubicageo_c = c("1001", "14039", "NA"), cve_ent = c("1", "14", "9"), cve_mun = c("1", "39", "15"),
     cantidad = c("5", "NA", "12"), con_sigla = c("5", "NSS", "NA"), texto = c("a", "ND", "NP"),
@@ -176,6 +176,14 @@ test_that("las claves se completan con ceros y solo la sigla NA pasa a ser NA", 
   expect_identical(lista$cantidad, c(5L, NA, 12L))
   expect_identical(lista$con_sigla, c("5", "NSS", NA))
   expect_identical(lista$texto, c("a", "ND", "NP"))
+  # "N/A" y "NO APLICA" significan lo mismo que "NA"; una celda de solo espacios
+  # es una celda vacia. Las demas siglas y marcas se conservan
+  marcas <- gobierno_preparar(data.frame(
+    cantidad = c("7", "N/A", " NO APLICA ", "No aplica", "n/a"), nota = c("   ", "NS", "NO SE SABE", "NO APLICA EN 2020", "x"),
+    stringsAsFactors = FALSE
+  ))
+  expect_identical(marcas$cantidad, c(7L, NA, NA, NA, NA))
+  expect_identical(marcas$nota, c(NA, "NS", "NO SE SABE", "NO APLICA EN 2020", "x"))
   # Las claves numericas de los DBF tambien quedan como texto
   expect_identical(gobierno_preparar(data.frame(UBIC_GEO = c(1001, 14039)))$UBIC_GEO, c("01001", "14039"))
   expect_identical(gobierno_rellenar(c("Jalisco", "7", NA), 2), c("Jalisco", "07", NA))
@@ -207,7 +215,7 @@ test_that("el diccionario se reconoce aunque sus encabezados lleven acentos", {
 test_that("un DBF que declara mas registros de los que contiene se lee sin filas vacias", {
   carpeta <- withr::local_tempdir()
   utils::unzip(muestra("gobierno/cngmd2011_agua.zip"), exdir = carpeta)
-  original <- list.files(carpeta, pattern = "AGUA_RED[.]DBF$", recursive = TRUE, full.names = TRUE)
+  original <- list.files(carpeta, pattern = "SECC_I_TR_M5_2011[.]DBF$", recursive = TRUE, full.names = TRUE)
   expect_identical(gobierno_reparar_dbf(original), original)
   # Como los DBF de agua potable de 2011: el encabezado dice 50,122 registros
   inflado <- file.path(carpeta, "inflado.dbf")
@@ -218,9 +226,80 @@ test_that("un DBF que declara mas registros de los que contiene se lee sin filas
   close(conexion)
   reparado <- gobierno_reparar_dbf(inflado)
   expect_false(identical(reparado, inflado))
-  tabla <- gobierno_leer_tabla(inflado, "dbf")
-  expect_identical(tabla, gobierno_leer_tabla(original, "dbf"))
-  expect_identical(tabla$UBIC_GEO, c("01001", "06002", "14039"))
+  tabla <- gobierno_leer_tabla(inflado, "dbf", "cngmd", "agua")
+  expect_identical(tabla, gobierno_leer_tabla(original, "dbf", "cngmd", "agua"))
+  expect_identical(tabla$foliomn_ap, c("01001", "06002", "14039"))
+})
+
+test_that("en agua y residuos, la clave del municipio se reconoce por sus otros nombres", {
+  nombres <- c("folio", "FOLIO", "folio_pres", "foliont_po", "folio15075", "folioad", "aps_folio", "sdfn_rsur_folio", "mnpio",
+               "ubic_geo", "cvegeo", "sdfn_rsur_recib_cve_folio_01", "cve_geo", "id_folio2", "portafolio")
+  cruda <- as.data.frame(stats::setNames(rep(list("1001"), length(nombres)), nombres), stringsAsFactors = FALSE)
+  for (modulo in c("agua", "residuos")) {
+    expect_identical(gobierno_columnas_clave(cruda, "cngmd", modulo)$municipio, nombres[1:11])
+  }
+  # En los demas modulos, y en el otro censo, esos nombres no son claves
+  expect_identical(gobierno_columnas_clave(cruda, "cngmd", "ayuntamiento")$municipio, c("ubic_geo", "cvegeo"))
+  expect_identical(gobierno_columnas_clave(cruda)$municipio, c("ubic_geo", "cvegeo"))
+  expect_identical(gobierno_columnas_clave(cruda, "cndhf", "estructura")$municipio, character())
+  # La clave queda como texto de 5 digitos, venga como numero o como texto
+  agua <- gobierno_preparar(data.frame(folio = c(1001L, 14039L), tomas = c("5", "8"), stringsAsFactors = FALSE), "cngmd", "agua")
+  expect_identical(agua$folio, c("01001", "14039"))
+  expect_identical(agua$tomas, c(5L, 8L))
+  expect_identical(gobierno_preparar(data.frame(mnpio = c("8011", "01001"), stringsAsFactors = FALSE), "cngmd", "residuos")$mnpio, c("08011", "01001"))
+  expect_identical(gobierno_preparar(data.frame(folio = c(1001L, 14039L)), "cngmd", "seguridad")$folio, c(1001L, 14039L))
+  expect_identical(gobierno_entidad_fila(agua, "cngmd", "agua"), c("01", "14"))
+  expect_null(gobierno_entidad_fila(agua, "cngmd", "seguridad"))
+})
+
+test_that("los numeros sin parte entera o con el punto al final son numeros", {
+  cruda <- data.frame(
+    a = c(".5", "1", NA), b = c("1176000.", "3", "4"), c = c("-.25", "0.5", "7"),
+    clave = c("01", "2", "3"), punto = c(".", "1", "2"), dos = c("1.2.3", "1", "2"),
+    stringsAsFactors = FALSE
+  )
+  lista <- convertir_numericas(cruda)
+  expect_identical(lista$a, c(0.5, 1, NA))
+  expect_identical(lista$b, c(1176000, 3, 4))
+  expect_identical(lista$c, c(-0.25, 0.5, 7))
+  expect_identical(lista$clave, cruda$clave)
+  expect_identical(lista$punto, cruda$punto)
+  expect_identical(lista$dos, cruda$dos)
+})
+
+test_that("la coma decimal se convierte solo en las columnas de numeros", {
+  cruda <- data.frame(
+    latitud = c("20,69639", "18", NA), interior = c("29,800", "SN", "3"), miles = c("8,362.00", "5", "6"),
+    entero = c("1", "2", "3"), stringsAsFactors = FALSE
+  )
+  lista <- gobierno_coma_decimal(cruda)
+  expect_identical(lista$latitud, c("20.69639", "18", NA))
+  expect_identical(lista[c("interior", "miles", "entero")], cruda[c("interior", "miles", "entero")])
+  expect_identical(gobierno_coma_decimal(cruda, excepto = "latitud"), cruda)
+  preparada <- gobierno_preparar(cruda, "cngmd", "residuos", coma = TRUE)
+  expect_identical(preparada$latitud, c(20.69639, 18, NA))
+  expect_identical(gobierno_preparar(cruda, "cngmd", "residuos")$latitud, cruda$latitud)
+  expect_length(gobierno_tablas_coma(), 7)
+})
+
+test_that("un CSV cortado a la mitad de un registro da una advertencia en espa\u00f1ol", {
+  archivo <- withr::local_tempfile(fileext = ".csv")
+  lineas <- c("ubic_geo,rango,total", sprintf("\"0100%d\",%d,\"0\"", 1:8, 1:8), "\"01009\",9,\"0")
+  conexion <- file(archivo, open = "wb")
+  writeBin(charToRaw(paste(lineas, collapse = "\r\n")), conexion)
+  close(conexion)
+  expect_true(comillas_sin_cerrar(archivo))
+  expect_warning(
+    tabla <- gobierno_leer_csv(archivo, "fallpoed"),
+    "El archivo de la tabla \"fallpoed\" termina con un registro incompleto: as\u00ed lo publica el INEGI"
+  )
+  expect_identical(nrow(tabla), 9L)
+  expect_identical(tabla$ubic_geo[9], "01009")
+  # Un archivo completo no da ninguna advertencia
+  completo <- withr::local_tempfile(fileext = ".csv")
+  writeLines(c(lineas[1:9], "\"01009\",9,\"0\""), completo)
+  expect_false(comillas_sin_cerrar(completo))
+  expect_no_warning(gobierno_leer_csv(completo, "fallpoed"))
 })
 
 # Descargas contra el servidor local ---------------------------------------------------
@@ -368,13 +447,78 @@ test_that("se leen los temas de 2011 en CSV y en DBF", {
 
   # Agua potable de 2011 solo se publica en DBF; es el unico tema de su modulo
   agua <- suppressMessages(cngmd(2011, "agua"))
-  expect_named(agua, c("agua_red", "plantas"))
+  expect_named(agua, c("secc_i_td_m5_2011_admn_aps", "secc_i_tr_m5_2011", "secc_iii_td_m5_2011_agua_bloq"))
   expect_match(attr(agua, "fuente"), "/cngmd/2011/microdatos/agua_cngmd2011_dbf[.]zip$")
-  expect_identical(names(agua$agua_red), c("UBIC_GEO", "TOMAS", "PRESTADOR"))
-  expect_identical(agua$agua_red$UBIC_GEO, c("01001", "06002", "14039"))
-  expect_equal(agua$agua_red$TOMAS, c(250000, 48000, 510000))
-  expect_identical(suppressMessages(cngmd(2011, "agua", tabla = "PLANTAS", estado = 14))$UBIC_GEO, "14039")
+  expect_identical(names(agua$secc_i_tr_m5_2011), c("foliomn_ap", "mun_aguaes", "tom_unihab", "presta_mun"))
+  expect_identical(agua$secc_i_tr_m5_2011$foliomn_ap, c("01001", "06002", "14039"))
+  expect_equal(agua$secc_i_tr_m5_2011$tom_unihab, c(250000, 48000, 510000))
   expect_named(suppressMessages(cngmd(2011, "agua", tabla = "catalogos")), "cat_prest")
+})
+
+test_that("en el agua de 2011, la clave se llama folio y los acentos se reparan", {
+  censo_local()
+  agua <- suppressMessages(cngmd(2011, "agua"))
+  # La clave guardada como numero queda como texto de 5 digitos
+  expect_identical(agua$secc_iii_td_m5_2011_agua_bloq$folioagblo, c("01001", "14039"))
+  expect_identical(agua$secc_i_td_m5_2011_admn_aps$folio_pres, c("01001", "01001", "06002", "14039", "14039", "14120"))
+  expect_identical(
+    agua$secc_i_td_m5_2011_admn_aps$pre_nombre,
+    c("COMISI\u00d3N DE AGUA POTABLE", "R\u00cdO L\u00c1ZARO C\u00c1RDENAS", "SISTEMA DE AGUA DE LA CA\u00d1ADA",
+      "POZO VI\u00d1EDOS 21\u00b024\u00b410\u00b4\u00b4", "BOCA DEL T\u00daNEL", "CONCIENTIZACI\u00d3N")
+  )
+  # Sin otra palabra danada en su columna, una minuscula con acento no se toca
+  expect_identical(agua$secc_i_td_m5_2011_admn_aps$pre_razsoc[1], "COMIT\u00e9 DE AGUA")
+  # `estado` filtra las tres tablas, sin mensaje de tablas sin clave
+  expect_no_message(
+    jalisco <- cngmd(2011, "agua", estado = "Jalisco"),
+    message = "Sin clave"
+  )
+  expect_identical(vapply(jalisco, nrow, integer(1), USE.NAMES = FALSE), c(3L, 1L, 1L))
+  expect_identical(jalisco$secc_i_td_m5_2011_admn_aps$folio_pres, c("14039", "14039", "14120"))
+})
+
+test_that("en el agua de 2021 y de 2023, `estado` filtra y la clave queda como texto", {
+  censo_local()
+  agua <- suppressMessages(cngmd(2021, "agua", "administracion_cngmd2021"))
+  expect_named(agua, c("admncion", "admnlocs", "cuotafij"))
+  expect_identical(agua$admncion$folio, c("01001", "01002", "14039", "14120"))
+  expect_identical(agua$cuotafij$folio, c("29058", "29058", "14039"))
+  # Marcas de no aplica, celda de solo espacios y numeros sin parte entera
+  expect_identical(agua$admncion$tom_mun, c(5L, 1350L, NA, NA))
+  expect_identical(agua$admncion$con_ex_p, c(306.26, 0.5, 2468.87, 1176000))
+  expect_identical(agua$admncion$c_fija_e, c(NA, NA, "CUOTA UNICA", NA))
+  expect_identical(agua$admncion$totl_tom, c("329552", "14473", "NSS", "510000"))
+  # La tabla sin clave se devuelve completa, y el mensaje solo la nombra a ella
+  expect_message(
+    jalisco <- cngmd(2021, "agua", "administracion_cngmd2021", estado = "Jalisco"),
+    "Sin clave geogr\u00e1fica, se devuelve completa: \"admnlocs\"[.] `estado`"
+  )
+  expect_identical(vapply(jalisco, nrow, integer(1), USE.NAMES = FALSE), c(2L, 2L, 1L))
+  expect_identical(jalisco$admncion$folio, c("14039", "14120"))
+
+  expect_no_message(
+    dos <- cngmd(2023, "agua", "administracion_cngmd2023", estado = c("Aguascalientes", "Chihuahua")),
+    message = "Sin clave"
+  )
+  expect_identical(dos$admncion$mnpio, c("01001", "01002"))
+  expect_identical(dos$cuotafij$mnpio, "08011")
+})
+
+test_that("las tablas de residuos de 2019 con coma decimal se leen como numeros", {
+  censo_local()
+  sitios <- suppressMessages(cngmd(2019, "residuos", "disp_final_rsu_cngmd2019", tabla = "secc_iii_td_m6_2019_sdfn_rsur"))
+  expect_identical(sitios$latitud, c(21.85, 19.05, 20.69639))
+  expect_identical(sitios$longitud, c(-102.29, -104.31, -103.35))
+  expect_identical(sitios$ctrl_kwh, c(0, 225236.74, 24000))
+  expect_identical(sitios$vida_uti, c(25, 3.5, 30))
+  # Una columna de texto con un valor con coma no cambia
+  expect_identical(sitios$sd_n_in, c("SN", "29,800", "S/N"))
+  expect_identical(sitios$folio, c("01001", "06002", "14039"))
+  # En la tabla del origen de los residuos, `estado` elige por el municipio
+  # que informa (folio), no por la entidad de origen (cve_ent)
+  origen <- suppressMessages(cngmd(2019, "residuos", "disp_final_rsu_cngmd2019", tabla = "secc_iii_td_m6_2019_orgn_rsur", estado = "01"))
+  expect_identical(origen$folio, c("01001", "01001"))
+  expect_identical(origen$cve_ent, c("01", "32"))
 })
 
 test_that("un tema que el servidor no tiene se reporta como archivo no publicado", {

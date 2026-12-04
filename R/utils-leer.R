@@ -356,10 +356,12 @@ convertir_numericas <- function(datos, texto = NULL, ceros = FALSE) {
 # Perfil de una columna de texto: cuantos valores tiene, si todos son numeros
 # y, en ese caso, si alguno tiene ceros a la izquierda o decimales y el mayor
 # valor absoluto de los que podrian no caber en un entero (los de 10 o mas
-# caracteres; los demas son menores que mil millones).
+# caracteres; los demas son menores que mil millones). Tambien son numeros los
+# que no tienen parte entera (".5") y los que terminan en punto ("1176000."),
+# que algunos archivos de los censos de gobierno escriben asi.
 perfil_numerico <- function(valores) {
   presentes <- trimws(valores[!is.na(valores)])
-  numero <- all(grepl("^-?[0-9]+(\\.[0-9]+)?$", presentes))
+  numero <- all(grepl("^-?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)$", presentes))
   if (!numero) {
     return(list(n = length(presentes), numero = FALSE, clave = FALSE, punto = FALSE, maximo = 0))
   }

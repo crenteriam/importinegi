@@ -101,6 +101,7 @@ test_that("EN VIVO: cndhf() lee el tema mas pequeno de cada modulo y edicion", {
     texto <- as.character(unlist(lapply(tablas, function(tabla) unlist(tabla[vapply(tabla, is.character, logical(1))], use.names = FALSE))))
     expect_true(all(validUTF8(texto)), info = paste(etiqueta, "texto que no es UTF-8"))
     expect_false(any(texto %in% "NA"), info = paste(etiqueta, "queda la sigla NA"))
+    expect_false(any(toupper(trimws(texto)) %in% c("N/A", "NO APLICA")), info = paste(etiqueta, "queda una marca de no aplica"))
 
     indice <- attr(tablas, "indice")
     expect_identical(indice$tabla, names(tablas), info = etiqueta)

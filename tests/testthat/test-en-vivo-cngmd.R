@@ -8,8 +8,8 @@
 # registro de la ejecucion lo que encontraron.
 
 # Columna con la clave del municipio de una tabla, o NA.
-clave_municipio <- function(tabla) {
-  columnas <- gobierno_columnas_clave(tabla)$municipio
+clave_municipio <- function(tabla, modulo = NULL) {
+  columnas <- gobierno_columnas_clave(tabla, "cngmd", modulo)$municipio
   if (length(columnas) == 0) NA_character_ else columnas[1]
 }
 
@@ -33,7 +33,7 @@ test_that("EN VIVO: cngmd() lee el tema mas peque\u00f1o de cada modulo y edicio
       next
     }
     contenido <- gobierno_contenido(ruta_cache(tema$url), tema$formato)
-    claves <- vapply(tablas, clave_municipio, character(1))
+    claves <- vapply(tablas, clave_municipio, character(1), modulo = tema$modulo)
     siglas <- unlist(lapply(tablas, con_siglas))
     cat("[en vivo] ", etiqueta, " (", tema$tamano, ", ", tema$formato, "): ", length(tablas), " tablas (",
         paste(utils::head(names(tablas), 4), collapse = ", "), if (length(tablas) > 4) ", ...", "); filas de ",
@@ -58,6 +58,8 @@ test_that("EN VIVO: cngmd() lee el tema mas peque\u00f1o de cada modulo y edicio
     texto <- as.character(unlist(lapply(tablas, function(tabla) unlist(tabla[vapply(tabla, is.character, logical(1))], use.names = FALSE))))
     expect_true(all(validUTF8(texto)), info = paste(etiqueta, "texto que no es UTF-8"))
     expect_false(any(texto %in% "NA"), info = paste(etiqueta, "queda la sigla NA"))
+    expect_false(any(toupper(trimws(texto)) %in% c("N/A", "NO APLICA")), info = paste(etiqueta, "queda una marca de no aplica"))
+    expect_false(any(!is.na(texto) & trimws(texto) == ""), info = paste(etiqueta, "queda una celda de solo espacios"))
 
     indice <- attr(tablas, "indice")
     expect_identical(indice$tabla, names(tablas), info = etiqueta)
@@ -142,11 +144,89 @@ test_that("EN VIVO: los temas de los ejemplos tienen la forma documentada", {
   # Agua potable de 2011: solo en DBF
   agua <- suppressMessages(cngmd(2011, "agua"))
   cat("[en vivo] 2011 agua (DBF): ", length(agua), " tablas (", paste(names(agua), collapse = ", "), "); clave: ",
-      paste(unique(vapply(agua, clave_municipio, character(1))), collapse = ", "), "\n", sep = "")
+      paste(unique(vapply(agua, clave_municipio, character(1), modulo = "agua")), collapse = ", "), "\n", sep = "")
   expect_gt(length(agua), 0)
   for (nombre in names(agua)) {
     vacias <- sum(rowSums(!is.na(agua[[nombre]])) == 0)
     cat("[en vivo] 2011 agua ", nombre, ": ", nrow(agua[[nombre]]), " filas (", vacias, " vacias) x ", ncol(agua[[nombre]]),
         " columnas: ", paste(utils::head(names(agua[[nombre]]), 8), collapse = ", "), "\n", sep = "")
   }
+})
+
+test_that("EN VIVO: en agua y residuos, la clave del municipio se reconoce y `estado` filtra", {
+  en_vivo()
+  # 2011 (DBF): la clave se llama folio...; una tabla la guarda como numero
+  agua <- suppressMessages(cngmd(2011, "agua"))
+  claves <- vapply(agua, clave_municipio, character(1), modulo = "agua")
+  expect_false(anyNA(claves))
+  expect_true(all(grepl("^folio", claves)))
+  for (nombre in names(agua)) {
+    valores <- agua[[nombre]][[claves[[nombre]]]]
+    expect_true(all(is.na(valores) | grepl("^[0-9]{5}$", valores)), info = nombre)
+  }
+  expect_no_message(colima <- cngmd(2011, "agua", estado = "Colima"), message = "Sin clave")
+  filas <- vapply(colima, nrow, integer(1))
+  cat("[en vivo] 2011 agua, Colima: filas de ", min(filas), " a ", max(filas), " en ", length(colima), " tablas\n", sep = "")
+  expect_true(all(filas < vapply(agua, nrow, integer(1))))
+  for (nombre in names(colima)) {
+    expect_true(all(substr(colima[[nombre]][[claves[[nombre]]]], 1, 2) == "06"), info = nombre)
+  }
+
+  # Acentos de los DBF de 2011: ya no quedan los signos de las conversiones equivocadas
+  texto <- unlist(lapply(agua, function(tabla) unlist(tabla[vapply(tabla, is.character, logical(1))], use.names = FALSE)))
+  raros <- sum(grepl("[\u221e\u2014\u2022\u201d\u2021\u00a5\u00b5\u00c3\u00c2]", texto))
+  cat("[en vivo] 2011 agua: celdas con letras fuera de ASCII = ", sum(grepl("[^ -~]", texto)), "; con signos de conversiones equivocadas = ", raros, "\n", sep = "")
+  expect_lt(raros, 40)
+  expect_true(any(grepl("L\u00c1ZARO C\u00c1RDENAS", texto)))
+  expect_true(any(grepl("COMISI\u00d3N", texto)))
+  expect_true(any(grepl("[0-9]\u00b0[0-9]+\u00b4", texto)))
+
+  # 2021 (folio como numero en el archivo) y 2023 (mnpio)
+  for (year in c(2021, 2023)) {
+    tema <- paste0("administracion_cngmd", year)
+    todas <- suppressMessages(cngmd(year, "agua", tema))
+    jalisco <- suppressMessages(cngmd(year, "agua", tema, estado = "Jalisco"))
+    claves <- vapply(todas, clave_municipio, character(1), modulo = "agua")
+    cat("[en vivo] ", year, " agua ", tema, ": clave ", paste(unique(claves), collapse = ", "), "; Jalisco: ",
+        paste(names(jalisco), vapply(jalisco, nrow, integer(1)), sep = "=", collapse = ", "), "\n", sep = "")
+    expect_false(anyNA(claves))
+    for (nombre in names(todas)) {
+      expect_type(todas[[nombre]][[claves[[nombre]]]], "character")
+      valores <- todas[[nombre]][[claves[[nombre]]]]
+      expect_true(all(is.na(valores) | grepl("^[0-9]{5}$", valores)), info = paste(year, nombre))
+      expect_true(all(substr(jalisco[[nombre]][[claves[[nombre]]]], 1, 2) == "14"), info = paste(year, nombre))
+      expect_lt(nrow(jalisco[[nombre]]), nrow(todas[[nombre]]))
+    }
+  }
+})
+
+test_that("EN VIVO: las tablas de residuos de 2019 con coma decimal se leen como numeros", {
+  en_vivo()
+  for (identificador in gobierno_tablas_coma()) {
+    partes <- strsplit(identificador, "/", fixed = TRUE)[[1]]
+    tabla <- suppressMessages(cngmd(2019, "residuos", partes[3], tabla = partes[4]))
+    numericas <- vapply(tabla, is.numeric, logical(1))
+    con_coma <- names(tabla)[vapply(tabla, function(x) is.character(x) && any(grepl("^-?[0-9]+,[0-9]+$", x)), logical(1))]
+    cat("[en vivo] 2019 ", partes[4], ": ", nrow(tabla), " x ", ncol(tabla), "; columnas numericas = ", sum(numericas),
+        "; de texto con algun numero con coma: ", paste(con_coma, collapse = ", "), "\n", sep = "")
+    expect_true(all(con_coma %in% "sd_n_in"), info = partes[4])
+    if ("latitud" %in% names(tabla)) {
+      expect_type(tabla$latitud, "double")
+      cat("[en vivo] 2019 ", partes[4], ": latitud de ", min(tabla$latitud, na.rm = TRUE), " a ", max(tabla$latitud, na.rm = TRUE),
+          "; longitud de ", min(tabla$longitud, na.rm = TRUE), " a ", max(tabla$longitud, na.rm = TRUE), "\n", sep = "")
+      # El centro del pais queda entre los paralelos 14 y 33 y los meridianos 86 y 119 oeste
+      expect_true(stats::median(tabla$latitud, na.rm = TRUE) > 14 && stats::median(tabla$latitud, na.rm = TRUE) < 33, info = partes[4])
+      expect_true(stats::median(tabla$longitud, na.rm = TRUE) < -86 && stats::median(tabla$longitud, na.rm = TRUE) > -119, info = partes[4])
+    }
+  }
+})
+
+test_that("EN VIVO: el archivo cortado de 2019 da una advertencia en espa\u00f1ol", {
+  en_vivo()
+  expect_warning(
+    fallecidos <- suppressMessages(cngmd(2019, "seguridad", "falleci_func_policial", tabla = "fallpoed")),
+    "El archivo de la tabla \"fallpoed\" termina con un registro incompleto"
+  )
+  cat("[en vivo] 2019 fallpoed: ", nrow(fallecidos), " x ", ncol(fallecidos), "\n", sep = "")
+  expect_identical(dim(fallecidos), c(12211L, 21L))
 })

@@ -425,8 +425,17 @@ gobierno_extraer <- function(zip, filas) {
 # desde 2022 (enticve1) y la del municipio, desde 2023 (municve1); se dejan en
 # 2 y en 3 digitos. Las columnas de entidad con catalogo (entidad_c, entfede_c)
 # no son claves: se conservan como numero, igual que en su catalogo.
-gobierno_claves <- function(programa = "cngmd") {
-  switch(
+#
+# En los modulos de agua potable y de residuos solidos del censo municipal, la
+# clave del municipio que informa tiene otros nombres hasta la edicion 2023:
+# "folio" o un nombre que empieza asi (folio_pres, folio15075; ediciones de
+# 2011 a 2021), un nombre que termina en "_folio" (aps_folio, rsu_folio; 2017)
+# y "mnpio" (2023). Solo se reconocen en esos dos modulos: en los demas no hay
+# columnas con esos nombres (revisado en las 3,458 tablas del censo). Las
+# columnas sdfn_rsur_recib_cve_folio_01 a _15 de 2017 no son la clave y no
+# coinciden con el patron.
+gobierno_claves <- function(programa = "cngmd", modulo = NULL) {
+  claves <- switch(
     programa,
     cngmd = list(
       municipio = list(patron = "^(ub(ic?a?)?_?geo[a-z_]*|cvegeo)$", ancho = 5),
@@ -440,11 +449,15 @@ gobierno_claves <- function(programa = "cngmd") {
     ),
     detener("No se reconoce el censo de gobierno \"", programa, "\".")
   )
+  if (identical(programa, "cngmd") && !is.null(modulo) && modulo %in% c("agua", "residuos")) {
+    claves$municipio$patron <- "^(ub(ic?a?)?_?geo[a-z_]*|cvegeo|folio[a-z0-9_]*|[a-z0-9_]+_folio|mnpio)$"
+  }
+  claves
 }
 
 # Columnas de una tabla que son claves geograficas, por tipo.
-gobierno_columnas_clave <- function(datos, programa = "cngmd") {
-  lapply(gobierno_claves(programa), function(clave) {
+gobierno_columnas_clave <- function(datos, programa = "cngmd", modulo = NULL) {
+  lapply(gobierno_claves(programa, modulo), function(clave) {
     names(datos)[grepl(clave$patron, tolower(names(datos)))]
   })
 }
@@ -462,28 +475,139 @@ gobierno_rellenar <- function(valores, ancho) {
   texto
 }
 
-# Prepara una tabla recien leida: la sigla "NA" (no aplica) pasa a ser NA; las
-# claves geograficas quedan como texto con ceros a la izquierda, con el nombre
-# que les da el INEGI, y las columnas que solo contienen numeros se convierten
-# a numero. Las siglas "NSS", "ND" y "NP" se conservan, asi que las columnas
-# que las contienen quedan como texto. El texto "NULL" ya llega convertido en
-# NA desde la lectura (ver nulos_a_na()).
-gobierno_preparar <- function(datos, programa = "cngmd") {
-  datos <- limpiar_faltantes(datos, "NA")
-  columnas <- gobierno_columnas_clave(datos, programa)
-  claves <- gobierno_claves(programa)
+# Marcas que significan "no aplica" y celdas sin dato: la sigla "NA", "N/A" y
+# "NO APLICA" (estas dos, escritas con mayusculas o con minusculas), y las
+# celdas que solo tienen espacios, pasan a ser NA. Las demas siglas y marcas
+# ("NSS", "ND", "NS", "NO SE SABE") se conservan: dicen por que falta el dato.
+gobierno_no_aplica <- function(datos) {
+  for (columna in names(datos)) {
+    valores <- datos[[columna]]
+    if (!is.character(valores)) {
+      next
+    }
+    unicos <- unique(valores)
+    unicos <- unicos[!is.na(unicos)]
+    limpios <- trimws(unicos)
+    marcas <- unicos[limpios %in% c("", "NA") | toupper(limpios) %in% c("N/A", "NO APLICA")]
+    if (length(marcas) > 0) {
+      valores[valores %in% marcas] <- NA_character_
+      datos[[columna]] <- valores
+    }
+  }
+  datos
+}
+
+# Tablas que escriben los decimales con coma ("20,69639"): siete del modulo de
+# residuos solidos del censo municipal de 2019. En las demas ediciones y
+# modulos ninguna columna los trae asi (revisado en todas las tablas).
+gobierno_tablas_coma <- function() {
+  c(
+    "cngmd/2019/disp_final_rsu_cngmd2019/secc_iii_td_m6_2019_sdfn_rsur",
+    "cngmd/2019/est_gen_comp_rsu_cngmd2019/secc_iv_tr_m6_2019",
+    "cngmd/2019/rec_rsu_cngmd2019/secc_i_td_m6_2019_admn_rsur",
+    "cngmd/2019/rec_rsu_cngmd2019/secc_i_td_m6_2019_esta_trns",
+    "cngmd/2019/rec_rsu_cngmd2019/secc_i_td_m6_2019_vehi_tipo",
+    "cngmd/2019/rec_rsu_cngmd2019/secc_i_tr_m6_2019",
+    "cngmd/2019/trat_rsu_cngmd2019/secc_ii_td_m6_2019_trat_rsur"
+  )
+}
+
+# Cambia la coma decimal por punto en las columnas de texto cuyos valores son
+# todos numeros, enteros o con coma decimal, para que se conviertan a numero.
+# Una columna con cualquier otro valor (un numero interior "29,800" entre
+# textos, por ejemplo) no cambia.
+gobierno_coma_decimal <- function(datos, excepto = NULL) {
+  for (columna in setdiff(names(datos), excepto)) {
+    valores <- datos[[columna]]
+    if (!is.character(valores)) {
+      next
+    }
+    presentes <- trimws(valores[!is.na(valores)])
+    if (length(presentes) > 0 && any(grepl(",", presentes, fixed = TRUE)) &&
+        all(grepl("^-?[0-9]+(,[0-9]+)?$", presentes))) {
+      datos[[columna]] <- sub(",", ".", valores, fixed = TRUE)
+    }
+  }
+  datos
+}
+
+# Prepara una tabla recien leida: las marcas de "no aplica" y las celdas de
+# solo espacios pasan a ser NA (ver gobierno_no_aplica()); las claves
+# geograficas quedan como texto con ceros a la izquierda, con el nombre que les
+# da el INEGI, y las columnas que solo contienen numeros se convierten a
+# numero. Las siglas "NSS", "ND" y "NS" se conservan, asi que las columnas que
+# las contienen quedan como texto. El texto "NULL" ya llega convertido en NA
+# desde la lectura (ver nulos_a_na()). `coma` indica que la tabla escribe los
+# decimales con coma.
+gobierno_preparar <- function(datos, programa = "cngmd", modulo = NULL, coma = FALSE) {
+  datos <- gobierno_no_aplica(datos)
+  columnas <- gobierno_columnas_clave(datos, programa, modulo)
+  claves <- gobierno_claves(programa, modulo)
   for (tipo in names(columnas)) {
     for (columna in columnas[[tipo]]) {
       datos[[columna]] <- gobierno_rellenar(datos[[columna]], claves[[tipo]]$ancho)
     }
   }
-  convertir_numericas(datos, texto = unlist(columnas, use.names = FALSE))
+  protegidas <- unlist(columnas, use.names = FALSE)
+  if (coma) {
+    datos <- gobierno_coma_decimal(datos, excepto = protegidas)
+  }
+  convertir_numericas(datos, texto = protegidas)
+}
+
+# Lee un CSV. Si R advierte algo al leerlo y el archivo termina dentro de un
+# texto entre comillas, el archivo esta cortado a la mitad de un registro (asi
+# publica el INEGI la tabla fallpoed del censo municipal de 2019): la
+# advertencia de R, en ingles, se sustituye por una en espanol que nombra la
+# tabla. La fila incompleta se conserva. Cualquier otra advertencia pasa igual.
+gobierno_leer_csv <- function(archivo, tabla = NULL) {
+  avisos <- list()
+  datos <- withCallingHandlers(
+    leer_csv(archivo),
+    warning = function(aviso) {
+      avisos[[length(avisos) + 1]] <<- aviso
+      invokeRestart("muffleWarning")
+    }
+  )
+  if (length(avisos) > 0) {
+    if (comillas_sin_cerrar(archivo)) {
+      warning(
+        "El archivo de la tabla ", if (is.null(tabla)) "" else paste0("\"", tabla, "\" "),
+        "termina con un registro incompleto: as\u00ed lo publica el INEGI. ",
+        "La \u00faltima fila de la tabla puede tener datos incompletos.",
+        call. = FALSE
+      )
+    } else {
+      for (aviso in avisos) {
+        warning(aviso)
+      }
+    }
+  }
+  datos
+}
+
+# TRUE si el archivo tiene un numero impar de comillas dobles, es decir, si
+# termina dentro de un texto entre comillas.
+comillas_sin_cerrar <- function(archivo) {
+  conexion <- file(archivo, open = "rb")
+  on.exit(close(conexion))
+  total <- 0
+  repeat {
+    bloque <- readBin(conexion, "raw", n = 1048576L)
+    if (length(bloque) == 0) {
+      break
+    }
+    total <- total + sum(bloque == as.raw(34L))
+  }
+  total %% 2 == 1
 }
 
 # Lee una tabla y la prepara. El formato se indica en lugar de deducirlo del
 # nombre del archivo: algunos zip guardan sus carpetas con nombres que no son
-# texto valido en UTF-8.
-gobierno_leer_tabla <- function(archivo, formato, programa = "cngmd") {
+# texto valido en UTF-8. `acentos` indica que el texto trae letras con acento
+# danadas y hay que repararlas (ver reparar_acentos()).
+gobierno_leer_tabla <- function(archivo, formato, programa = "cngmd", modulo = NULL, tabla = NULL,
+                                coma = FALSE, acentos = FALSE) {
   datos <- if (identical(formato, "dbf")) {
     reparado <- gobierno_reparar_dbf(archivo)
     if (!identical(reparado, archivo)) {
@@ -491,9 +615,14 @@ gobierno_leer_tabla <- function(archivo, formato, programa = "cngmd") {
     }
     leer_dbf(reparado)
   } else {
-    leer_csv(archivo)
+    gobierno_leer_csv(archivo, tabla)
   }
-  gobierno_preparar(datos, programa)
+  if (acentos) {
+    for (columna in names(datos)) {
+      datos[[columna]] <- reparar_acentos(datos[[columna]])
+    }
+  }
+  gobierno_preparar(datos, programa, modulo, coma = coma)
 }
 
 # Algunos DBF del censo municipal de 2011 declaran en su encabezado mas
@@ -529,8 +658,8 @@ gobierno_reparar_dbf <- function(archivo) {
 # Clave de la entidad de cada fila: los dos primeros digitos de la clave del
 # municipio o, si la tabla no la tiene, la clave de la entidad. NULL si la
 # tabla no tiene ninguna de las dos.
-gobierno_entidad_fila <- function(datos, programa = "cngmd") {
-  columnas <- gobierno_columnas_clave(datos, programa)
+gobierno_entidad_fila <- function(datos, programa = "cngmd", modulo = NULL) {
+  columnas <- gobierno_columnas_clave(datos, programa, modulo)
   if (length(columnas$municipio) > 0) {
     return(substr(datos[[columnas$municipio[1]]], 1, 2))
   }
@@ -542,8 +671,8 @@ gobierno_entidad_fila <- function(datos, programa = "cngmd") {
 
 # Conserva las filas de las entidades pedidas. Devuelve NULL si la tabla no
 # tiene clave geografica.
-gobierno_filtrar_entidades <- function(datos, entidades, programa = "cngmd") {
-  entidad <- gobierno_entidad_fila(datos, programa)
+gobierno_filtrar_entidades <- function(datos, entidades, programa = "cngmd", modulo = NULL) {
+  entidad <- gobierno_entidad_fila(datos, programa, modulo)
   if (is.null(entidad)) {
     return(NULL)
   }
@@ -659,6 +788,12 @@ gobierno_obtener <- function(programa, year, modulo, tema, tabla, estado = NULL)
     attr(resultado, "fuente") <- elegido$url
     resultado
   }
+  # Los DBF de agua y de residuos de 2011 traen letras con acento danadas
+  acentos <- identical(programa, "cngmd") && year == 2011 && modulo %in% c("agua", "residuos")
+  leer <- function(archivo, tabla) {
+    coma <- paste(programa, year, elegido$archivo, tabla, sep = "/") %in% gobierno_tablas_coma()
+    gobierno_leer_tabla(archivo, elegido$formato, programa, modulo, tabla = tabla, coma = coma, acentos = acentos)
+  }
   indice_del_tema <- function() {
     fila <- contenido[contenido$tipo == "indice", ]
     gobierno_indice(datos$tabla, if (nrow(fila) > 0) extraer(fila[1, ]) else NA_character_, programa)
@@ -673,7 +808,8 @@ gobierno_obtener <- function(programa, year, modulo, tema, tabla, estado = NULL)
     if (nrow(filas) == 0) {
       detener("El archivo del tema ", etiqueta, " no incluye cat\u00e1logos.")
     }
-    catalogos <- lapply(extraer(filas), gobierno_leer_tabla, formato = elegido$formato, programa = programa)
+    archivos <- extraer(filas)
+    catalogos <- lapply(seq_len(nrow(filas)), function(i) leer(archivos[i], filas$tabla[i]))
     names(catalogos) <- filas$tabla
     return(con_fuente(catalogos))
   }
@@ -705,9 +841,9 @@ gobierno_obtener <- function(programa, year, modulo, tema, tabla, estado = NULL)
   archivos <- extraer(datos)
   sin_clave <- character()
   tablas <- lapply(seq_len(nrow(datos)), function(i) {
-    leida <- gobierno_leer_tabla(archivos[i], elegido$formato, programa)
+    leida <- leer(archivos[i], datos$tabla[i])
     if (!is.null(entidades)) {
-      filtrada <- gobierno_filtrar_entidades(leida, entidades, programa)
+      filtrada <- gobierno_filtrar_entidades(leida, entidades, programa, modulo)
       if (is.null(filtrada)) {
         sin_clave <<- c(sin_clave, datos$tabla[i])
       } else {

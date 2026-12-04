@@ -22,7 +22,12 @@
 #   cngmd2015_estructura     Carpeta de datos dentro de otra carpeta y
 #                            diccionario que no es una tabla.
 #   cngmd2011_comisiones     Edicion 2011 en CSV: cinco tablas con nombre corto.
-#   cngmd2011_agua           Edicion 2011 en DBF (modulo sin datos abiertos).
+#   cngmd2011_agua           Edicion 2011 en DBF (modulo sin datos abiertos), con
+#                            la clave "folio..." y letras con acento danadas.
+#   cngmd2021_agua           Clave "folio" como numero, una tabla sin clave,
+#                            numeros sin parte entera y marcas de "no aplica".
+#   cngmd2023_agua           Clave "mnpio".
+#   cngmd2019_residuos       Decimales con coma.
 #
 # Las rutas con "\" se guardan asi solo si el script corre en Linux o macOS: en
 # Windows, "\" separa carpetas.
@@ -189,18 +194,42 @@ escribir_zip(
 )
 
 # Edicion 2011 en DBF --------------------------------------------------------------------------
+# Los nombres de las tablas y de las columnas son los del archivo del INEGI: en
+# el modulo de agua, la clave del municipio se llama foliomn_ap, folio_pres o
+# folioagblo (esta, guardada como numero). El texto esta en UTF-8 y trae letras
+# con acento danadas de varias maneras, como en el archivo real; reparar_acentos()
+# debe dejar "COMISION" con su O acentuada, "LAZARO CARDENAS", "CANADA" con
+# enie, "VINEDOS" y las coordenadas con el signo de grado. "TeNEL" (con e
+# acentuada minuscula) se repara porque su columna tiene otra palabra danada
+# por la misma conversion; "COMITe", en otra columna, no.
 escribir_zip(
   "cngmd2011_agua.zip",
   tablas = list(
-    "Agua potable y saneamiento/Base de datos/AGUA_RED.DBF" = data.frame(
-      UBIC_GEO = c(1001L, 6002L, 14039L),
-      TOMAS = c(250000L, 48000L, 510000L),
-      PRESTADOR = c("Organismo operador", "Municipio", "Organismo operador"),
+    "Agua potable y saneamiento/Base de datos/SECC_I_TR_M5_2011.DBF" = data.frame(
+      foliomn_ap = c("01001", "06002", "14039"),
+      mun_aguaes = c(1L, 1L, 1L),
+      tom_unihab = c(250000L, 48000L, 510000L),
+      presta_mun = c(1L, 2L, 1L),
       stringsAsFactors = FALSE
     ),
-    "Agua potable y saneamiento/Base de datos/PLANTAS.DBF" = data.frame(
-      UBIC_GEO = c(1001L, 14039L),
-      PLANTAS = c(2L, 5L),
+    "Agua potable y saneamiento/Base de datos/SECC_I_TD_M5_2011_ADMN_APS.DBF" = data.frame(
+      id_admn_ap = 1:6,
+      folio_pres = c("01001", "01001", "06002", "14039", "14039", "14120"),
+      pre_nombre = c(
+        "COMISI\u00c3\u201cN DE AGUA POTABLE",
+        "R\u00d6O L\u00b5ZARO C\u00b5RDENAS",
+        "SISTEMA DE AGUA DE LA CA\u2014ADA",
+        "POZO VI\u2022EDOS 21\u221e24\u00a510\u00a5\u00a5",
+        "BOCA DEL T\u00e9NEL",
+        "CONCIENTIZACI\u00d3N"
+      ),
+      pre_razsoc = c("COMIT\u00e9 DE AGUA", "MUNICIPIO", "MUNICIPIO", "ORGANISMO OPERADOR", "MUNICIPIO", "MUNICIPIO"),
+      pre_agua = c(1L, 1L, 1L, 1L, 0L, 1L),
+      stringsAsFactors = FALSE
+    ),
+    "Agua potable y saneamiento/Base de datos/SECC_III_TD_M5_2011_AGUA_BLOQ.DBF" = data.frame(
+      folioagblo = c(1001L, 14039L),
+      cove_agblo = c(2L, 5L),
       stringsAsFactors = FALSE
     ),
     "Agua potable y saneamiento/Catalogos/CAT_PREST.DBF" = data.frame(
@@ -209,7 +238,83 @@ escribir_zip(
       stringsAsFactors = FALSE
     )
   ),
-  otros = list("Agua potable y saneamiento/Descripcion_Archivos/descripcion.txt" = "Muestra inventada")
+  otros = list("Agua potable y saneamiento/Descripcion_Archivos/descripcion.txt" = "Muestra inventada"),
+  codificacion = "UTF-8"
+)
+
+# Agua potable de 2021 y de 2023 ----------------------------------------------------------------
+# La clave del municipio se llama "folio" en 2021 y "mnpio" en 2023, y viene sin
+# ceros a la izquierda. La tabla admnlocs no tiene clave geografica. La muestra
+# de 2021 trae tambien numeros sin parte entera (".5") o con el punto al final,
+# las marcas "N/A" y "NO APLICA" y una celda que solo tiene espacios.
+escribir_zip(
+  "cngmd2021_agua.zip",
+  tablas = list(
+    "conjunto_de_datos/admncion.csv" = tabla(
+      folio = c("1001", "1002", "14039", "14120"),
+      totl_tom = c("329552", "14473", "NSS", "510000"),
+      tom_mun = c("5", "1350", "N/A", "No aplica"),
+      con_ex_p = c("306.26", ".5", "2468.87", "1176000."),
+      c_fija_e = c("", "   ", "CUOTA UNICA", "NO APLICA")
+    ),
+    "conjunto_de_datos/cuotafij.csv" = tabla(
+      id_cuota = c("3841", "3842", "3843"),
+      folio = c("29058", "29058", "14039"),
+      num_toma = c("3", "5", "8")
+    ),
+    "conjunto_de_datos/admnlocs.csv" = tabla(
+      id_local = c("3", "4"),
+      id_aps = c("2541", "2541"),
+      localid = c("143763", "143764")
+    )
+  )
+)
+escribir_zip(
+  "cngmd2023_agua.zip",
+  tablas = list(
+    "conjunto_de_datos/admncion.csv" = tabla(
+      mnpio = c("1001", "1002", "14039"),
+      totl_tom = c("358382", "14583", "9000")
+    ),
+    "conjunto_de_datos/cuotafij.csv" = tabla(
+      id_cuota = c("1265", "1266"),
+      mnpio = c("8011", "14039"),
+      num_toma = c("2", "60")
+    )
+  )
+)
+
+# Residuos solidos de 2019 -----------------------------------------------------------------------
+# La tabla de sitios de disposicion final escribe los decimales con coma; su
+# columna sd_n_in (numero interior) es texto y tiene un valor con coma. En la
+# tabla del origen de los residuos, "folio" es el municipio que informa y
+# cve_ent, la entidad de donde vienen los residuos.
+escribir_zip(
+  "cngmd2019_residuos.zip",
+  tablas = list(
+    "conjunto_de_datos/secc_iii_tr_m6_2019.csv" = tabla(
+      folio = c("01001", "06002", "14039"),
+      sdf_num = c("1", "1", "2")
+    ),
+    "conjunto_de_datos/secc_iii_td_m6_2019_sdfn_rsur.csv" = tabla(
+      id_sdfn = c("1", "2", "3"),
+      folio = c("01001", "06002", "14039"),
+      cve_geo = c("01001001DF", "06002001DF", "14039001DF"),
+      sd_n_in = c("SN", "29,800", "S/N"),
+      latitud = c("21,85", "19,05", "20,69639"),
+      longitud = c("-102,29", "-104,31", "-103,35"),
+      ctrl_kwh = c("0", "225236,74", "24000"),
+      vida_uti = c("25", "3,5", "30")
+    ),
+    "conjunto_de_datos/secc_iii_td_m6_2019_orgn_rsur.csv" = tabla(
+      id_orgn = c("1", "2", "3"),
+      id_sdfn = c("1", "1", "3"),
+      folio = c("01001", "01001", "14039"),
+      can_kg = c("55000", "15000", "800"),
+      cve_ent = c("01", "32", "14"),
+      cve_mun = c("01003", "32010", "14039")
+    )
+  )
 )
 
 message("Muestras escritas en ", destino, ": ", paste(list.files(destino), collapse = ", "))
