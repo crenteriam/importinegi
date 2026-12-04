@@ -3,7 +3,8 @@
 #
 # - Manual: pestana Actions > pruebas-en-vivo.yaml > Run workflow. La opcion
 #   medir_memoria agrega mediciones de tiempo y memoria con la muestra nacional
-#   del Conteo 2005 (descarga 121 MB) y con la entidad mas grande de las
+#   del Conteo 2005 (descarga 121 MB), con la muestra del Censo 2020 de todo el
+#   pais (466 MB en 32 archivos) y con la entidad mas grande de las
 #   Encuestas Intercensales 2015 y 2025 (148 MB), y con el primer trimestre de
 #   2024 de la ENOE, y lee las tablas de gastos del hogar de 2016 a 2022 de la
 #   Nueva serie de la ENIGH (180 MB); no corren en los pull requests. La opcion
@@ -30,7 +31,7 @@ on:
   workflow_dispatch:
     inputs:
       medir_memoria:
-        description: 'Medir tiempo y memoria con las muestras mas grandes (descarga 449 MB)'
+        description: 'Medir tiempo y memoria con las muestras mas grandes (descarga 915 MB)'
         type: boolean
         default: false
       enoe_serie:
@@ -80,7 +81,7 @@ jobs:
     # serie de la ENIGH, que descarga 250 MB mas; la serie completa de la ENOE,
     # cerca de una hora mas. Las 26 ediciones del Marco Geoestadistico se dejan
     # con el mismo margen.
-    timeout-minutes: ${{ (inputs.enoe_serie || inputs.marcogeo_completo || inputs.rnc_completo) && 180 || 60 }}
+    timeout-minutes: ${{ (inputs.enoe_serie || inputs.marcogeo_completo || inputs.rnc_completo || inputs.medir_memoria) && 180 || 60 }}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
