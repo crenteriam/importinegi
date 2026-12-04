@@ -172,21 +172,90 @@ test_that("decidir_conversion() decide con los valores de todas las tablas", {
                    data.frame(X = 1:2, Y = c("01", "2"), Z = c(1.5, NA), stringsAsFactors = FALSE))
 })
 
-test_that("la entidad por omision es Aguascalientes en la muestra y en las bases sin archivo nacional", {
+test_that("la entidad por omision es Aguascalientes en la muestra, en el entorno y en las bases sin archivo nacional", {
   bases <- poblacion_bases()
   for (i in seq_len(nrow(bases))) {
     archivos <- poblacion_archivos(bases$programa[i], bases$year[i], bases$base[i])
-    esperada <- if (bases$base[i] == "muestra" || !"00" %in% archivos$clave) "01" else "00"
+    esperada <- if (bases$base[i] %in% c("muestra", "entorno") || !"00" %in% archivos$clave) "01" else "00"
     expect_identical(poblacion_estado_omision(bases$base[i], archivos), esperada,
                      info = paste(bases$programa[i], bases$year[i], bases$base[i]))
   }
   expect_identical(poblacion_estado_omision("muestra", poblacion_archivos("censo", 2020L, "muestra")), "01")
-  expect_identical(poblacion_estado_omision("entorno", poblacion_archivos("censo", 2020L, "entorno")), "00")
+  # el entorno de 2020 tiene archivo nacional, pero no se descarga sin pedirlo
+  expect_true("00" %in% poblacion_archivos("censo", 2020L, "entorno")$clave)
+  expect_identical(poblacion_estado_omision("entorno", poblacion_archivos("censo", 2020L, "entorno")), "01")
   expect_identical(poblacion_estado_omision("entorno", poblacion_archivos("censo", 2010L, "entorno")), "01")
+  expect_identical(poblacion_estado_omision("iter", poblacion_archivos("censo", 2020L, "iter")), "00")
   expect_message(
     poblacion_avisar_omision("muestra", poblacion_archivos("censo", 2020L, "muestra")),
     "se descarga la muestra de Aguascalientes. Para todo el pa\u00eds usa estado = \"nacional\" \\(archivo nacional de 464 MB\\)\\."
   )
+  expect_message(
+    poblacion_avisar_omision("entorno", poblacion_archivos("censo", 2020L, "entorno")),
+    "se descargan los datos de Aguascalientes. Para todo el pa\u00eds usa estado = \"nacional\" \\(archivo nacional de 129 MB\\)\\."
+  )
+})
+
+test_that("los nombres de las columnas pasan a mayusculas antes de combinar las entidades", {
+  colima <- data.frame(ENT = "06", ID_VIV = "060010000001", EDAD = "008", TAM_LOC = "1", stringsAsFactors = FALSE)
+  mexico <- data.frame(ENT = "15", ID_VIV = "150010000001", EDAD = "030", tam_loc = "4", stringsAsFactors = FALSE)
+  expect_warning(unida <- poblacion_preparar(function() list(colima, mexico), "muestra"), NA)
+  expect_named(unida, c("ENT", "ID_VIV", "EDAD", "TAM_LOC"))
+  expect_identical(unida$TAM_LOC, c(1L, 4L))
+  expect_named(poblacion_preparar(function() list(mexico), "muestra"), c("ENT", "ID_VIV", "EDAD", "TAM_LOC"))
+  # dos columnas que solo se distinguen por las mayusculas conservan sus nombres
+  doble <- data.frame(ENT = "06", x = "1", X = "2", stringsAsFactors = FALSE)
+  expect_named(nombres_mayusculas(doble), c("ENT", "x", "X"))
+})
+
+test_that("las marcas de los principales resultados se convierten en NA", {
+  expect_identical(poblacion_faltantes("iter"), c("*", "N/D", "N/A"))
+  expect_identical(poblacion_faltantes("ageb"), poblacion_faltantes("iter"))
+  expect_identical(poblacion_faltantes("viviendas"), poblacion_faltantes("iter"))
+  expect_identical(poblacion_faltantes("localidades"), c("*", "N/D", "N/A", "NA"))
+  expect_null(poblacion_faltantes("entorno"))
+  iter <- data.frame(ENTIDAD = "09", MUN = "002", LOC = c("0001", "0002", "0003"), POBFEM = c("12", "0", "*"),
+                     REL_H_M = c("98.5", "N/A", "*"), PROM_HNV = c("2.1", "N/A", "N/D"), stringsAsFactors = FALSE)
+  limpio <- poblacion_preparar(function() list(iter), "iter")
+  expect_identical(limpio$REL_H_M, c(98.5, NA, NA))
+  expect_identical(limpio$PROM_HNV, c(2.1, NA, NA))
+  expect_identical(limpio$POBFEM, c(12L, 0L, NA))
+  # la clase no depende de que la entidad tenga o no la marca
+  sin_marca <- poblacion_preparar(function() list(iter[1, ]), "iter")
+  expect_identical(class(sin_marca$REL_H_M), class(limpio$REL_H_M))
+  # en las localidades, "NA" (no aplica) pasa a NA; "NE" y "NDAI" se conservan
+  localidades <- data.frame(ENT = "09", REDAGUA = c("SI", "NA", "NE", "NDAI", "*", "N/D"), stringsAsFactors = FALSE)
+  expect_identical(poblacion_preparar(function() list(localidades), "localidades")$REDAGUA,
+                   c("SI", NA, "NE", "NDAI", NA, NA))
+  # en el ITER, el texto "NA" no es una marca
+  expect_identical(poblacion_preparar(function() list(localidades), "iter")$REDAGUA, c("SI", "NA", "NE", "NDAI", NA, NA))
+})
+
+test_that("poblacion_altitud() devuelve la altitud como numero en todos los casos", {
+  iter <- data.frame(ENTIDAD = "02", MUN = "001", LOC = c("0001", "0002", "0003", "3280"),
+                     NOM_LOC = c("Uno", "Dos", "Tres", "ARROYITO, EL"),
+                     ALTITUD = c("0020", "00-2", "-003", NA), stringsAsFactors = FALSE)
+  expect_warning(leida <- poblacion_altitud(iter), NA)
+  expect_identical(leida$ALTITUD, c(20L, -2L, -3L, NA))
+  expect_identical(leida[setdiff(names(leida), "ALTITUD")], iter[setdiff(names(iter), "ALTITUD")])
+  # un valor que no es numero pasa a NA y la advertencia dice de que localidad es
+  iter$ALTITUD[4] <- "54O"
+  expect_warning(
+    leida <- poblacion_altitud(iter),
+    "La altitud de 1 localidad no es un n\u00famero y se devuelve como NA: 02-001-3280 ARROYITO, EL \\(\"54O\"\\)\\."
+  )
+  expect_identical(leida$ALTITUD, c(20L, -2L, -3L, NA))
+  varias <- data.frame(ENTIDAD = "02", ALTITUD = paste0("x", 1:7), stringsAsFactors = FALSE)
+  expect_warning(leida <- poblacion_altitud(varias), "La altitud de 7 localidades no es un n\u00famero .* y 2 m\u00e1s\\.")
+  expect_identical(leida$ALTITUD, rep(NA_integer_, 7))
+  # sin ningun valor (ITER de 1990), con decimales, ya numerica y sin la columna
+  vacia <- data.frame(ENTIDAD = "06", ALTITUD = c(NA_character_, " "), stringsAsFactors = FALSE)
+  expect_identical(poblacion_altitud(vacia)$ALTITUD, c(NA_integer_, NA_integer_))
+  expect_identical(poblacion_altitud(data.frame(ALTITUD = c("10.5", "2"), stringsAsFactors = FALSE))$ALTITUD, c(10.5, 2))
+  numerica <- data.frame(ALTITUD = c(1.5, 2))
+  expect_identical(poblacion_altitud(numerica), numerica)
+  sin_altitud <- data.frame(POBTOT = "5", stringsAsFactors = FALSE)
+  expect_identical(poblacion_altitud(sin_altitud), sin_altitud)
 })
 
 test_that("poblacion_elegir_tabla() encuentra la tabla dentro del archivo descargado", {

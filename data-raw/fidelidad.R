@@ -11,7 +11,8 @@
 #
 # Familias: poblacion (cpv_censo(), cpv_conteo() y cpv_intercensal()), con
 # poblacion_detalle, poblacion_detalle2, poblacion_llaves (columnas de las muestras y llaves para
-# unir sus tablas) y poblacion_barrido. A poblacion_barrido se le pueden
+# unir sus tablas), poblacion_correcciones (comprobacion de las correcciones
+# de H-37 a H-42 con archivos reales) y poblacion_barrido. A poblacion_barrido se le pueden
 # indicar las ediciones despues de dos puntos:
 #   Rscript data-raw/fidelidad.R poblacion_barrido:censo-1990,censo-2000
 #
@@ -956,11 +957,200 @@ fidelidad_poblacion_detalle2 <- function() {
   emitir("fin", "poblacion_detalle2")
 }
 
+# Correcciones del 4 de diciembre de 2026 (H-37 a H-42), con archivos reales:
+# nombres en mayusculas antes de combinar, marcas "N/A" y "NA", altitud como
+# numero, entidad por omision del entorno urbano de 2020 y aviso del ITER de
+# 1995. Tambien cuenta las coordenadas del ITER de 1990 en todo el pais.
+fidelidad_poblacion_correcciones <- function() {
+  emitir("inicio", "poblacion_correcciones", R.version.string)
+  espacio <- asNamespace("importinegi")
+  cuenta_texto <- function(d, marca) {
+    texto <- names(d)[clases(d) == "character"]
+    sum(vapply(d[texto], function(x) sum(!is.na(x) & trimws(x) == marca), numeric(1)))
+  }
+  resumen_condiciones <- function(resultado) {
+    c(paste0("avisos=", length(resultado$avisos), if (length(resultado$avisos) > 0) paste0(": ", recortar(paste(resultado$avisos, collapse = " // "), 400))),
+      paste0("mensajes=", recortar(paste(resultado$mensajes, collapse = " // "), 500)))
+  }
+  clase_de <- function(d, columnas) {
+    columnas <- intersect(columnas, names(d))
+    if (length(columnas) == 0) {
+      return("(sin esas columnas)")
+    }
+    paste(vapply(columnas, function(columna) {
+      v <- d[[columna]]
+      sprintf("%s[%s; NA=%d de %d%s]", columna, class(v)[1], sum(is.na(v)), length(v),
+              if (is.numeric(v) && any(!is.na(v))) sprintf("; min=%s; negativos=%d", format(min(v, na.rm = TRUE)), sum(v < 0, na.rm = TRUE)) else "")
+    }, character(1)), collapse = " ")
+  }
+
+  # 1. Nombres que el INEGI no escribe en mayusculas, en una entidad de cada
+  # edicion, base y tabla; clase de la altitud y marcas que quedan como texto
+  original <- get("nombres_mayusculas", envir = espacio)
+  vistos <- character()
+  unlockBinding("nombres_mayusculas", espacio)
+  assign("nombres_mayusculas", function(datos) {
+    vistos <<- c(vistos, names(datos)[names(datos) != toupper(names(datos))])
+    original(datos)
+  }, envir = espacio)
+  combinaciones <- poblacion_combinaciones()
+  for (i in seq_len(nrow(combinaciones))) {
+    fila <- combinaciones[i, ]
+    entidades <- poblacion_entidades(fila)
+    estado <- if (nrow(entidades) > 0) entidades$clave[1] else NULL
+    if (en_local && !is.null(estado)) {
+      estado <- "06"
+    }
+    argumentos <- poblacion_argumentos(fila, estado)
+    etiqueta <- texto_llamada(poblacion_funciones()[[fila$programa]], argumentos)
+    vistos <- character()
+    resultado <- llamar(interno(poblacion_funciones()[[fila$programa]]), argumentos)
+    if (!is.data.frame(resultado$valor)) {
+      emitir("c1nombres", etiqueta, "ERROR", recortar(conditionMessage(resultado$valor), 300))
+      next
+    }
+    d <- resultado$valor
+    emitir("c1nombres", etiqueta, paste0(nrow(d), "x", ncol(d)),
+           paste0("no en mayusculas en el archivo=", length(unique(vistos)), if (length(vistos) > 0) paste0(": ", recortar(paste(unique(vistos), collapse = ","), 300))),
+           paste0("no en mayusculas en el resultado=", sum(names(d) != toupper(names(d)))),
+           paste0("altitud=", clase_de(d, "ALTITUD")),
+           paste0("texto N/A=", cuenta_texto(d, "N/A"), " NA=", cuenta_texto(d, "NA"), " *=", cuenta_texto(d, "*"), " N/D=", cuenta_texto(d, "N/D")),
+           paste0("avisos=", length(resultado$avisos), if (length(resultado$avisos) > 0) paste0(": ", recortar(paste(resultado$avisos, collapse = " // "), 300))))
+    rm(d, resultado)
+    invisible(gc())
+  }
+  assign("nombres_mayusculas", original, envir = espacio)
+
+  # 2. Muestra de 2010: Mexico con otra entidad (H-37)
+  for (tabla in c("migrantes", "viviendas")) {
+    argumentos <- list(2010, "muestra", estado = if (en_local) c("06", "18") else c("06", "15"), tabla = tabla)
+    resultado <- llamar(interno("cpv_censo"), argumentos)
+    etiqueta <- paste0("cpv_censo(2010, \"muestra\", estado = c(", paste0("\"", argumentos$estado, "\"", collapse = ", "), "), tabla = \"", tabla, "\")")
+    if (is.data.frame(resultado$valor)) {
+      d <- resultado$valor
+      emitir("c2muestra2010", etiqueta, paste0(nrow(d), "x", ncol(d)), resumen_condiciones(resultado),
+             paste0("TAM_LOC=", clase_de(d, c("TAM_LOC", "tam_loc"))),
+             paste0("filas por entidad=", paste(names(table(d$ENT)), table(d$ENT), sep = ":", collapse = " ")),
+             paste0("columnas con NA en toda una entidad=", paste(names(d)[vapply(d, function(x) any(tapply(is.na(x), d$ENT, all)), logical(1))], collapse = ",")))
+      rm(d)
+    } else {
+      emitir("c2muestra2010", etiqueta, "ERROR", recortar(conditionMessage(resultado$valor), 300))
+    }
+    rm(resultado)
+    invisible(gc())
+  }
+
+  # 3. Archivos nacionales del ITER: marcas, altitud y coordenadas
+  casos <- list(list("cpv_censo", 1990), list("cpv_conteo", 1995), list("cpv_censo", 2000), list("cpv_conteo", 2005),
+                list("cpv_censo", 2010), list("cpv_censo", 2020))
+  for (caso in casos) {
+    argumentos <- list(caso[[2]], "iter", estado = if (en_local) "06" else "nacional", nivel = "todos")
+    etiqueta <- texto_llamada(caso[[1]], argumentos)
+    resultado <- llamar(interno(caso[[1]]), argumentos)
+    if (!is.data.frame(resultado$valor)) {
+      emitir("c3iter", etiqueta, "ERROR", recortar(conditionMessage(resultado$valor), 300))
+      next
+    }
+    d <- resultado$valor
+    emitir("c3iter", etiqueta, paste0(nrow(d), "x", ncol(d)), resumen_condiciones(resultado),
+           paste0("clases=", clase_de(d, c("ALTITUD", "REL_H_M", "PROM_HNV"))),
+           paste0("coordenadas=", paste(vapply(intersect(c("LONGITUD", "LATITUD"), names(d)), function(columna) {
+             v <- d[[columna]]
+             sprintf("%s[%s; con valor=%d de %d; ejemplo=%s]", columna, class(v)[1], sum(!is.na(v) & nzchar(trimws(v))), length(v),
+                     paste(utils::head(v[!is.na(v) & nzchar(trimws(v))], 2), collapse = " , "))
+           }, character(1)), collapse = " ")),
+           paste0("texto N/A=", cuenta_texto(d, "N/A"), " *=", cuenta_texto(d, "*"), " N/D=", cuenta_texto(d, "N/D")))
+    if ("ALTITUD" %in% names(d) && is.numeric(d$ALTITUD) && any(d$ALTITUD < 0, na.rm = TRUE)) {
+      bajo <- d[!is.na(d$ALTITUD) & d$ALTITUD < 0, ]
+      emitir("c3iter", etiqueta, "altitudes negativas", paste0(nrow(bajo), " filas"),
+             paste0("valores=", paste(names(table(bajo$ALTITUD)), table(bajo$ALTITUD), sep = "x", collapse = " ")),
+             paste0("entidades=", paste(sort(unique(bajo[[1]])), collapse = ",")))
+    }
+    rm(d, resultado)
+    invisible(gc())
+  }
+
+  # 4. La clase de la altitud y de los dos indicadores, entidad por entidad
+  casos <- list(list("cpv_censo", 2020, "iter"), list("cpv_conteo", 1995, "iter"), list("cpv_censo", 2020, "ageb"))
+  for (caso in casos) {
+    entidades <- if (en_local) "06" else sprintf("%02d", 1:32)
+    encontradas <- list()
+    condiciones <- character()
+    for (entidad in entidades) {
+      resultado <- llamar(interno(caso[[1]]), list(caso[[2]], caso[[3]], estado = entidad, nivel = "todos"))
+      if (!is.data.frame(resultado$valor)) {
+        condiciones <- c(condiciones, paste0(entidad, ": ERROR ", recortar(conditionMessage(resultado$valor), 120)))
+        next
+      }
+      columnas <- intersect(c("ALTITUD", "REL_H_M", "PROM_HNV"), names(resultado$valor))
+      encontradas[[entidad]] <- clases(resultado$valor)[columnas]
+      if (length(resultado$avisos) > 0) {
+        condiciones <- c(condiciones, paste0(entidad, ": ", recortar(paste(resultado$avisos, collapse = " // "), 200)))
+      }
+      chiapas <- grep("Chiapas", resultado$mensajes, value = TRUE)
+      if (length(chiapas) > 0) {
+        condiciones <- c(condiciones, paste0(entidad, ": mensaje ", recortar(chiapas[1], 80)))
+      }
+      rm(resultado)
+      invisible(gc())
+    }
+    columnas <- unique(unlist(lapply(encontradas, names)))
+    emitir("c4clases", paste0(caso[[1]], "(", caso[[2]], ", \"", caso[[3]], "\") por entidad"), paste0(length(encontradas), " entidades"),
+           paste(vapply(columnas, function(columna) {
+             por_clase <- table(vapply(encontradas, function(x) x[[columna]], character(1)))
+             paste0(columna, "[", paste(names(por_clase), por_clase, sep = ":", collapse = " "), "]")
+           }, character(1)), collapse = " "),
+           paste0("avisos y mensajes=", if (length(condiciones) > 0) paste(condiciones, collapse = " ;; ") else "ninguno"))
+  }
+
+  # 5. Localidades de 2010: marcas (H-39)
+  argumentos <- list(2010, "localidades", estado = if (en_local) "06" else "nacional")
+  resultado <- llamar(interno("cpv_censo"), argumentos)
+  if (is.data.frame(resultado$valor)) {
+    d <- resultado$valor
+    texto <- names(d)[clases(d) == "character"]
+    emitir("c5localidades", texto_llamada("cpv_censo", argumentos), paste0(nrow(d), "x", ncol(d)), resumen_condiciones(resultado),
+           paste0("columnas de texto=", length(texto)),
+           paste0("texto NA=", cuenta_texto(d, "NA"), " N/A=", cuenta_texto(d, "N/A"), " NE=", cuenta_texto(d, "NE"), " NDAI=", cuenta_texto(d, "NDAI"),
+                  " *=", cuenta_texto(d, "*"), " N/D=", cuenta_texto(d, "N/D")),
+           paste0("celdas NA en columnas de texto=", sum(is.na(d[texto]))))
+    rm(d)
+  } else {
+    emitir("c5localidades", texto_llamada("cpv_censo", argumentos), "ERROR", recortar(conditionMessage(resultado$valor), 300))
+  }
+  rm(resultado)
+  invisible(gc())
+
+  # 6. Entorno urbano: entidad por omision y aviso de memoria (H-41)
+  casos <- list(list(2010, "entorno"), list(2020, "entorno"), list(2020, "entorno", tabla = "vialidades"))
+  if (!en_local) {
+    casos <- c(casos, list(list(2020, "entorno", estado = "nacional")))
+  }
+  for (argumentos in casos) {
+    etiqueta <- texto_llamada("cpv_censo", argumentos)
+    resultado <- llamar(interno("cpv_censo"), argumentos)
+    if (is.data.frame(resultado$valor)) {
+      d <- resultado$valor
+      entidad <- d[[interno("columna_clave")(d, "ent")]]
+      emitir("c6entorno", etiqueta, paste0(nrow(d), "x", ncol(d)), paste0("entidades=", length(unique(entidad)), " (", paste(utils::head(sort(unique(entidad)), 3), collapse = ","), ")"),
+             paste0("mb=", round(as.numeric(utils::object.size(d)) / 1024^2, 1)), paste0("segundos=", round(resultado$segundos, 1)),
+             resumen_condiciones(resultado))
+      rm(d, entidad)
+    } else {
+      emitir("c6entorno", etiqueta, "ERROR", recortar(conditionMessage(resultado$valor), 300))
+    }
+    rm(resultado)
+    invisible(gc())
+  }
+  emitir("fin", "poblacion_correcciones")
+}
+
 # Ejecucion -----------------------------------------------------------------------
 
 familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_poblacion_detalle,
                  poblacion_barrido = fidelidad_poblacion_barrido, poblacion_llaves = fidelidad_poblacion_llaves,
-                 poblacion_detalle2 = fidelidad_poblacion_detalle2)
+                 poblacion_detalle2 = fidelidad_poblacion_detalle2,
+                 poblacion_correcciones = fidelidad_poblacion_correcciones)
 if (!familia %in% names(familias)) {
   stop("Familia desconocida: ", familia, ". Familias: ", paste(names(familias), collapse = ", "), ".")
 }

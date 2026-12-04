@@ -182,18 +182,24 @@ poblacion_niveles <- function(base) {
   )
 }
 
-# Marcas que el INEGI escribe en lugar de un dato; se convierten en NA. En los
-# resultados de los censos y de los conteos, "*" (dato reservado) y "N/D" (no
-# disponible). En los principales resultados por localidad de la Encuesta
-# Intercensal 2025, "MI" (no disponible por muestra insuficiente) y "NA" (no
-# aplica), segun el descriptor de esa base de datos.
+# Marcas que el INEGI escribe en lugar de un dato y que se convierten en NA. En
+# los principales resultados de los censos y de los conteos: "*" (dato
+# reservado), "N/D" (no disponible) y "N/A", que el INEGI escribe sin
+# documentarla en los indicadores que no se pueden calcular porque su divisor
+# es cero (relacion hombres-mujeres y promedio de hijos nacidos vivos del ITER
+# y del AGEB de 2020). En las localidades, ademas, "NA" (no aplica): en las de
+# 2010 marca las variables que no se investigaron en localidades con menos de
+# 50 viviendas; "NE" (no especificado) y "NDAI" (no disponible por ausencia de
+# informante) se conservan como texto. En los principales resultados por
+# localidad de la Encuesta Intercensal 2025, "MI" (no disponible por muestra
+# insuficiente) y "NA" (no aplica), segun el descriptor de esa base de datos.
 poblacion_faltantes <- function(base) {
   switch(
     base,
     iter = ,
     ageb = ,
-    localidades = ,
-    viviendas = c("*", "N/D"),
+    viviendas = c("*", "N/D", "N/A"),
+    localidades = c("*", "N/D", "N/A", "NA"),
     resultados = c("MI", "NA"),
     NULL
   )
@@ -447,10 +453,12 @@ poblacion_claves <- function(estado, archivos, descripcion) {
 }
 
 # Entidad que se descarga cuando no se indica `estado`: todo el pais, salvo en
-# la muestra y en las bases sin archivo nacional, donde se descarga solo
-# Aguascalientes para no hacer sin pedirlo una descarga grande.
+# la muestra, en el entorno urbano y en las bases sin archivo nacional, donde
+# se descarga solo Aguascalientes para no hacer sin pedirlo una descarga
+# grande. El entorno urbano de 2020 tiene archivo nacional, pero su tabla de
+# vialidades tiene cerca de 8 millones de filas.
 poblacion_estado_omision <- function(base, archivos) {
-  if (base == "muestra" || !"00" %in% archivos$clave) "01" else "00"
+  if (base %in% c("muestra", "entorno") || !"00" %in% archivos$clave) "01" else "00"
 }
 
 # Aviso de que se descarga Aguascalientes por omision, con el tamaño de la
@@ -668,6 +676,20 @@ armonizar_tablas <- function(tablas) {
   tablas
 }
 
+# Pasa a mayusculas los nombres de las columnas. El INEGI los publica en
+# mayusculas, con excepciones: en la muestra del Censo 2010, el archivo del
+# Estado de Mexico trae "tam_loc" donde los demas traen "TAM_LOC". Se hace
+# antes de combinar las entidades, para que la misma columna no quede partida
+# en dos. Si dos columnas de una tabla solo se distinguen por las mayusculas,
+# sus nombres no se cambian.
+nombres_mayusculas <- function(datos) {
+  nombres <- toupper(names(datos))
+  if (!anyDuplicated(nombres)) {
+    names(datos) <- nombres
+  }
+  datos
+}
+
 # Une las tablas, ya armonizadas, de varias entidades.
 unir_tablas <- function(tablas) {
   if (length(tablas) == 1) {
@@ -831,6 +853,66 @@ poblacion_convertir <- function(datos, base) {
   aplicar_conversion(datos, poblacion_decidir_conversion(list(datos), base))
 }
 
+# Devuelve la altitud como numero en todos los casos. Es una medida, pero el
+# INEGI la publica como texto y con dos rarezas: las altitudes bajo el nivel
+# del mar llevan el signo despues de los ceros ("00-2" son 2 metros bajo el
+# nivel del mar) y algun valor no es un numero ("54O", con la letra O, en una
+# localidad del ITER de 1995). Los valores que no se pueden leer pasan a NA,
+# con una advertencia que dice de que localidades son. Una altitud sin ningun
+# valor (ITER de 1990) queda como numero, toda en NA.
+poblacion_altitud <- function(datos) {
+  columna <- names(datos)[toupper(names(datos)) == "ALTITUD"]
+  if (length(columna) != 1 || !is.character(datos[[columna]])) {
+    return(datos)
+  }
+  texto <- trimws(datos[[columna]])
+  texto[!is.na(texto) & !nzchar(texto)] <- NA_character_
+  bajo_el_mar <- !is.na(texto) & grepl("^0*-[0-9]+$", texto)
+  texto[bajo_el_mar] <- sub("^0*-", "-", texto[bajo_el_mar])
+  ilegibles <- which(!is.na(texto) & !grepl("^-?[0-9]+([.][0-9]+)?$", texto))
+  if (length(ilegibles) > 0) {
+    mostradas <- utils::head(ilegibles, 5)
+    partes <- lapply(c("ent", "mun", "loc"), function(tipo) {
+      clave <- columna_clave(datos, tipo)
+      if (is.na(clave)) NULL else as.character(datos[[clave]][mostradas])
+    })
+    partes <- partes[!vapply(partes, is.null, logical(1))]
+    claves <- if (length(partes) > 0) do.call(paste, c(partes, sep = "-")) else paste("fila", mostradas)
+    nombre <- names(datos)[toupper(names(datos)) == "NOM_LOC"]
+    if (length(nombre) == 1) {
+      claves <- paste(claves, trimws(datos[[nombre]][mostradas]))
+    }
+    detalle <- paste0(claves, " (\"", texto[mostradas], "\")", collapse = "; ")
+    if (length(ilegibles) > length(mostradas)) {
+      detalle <- paste0(detalle, " y ", length(ilegibles) - length(mostradas), " m\u00e1s")
+    }
+    warning(
+      "La altitud de ", length(ilegibles), if (length(ilegibles) == 1) " localidad" else " localidades",
+      " no es un n\u00famero y se devuelve como NA: ", detalle, ".",
+      call. = FALSE
+    )
+    texto[ilegibles] <- NA_character_
+  }
+  numero <- as.numeric(texto)
+  enteros <- all(is.na(numero) | (numero == floor(numero) & abs(numero) < .Machine$integer.max))
+  datos[[columna]] <- if (enteros) as.integer(numero) else numero
+  datos
+}
+
+# Aviso de los principales resultados por localidad del Conteo 1995: Chiapas
+# tiene menos habitantes en el ITER que en los resultados definitivos, y con
+# el, el total nacional del archivo. Se muestra cuando la descarga incluye a
+# Chiapas o a todo el pais.
+poblacion_avisar_iter1995 <- function(programa, year, base, claves) {
+  if (programa == "conteo" && year == 1995 && base == "iter" && any(c("00", "07") %in% claves)) {
+    message(
+      "En el ITER de 1995, Chiapas tiene 3,065,100 habitantes, 519,686 menos que en los resultados ",
+      "definitivos del Conteo (3,584,786); por eso el total nacional del archivo es 90,638,604 y no 91,158,290."
+    )
+  }
+  invisible(NULL)
+}
+
 # Lee las tablas de las entidades con `leer()` y las prepara: claves
 # geograficas, datos faltantes y tipos de las columnas; despues las une. Cada
 # entidad se convierte a numero antes de unirlas, para que no esten en memoria
@@ -842,7 +924,7 @@ poblacion_convertir <- function(datos, base) {
 # existe dentro de esta funcion y la memoria de cada tabla original se libera
 # en cuanto se convierte.
 poblacion_preparar <- function(leer, base) {
-  tablas <- armonizar_tablas(leer())
+  tablas <- armonizar_tablas(lapply(leer(), nombres_mayusculas))
   faltantes <- poblacion_faltantes(base)
   for (i in seq_along(tablas)) {
     tablas[[i]] <- poblacion_normalizar_claves(tablas[[i]], base)
@@ -917,6 +999,14 @@ poblacion_obtener <- function(programa, year, base, estado, tabla, nivel) {
       "de la que tienen muchas computadoras. Si solo necesitas algunas entidades, ind\u00edcalas en `estado`."
     )
   }
+  if (base == "entorno" && identical(claves, "00")) {
+    message(
+      "Leer el entorno urbano de todo el pa\u00eds (", tamano_texto(seleccion$bytes), " comprimidos) puede ",
+      "requerir m\u00e1s memoria de la que tienen muchas computadoras: la tabla de manzanas ocupa unos 600 MB ",
+      "y la de vialidades, m\u00e1s de 2 GB. Si solo necesitas algunas entidades, ind\u00edcalas en `estado`."
+    )
+  }
+  poblacion_avisar_iter1995(programa, year, base, claves)
 
   patron <- if (is.na(tabla)) NULL else poblacion_tablas(programa, year, base)[[tabla]]
   datos <- poblacion_preparar(function() poblacion_leer_entidades(seleccion, patron, tabla), base)
@@ -926,6 +1016,7 @@ poblacion_obtener <- function(programa, year, base, estado, tabla, nivel) {
   if (!is.null(nivel)) {
     datos <- poblacion_filtrar_nivel(datos, base, nivel, nivel_explicito)
   }
+  datos <- poblacion_altitud(datos)
   rownames(datos) <- NULL
   attr(datos, "fuente") <- seleccion$url
   datos

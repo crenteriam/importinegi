@@ -428,3 +428,30 @@ test_that("cpv_censo() lee archivos CSV de datos abiertos cuando el registro los
   expect_identical(suppressMessages(cpv_censo(2020, estado = "nacional")), iter)
   expect_error(suppressMessages(cpv_censo(2020)), "no tiene el archivo de .* para: \"Aguascalientes\"")
 })
+
+test_that("cpv_censo() descarga Aguascalientes por omision en el entorno urbano de 2020", {
+  pedidos <- NULL
+  local_mocked_bindings(poblacion_leer_entidades = function(seleccion, patron, tabla) {
+    pedidos <<- seleccion
+    lapply(seleccion$clave, function(clave) data.frame(ENT = clave, MUN = "001", stringsAsFactors = FALSE))
+  })
+  mensajes <- testthat::capture_messages(entorno <- cpv_censo(2020, "entorno"))
+  expect_identical(pedidos$clave, "01")
+  expect_true(any(grepl(
+    "No indicaste `estado`: se descargan los datos de Aguascalientes. Para todo el pa\u00eds usa estado = \"nacional\" (archivo nacional de 129 MB).",
+    mensajes, fixed = TRUE
+  )))
+  expect_false(any(grepl("memoria", mensajes)))
+  # todo el pais se pide con estado = "nacional", y entonces se avisa de la memoria
+  mensajes <- testthat::capture_messages(entorno <- cpv_censo(2020, "entorno", estado = "nacional", tabla = "vialidades"))
+  expect_identical(pedidos$clave, "00")
+  expect_true(any(grepl(
+    "Leer el entorno urbano de todo el pa\u00eds (129 MB comprimidos) puede requerir m\u00e1s memoria de la que tienen muchas computadoras",
+    mensajes, fixed = TRUE
+  )))
+  expect_false(any(grepl("No indicaste `estado`", mensajes)))
+  mensajes <- testthat::capture_messages(entorno <- cpv_censo(2020, "entorno", estado = c("Colima", "Nayarit")))
+  expect_identical(pedidos$clave, c("06", "18"))
+  expect_identical(entorno$ENT, c("06", "18"))
+  expect_false(any(grepl("memoria", mensajes)))
+})

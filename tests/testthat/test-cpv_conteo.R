@@ -198,3 +198,21 @@ test_that("las reglas del conteo encuentran sus archivos en el registro del paqu
   expect_true(all(grepl("/microdatos/viviendas/vivloc2005_", poblacion_archivos("conteo", 2005L, "viviendas")$url)))
   expect_true(all(grepl("/microdatos/iter/", poblacion_archivos("conteo", 2005L, "iter")$url)))
 })
+
+test_that("cpv_conteo() avisa de la diferencia de Chiapas en el ITER de 1995", {
+  aviso <- "En el ITER de 1995, Chiapas tiene 3,065,100 habitantes, 519,686 menos que en los resultados definitivos"
+  expect_message(poblacion_avisar_iter1995("conteo", 1995L, "iter", "00"), aviso, fixed = TRUE)
+  expect_message(poblacion_avisar_iter1995("conteo", 1995L, "iter", c("06", "07")), aviso, fixed = TRUE)
+  expect_message(poblacion_avisar_iter1995("conteo", 1995L, "iter", "06"), NA)
+  expect_message(poblacion_avisar_iter1995("conteo", 2005L, "iter", "00"), NA)
+  expect_message(poblacion_avisar_iter1995("conteo", 1995L, "muestra", "07"), NA)
+  expect_message(poblacion_avisar_iter1995("censo", 1990L, "iter", "00"), NA)
+  servidor <- censo_local()
+  mensajes <- testthat::capture_messages(nacional <- cpv_conteo(1995))
+  expect_true(any(grepl(aviso, mensajes, fixed = TRUE)))
+  expect_true(any(grepl("90,638,604 y no 91,158,290", mensajes, fixed = TRUE)))
+  mensajes <- testthat::capture_messages(colima <- cpv_conteo(1995, estado = "Colima"))
+  expect_false(any(grepl("Chiapas", mensajes)))
+  mensajes <- testthat::capture_messages(iter2005 <- cpv_conteo(2005))
+  expect_false(any(grepl("Chiapas", mensajes)))
+})

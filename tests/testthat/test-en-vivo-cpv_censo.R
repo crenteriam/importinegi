@@ -92,11 +92,83 @@ test_that("EN VIVO: cpv_censo() descarga el archivo nacional del ITER", {
   expect_identical(sort(entidades), sprintf("%02d", 1:32))
 })
 
-test_that("EN VIVO: cpv_censo() descarga Aguascalientes por omision en las bases sin archivo nacional", {
+test_that("EN VIVO: cpv_censo() descarga Aguascalientes por omision en las bases sin archivo nacional y en el entorno urbano", {
   en_vivo()
   mensajes <- testthat::capture_messages(entorno <- cpv_censo(2010, "entorno"))
   expect_match(mensajes[1], "No indicaste `estado`: se descargan los datos de Aguascalientes")
   expect_identical(unique(entorno[[columna_clave(entorno, "ent")]]), "01")
+  # El entorno de 2020 tiene archivo nacional (129 MB), pero sin `estado` se
+  # descarga Aguascalientes, como en 2010
+  for (tabla in c("manzanas", "vialidades")) {
+    mensajes <- testthat::capture_messages(entorno <- cpv_censo(2020, "entorno", tabla = tabla))
+    expect_match(mensajes[1], "No indicaste `estado`: se descargan los datos de Aguascalientes. Para todo el pa\u00eds usa estado = \"nacional\" \\(archivo nacional de 129 MB\\)\\.")
+    expect_false(any(grepl("memoria", mensajes)))
+    expect_identical(unique(entorno[[columna_clave(entorno, "ent")]]), "01", info = tabla)
+    describir_tabla(paste("2020 entorno por omision", tabla), entorno)
+  }
+})
+
+test_that("EN VIVO: cpv_censo() combina la muestra de 2010 de Mexico con la de otra entidad", {
+  en_vivo()
+  # El archivo de Mexico trae `tam_loc` en minusculas y los demas, `TAM_LOC`
+  expect_warning(
+    mensajes <- testthat::capture_messages(
+      migrantes <- cpv_censo(2010, "muestra", estado = c("Colima", "M\u00e9xico"), tabla = "migrantes")
+    ),
+    NA
+  )
+  describir_tabla("2010 muestra migrantes 06 y 15", migrantes)
+  expect_identical(ncol(migrantes), 27L)
+  expect_identical(names(migrantes), toupper(names(migrantes)))
+  expect_true("TAM_LOC" %in% names(migrantes))
+  expect_false(anyNA(migrantes$TAM_LOC))
+  expect_identical(sort(unique(migrantes$ENT)), c("06", "15"))
+  mexico <- suppressMessages(cpv_censo(2010, "muestra", estado = "M\u00e9xico", tabla = "migrantes"))
+  expect_true("TAM_LOC" %in% names(mexico))
+  expect_identical(nrow(mexico), sum(migrantes$ENT == "15"))
+})
+
+test_that("EN VIVO: cpv_censo() convierte las marcas del ITER y del AGEB de 2020 y devuelve la altitud como numero", {
+  en_vivo()
+  # Baja California: tiene "N/A" en REL_H_M y PROM_HNV, y altitudes bajo el
+  # nivel del mar escritas como "00-2"
+  expect_warning(iter <- suppressMessages(cpv_censo(2020, estado = "Baja California", nivel = "todos")), NA)
+  describir_tabla("2020 iter 02", iter)
+  expect_true(is.numeric(iter$REL_H_M))
+  expect_true(is.numeric(iter$PROM_HNV))
+  expect_true(is.integer(iter$ALTITUD))
+  cat("[en vivo] 2020 iter 02: REL_H_M NA = ", sum(is.na(iter$REL_H_M)), "; PROM_HNV NA = ", sum(is.na(iter$PROM_HNV)),
+      "; altitudes negativas = ", sum(iter$ALTITUD < 0, na.rm = TRUE), " (minima ", min(iter$ALTITUD, na.rm = TRUE),
+      "); altitud NA = ", sum(is.na(iter$ALTITUD)), "\n", sep = "")
+  expect_gt(sum(iter$ALTITUD < 0, na.rm = TRUE), 0)
+  texto <- names(iter)[vapply(iter, is.character, logical(1))]
+  expect_false(any(vapply(iter[texto], function(x) any(x %in% c("*", "N/D", "N/A")), logical(1))))
+  # Las coordenadas siguen siendo texto
+  expect_type(iter$LONGITUD, "character")
+  # Con otra entidad, las mismas clases
+  colima <- suppressMessages(cpv_censo(2020, estado = "Colima", nivel = "todos"))
+  clases <- function(x) vapply(x, function(columna) class(columna)[1], character(1))
+  expect_identical(clases(colima)[c("ALTITUD", "REL_H_M", "PROM_HNV")], clases(iter)[c("ALTITUD", "REL_H_M", "PROM_HNV")])
+  expect_warning(ageb <- suppressMessages(cpv_censo(2020, "ageb", estado = "Colima", nivel = "todos")), NA)
+  expect_true(is.numeric(ageb$REL_H_M))
+  expect_true(is.numeric(ageb$PROM_HNV))
+  cat("[en vivo] 2020 ageb 06: REL_H_M NA = ", sum(is.na(ageb$REL_H_M)), "; PROM_HNV NA = ", sum(is.na(ageb$PROM_HNV)), "\n", sep = "")
+})
+
+test_that("EN VIVO: cpv_censo() convierte \"NA\" en las localidades de 2010 y conserva \"NE\" y \"NDAI\"", {
+  en_vivo()
+  localidades <- suppressMessages(cpv_censo(2010, "localidades", estado = "Colima"))
+  describir_tabla("2010 localidades 06", localidades)
+  texto <- names(localidades)[vapply(localidades, is.character, logical(1))]
+  cuenta <- function(marca) sum(vapply(localidades[texto], function(x) sum(x == marca, na.rm = TRUE), numeric(1)))
+  cat("[en vivo] 2010 localidades 06: celdas con \"NA\" de texto = ", cuenta("NA"), "; \"N/A\" = ", cuenta("N/A"),
+      "; \"NE\" = ", cuenta("NE"), "; \"NDAI\" = ", cuenta("NDAI"), "; \"*\" = ", cuenta("*"), "; NA = ", sum(is.na(localidades[texto])),
+      "\n", sep = "")
+  expect_identical(cuenta("NA"), 0)
+  expect_identical(cuenta("N/A"), 0)
+  expect_identical(cuenta("*"), 0)
+  expect_gt(cuenta("NE") + cuenta("NDAI"), 0)
+  expect_gt(sum(is.na(localidades[texto])), 0)
 })
 
 test_that("EN VIVO: cpv_censo() descarga los resultados por AGEB y manzana", {
