@@ -1041,7 +1041,10 @@ poblacion_obtener <- function(programa, year, base, estado, tabla, nivel) {
       tamano_texto(seleccion$bytes), " en total)."
     )
   }
-  if (base == "muestra" && sumar_bytes(seleccion$bytes) > 500 * 1024^2) {
+  # Medido con la muestra del Censo 2020 de todo el pais (466 MB comprimidos):
+  # la tabla de viviendas ocupa 1.6 GB y leerla llego a usar 5 GB; la de
+  # personas tiene 15 millones de filas y 91 columnas.
+  if (base == "muestra" && sumar_bytes(seleccion$bytes) > 300 * 1024^2) {
     message(
       "Leer esta muestra (", tamano_texto(seleccion$bytes), " comprimidos) puede requerir m\u00e1s memoria ",
       "de la que tienen muchas computadoras. Si solo necesitas algunas entidades, ind\u00edcalas en `estado`."

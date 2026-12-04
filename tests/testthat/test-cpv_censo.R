@@ -481,7 +481,12 @@ test_that("la muestra nacional del Censo 2020 se arma con los archivos de las 32
   expect_identical(pais$ENT, sprintf("%02d", 1:32))
   expect_identical(attr(pais, "fuente"), archivos$url)
   expect_true(any(grepl("Se descargar\u00e1n 32 archivos del INEGI (466 MB en total).", mensajes, fixed = TRUE)))
+  expect_true(any(grepl("Leer esta muestra (466 MB comprimidos) puede requerir m\u00e1s memoria de la que tienen muchas computadoras.", mensajes, fixed = TRUE)))
   expect_false(any(grepl("Deflate64", mensajes)))
+  # Con algunas entidades no hay aviso de memoria
+  mensajes <- testthat::capture_messages(dos <- cpv_censo(2020, "muestra", estado = c("Colima", "Oaxaca"), tabla = "migrantes"))
+  expect_identical(pedidos$clave, c("06", "20"))
+  expect_false(any(grepl("memoria", mensajes)))
 })
 
 test_that("un zip en Deflate64 se reconoce antes de descomprimir y el error nombra el archivo del INEGI", {

@@ -87,15 +87,15 @@ test_that("cpv_intercensal() combina las entidades de la muestra de 2015 con est
   expect_identical(varias$ENT, c("06", "06", "01", "01", "01"))
 })
 
-test_that("cpv_intercensal() avisa de la memoria en las muestras de mas de 500 MB", {
+test_that("cpv_intercensal() avisa de la memoria en las muestras de mas de 300 MB", {
   censo_local()
   registro <- registro_reducido("intercensal", 2015L, "muestra", c("01", "06"))
   grandes <- registro$proyecto == "eic" & registro$edicion %in% 2015L & registro$formato == "csv"
-  registro$bytes[grandes] <- 400 * 1024^2
+  registro$bytes[grandes] <- 200 * 1024^2
   withr::local_options(importinegi.registro = registro)
   mensajes <- testthat::capture_messages(cpv_intercensal(2015, estado = "nacional"))
   expect_true(any(grepl(
-    "Leer esta muestra \\(800 MB comprimidos\\) puede requerir m\u00e1s memoria de la que tienen muchas computadoras. Si solo necesitas algunas entidades, ind\u00edcalas en `estado`.",
+    "Leer esta muestra \\(400 MB comprimidos\\) puede requerir m\u00e1s memoria de la que tienen muchas computadoras. Si solo necesitas algunas entidades, ind\u00edcalas en `estado`.",
     mensajes
   )))
   # Una sola entidad no llega al umbral

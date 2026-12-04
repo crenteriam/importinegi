@@ -1252,7 +1252,6 @@ fidelidad_poblacion_muestra2020 <- function() {
   # 4. Los mismos registros: filas y suma de FACTOR por entidad, en el nacional
   # (leido por partes con unzip y awk) y en cada archivo por entidad
   tablas <- c(personas = "^per", viviendas = "^viv|^vho", migrantes = "^mig|^min")
-  por_entidad <- list()
   for (tabla in names(tablas)) {
     bloque("m4iguales", {
       entrada <- nombres[grepl(tablas[[tabla]], tolower(basename(nombres)))]
@@ -1292,7 +1291,6 @@ fidelidad_poblacion_muestra2020 <- function() {
           fila
         })
         leidas <- do.call(rbind, leidas)
-        por_entidad[[tabla]] <<- leidas
         junto <- merge(del_nacional, leidas, by = "clave", all = TRUE, suffixes = c(".nal", ".ent"))
         iguales <- !is.na(junto$filas.nal) & !is.na(junto$filas.ent) & junto$filas.nal == junto$filas.ent & junto$factor.nal == junto$factor.ent
         emitir("m4iguales", tabla, "32 entidades", paste0("filas=", format(sum(leidas$filas), big.mark = ",")),
