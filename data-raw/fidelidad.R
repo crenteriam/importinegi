@@ -2075,6 +2075,41 @@ fidelidad_gobierno_explora <- function() {
     for (linea in lineas) emitir("gx2", "linea", substr(uesc(linea), 1, 2700))
     unlink(extraido$carpeta, recursive = TRUE)
   }
+  # Columnas con coma decimal: "coma@2019" revisa todas las tablas de esa
+  # edicion del censo municipal; "coma@cndhf", todas las del CNDHF.
+  for (parte in grep("^coma@", partes, value = TRUE)) {
+    cual <- sub("^coma@", "", parte)
+    prog <- if (identical(cual, "cndhf")) "cndhf" else "cngmd"
+    de_prog <- interno("gobierno_temas")(prog)
+    if (prog == "cngmd") de_prog <- de_prog[de_prog$year == as.integer(cual), ]
+    siglas <- c("NSS", "ND", "NS", "NA", "NP", "NE", "N/A", "NO APLICA", "SN", "S/N")
+    vistas <- 0
+    for (i in seq_len(nrow(de_prog))) {
+      tema <- de_prog[i, ]
+      tablas <- tryCatch(como_tablas(llamar(interno(prog), list(tema$year, tema$modulo, tema = tema$archivo))$valor), error = function(e) list())
+      for (nombre in names(tablas)) {
+        d <- tablas[[nombre]]
+        if (!is.data.frame(d)) next
+        vistas <- vistas + 1
+        for (columna in names(d)[clases(d) == "character"]) {
+          v <- trimws(d[[columna]])
+          v <- v[!is.na(v) & v != ""]
+          if (!any(grepl("^-?[0-9]+,[0-9]+$", v))) next
+          resto <- v[!toupper(v) %in% siglas]
+          coma <- grepl("^-?[0-9]+,[0-9]+$", resto)
+          numero <- grepl("^-?([0-9]+([.][0-9]*)?|[.][0-9]+)$", resto)
+          otros <- resto[!(coma | numero)]
+          emitir("gx5", prog, tema$year, tema$modulo, paste0(tema$archivo, "/", nombre, "$", columna), paste0("n=", length(v)), paste0("siglas=", length(v) - length(resto)),
+                 paste0("coma=", sum(coma)), paste0("numero=", sum(numero)), paste0("con punto=", sum(grepl(".", resto[numero], fixed = TRUE))), paste0("otros=", length(otros)),
+                 paste0("coma de miles=", sum(grepl("^-?[0-9]{1,3}(,[0-9]{3})+([.][0-9]+)?$", resto))),
+                 paste0("ej=", paste(utils::head(unique(resto[coma]), 4), collapse = " ; ")),
+                 paste0("ej otros=", recortar(paste(uesc(utils::head(unique(otros), 5)), collapse = " ; "), 160)))
+        }
+      }
+      invisible(gc())
+    }
+    emitir("gx5", prog, cual, paste0("temas=", nrow(de_prog)), paste0("tablas=", vistas))
+  }
   if ("folio" %in% partes) {
     for (year in c(2019, 2021, 2023)) {
       de_year <- temas[temas$year == year & temas$modulo %in% c("agua", "residuos"), ]
