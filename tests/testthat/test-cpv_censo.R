@@ -335,7 +335,7 @@ test_that("las reglas de cada base encuentran sus archivos en el registro del pa
     c(2000, "iter", 33), c(2000, "muestra", 32),
     c(2010, "iter", 33), c(2010, "ageb", 32), c(2010, "muestra", 32),
     c(2010, "localidades", 33), c(2010, "entorno", 32),
-    c(2020, "iter", 33), c(2020, "ageb", 32), c(2020, "muestra", 33),
+    c(2020, "iter", 33), c(2020, "ageb", 32), c(2020, "muestra", 32),
     c(2020, "localidades", 33), c(2020, "entorno", 33)
   )
   for (caso in esperado) {
@@ -454,4 +454,82 @@ test_that("cpv_censo() descarga Aguascalientes por omision en el entorno urbano 
   expect_identical(pedidos$clave, c("06", "18"))
   expect_identical(entorno$ENT, c("06", "18"))
   expect_false(any(grepl("memoria", mensajes)))
+})
+
+test_that("la muestra nacional del Censo 2020 se arma con los archivos de las 32 entidades", {
+  # El INEGI comprimio el archivo nacional con Deflate64, que utils::unzip() no
+  # abre. El registro lo conserva, pero la funcion no lo usa.
+  expect_identical(poblacion_zip_ilegibles(), "Censo2020_CA_eum_csv.zip")
+  registro <- registro_inegi()
+  expect_true(all(poblacion_zip_ilegibles() %in% basename(registro_url(registro))))
+  archivos <- poblacion_archivos("censo", 2020L, "muestra")
+  expect_identical(archivos$clave, sprintf("%02d", 1:32))
+  expect_false(any(basename(archivos$url) %in% poblacion_zip_ilegibles()))
+  expect_identical(poblacion_claves("nacional", archivos, "la muestra de 2020"), sprintf("%02d", 1:32))
+  # Las demas bases con archivo nacional lo conservan
+  expect_true("00" %in% poblacion_archivos("censo", 2020L, "iter")$clave)
+  expect_true("00" %in% poblacion_archivos("censo", 2020L, "entorno")$clave)
+  expect_true("00" %in% poblacion_archivos("intercensal", 2025L, "muestra")$clave)
+
+  pedidos <- NULL
+  local_mocked_bindings(poblacion_leer_entidades = function(seleccion, patron, tabla) {
+    pedidos <<- seleccion
+    lapply(seleccion$clave, function(clave) data.frame(ENT = clave, FACTOR = "5", stringsAsFactors = FALSE))
+  })
+  mensajes <- testthat::capture_messages(pais <- cpv_censo(2020, "muestra", estado = "nacional", tabla = "migrantes"))
+  expect_identical(pedidos$clave, sprintf("%02d", 1:32))
+  expect_identical(pais$ENT, sprintf("%02d", 1:32))
+  expect_identical(attr(pais, "fuente"), archivos$url)
+  expect_true(any(grepl("Se descargar\u00e1n 32 archivos del INEGI (466 MB en total).", mensajes, fixed = TRUE)))
+  expect_false(any(grepl("Deflate64", mensajes)))
+})
+
+test_that("un zip en Deflate64 se reconoce antes de descomprimir y el error nombra el archivo del INEGI", {
+  zip <- muestra("sig/capa_deflate64.zip")
+  error <- tryCatch(poblacion_descomprimir(zip, "dbf", nombre = "Censo2020_CA_eum_csv.zip"), error = function(e) e)
+  expect_s3_class(error, "importinegi_metodo_zip")
+  expect_match(
+    conditionMessage(error),
+    "R no puede descomprimir \"2025_1_00_FM.dbf\" de Censo2020_CA_eum_csv.zip: el INEGI lo comprimi\u00f3 con Deflate64, un m\u00e9todo que utils::unzip\\(\\) no maneja\\."
+  )
+  # Solo se revisa lo que se va a extraer; un zip en Deflate pasa
+  expect_true(poblacion_exigir_metodos(zip, posiciones = integer()))
+  expect_error(poblacion_exigir_metodos(zip, posiciones = 2L, nombre = "x.zip"), class = "importinegi_metodo_zip")
+  expect_true(poblacion_exigir_metodos(muestra("censo/iter2020_06.zip")))
+  expect_true(poblacion_exigir_metodos(tempfile(fileext = ".zip")))
+})
+
+test_that("si el archivo nacional no se puede descomprimir, se leen los archivos por entidad", {
+  metodo <- function() {
+    stop(structure(
+      class = c("importinegi_metodo_zip", "error", "condition"),
+      list(message = "R no puede descomprimir \"Personas00.CSV\" de nacional.zip: el INEGI lo comprimi\u00f3 con Deflate64, un m\u00e9todo que utils::unzip() no maneja.", call = NULL)
+    ))
+  }
+  pedidos <- list()
+  local_mocked_bindings(poblacion_leer_entidades = function(seleccion, patron, tabla) {
+    pedidos[[length(pedidos) + 1]] <<- seleccion$clave
+    if ("00" %in% seleccion$clave) {
+      metodo()
+    }
+    lapply(seleccion$clave, function(clave) data.frame(CVE_ENT = clave, FACTOR = "5", stringsAsFactors = FALSE))
+  })
+  # La muestra de la Encuesta Intercensal 2025 tiene archivo nacional y por entidad
+  mensajes <- testthat::capture_messages(pais <- cpv_intercensal(2025, estado = "nacional"))
+  expect_identical(pedidos[[1]], "00")
+  expect_identical(pedidos[[2]], sprintf("%02d", 1:32))
+  expect_identical(pais$CVE_ENT, sprintf("%02d", 1:32))
+  expect_length(attr(pais, "fuente"), 32)
+  expect_true(any(grepl(
+    "comprimi\u00f3 con Deflate64, un m\u00e9todo que utils::unzip() no maneja. En su lugar se descargan los 32 archivos por entidad (727 MB en total), que traen los mismos datos.",
+    mensajes, fixed = TRUE
+  )))
+  # Sin archivos por entidad no hay con que sustituirlo: error que dice la causa
+  expect_error(
+    suppressMessages(cpv_intercensal(2025, "resultados")),
+    "comprimi\u00f3 con Deflate64, un m\u00e9todo que utils::unzip\\(\\) no maneja\\. Puedes descomprimir el archivo con otro programa"
+  )
+  # Con una entidad, el error es del archivo de esa entidad
+  local_mocked_bindings(poblacion_leer_entidades = function(seleccion, patron, tabla) metodo())
+  expect_error(suppressMessages(cpv_censo(2020, "muestra", estado = "Colima")), "Puedes descomprimir el archivo con otro programa")
 })

@@ -254,3 +254,53 @@ test_that("EN VIVO: cpv_censo() descarga las localidades y el entorno urbano", {
     }
   }
 })
+
+test_that("EN VIVO: los archivos por entidad de la muestra de 2020 se pueden descomprimir con R y el nacional no", {
+  en_vivo()
+  # Solo se lee el indice de cada zip (una solicitud parcial por archivo)
+  archivos <- poblacion_archivos("censo", 2020L, "muestra")
+  expect_identical(archivos$clave, sprintf("%02d", 1:32))
+  metodos <- lapply(archivos$url, function(url) zip_remoto_indice(url)$metodo)
+  cat("[en vivo] 2020 muestra, metodos de compresion de los 32 zip por entidad: ",
+      paste(names(table(unlist(metodos))), table(unlist(metodos)), sep = ":", collapse = " "), "\n", sep = "")
+  expect_true(all(unlist(metodos) %in% c(0, 8)))
+  expect_true(all(lengths(metodos) == 3))
+
+  # El archivo nacional sigue en el registro. Si el INEGI lo publica de nuevo en
+  # Deflate, esta prueba falla: entonces se quita de poblacion_zip_ilegibles()
+  registro <- registro_inegi()
+  nacional <- registro_url(registro)[basename(registro_url(registro)) %in% poblacion_zip_ilegibles()]
+  expect_length(nacional, 1)
+  indice <- zip_remoto_indice(nacional)
+  cat("[en vivo] 2020 muestra, archivo nacional: ", paste0(indice$nombre, " (", zip_metodo(indice$metodo), ", ",
+      round(indice$comprimido / 1024^2), " MB comprimido, ", round(indice$tamano / 1024^2), " MB)", collapse = "; "), "\n", sep = "")
+  expect_true(all(indice$metodo == 9), info = "el archivo nacional ya no esta en Deflate64: revisar poblacion_zip_ilegibles()")
+})
+
+test_that("EN VIVO (medicion): la muestra del Censo 2020 de todo el pais se arma con las 32 entidades", {
+  en_vivo()
+  skip_if_not(identical(Sys.getenv("IMPORTINEGI_MEDIR_MEMORIA"), "true"), "La medicion solo corre con IMPORTINEGI_MEDIR_MEMORIA=true")
+  # Descarga los 32 archivos (466 MB); las tablas de migrantes y de viviendas
+  # caben en la memoria de la tarea
+  invisible(gc(reset = TRUE))
+  inicio <- Sys.time()
+  expect_warning(
+    mensajes <- testthat::capture_messages(migrantes <- cpv_censo(2020, "muestra", estado = "nacional", tabla = "migrantes")),
+    NA
+  )
+  describir_tabla("2020 muestra migrantes nacional", migrantes)
+  expect_true(any(grepl("Se descargar\u00e1n 32 archivos del INEGI", mensajes, fixed = TRUE)))
+  expect_identical(sort(unique(migrantes$ENT)), sprintf("%02d", 1:32))
+  expect_length(attr(migrantes, "fuente"), 32)
+  viviendas <- suppressMessages(cpv_censo(2020, "muestra", estado = "nacional", tabla = "viviendas"))
+  memoria <- gc()
+  describir_tabla("2020 muestra viviendas nacional", viviendas)
+  cat("[en vivo] 2020 muestra nacional: migrantes ", nrow(migrantes), " filas; viviendas ", nrow(viviendas), " filas, ",
+      round(as.numeric(utils::object.size(viviendas)) / 1024^2), " MB; suma de FACTOR de las viviendas = ", sum(viviendas$FACTOR),
+      "; maximo de memoria = ", round(sum(memoria[, 6])), " MB; ",
+      round(as.numeric(difftime(Sys.time(), inicio, units = "mins")), 1), " min\n", sep = "")
+  expect_identical(sort(unique(viviendas$ENT)), sprintf("%02d", 1:32))
+  expect_false(anyNA(viviendas$FACTOR))
+  # Viviendas particulares habitadas del Censo 2020: 35.2 millones
+  expect_true(abs(sum(viviendas$FACTOR) - 35219141) / 35219141 < 0.01)
+})

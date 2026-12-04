@@ -188,7 +188,7 @@ test_that("la entidad por omision es Aguascalientes en la muestra, en el entorno
   expect_identical(poblacion_estado_omision("iter", poblacion_archivos("censo", 2020L, "iter")), "00")
   expect_message(
     poblacion_avisar_omision("muestra", poblacion_archivos("censo", 2020L, "muestra")),
-    "se descarga la muestra de Aguascalientes. Para todo el pa\u00eds usa estado = \"nacional\" \\(archivo nacional de 464 MB\\)\\."
+    "se descarga la muestra de Aguascalientes. Para todo el pa\u00eds usa estado = \"nacional\" \\(32 archivos, 466 MB en total\\)\\."
   )
   expect_message(
     poblacion_avisar_omision("entorno", poblacion_archivos("censo", 2020L, "entorno")),

@@ -42,7 +42,9 @@ test_that("bases_importinegi() describe las bases del Censo de Poblacion y Vivie
   expect_identical(fila(2010, "entorno")$tablas, "")
   expect_identical(fila(2020, "entorno")$tablas, "manzanas, vialidades")
   expect_identical(fila(2020, "iter")$formato, "csv")
-  expect_identical(fila(2020, "muestra")$cobertura, "nacional y por entidad")
+  # El archivo nacional de la muestra de 2020 esta en Deflate64, que R no abre:
+  # el paquete arma el pais con los 32 archivos por entidad
+  expect_identical(fila(2020, "muestra")$cobertura, "por entidad")
   # Tamano: el archivo nacional si existe; si no, la suma de las entidades
   expect_equal(fila(2010, "iter")$tamano_mb, 37.6)
   expect_equal(fila(2010, "muestra")$tamano_mb, 345.3, tolerance = 0.01)

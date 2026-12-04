@@ -416,8 +416,27 @@ poblacion_archivos <- function(programa, year, base) {
   filas <- filas[!duplicated(filas$clave), ]
   filas <- filas[order(filas$clave), ]
   filas$url <- registro_url(filas)
+  # Un archivo nacional que R no puede descomprimir no se usa si la base tiene
+  # tambien los archivos por entidad: "nacional" se arma con ellos.
+  ilegible <- filas$clave == "00" & basename(filas$url) %in% poblacion_zip_ilegibles()
+  if (any(ilegible) && !all(filas$clave == "00")) {
+    filas <- filas[!ilegible, ]
+  }
   rownames(filas) <- NULL
   filas[, c("clave", "formato", "tamano", "bytes", "url")]
+}
+
+# Archivos nacionales que utils::unzip() no puede abrir porque el INEGI los
+# comprimio con Deflate64 (metodo 9 del formato zip); R solo abre Deflate
+# (metodo 8) y los archivos sin comprimir. De los 23 zip del registro en
+# Deflate64, este es el unico de un formato que el paquete lee: el archivo
+# nacional de la muestra del Censo 2020 (464 MB). Los archivos de las 32
+# entidades de la misma muestra (466 MB en total) estan en Deflate y traen los
+# mismos registros, asi que "nacional" se arma con ellos. Si el INEGI vuelve a
+# publicar el archivo en Deflate, basta quitarlo de esta lista: lo avisa la
+# prueba en vivo que lee su indice (tests/testthat/test-en-vivo-cpv_censo.R).
+poblacion_zip_ilegibles <- function() {
+  "Censo2020_CA_eum_csv.zip"
 }
 
 # Claves de las entidades pedidas en `estado`, ya verificadas contra los
@@ -545,7 +564,7 @@ poblacion_leer <- function(url, formato, tamano = NULL, patron = NULL, tabla = N
   if (identical(formato, "xlsx")) {
     return(leer_tabla(archivo))
   }
-  carpeta <- poblacion_descomprimir(archivo, formato, patron)
+  carpeta <- poblacion_descomprimir(archivo, formato, patron, nombre = basename(url))
   on.exit(unlink(carpeta, recursive = TRUE), add = TRUE)
   leer_tabla(poblacion_elegir_tabla(carpeta, formato, patron, tabla, archivo = basename(url)))
 }
@@ -556,13 +575,42 @@ poblacion_leer <- function(url, formato, tamano = NULL, patron = NULL, tabla = N
 # descomprimirlas todas ocuparia varios GB de disco. La eleccion sigue las mismas
 # reglas que poblacion_elegir_tabla(). Si el zip trae otros zip o si hay mas de
 # un candidato, descomprime todo y poblacion_elegir_tabla() decide.
-poblacion_descomprimir <- function(zip, formato, patron = NULL) {
+poblacion_descomprimir <- function(zip, formato, patron = NULL, nombre = basename(zip)) {
   contenido <- tryCatch(utils::unzip(zip, list = TRUE)$Name, error = function(e) character())
   elegido <- poblacion_tabla_en_lista(contenido, formato, patron)
+  poblacion_exigir_metodos(zip, if (is.na(elegido)) NULL else match(elegido, contenido), nombre)
   if (is.na(elegido)) {
     return(inegi_descomprimir(zip))
   }
   inegi_descomprimir(zip, anidados = FALSE, archivos = elegido)
+}
+
+# Se detiene, con un error de la clase "importinegi_metodo_zip", si lo que se
+# va a descomprimir usa un metodo que utils::unzip() no abre (solo abre los
+# metodos 0 y 8). Sin esta revision, utils::unzip() dice que el archivo esta
+# dañado. `posiciones` son las entradas del zip que se van a extraer (NULL:
+# todas) y `nombre`, el nombre del archivo del INEGI, para el mensaje. Si el
+# indice no se puede leer, no se detiene: lo hara la descompresion.
+poblacion_exigir_metodos <- function(zip, posiciones = NULL, nombre = basename(zip)) {
+  indice <- tryCatch(zip_indice_local(zip), error = function(e) NULL)
+  if (is.null(indice) || nrow(indice) == 0) {
+    return(invisible(TRUE))
+  }
+  if (!is.null(posiciones)) {
+    indice <- indice[posiciones[!is.na(posiciones) & posiciones <= nrow(indice)], ]
+  }
+  ajenos <- indice[!indice$metodo %in% c(0, 8), ]
+  if (nrow(ajenos) == 0) {
+    return(invisible(TRUE))
+  }
+  mensaje <- paste0(
+    "R no puede descomprimir ", enumerar(basename(ajenos$nombre), maximo = 6), " de ", nombre,
+    ": el INEGI lo comprimi\u00f3 con ", zip_metodo(ajenos$metodo[1]), ", un m\u00e9todo que utils::unzip() no maneja."
+  )
+  stop(structure(
+    class = c("importinegi_metodo_zip", "error", "condition"),
+    list(message = mensaje, call = NULL)
+  ))
 }
 
 # Ruta, dentro de la lista del contenido de un zip, del unico archivo que puede
@@ -1009,7 +1057,21 @@ poblacion_obtener <- function(programa, year, base, estado, tabla, nivel) {
   poblacion_avisar_iter1995(programa, year, base, claves)
 
   patron <- if (is.na(tabla)) NULL else poblacion_tablas(programa, year, base)[[tabla]]
-  datos <- poblacion_preparar(function() poblacion_leer_entidades(seleccion, patron, tabla), base)
+  leer <- function() poblacion_preparar(function() poblacion_leer_entidades(seleccion, patron, tabla), base)
+  datos <- tryCatch(leer(), importinegi_metodo_zip = function(e) {
+    # El archivo nacional usa un metodo de compresion que R no abre: se arma
+    # el pais con los archivos por entidad, si la base los tiene.
+    por_entidad <- archivos[archivos$clave != "00", ]
+    if (!identical(claves, "00") || !is.null(entidades) || nrow(por_entidad) == 0) {
+      detener(conditionMessage(e), " Puedes descomprimir el archivo con otro programa y leer la tabla con R.")
+    }
+    message(
+      conditionMessage(e), " En su lugar se descargan los ", nrow(por_entidad), " archivos por entidad (",
+      tamano_texto(por_entidad$bytes), " en total), que traen los mismos datos."
+    )
+    seleccion <<- por_entidad
+    leer()
+  })
   if (!is.null(entidades)) {
     datos <- poblacion_filtrar_entidades(datos, entidades)
   }

@@ -12,7 +12,8 @@
 # Familias: poblacion (cpv_censo(), cpv_conteo() y cpv_intercensal()), con
 # poblacion_detalle, poblacion_detalle2, poblacion_llaves (columnas de las muestras y llaves para
 # unir sus tablas), poblacion_correcciones (comprobacion de las correcciones
-# de H-37 a H-42 con archivos reales) y poblacion_barrido. A poblacion_barrido se le pueden
+# de H-37 a H-42 con archivos reales), poblacion_muestra2020 (el archivo
+# nacional de la muestra del Censo 2020, H-27) y poblacion_barrido. A poblacion_barrido se le pueden
 # indicar las ediciones despues de dos puntos:
 #   Rscript data-raw/fidelidad.R poblacion_barrido:censo-1990,censo-2000
 #
@@ -1145,12 +1146,198 @@ fidelidad_poblacion_correcciones <- function() {
   emitir("fin", "poblacion_correcciones")
 }
 
+# La muestra del Censo 2020 de todo el pais (H-27): por que R no abre el
+# archivo nacional, con que programas si se abre, si los 32 archivos por
+# entidad traen los mismos registros y cuanto cuesta armar el pais con ellos.
+# Con FIDELIDAD_ZIP_NACIONAL=<zip> se usa ese archivo en lugar del nacional y
+# no se leen las entidades (para probar el script sin red).
+fidelidad_poblacion_muestra2020 <- function() {
+  emitir("inicio", "poblacion_muestra2020", R.version.string)
+  bloque <- function(nombre, expresion) {
+    tryCatch(expresion, error = function(e) emitir(nombre, "ERROR", recortar(conditionMessage(e), 400)))
+  }
+  consola <- function(orden) {
+    salida <- suppressWarnings(tryCatch(system(paste(orden, "2>&1"), intern = TRUE), error = function(e) paste("ERROR:", conditionMessage(e))))
+    if (length(salida) == 0) "(sin salida)" else salida
+  }
+  mb <- function(x) format(round(x / 1024^2, 1), nsmall = 1, big.mark = ",", trim = TRUE)
+  zip_local <- Sys.getenv("FIDELIDAD_ZIP_NACIONAL")
+  simulado <- nzchar(zip_local)
+  options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_muestra2020"))
+  registro <- interno("registro_inegi")()
+  direcciones <- interno("registro_url")(registro)
+  nacional <- direcciones[basename(direcciones) == "Censo2020_CA_eum_csv.zip"]
+  archivos <- interno("poblacion_archivos")("censo", 2020L, "muestra")
+  emitir("m0registro", paste0("nacional=", nacional), paste0("archivos que usa la funcion=", nrow(archivos)),
+         paste0("claves=", paste(range(archivos$clave), collapse = " a ")), paste0("suma=", mb(sum(archivos$bytes)), " MB"))
+
+  # 1. Indices: metodo y tamano de cada tabla, en el nacional y en las entidades
+  if (!simulado) {
+    bloque("m1indice", {
+      indice <- interno("zip_remoto_indice")(nacional)
+      emitir("m1indice", "nacional", paste0(indice$nombre, "[", interno("zip_metodo")(indice$metodo), "; ", mb(indice$comprimido), " MB -> ",
+                                             mb(indice$tamano), " MB]", collapse = " "))
+      todos <- lapply(seq_len(nrow(archivos)), function(i) {
+        x <- interno("zip_remoto_indice")(archivos$url[i])
+        data.frame(clave = archivos$clave[i], nombre = x$nombre, metodo = x$metodo, comprimido = x$comprimido, tamano = x$tamano,
+                   stringsAsFactors = FALSE)
+      })
+      todos <- do.call(rbind, todos)
+      todos$tabla <- tolower(substr(basename(todos$nombre), 1, 3))
+      emitir("m1indice", "32 entidades", paste0("entradas=", nrow(todos)),
+             paste0("metodos=", paste(names(table(todos$metodo)), table(todos$metodo), sep = ":", collapse = " ")),
+             paste(vapply(split(todos, todos$tabla), function(x) {
+               paste0(x$tabla[1], "[", nrow(x), " archivos; ", mb(sum(x$comprimido)), " MB -> ", mb(sum(x$tamano)), " MB; mayor ",
+                      x$clave[which.max(x$tamano)], " ", mb(max(x$tamano)), " MB]")
+             }, character(1)), collapse = " "))
+    })
+  }
+
+  # 2. Que hace R con el archivo nacional
+  zip <- if (simulado) zip_local else tryCatch(suppressMessages(interno("inegi_descargar")(nacional)), error = function(e) e)
+  if (inherits(zip, "error")) {
+    emitir("m2r", "descarga", "ERROR", recortar(conditionMessage(zip), 300))
+    return(invisible(NULL))
+  }
+  lista <- tryCatch(utils::unzip(zip, list = TRUE), error = function(e) NULL)
+  emitir("m2r", "utils::unzip(list = TRUE)", if (is.null(lista)) "ERROR" else paste0(lista$Name, " (", mb(lista$Length), " MB)", collapse = "; "),
+         paste0("zip=", mb(file.size(zip)), " MB"))
+  nombres <- if (is.null(lista)) character() else lista$Name
+  chico <- if (length(nombres) > 0) nombres[which.min(lista$Length)] else NA_character_
+  bloque("m2r", {
+    destino <- tempfile("m2r")
+    extraido <- llamar(utils::unzip, list(zip, files = chico, exdir = destino))
+    salida <- file.path(destino, chico)
+    emitir("m2r", paste0("utils::unzip(files = \"", chico, "\")"),
+           paste0("error=", if (inherits(extraido$valor, "error")) recortar(conditionMessage(extraido$valor), 200) else "ninguno"),
+           paste0("avisos=", recortar(paste(extraido$avisos, collapse = " // "), 300)),
+           paste0("archivo extraido=", file.exists(salida), if (file.exists(salida)) paste0(" (", file.size(salida), " bytes)")))
+    unlink(destino, recursive = TRUE)
+    conexion <- tryCatch(withCallingHandlers(readLines(unz(zip, chico), n = 2), warning = function(w) invokeRestart("muffleWarning")),
+                         error = function(e) paste("ERROR:", conditionMessage(e)))
+    emitir("m2r", "readLines(unz())", recortar(paste(conexion, collapse = " // "), 300))
+    paquete <- tryCatch({
+      interno("poblacion_descomprimir")(zip, "csv", "^mig|^min", nombre = basename(nacional))
+      "sin error"
+    }, error = function(e) paste0(class(e)[1], ": ", conditionMessage(e)))
+    emitir("m2r", "poblacion_descomprimir()", recortar(paquete, 400))
+  })
+
+  # 3. Con que programas del sistema se abre
+  extractor <- "unzip -p"
+  bloque("m3sistema", {
+    emitir("m3sistema", "sistema", paste(Sys.info()[c("sysname", "release")], collapse = " "))
+    detalle <- consola(paste0("unzip -Z -v ", shQuote(zip), " | grep -E 'file system|version of encoding|minimum software|compression method|[^-]compressed size|uncompressed size|^Central directory entry' "))
+    emitir("m3sistema", "zipinfo", recortar(paste(trimws(detalle), collapse = " ; "), 1800))
+    ordenes <- c(
+      unzip = paste0("unzip -p ", shQuote(zip), " ", shQuote(chico), " | wc -l"),
+      "7z" = paste0("7z x -so ", shQuote(zip), " ", shQuote(chico), " | wc -l"),
+      bsdtar = paste0("bsdtar -xOf ", shQuote(zip), " ", shQuote(chico), " | wc -l"),
+      python = paste0("python3 -c \"import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); print(len(z.read(sys.argv[2]).splitlines()))\" ",
+                      shQuote(zip), " ", shQuote(chico))
+    )
+    versiones <- c(unzip = "unzip -v | head -1", "7z" = "7z | head -3 | tr '\\n' ' '", bsdtar = "bsdtar --version", python = "python3 --version")
+    for (programa in names(ordenes)) {
+      resultado <- consola(ordenes[[programa]])
+      emitir("m3sistema", programa, paste0("version=", recortar(paste(consola(versiones[[programa]]), collapse = " "), 120)),
+             paste0("lineas de ", chico, "=", recortar(paste(utils::tail(resultado, 2), collapse = " // "), 200)))
+      lineas <- suppressWarnings(as.numeric(trimws(utils::tail(resultado, 1))))
+      if (programa == "unzip" && (is.na(lineas) || lineas < 2)) {
+        extractor <<- "7z x -so"
+      }
+    }
+    emitir("m3sistema", "extractor para comparar", extractor)
+  })
+
+  # 4. Los mismos registros: filas y suma de FACTOR por entidad, en el nacional
+  # (leido por partes con unzip y awk) y en cada archivo por entidad
+  tablas <- c(personas = "^per", viviendas = "^viv|^vho", migrantes = "^mig|^min")
+  por_entidad <- list()
+  for (tabla in names(tablas)) {
+    bloque("m4iguales", {
+      entrada <- nombres[grepl(tablas[[tabla]], tolower(basename(nombres)))]
+      if (length(entrada) != 1) {
+        stop("no se encontro la tabla ", tabla, " en el nacional: ", paste(nombres, collapse = ", "))
+      }
+      encabezado <- utils::tail(consola(paste0(extractor, " ", shQuote(zip), " ", shQuote(entrada), " | head -1")), 1)
+      columnas <- toupper(gsub("[\"\r\ufeff]", "", strsplit(encabezado, ",", fixed = TRUE)[[1]]))
+      i_ent <- match("ENT", columnas)
+      i_factor <- match("FACTOR", columnas)
+      inicio <- Sys.time()
+      conteo <- consola(paste0(
+        extractor, " ", shQuote(zip), " ", shQuote(entrada), " | awk -F, 'NR>1 {e=$", i_ent, "; gsub(/\"/, \"\", e); f=$", i_factor,
+        "; gsub(/[\"\\r]/, \"\", f); n[e]++; s[e]+=f} END {for (k in n) printf \"%s %d %.0f\\n\", k, n[k], s[k]}'"
+      ))
+      partes <- strsplit(conteo, " ", fixed = TRUE)
+      partes <- partes[lengths(partes) == 3]
+      del_nacional <- data.frame(clave = sprintf("%02d", as.integer(vapply(partes, `[`, "", 1))), filas = as.numeric(vapply(partes, `[`, "", 2)),
+                                 factor = as.numeric(vapply(partes, `[`, "", 3)), stringsAsFactors = FALSE)
+      del_nacional <- del_nacional[order(del_nacional$clave), ]
+      emitir("m4iguales", tabla, "nacional", entrada, paste0(length(columnas), " columnas; ENT=", i_ent, " FACTOR=", i_factor),
+             paste0("entidades=", nrow(del_nacional)), paste0("filas=", format(sum(del_nacional$filas), big.mark = ",")),
+             paste0("suma de FACTOR=", format(sum(del_nacional$factor), big.mark = ",")),
+             paste0("segundos=", round(as.numeric(difftime(Sys.time(), inicio, units = "secs")))))
+      if (simulado) {
+        emitir("m4iguales", tabla, "nacional por entidad", paste(del_nacional$clave, del_nacional$filas, del_nacional$factor, sep = ":", collapse = " "))
+      } else {
+        leidas <- lapply(archivos$clave, function(clave) {
+          d <- llamar(interno("cpv_censo"), list(2020, "muestra", estado = clave, tabla = tabla))$valor
+          if (!is.data.frame(d)) {
+            return(data.frame(clave = clave, filas = NA_real_, factor = NA_real_, mb = NA_real_, columnas = NA_character_, stringsAsFactors = FALSE))
+          }
+          fila <- data.frame(clave = clave, filas = nrow(d), factor = sum(as.numeric(d$FACTOR)), mb = as.numeric(utils::object.size(d)) / 1024^2,
+                             columnas = paste(names(d), collapse = ","), stringsAsFactors = FALSE)
+          rm(d)
+          invisible(gc())
+          fila
+        })
+        leidas <- do.call(rbind, leidas)
+        por_entidad[[tabla]] <<- leidas
+        junto <- merge(del_nacional, leidas, by = "clave", all = TRUE, suffixes = c(".nal", ".ent"))
+        iguales <- !is.na(junto$filas.nal) & !is.na(junto$filas.ent) & junto$filas.nal == junto$filas.ent & junto$factor.nal == junto$factor.ent
+        emitir("m4iguales", tabla, "32 entidades", paste0("filas=", format(sum(leidas$filas), big.mark = ",")),
+               paste0("suma de FACTOR=", format(sum(leidas$factor), big.mark = ",")),
+               paste0("entidades con las mismas filas y la misma suma que en el nacional=", sum(iguales), " de ", nrow(junto)),
+               paste0("distintas=", paste(junto$clave[!iguales], collapse = ",")),
+               paste0("mismas columnas que el nacional=", all(leidas$columnas == paste(columnas, collapse = ","), na.rm = TRUE)),
+               paste0("memoria de las 32 tablas=", mb(sum(leidas$mb) * 1024^2), " MB; mayor=", leidas$clave[which.max(leidas$mb)], " ", mb(max(leidas$mb, na.rm = TRUE) * 1024^2), " MB"))
+      }
+    })
+  }
+
+  # 5. El pais con la funcion: las tablas que caben en la memoria de la tarea
+  if (!simulado) {
+    pedir <- if (identical(filtro, "personas")) c("migrantes", "viviendas", "personas") else c("migrantes", "viviendas")
+    for (tabla in pedir) {
+      bloque("m5pais", {
+        invisible(gc(reset = TRUE))
+        resultado <- llamar(interno("cpv_censo"), list(2020, "muestra", estado = "nacional", tabla = tabla))
+        memoria <- gc()
+        if (!is.data.frame(resultado$valor)) {
+          stop(conditionMessage(resultado$valor))
+        }
+        d <- resultado$valor
+        emitir("m5pais", texto_llamada("cpv_censo", list(2020, "muestra", estado = "nacional", tabla = tabla)), paste0(nrow(d), "x", ncol(d)),
+               paste0("entidades=", length(unique(d$ENT))), paste0("suma de FACTOR=", format(sum(as.numeric(d$FACTOR)), big.mark = ",")),
+               paste0("mb=", mb(as.numeric(utils::object.size(d)))), paste0("maximo de memoria=", round(sum(memoria[, 6])), " MB"),
+               paste0("segundos=", round(resultado$segundos)), paste0("archivos=", length(attr(d, "fuente"))),
+               paste0("avisos=", length(resultado$avisos), if (length(resultado$avisos) > 0) paste0(": ", recortar(paste(resultado$avisos, collapse = " // "), 300))),
+               paste0("mensajes=", recortar(paste(resultado$mensajes[!grepl("^Descargando|^Usando", resultado$mensajes)], collapse = " // "), 500)))
+        rm(d, resultado)
+        invisible(gc())
+      })
+    }
+  }
+  emitir("fin", "poblacion_muestra2020")
+}
+
 # Ejecucion -----------------------------------------------------------------------
 
 familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_poblacion_detalle,
                  poblacion_barrido = fidelidad_poblacion_barrido, poblacion_llaves = fidelidad_poblacion_llaves,
                  poblacion_detalle2 = fidelidad_poblacion_detalle2,
-                 poblacion_correcciones = fidelidad_poblacion_correcciones)
+                 poblacion_correcciones = fidelidad_poblacion_correcciones,
+                 poblacion_muestra2020 = fidelidad_poblacion_muestra2020)
 if (!familia %in% names(familias)) {
   stop("Familia desconocida: ", familia, ". Familias: ", paste(names(familias), collapse = ", "), ".")
 }
