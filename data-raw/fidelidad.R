@@ -1756,6 +1756,8 @@ fidelidad_gobierno_detalle2 <- function() {
             } else if (revisadas < 400) {
               # DBF: pagina de codigos declarada y un valor con letras fuera de ASCII
               cabeza <- readBin(archivo, "raw", n = 32)
+              emitir("gd11cabeza", programa, year, donde, paste0("byte 29=", as.character(cabeza[30])), paste0("version=", as.character(cabeza[1])),
+                     paste0("texto con letras fuera de ASCII en el resultado=", sum(vapply(d[clases(d) == "character"], function(x) sum(grepl("[^ -~]", x)), numeric(1)))))
               crudo <- tryCatch(suppressWarnings(foreign::read.dbf(archivo, as.is = TRUE)), error = function(e) NULL)
               ejemplo <- ""
               if (!is.null(crudo)) {
@@ -1773,7 +1775,7 @@ fidelidad_gobierno_detalle2 <- function() {
                   }
                 }
               }
-              emitir("gd11dbf", programa, year, donde, paste0("byte 29=", as.character(cabeza[30])), paste0("version=", as.character(cabeza[1])), recortar(ejemplo, 400))
+              emitir("gd11dbf", programa, year, donde, gsub("[^ -~]", "?", recortar(ejemplo, 400)))
             }
             claves <- interno("gobierno_columnas_clave")(d, programa)
             if (length(claves$municipio) == 0 && length(claves$entidad) == 0) {
