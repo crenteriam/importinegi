@@ -1957,6 +1957,52 @@ fidelidad_gobierno_detalle3 <- function() {
   emitir("fin", "gobierno_detalle3")
 }
 
+# Censos de gobierno, cuarto detalle: columnas del censo municipal cuyo nombre
+# se parece al de las claves de agua y residuos ("folio", "mnpio"), en los
+# demas modulos. Solo lee la primera linea de cada tabla (gd15).
+fidelidad_gobierno_columnas <- function() {
+  emitir("inicio", "gobierno_columnas", R.version.string, paste0("filtro=", filtro))
+  options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_gobierno"))
+  programa <- "cngmd"
+  temas <- interno("gobierno_temas")(programa)
+  temas <- temas[tolower(temas$formato) == "csv", ]
+  if (!is.na(filtro)) {
+    temas <- temas[temas$year %in% as.integer(sub("^.*-", "", strsplit(filtro, ",", fixed = TRUE)[[1]])), ]
+  }
+  for (year in sort(unique(temas$year))) {
+    de_year <- temas[temas$year == year, ]
+    vistas <- list()
+    tablas <- 0
+    for (i in seq_len(nrow(de_year))) {
+      tema <- de_year[i, ]
+      tryCatch({
+        zip <- suppressMessages(interno("inegi_descargar")(tema$url, tamano = tema$tamano))
+        contenido <- interno("gobierno_contenido")(zip, tema$formato, programa)
+        datos <- contenido[contenido$tipo == "datos", ]
+        extraido <- interno("gobierno_extraer")(zip, datos)
+        for (j in seq_along(extraido$archivos)) {
+          tablas <- tablas + 1
+          cabeza <- readLines(extraido$archivos[j], n = 2, warn = FALSE, skipNul = TRUE)
+          nombres <- tolower(gsub("[\"﻿]", "", strsplit(sub("^\xef\xbb\xbf", "", cabeza[1], useBytes = TRUE), ",", fixed = TRUE)[[1]]))
+          valores <- gsub("\"", "", strsplit(if (length(cabeza) > 1) cabeza[2] else "", ",", fixed = TRUE)[[1]])
+          for (k in grep("folio|mnpio", nombres)) {
+            llave <- paste0(if (tema$modulo %in% c("agua", "residuos")) "agua o residuos" else "otros modulos", "|", nombres[k])
+            previo <- vistas[[llave]]
+            vistas[[llave]] <- list(n = (if (is.null(previo)) 0 else previo$n) + 1,
+                                    ejemplos = utils::head(unique(c(previo$ejemplos, paste0(tema$modulo, "/", tema$archivo, "/", datos$tabla[j], "=", if (k <= length(valores)) valores[k] else ""))), 6))
+          }
+        }
+        unlink(extraido$carpeta, recursive = TRUE)
+      }, error = function(e) emitir("gd15columnas", programa, year, tema$archivo, "ERROR", recortar(conditionMessage(e), 200)))
+    }
+    emitir("gd15columnas", programa, year, paste0("temas=", nrow(de_year)), paste0("tablas=", tablas))
+    for (llave in names(vistas)) {
+      emitir("gd15columnas", programa, year, llave, paste0("tablas=", vistas[[llave]]$n), paste0("ejemplos=", recortar(paste(vistas[[llave]]$ejemplos, collapse = " ; "), 700)))
+    }
+  }
+  emitir("fin", "gobierno_columnas")
+}
+
 # Ejecucion -----------------------------------------------------------------------
 
 familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_poblacion_detalle,
@@ -1966,7 +2012,8 @@ familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_
                  poblacion_muestra2020 = fidelidad_poblacion_muestra2020,
                  gobierno = fidelidad_gobierno, gobierno_detalle = fidelidad_gobierno_detalle,
                  gobierno_detalle2 = fidelidad_gobierno_detalle2,
-                 gobierno_detalle3 = fidelidad_gobierno_detalle3)
+                 gobierno_detalle3 = fidelidad_gobierno_detalle3,
+                 gobierno_columnas = fidelidad_gobierno_columnas)
 if (!familia %in% names(familias)) {
   stop("Familia desconocida: ", familia, ". Familias: ", paste(names(familias), collapse = ", "), ".")
 }
