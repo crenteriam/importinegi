@@ -156,7 +156,13 @@ test_that("EN VIVO: cpv_intercensal() lee los principales resultados por localid
       " con decimales. Nombres: ", paste(indicadores, collapse = " "), "\n", sep = "")
 
   # Donde estan las marcas, en el archivo tal como se lee
-  crudo <- poblacion_normalizar_claves(leer_tabla(xlsx), "resultados")
+  # La funcion devuelve los nombres en mayusculas; el archivo trae uno con
+  # minusculas (PCN_PcSSyRecAc)
+  crudo <- leer_tabla(xlsx)
+  cat("[en vivo] 2025 resultados nombres que el archivo no trae en mayusculas: ",
+      paste(names(crudo)[names(crudo) != toupper(names(crudo))], collapse = ", "), "\n", sep = "")
+  crudo <- poblacion_normalizar_claves(nombres_mayusculas(crudo), "resultados")
+  expect_identical(names(todos), toupper(names(todos)))
   nivel_crudo <- poblacion_clasificar_nivel(crudo, "resultados")
   marcas <- vapply(crudo[indicadores], function(x) {
     x <- trimws(x)
