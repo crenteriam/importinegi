@@ -1352,7 +1352,7 @@ fidelidad_gobierno <- function() {
     }
     temas <- temas[order(temas$year, temas$modulo, temas$archivo), ]
     funcion <- interno(programa)
-    claves_de <- function(d) interno("gobierno_columnas_clave")(d, programa)
+    claves_de <- function(d) interno("gobierno_columnas_clave")(d, programa, tema$modulo)
     for (i in seq_len(nrow(temas))) {
       tema <- temas[i, ]
       etiqueta <- c(programa, tema$year, tema$modulo, tema$archivo)
@@ -1460,7 +1460,7 @@ fidelidad_gobierno <- function() {
             distintas <- 0
             completas <- 0
             for (nombre in names(tablas)) {
-              entidad <- interno("gobierno_entidad_fila")(tablas[[nombre]], programa)
+              entidad <- interno("gobierno_entidad_fila")(tablas[[nombre]], programa, tema$modulo)
               if (is.null(entidad)) {
                 completas <- completas + 1
                 distintas <- distintas + (nrow(f[[nombre]]) != nrow(tablas[[nombre]]))
@@ -2176,6 +2176,193 @@ fidelidad_gobierno_explora <- function() {
   emitir("fin", "gobierno_explora")
 }
 
+# Censos de gobierno, comprobacion de las correcciones de la familia (4-dic):
+# clave de agua y residuos y `estado` (gc1), acentos de los DBF de 2011 (gc2),
+# coma decimal de 2019 (gc3), archivo cortado (gc4), tablas del origen de los
+# residuos (gc5) y claves especiales del CNDHF en sus catalogos (gc6).
+fidelidad_gobierno_correcciones <- function() {
+  emitir("inicio", "gobierno_correcciones", R.version.string, paste0("filtro=", filtro))
+  options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_gobierno"))
+  programa <- "cngmd"
+  temas <- interno("gobierno_temas")(programa)
+  partes <- if (is.na(filtro)) c("claves", "acentos", "coma", "cortado", "origen", "cndhf") else strsplit(filtro, ",", fixed = TRUE)[[1]]
+  como_tablas <- function(valor) if (is.data.frame(valor)) list(unica = valor) else valor
+  uesc <- function(x) {
+    vapply(as.character(x), function(s) {
+      if (is.na(s)) return("<NA>")
+      cp <- utf8ToInt(enc2utf8(s))
+      if (length(cp) == 0 || anyNA(cp)) return("")
+      simples <- cp >= 32 & cp < 127 & cp != 92 & cp != 124
+      trozos <- sprintf("\\u%04x", cp)
+      trozos[simples] <- intToUtf8(cp[simples], multiple = TRUE)
+      paste(trozos, collapse = "")
+    }, character(1), USE.NAMES = FALSE)
+  }
+  if ("claves" %in% partes) {
+    for (year in sort(unique(temas$year))) {
+      de_year <- temas[temas$year == year & temas$modulo %in% c("agua", "residuos"), ]
+      cuenta <- c(tablas = 0, con_clave = 0, sin_clave = 0, clave_no_texto = 0, clave_no_5 = 0, filtro_mal = 0, mensaje_mal = 0)
+      sin <- character()
+      nombres <- character()
+      for (i in seq_len(nrow(de_year))) {
+        tema <- de_year[i, ]
+        tryCatch({
+          todas <- llamar(cngmd, list(tema$year, tema$modulo, tema = tema$archivo))
+          filtradas <- llamar(cngmd, list(tema$year, tema$modulo, tema = tema$archivo, estado = "Colima"))
+          if (inherits(todas$valor, "error")) stop(conditionMessage(todas$valor))
+          if (inherits(filtradas$valor, "error")) stop(conditionMessage(filtradas$valor))
+          tablas <- como_tablas(todas$valor)
+          f <- como_tablas(filtradas$valor)
+          sin_tema <- character()
+          for (nombre in names(tablas)) {
+            d <- tablas[[nombre]]
+            cuenta[["tablas"]] <- cuenta[["tablas"]] + 1
+            clave <- interno("gobierno_columnas_clave")(d, programa, tema$modulo)$municipio
+            entidad <- interno("gobierno_entidad_fila")(d, programa, tema$modulo)
+            if (is.null(entidad)) {
+              cuenta[["sin_clave"]] <- cuenta[["sin_clave"]] + 1
+              sin <- c(sin, paste0(tema$archivo, "/", nombre))
+              sin_tema <- c(sin_tema, nombre)
+              cuenta[["filtro_mal"]] <- cuenta[["filtro_mal"]] + (nrow(f[[nombre]]) != nrow(d))
+              next
+            }
+            cuenta[["con_clave"]] <- cuenta[["con_clave"]] + 1
+            if (length(clave) > 0) {
+              nombres <- union(nombres, tolower(clave[1]))
+              v <- d[[clave[1]]]
+              cuenta[["clave_no_texto"]] <- cuenta[["clave_no_texto"]] + !is.character(v)
+              cuenta[["clave_no_5"]] <- cuenta[["clave_no_5"]] + any(!is.na(v) & !grepl("^[0-9]{5}$", v))
+            }
+            esperadas <- sum(!is.na(entidad) & entidad == "06")
+            cuenta[["filtro_mal"]] <- cuenta[["filtro_mal"]] + (nrow(f[[nombre]]) != esperadas)
+          }
+          dijo <- grep("^Sin clave", filtradas$mensajes, value = TRUE)
+          bien <- if (length(sin_tema) == 0) length(dijo) == 0 else length(dijo) == 1 && all(vapply(sin_tema, function(x) grepl(paste0("\"", x, "\""), dijo, fixed = TRUE), logical(1)))
+          cuenta[["mensaje_mal"]] <- cuenta[["mensaje_mal"]] + !bien
+        }, error = function(e) emitir("gc1", year, tema$archivo, "ERROR", recortar(conditionMessage(e), 200)))
+        invisible(gc())
+      }
+      emitir("gc1", year, paste(names(cuenta), cuenta, sep = "=", collapse = " "), paste0("claves=", recortar(paste(sort(nombres), collapse = ","), 400)),
+             paste0("sin clave=", recortar(paste(sin, collapse = " ; "), 600)))
+    }
+  }
+  if ("acentos" %in% partes) {
+    for (modulo in c("agua", "residuos")) {
+      tema <- temas[temas$year == 2011 & temas$modulo == modulo, ][1, ]
+      zip <- suppressMessages(interno("inegi_descargar")(tema$url, tamano = tema$tamano))
+      contenido <- interno("gobierno_contenido")(zip, tema$formato, programa)
+      datos <- contenido[contenido$tipo == "datos", ]
+      extraido <- interno("gobierno_extraer")(zip, datos)
+      lineas <- character()
+      cuenta <- c(celdas = 0, cambiadas = 0, danadas_antes = 0, danadas_despues = 0)
+      danada <- function(valores) {
+        vapply(strsplit(valores, " ", fixed = TRUE), function(palabras) {
+          any(vapply(palabras[nzchar(palabras)], function(p) interno("acentos_danado")(utf8ToInt(p)) > 0L, logical(1)))
+        }, logical(1))
+      }
+      inicio <- Sys.time()
+      for (j in seq_len(nrow(datos))) {
+        antes <- interno("gobierno_leer_tabla")(extraido$archivos[j], "dbf", programa, modulo, tabla = datos$tabla[j], acentos = FALSE)
+        despues <- interno("gobierno_leer_tabla")(extraido$archivos[j], "dbf", programa, modulo, tabla = datos$tabla[j], acentos = TRUE)
+        for (columna in names(antes)[clases(antes) == "character"]) {
+          raras <- which(!is.na(antes[[columna]]) & grepl("[^ -~]", antes[[columna]]))
+          if (length(raras) == 0) next
+          a <- antes[[columna]][raras]
+          d <- despues[[columna]][raras]
+          cuenta[["celdas"]] <- cuenta[["celdas"]] + length(raras)
+          cuenta[["cambiadas"]] <- cuenta[["cambiadas"]] + sum(a != d)
+          cuenta[["danadas_antes"]] <- cuenta[["danadas_antes"]] + sum(danada(a))
+          cuenta[["danadas_despues"]] <- cuenta[["danadas_despues"]] + sum(danada(d))
+          pares <- unique(paste(paste0(modulo, "/", datos$tabla[j], "$", columna), uesc(a), uesc(d), sep = "|"))
+          lineas <- c(lineas, pares)
+        }
+      }
+      segundos <- round(as.numeric(difftime(Sys.time(), inicio, units = "secs")), 1)
+      archivo <- tempfile()
+      writeLines(sort(unique(lineas), method = "radix"), archivo, useBytes = TRUE)
+      emitir("gc2", modulo, paste(names(cuenta), cuenta, sep = "=", collapse = " "), paste0("pares distintos=", length(unique(lineas))),
+             paste0("md5=", unname(tools::md5sum(archivo))), paste0("segundos (dos lecturas)=", segundos))
+      unlink(extraido$carpeta, recursive = TRUE)
+    }
+  }
+  if ("coma" %in% partes) {
+    for (identificador in interno("gobierno_tablas_coma")()) {
+      p <- strsplit(identificador, "/", fixed = TRUE)[[1]]
+      r <- llamar(cngmd, list(2019, "residuos", tema = p[3], tabla = p[4]))
+      d <- r$valor
+      if (inherits(d, "error")) {
+        emitir("gc3", p[4], "ERROR", recortar(conditionMessage(d), 200))
+        next
+      }
+      con_coma <- names(d)[vapply(d, function(x) is.character(x) && any(grepl("^-?[0-9]+,[0-9]+$", x)), logical(1))]
+      decimales <- names(d)[vapply(d, function(x) is.double(x) && any(x != round(x), na.rm = TRUE), logical(1))]
+      emitir("gc3", p[4], paste0(nrow(d), "x", ncol(d)), paste0("numericas=", sum(vapply(d, is.numeric, logical(1)))),
+             paste0("con decimales=", length(decimales)), recortar(paste(decimales, collapse = ","), 300),
+             paste0("texto con coma=", paste(con_coma, collapse = ",")), paste0("avisos=", length(r$avisos)))
+    }
+  }
+  if ("cortado" %in% partes) {
+    tema <- temas[temas$year == 2019 & grepl("falleci_func_policial", temas$archivo), ][1, ]
+    r <- llamar(cngmd, list(2019, tema$modulo, tema = tema$archivo))
+    tablas <- como_tablas(r$valor)
+    emitir("gc4", tema$archivo, paste0("tablas=", length(tablas)), paste0("fallpoed=", paste(dim(tablas$fallpoed), collapse = "x")),
+           paste0("avisos=", length(r$avisos)), recortar(paste(r$avisos, collapse = " // "), 400),
+           paste0("ultima fila=", recortar(paste(uesc(unlist(tablas$fallpoed[nrow(tablas$fallpoed), ])), collapse = ","), 200)))
+  }
+  if ("origen" %in% partes) {
+    for (year in c(2019, 2021, 2023)) {
+      tema <- temas[temas$year == year & grepl("^disp_final_rsu", temas$archivo), ][1, ]
+      tablas <- como_tablas(llamar(cngmd, list(year, "residuos", tema = tema$archivo, estado = "Colima"))$valor)
+      for (nombre in grep("orgn", names(tablas), value = TRUE)) {
+        d <- tablas[[nombre]]
+        emitir("gc5", year, paste0(tema$archivo, "/", nombre), paste0("filas de Colima=", nrow(d)),
+               paste0("informante 06=", sum(substr(d$folio, 1, 2) == "06")), paste0("cve_ent distinta de 06=", sum(d$cve_ent != "06", na.rm = TRUE)),
+               paste(names(d), collapse = ","))
+      }
+    }
+  }
+  if ("cndhf" %in% partes) {
+    de_cndhf <- interno("gobierno_temas")("cndhf")
+    de_cndhf <- de_cndhf[de_cndhf$year >= 2020, ]
+    vistos <- character()
+    especiales <- c("34", "99", "99997", "99998", "99999", "34999")
+    for (i in seq_len(nrow(de_cndhf))) {
+      tema <- de_cndhf[i, ]
+      tryCatch({
+        tablas <- como_tablas(llamar(cndhf, list(tema$year, tema$modulo, tema = tema$archivo))$valor)
+        con <- character()
+        for (nombre in names(tablas)) {
+          d <- tablas[[nombre]]
+          claves <- unlist(interno("gobierno_columnas_clave")(d, "cndhf")[c("municipio", "entidad")])
+          for (columna in claves) {
+            hay <- intersect(unique(d[[columna]]), especiales)
+            if (length(hay) > 0) con <- c(con, paste0(nombre, "$", columna, "=", paste(hay, collapse = "/")))
+          }
+        }
+        if (length(con) == 0) return(NULL)
+        catalogos <- tryCatch(llamar(cndhf, list(tema$year, tema$modulo, tema = tema$archivo, tabla = "catalogos"))$valor, error = function(e) list())
+        definiciones <- character()
+        if (is.list(catalogos) && !inherits(catalogos, "error")) {
+          for (nombre in names(catalogos)) {
+            catalogo <- catalogos[[nombre]]
+            if (!is.data.frame(catalogo) || ncol(catalogo) < 2) next
+            filas <- which(trimws(as.character(catalogo[[1]])) %in% c(especiales, "9997", "9998", "9999", "997", "998", "999"))
+            if (length(filas) > 0 && grepl("enti|muni|ubica|geo", nombre, ignore.case = TRUE)) {
+              definiciones <- c(definiciones, paste0(nombre, ": ", paste(catalogo[[1]][filas], uesc(catalogo[[2]][filas]), sep = "=", collapse = ", ")))
+            }
+          }
+        }
+        linea <- paste(recortar(paste(con, collapse = " ; "), 300), "|", recortar(paste(definiciones, collapse = " ; "), 600))
+        if (!linea %in% vistos) {
+          vistos <<- c(vistos, linea)
+          emitir("gc6", tema$year, tema$archivo, linea, paste0("catalogos=", recortar(paste(names(catalogos), collapse = ","), 300)))
+        }
+      }, error = function(e) emitir("gc6", tema$year, tema$archivo, "ERROR", recortar(conditionMessage(e), 200)))
+    }
+  }
+  emitir("fin", "gobierno_correcciones")
+}
+
 # Ejecucion -----------------------------------------------------------------------
 
 familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_poblacion_detalle,
@@ -2187,7 +2374,8 @@ familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_
                  gobierno_detalle2 = fidelidad_gobierno_detalle2,
                  gobierno_detalle3 = fidelidad_gobierno_detalle3,
                  gobierno_columnas = fidelidad_gobierno_columnas,
-                 gobierno_explora = fidelidad_gobierno_explora)
+                 gobierno_explora = fidelidad_gobierno_explora,
+                 gobierno_correcciones = fidelidad_gobierno_correcciones)
 if (!familia %in% names(familias)) {
   stop("Familia desconocida: ", familia, ". Familias: ", paste(names(familias), collapse = ", "), ".")
 }
