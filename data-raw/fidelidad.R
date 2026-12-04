@@ -1875,10 +1875,11 @@ fidelidad_gobierno_detalle3 <- function() {
             llave <- tolower(columna)
             previo <- resumen[[llave]]
             if (is.null(previo)) {
-              previo <- list(tablas = 0, reconocida = 0, clases = character(), valores = 0, como_mun = 0, como_ent = 0, ancho = integer(),
+              previo <- list(tablas = 0, numericas = 0, reconocida = 0, clases = character(), valores = 0, como_mun = 0, como_ent = 0, ancho = integer(),
                              distintos = character(), ejemplos = character(), fuera = character(), filas_tabla = integer(), unicos_tabla = integer())
             }
             previo$tablas <- previo$tablas + 1
+            previo$numericas <- previo$numericas + is.numeric(d[[columna]])
             previo$reconocida <- previo$reconocida + (columna %in% reconocidas)
             previo$clases <- union(previo$clases, class(d[[columna]])[1])
             previo$valores <- previo$valores + length(texto)
@@ -1895,6 +1896,23 @@ fidelidad_gobierno_detalle3 <- function() {
         }
         # DBF: bytes de las letras fuera de ASCII, leidos del archivo
         if (identical(tolower(tema$formato), "dbf")) {
+          celdas <- list()
+          for (nombre in names(tablas)) {
+            d <- tablas[[nombre]]
+            for (columna in names(d)[clases(d) == "character"]) {
+              raras <- d[[columna]][!is.na(d[[columna]]) & grepl("[^ -~]", d[[columna]])]
+              if (length(raras) > 0) {
+                celdas[[paste0(nombre, "$", columna)]] <- list(n = length(raras), validas = sum(validUTF8(raras)),
+                                                               ejemplos = utils::head(unique(raras), 3))
+              }
+            }
+          }
+          for (llave in utils::head(names(celdas)[order(-vapply(celdas, function(x) x$n, numeric(1)))], 14)) {
+            emitir("gd14celdas", programa, year, paste0(tema$archivo, "/", llave), paste0("celdas=", celdas[[llave]]$n),
+                   paste0("utf8 valido=", celdas[[llave]]$validas), paste0("ejemplos=", recortar(paste(celdas[[llave]]$ejemplos, collapse = " // "), 330)))
+          }
+          emitir("gd14celdas", programa, year, tema$archivo, paste0("columnas con letras fuera de ASCII=", length(celdas)),
+                 paste0("celdas=", sum(vapply(celdas, function(x) x$n, numeric(1)))))
           zip <- suppressMessages(interno("inegi_descargar")(tema$url, tamano = tema$tamano))
           contenido <- interno("gobierno_contenido")(zip, tema$formato, programa)
           datos <- contenido[contenido$tipo == "datos", ]
@@ -1927,7 +1945,7 @@ fidelidad_gobierno_detalle3 <- function() {
     }
     for (llave in names(resumen)[order(-vapply(resumen, function(x) x$tablas, numeric(1)))]) {
       x <- resumen[[llave]]
-      emitir("gd13claves", programa, year, llave, paste0("tablas=", x$tablas), paste0("reconocida en=", x$reconocida),
+      emitir("gd13claves", programa, year, llave, paste0("tablas=", x$tablas), paste0("como numero en=", x$numericas), paste0("reconocida en=", x$reconocida),
              paste0("clases=", paste(x$clases, collapse = ",")), paste0("valores=", x$valores),
              paste0("municipio valido=", x$como_mun), paste0("entidad valida=", x$como_ent),
              paste0("ancho=", paste(x$ancho, collapse = "-")), paste0("distintos=", length(x$distintos)),
