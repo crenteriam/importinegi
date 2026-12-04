@@ -1811,6 +1811,134 @@ fidelidad_gobierno_detalle2 <- function() {
   emitir("fin", "gobierno_detalle2")
 }
 
+# Censos de gobierno, tercer detalle: en los modulos de agua y de residuos del
+# censo municipal, las columnas que parecen claves geograficas, comparadas con
+# las claves de municipio que el paquete si reconoce en el modulo de
+# ayuntamientos de la misma edicion (gd13); y los bytes de las letras con
+# acento de los DBF, leidos del archivo (gd14). Acepta el filtro "cngmd-2019".
+fidelidad_gobierno_detalle3 <- function() {
+  emitir("inicio", "gobierno_detalle3", R.version.string, paste0("filtro=", filtro))
+  options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_gobierno"))
+  programa <- "cngmd"
+  temas <- interno("gobierno_temas")(programa)
+  pedidos <- if (is.na(filtro)) character() else strsplit(filtro, ",", fixed = TRUE)[[1]]
+  years <- if (length(pedidos) == 0) sort(unique(temas$year)) else as.integer(sub("^.*-", "", pedidos))
+  funcion <- interno(programa)
+  como_tablas <- function(valor) if (is.data.frame(valor)) list(unica = valor) else valor
+  rellenar <- function(v, ancho) {
+    v <- trimws(as.character(v))
+    cortos <- !is.na(v) & grepl("^[0-9]+$", v) & nchar(v) < ancho
+    v[cortos] <- paste0(strrep("0", ancho - nchar(v[cortos])), v[cortos])
+    v
+  }
+  for (year in years) {
+    de_year <- temas[temas$year == year, ]
+    # Claves de municipio de referencia: las del primer tema de ayuntamientos
+    referencia <- character()
+    de_ayuntamiento <- de_year[de_year$modulo == "ayuntamiento", ]
+    usados <- character()
+    for (j in seq_len(min(nrow(de_ayuntamiento), 5))) {
+      primero <- de_ayuntamiento[j, ]
+      r <- llamar(funcion, list(primero$year, primero$modulo, tema = primero$archivo))
+      if (!inherits(r$valor, "error")) {
+        for (d in como_tablas(r$valor)) {
+          for (columna in interno("gobierno_columnas_clave")(d, programa)$municipio) {
+            referencia <- union(referencia, unique(d[[columna]]))
+          }
+        }
+      }
+      referencia <- referencia[!is.na(referencia) & grepl("^[0-9]{5}$", referencia)]
+      usados <- c(usados, primero$archivo)
+      if (length(referencia) >= 2400) {
+        break
+      }
+    }
+    emitir("gd13referencia", programa, year, paste(usados, collapse = ","), paste0("municipios=", length(referencia)))
+    resumen <- list()
+    de_modulos <- de_year[de_year$modulo %in% c("agua", "residuos"), ]
+    for (i in seq_len(nrow(de_modulos))) {
+      tema <- de_modulos[i, ]
+      tryCatch({
+        todas <- llamar(funcion, list(tema$year, tema$modulo, tema = tema$archivo))
+        if (inherits(todas$valor, "error")) {
+          stop(conditionMessage(todas$valor))
+        }
+        tablas <- como_tablas(todas$valor)
+        for (nombre in names(tablas)) {
+          d <- tablas[[nombre]]
+          reconocidas <- unlist(interno("gobierno_columnas_clave")(d, programa))
+          parecidas <- grep("folio|mnpio|municip|entidad|cve_ent|cve_mun|cve_geo|cvegeo|ubic", names(d), value = TRUE, ignore.case = TRUE)
+          for (columna in utils::head(parecidas, 6)) {
+            v <- d[[columna]]
+            v <- v[!is.na(v)]
+            texto <- trimws(as.character(v))
+            llave <- tolower(columna)
+            previo <- resumen[[llave]]
+            if (is.null(previo)) {
+              previo <- list(tablas = 0, reconocida = 0, clases = character(), valores = 0, como_mun = 0, como_ent = 0, ancho = integer(),
+                             distintos = character(), ejemplos = character(), fuera = character(), filas_tabla = integer(), unicos_tabla = integer())
+            }
+            previo$tablas <- previo$tablas + 1
+            previo$reconocida <- previo$reconocida + (columna %in% reconocidas)
+            previo$clases <- union(previo$clases, class(d[[columna]])[1])
+            previo$valores <- previo$valores + length(texto)
+            previo$como_mun <- previo$como_mun + sum(rellenar(texto, 5) %in% referencia)
+            previo$como_ent <- previo$como_ent + sum(rellenar(texto, 2) %in% sprintf("%02d", 1:32))
+            previo$ancho <- range(c(previo$ancho, nchar(texto)))
+            previo$distintos <- union(previo$distintos, utils::head(unique(texto), 3000))
+            previo$ejemplos <- union(previo$ejemplos, utils::head(unique(texto), 2))
+            previo$fuera <- union(previo$fuera, utils::head(setdiff(unique(rellenar(texto, 5)), referencia), 3))
+            previo$filas_tabla <- c(previo$filas_tabla, nrow(d))
+            previo$unicos_tabla <- c(previo$unicos_tabla, length(unique(texto)))
+            resumen[[llave]] <- previo
+          }
+        }
+        # DBF: bytes de las letras fuera de ASCII, leidos del archivo
+        if (identical(tolower(tema$formato), "dbf")) {
+          zip <- suppressMessages(interno("inegi_descargar")(tema$url, tamano = tema$tamano))
+          contenido <- interno("gobierno_contenido")(zip, tema$formato, programa)
+          datos <- contenido[contenido$tipo == "datos", ]
+          extraido <- interno("gobierno_extraer")(zip, datos)
+          altos <- integer(256)
+          muestra <- ""
+          for (archivo in extraido$archivos) {
+            bytes <- readBin(archivo, "raw", n = file.size(archivo))
+            inicio <- as.integer(bytes[9]) + 256L * as.integer(bytes[10])
+            cuerpo <- as.integer(bytes[seq.int(inicio + 1L, length(bytes))])
+            altos <- altos + tabulate(cuerpo[cuerpo >= 128L] + 1L, nbins = 256)
+            if (!nzchar(muestra)) {
+              donde <- which(cuerpo >= 128L)
+              donde <- donde[cuerpo[pmax(donde - 1L, 1L)] >= 65L]
+              if (length(donde) > 0) {
+                ventana <- cuerpo[seq.int(max(1L, donde[1] - 14L), min(length(cuerpo), donde[1] + 8L))]
+                muestra <- paste0(basename(archivo), ": ", paste(sprintf("%02x", ventana), collapse = ""))
+              }
+            }
+          }
+          orden <- order(-altos)
+          orden <- orden[altos[orden] > 0]
+          emitir("gd14bytes", programa, year, tema$archivo, paste0("archivos=", length(extraido$archivos)),
+                 paste0("bytes de 80 a ff (hex:veces)=", paste(sprintf("%02x:%d", orden - 1L, altos[orden]), collapse = " ")),
+                 paste0("muestra=", muestra))
+          unlink(extraido$carpeta, recursive = TRUE)
+        }
+      }, error = function(e) emitir("gd13claves", programa, year, tema$archivo, "ERROR", recortar(conditionMessage(e), 200)))
+      invisible(gc())
+    }
+    for (llave in names(resumen)[order(-vapply(resumen, function(x) x$tablas, numeric(1)))]) {
+      x <- resumen[[llave]]
+      emitir("gd13claves", programa, year, llave, paste0("tablas=", x$tablas), paste0("reconocida en=", x$reconocida),
+             paste0("clases=", paste(x$clases, collapse = ",")), paste0("valores=", x$valores),
+             paste0("municipio valido=", x$como_mun), paste0("entidad valida=", x$como_ent),
+             paste0("ancho=", paste(x$ancho, collapse = "-")), paste0("distintos=", length(x$distintos)),
+             paste0("tablas con un valor por fila=", sum(x$filas_tabla == x$unicos_tabla)),
+             paste0("ejemplos=", recortar(paste(utils::head(x$ejemplos, 6), collapse = " "), 90)),
+             paste0("fuera de la referencia=", recortar(paste(utils::head(x$fuera, 8), collapse = " "), 110)))
+    }
+  }
+  emitir("fin", "gobierno_detalle3")
+}
+
 # Ejecucion -----------------------------------------------------------------------
 
 familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_poblacion_detalle,
@@ -1819,7 +1947,8 @@ familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_
                  poblacion_correcciones = fidelidad_poblacion_correcciones,
                  poblacion_muestra2020 = fidelidad_poblacion_muestra2020,
                  gobierno = fidelidad_gobierno, gobierno_detalle = fidelidad_gobierno_detalle,
-                 gobierno_detalle2 = fidelidad_gobierno_detalle2)
+                 gobierno_detalle2 = fidelidad_gobierno_detalle2,
+                 gobierno_detalle3 = fidelidad_gobierno_detalle3)
 if (!familia %in% names(familias)) {
   stop("Familia desconocida: ", familia, ". Familias: ", paste(names(familias), collapse = ", "), ".")
 }
