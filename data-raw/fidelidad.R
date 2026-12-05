@@ -2837,6 +2837,61 @@ fidelidad_enigh <- function() {
   emitir("fin", "enigh")
 }
 
+# Familia: enigh_ejemplos --------------------------------------------------------------
+#
+# Ejecuta, con los archivos reales, los ejemplos de la ayuda de las tres
+# funciones de la ENIGH (incluidos los que van dentro de \dontrun) y los
+# bloques de codigo de la seccion de la ENIGH de la viñeta. Una linea por
+# expresion: que se ejecuto, si termino bien y que forma tiene el resultado.
+fidelidad_enigh_ejemplos <- function() {
+  emitir("inicio", "enigh_ejemplos", R.version.string)
+  options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_enigh"))
+  forma <- function(x) {
+    if (is.data.frame(x)) {
+      return(sprintf("data.frame %dx%d", nrow(x), ncol(x)))
+    }
+    if (is.list(x) && length(x) > 0 && all(vapply(x, is.data.frame, logical(1)))) {
+      return(paste0("lista: ", paste(sprintf("%s %dx%d", names(x), vapply(x, nrow, 1L), vapply(x, ncol, 1L)), collapse = ", ")))
+    }
+    recortar(paste(utils::capture.output(utils::str(x, give.attr = FALSE, vec.len = 3)), collapse = " "), 300)
+  }
+  correr <- function(bloque, expresiones, entorno) {
+    for (expresion in expresiones) {
+      texto <- recortar(paste(deparse(expresion, width.cutoff = 500), collapse = " "), 220)
+      r <- llamar(function() eval(expresion, entorno), list())
+      if (inherits(r$valor, "error")) {
+        emitir("ej", bloque, texto, "ERROR", recortar(conditionMessage(r$valor), 300))
+        next
+      }
+      emitir("ej", bloque, texto, "ok", forma(r$valor), paste0("avisos=", recortar(paste(r$avisos, collapse = " // "), 200)),
+             paste0("mensajes=", recortar(paste(r$mensajes, collapse = " // "), 300)))
+    }
+  }
+  for (pagina in c("enigh_tradicional", "enigh_nc", "enigh_ns")) {
+    tryCatch({
+      codigo <- tempfile(fileext = ".R")
+      tools::Rd2ex(tools::parse_Rd(file.path("man", paste0(pagina, ".Rd"))), codigo, commentDontrun = FALSE)
+      correr(paste0("ayuda:", pagina), parse(codigo, keep.source = FALSE), new.env(parent = globalenv()))
+    }, error = function(e) emitir("ej", paste0("ayuda:", pagina), "ERROR", recortar(conditionMessage(e), 300)))
+  }
+  tryCatch({
+    lineas <- readLines(file.path("vignettes", "importinegi.Rmd"), encoding = "UTF-8", warn = FALSE)
+    desde <- grep("^## Encuesta Nacional de Ingresos y Gastos de los Hogares", lineas)[1]
+    siguientes <- grep("^## ", lineas)
+    hasta <- min(c(siguientes[siguientes > desde] - 1, length(lineas)))
+    seccion <- lineas[desde:hasta]
+    abre <- grep("^```\\{r", seccion)
+    cierra <- grep("^```\\s*$", seccion)
+    entorno <- new.env(parent = globalenv())
+    for (i in seq_along(abre)) {
+      fin <- cierra[cierra > abre[i]][1]
+      correr(paste0("vineta:bloque", i), parse(text = seccion[(abre[i] + 1):(fin - 1)], keep.source = FALSE), entorno)
+    }
+    emitir("ej", "vineta", paste0("bloques=", length(abre)), paste0("objetos=", paste(sort(ls(entorno)), collapse = ",")))
+  }, error = function(e) emitir("ej", "vineta", "ERROR", recortar(conditionMessage(e), 300)))
+  emitir("fin", "enigh_ejemplos")
+}
+
 # Ejecucion -----------------------------------------------------------------------
 
 familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_poblacion_detalle,
@@ -2850,7 +2905,7 @@ familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_
                  gobierno_columnas = fidelidad_gobierno_columnas,
                  gobierno_explora = fidelidad_gobierno_explora,
                  gobierno_correcciones = fidelidad_gobierno_correcciones,
-                 enigh = fidelidad_enigh)
+                 enigh = fidelidad_enigh, enigh_ejemplos = fidelidad_enigh_ejemplos)
 if (!familia %in% names(familias)) {
   stop("Familia desconocida: ", familia, ". Familias: ", paste(names(familias), collapse = ", "), ".")
 }
