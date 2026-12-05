@@ -100,6 +100,43 @@ test_that("el a\u00f1o y el trimestre se validan sin descargar", {
   expect_false(enoe_elegir(2026, 4)$registrado)
 })
 
+test_that("enoe() dice que el valor de `estado` o de `integrar` es una tabla o una entidad", {
+  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
+  # `estado` es el cuarto argumento: una tabla sin su nombre de argumento cae en el
+  expect_error(
+    enoe(2024, 1, FALSE, "sdem"),
+    "`estado = \"sdem\"` no es una entidad. \"sdem\" es una tabla: escr\u00edbela con `tabla = \"sdem\"`.", fixed = TRUE
+  )
+  expect_error(enoe(2024, 1, estado = "COE1"), "\"coe1\" es una tabla: escr\u00edbela con `tabla = \"coe1\"`", fixed = TRUE)
+  expect_error(enoe(2024, 1, estado = c("Colima", "hog")), "`estado = \"hog\"` no es una entidad", fixed = TRUE)
+  expect_error(enoe(2024, 1, estado = "ENOE_SDEMT124.dbf"), "\"sdem\" es una tabla", fixed = TRUE)
+  # Lo que no es una tabla conserva el error de entidad
+  expect_error(enoe(2024, 1, estado = "personas"), "No se reconoce la entidad `estado = \"personas\"`", fixed = TRUE)
+  expect_error(enoe(2024, 1, estado = 33), "no es una clave de entidad v\u00e1lida")
+  # `integrar` es el tercero
+  expect_error(
+    enoe(2024, 1, "sdem"),
+    "`integrar` debe ser TRUE o FALSE. \"sdem\" es una tabla: escr\u00edbela con `tabla = \"sdem\"`.", fixed = TRUE
+  )
+  expect_error(
+    enoe(2024, 1, "Colima"),
+    "`integrar` debe ser TRUE o FALSE. \"Colima\" es una entidad: escr\u00edbela con `estado = \"Colima\"`.", fixed = TRUE
+  )
+  expect_error(
+    enoe(2024, 1, "nacional"),
+    "`integrar` debe ser TRUE o FALSE. \"nacional\" es un valor de `estado`: escr\u00edbelo con `estado = \"nacional\"`.", fixed = TRUE
+  )
+  # Un texto con digitos puede ser un intento de escribir TRUE o FALSE: sin pista
+  for (valor in list("si", "TRUE", "1", "0", "14", "", NA, 1, c(TRUE, FALSE), NULL)) {
+    mensaje <- tryCatch(enoe(2024, 1, integrar = valor), error = function(e) conditionMessage(e))
+    expect_identical(mensaje, "`integrar` debe ser TRUE o FALSE.")
+  }
+  expect_identical(enoe_es_tabla("SDEMT124"), "sdem")
+  expect_null(enoe_es_tabla("Colima"))
+  expect_null(enoe_es_tabla(NA_character_))
+  expect_null(enoe_es_tabla(14))
+})
+
 test_that("`integrar`, `tabla` y `estado` se validan antes de descargar", {
   withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
   expect_error(enoe(2024, 1, integrar = "si"), "`integrar` debe ser TRUE o FALSE")

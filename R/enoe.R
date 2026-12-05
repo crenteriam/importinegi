@@ -222,13 +222,79 @@ enoe_validar_tabla <- function(tabla, encuesta = "ENOE") {
   if (!is.character(tabla) || length(tabla) == 0 || anyNA(tabla)) {
     detener("`tabla` debe ser el nombre de una o varias tablas. ", opciones)
   }
-  patron <- "^(enoen?_)?(viv|hog|sdem|coe1|coe2)([tn][0-9]+)?([.]dbf)?$"
+  patron <- enoe_patron_tabla()
   nombre <- tolower(trimws(tabla))
   ajenas <- tabla[!grepl(patron, nombre)]
   if (length(ajenas) > 0) {
     detener("`tabla = ", enumerar(ajenas), "` no es una tabla de la ", encuesta, ". ", opciones)
   }
   unique(sub(patron, "\\2", nombre))
+}
+
+# Nombres con los que se puede pedir una tabla: su abreviatura o el nombre de
+# su archivo del INEGI. El segundo grupo es la abreviatura.
+enoe_patron_tabla <- function() {
+  "^(enoen?_)?(viv|hog|sdem|coe1|coe2)([tn][0-9]+)?([.]dbf)?$"
+}
+
+# Abreviatura de la tabla que nombra un texto, o NULL si no nombra ninguna.
+enoe_es_tabla <- function(texto) {
+  if (!is.character(texto) || length(texto) == 0 || is.na(texto[1])) {
+    return(NULL)
+  }
+  nombre <- tolower(trimws(texto[1]))
+  if (grepl(enoe_patron_tabla(), nombre)) sub(enoe_patron_tabla(), "\\2", nombre) else NULL
+}
+
+# `integrar` es el tercer argumento, y `estado`, el cuarto: una tabla o una
+# entidad escritas sin el nombre de su argumento caen en ellos. Cuando el
+# valor recibido es una tabla (o, en `integrar`, una entidad), el error dice
+# como escribirla (hallazgo H-61). Las usan enoe() y etoe(). Un texto que solo
+# tiene digitos no recibe la pista de entidad: "1" o "0" pueden ser un intento
+# de escribir TRUE o FALSE.
+enoe_validar_integrar <- function(integrar) {
+  if (is.character(integrar) && length(integrar) >= 1 && !is.na(integrar[1])) {
+    tabla <- enoe_es_tabla(integrar)
+    if (!is.null(tabla)) {
+      detener(
+        "`integrar` debe ser TRUE o FALSE. ", comillas(tabla), " es una tabla: escr\u00edbela con `tabla = ",
+        comillas(tabla), "`."
+      )
+    }
+    entidad <- if (grepl("[[:alpha:]]", integrar[1])) {
+      tryCatch(estado_clave(integrar[1], argumento = "integrar"), error = function(e) NULL)
+    }
+    if (identical(entidad, "00")) {
+      detener(
+        "`integrar` debe ser TRUE o FALSE. ", comillas(integrar[1]), " es un valor de `estado`: escr\u00edbelo con ",
+        "`estado = ", comillas(integrar[1]), "`."
+      )
+    }
+    if (!is.null(entidad)) {
+      detener(
+        "`integrar` debe ser TRUE o FALSE. ", comillas(integrar[1]), " es una entidad: escr\u00edbela con `estado = ",
+        comillas(integrar[1]), "`."
+      )
+    }
+  }
+  validar_logico(integrar, "integrar")
+}
+
+enoe_entidades <- function(estado) {
+  tryCatch(gobierno_entidades(estado), error = function(e) {
+    if (is.character(estado)) {
+      for (valor in estado) {
+        tabla <- enoe_es_tabla(valor)
+        if (!is.null(tabla)) {
+          detener(
+            "`estado = ", comillas(valor), "` no es una entidad. ", comillas(tabla), " es una tabla: ",
+            "escr\u00edbela con `tabla = ", comillas(tabla), "`."
+          )
+        }
+      }
+    }
+    stop(e)
+  })
 }
 
 # Archivo de un trimestre: el del registro o, si el trimestre es posterior al
@@ -619,9 +685,9 @@ enoe_integrar <- function(tablas, adicionales = enoe_llave_adicional()) {
 
 enoe_obtener <- function(year, trimestre, integrar, tabla, estado) {
   elegido <- enoe_elegir(year, trimestre)
-  integrar <- validar_logico(integrar, "integrar")
+  integrar <- enoe_validar_integrar(integrar)
   pedidas <- enoe_validar_tabla(tabla)
-  entidades <- gobierno_entidades(estado)
+  entidades <- enoe_entidades(estado)
 
   zip <- enoe_descargar(elegido)
   if (!isTRUE(getOption("importinegi.cache", FALSE))) {

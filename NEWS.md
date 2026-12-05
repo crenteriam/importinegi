@@ -154,7 +154,7 @@
     * Nuevos atributos del resultado: `"fuente"` (direccion del archivo), `"llave"` (columnas que identifican cada fila de cada tabla) y `"nota"` (nota del INEGI sobre el reemplazo de los archivos del trimestre, cuando el archivo la incluye; tambien se muestra como mensaje).
     * Cada llamada descomprime el archivo en una carpeta propia. Antes, una segunda llamada en la misma sesion de R devolvia tambien las tablas de la primera.
     * **Cambio incompatible:** `enoe()` sin argumentos ya no abre la pagina de la encuesta en el navegador (solo funcionaba en Windows). Los trimestres disponibles se consultan con `bases_importinegi("enoe")`.
-    * Mensajes de error que indican que años, trimestres y tablas existen.
+    * Mensajes de error que indican que años, trimestres y tablas existen. Cuando `estado` recibe el nombre de una tabla, o `integrar` el de una tabla o el de una entidad (lo que ocurre al escribirlos sin el nombre del argumento), el mensaje indica con que argumento se escribe.
 * Nueva funcion `etoe()`, que descarga la Encuesta Telefonica de Ocupacion y Empleo (ETOE), que el INEGI levanto en abril, mayo y junio de 2020, cuando suspendio las entrevistas de la ENOE. Se usa igual que `enoe()` y comparte su programacion.
     * `etoe(year, mes, integrar, estado, tabla, poblacion)`: `year` y `mes` son obligatorios; `mes` acepta `"abril"`, `"mayo"` y `"junio"`, o el numero del mes (de 4 a 6); `integrar`, `tabla` y `estado` funcionan como en `enoe()`.
     * `poblacion` elige la version de los ponderadores: `"cpv2020"` (por omision), con la estimacion de poblacion con base en el Censo de Poblacion y Vivienda 2020 (`FAC_NP`, `FAC32_NP` y `FAC39_NP`), o `"conapo"`, con las proyecciones de poblacion del CONAPO (`FAC`, `FAC32` y `FAC39`), que reproduce las cifras que el INEGI publico en 2020.
@@ -164,7 +164,7 @@
     * Las tablas se devuelven como las publica el INEGI: ninguna columna indica el mes (`PER` vale `"220"` en los tres meses).
     * Con `estado`, la funcion avisa que la encuesta tiene alcance nacional y que su muestra es pequeña para hacer estimaciones por entidad.
     * Las direcciones salen del registro de archivos del INEGI. Los meses disponibles se consultan con `bases_importinegi("etoe")`.
-    * Mensajes de error que indican que meses existen. Con otro año o con otro mes, el mensaje remite a `enoe()`.
+    * Mensajes de error que indican que meses existen. Con otro año o con otro mes, el mensaje remite a `enoe()`. Cuando `estado` o `integrar` reciben el nombre de una tabla o el de una entidad, el mensaje indica con que argumento se escribe, como en `enoe()`.
 * `catalogo_inegi()`:
     * Devuelve el catalogo completo de la Red Nacional de Metadatos. Antes solo devolvia los 500 proyectos mas recientes (de 825 en noviembre de 2026).
     * Nuevos argumentos `buscar` (texto en el nombre o la clave del proyecto, sin distinguir mayusculas ni acentos) y `year` (proyectos cuyo periodo incluye ese año).

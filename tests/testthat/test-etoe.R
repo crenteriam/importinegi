@@ -118,6 +118,25 @@ test_that("el a\u00f1o, el mes y la version de los ponderadores se validan sin d
   expect_match(etoe_elegir(2020, "junio", "conapo")$url, "/microdatos/etoe_2020_junio_dbf[.]zip$")
 })
 
+test_that("etoe() dice que el valor de `estado` o de `integrar` es una tabla o una entidad", {
+  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
+  expect_error(
+    etoe(2020, 4, FALSE, "sdem"),
+    "`estado = \"sdem\"` no es una entidad. \"sdem\" es una tabla: escr\u00edbela con `tabla = \"sdem\"`.", fixed = TRUE
+  )
+  expect_error(etoe(2020, 4, estado = "sdemn0620.dbf"), "\"sdem\" es una tabla", fixed = TRUE)
+  expect_error(
+    etoe(2020, 4, "viv"),
+    "`integrar` debe ser TRUE o FALSE. \"viv\" es una tabla: escr\u00edbela con `tabla = \"viv\"`.", fixed = TRUE
+  )
+  expect_error(
+    etoe(2020, 4, "Jalisco"),
+    "`integrar` debe ser TRUE o FALSE. \"Jalisco\" es una entidad: escr\u00edbela con `estado = \"Jalisco\"`.", fixed = TRUE
+  )
+  mensaje <- tryCatch(etoe(2020, 4, integrar = "si"), error = function(e) conditionMessage(e))
+  expect_identical(mensaje, "`integrar` debe ser TRUE o FALSE.")
+})
+
 test_that("`integrar`, `tabla` y `estado` se validan antes de descargar", {
   withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
   expect_error(etoe(2020, 4, integrar = "si"), "`integrar` debe ser TRUE o FALSE")

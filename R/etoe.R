@@ -303,9 +303,9 @@ etoe_elegir <- function(year, mes, poblacion) {
 
 etoe_obtener <- function(year, mes, integrar, tabla, estado, poblacion) {
   elegido <- etoe_elegir(year, mes, poblacion)
-  integrar <- validar_logico(integrar, "integrar")
+  integrar <- enoe_validar_integrar(integrar)
   pedidas <- enoe_validar_tabla(tabla, encuesta = "ETOE")
-  entidades <- gobierno_entidades(estado)
+  entidades <- enoe_entidades(estado)
   if (!is.null(entidades)) {
     message(
       "La ETOE tiene alcance nacional. Su muestra es peque\u00f1a para hacer estimaciones por entidad federativa: ",
