@@ -395,17 +395,19 @@ enigh_avisar_omision <- function(programa, year, tabla) {
 # enigh_archivos() de las tablas pedidas y `entidades`, las claves pedidas en
 # `estado` o NULL.
 #
-# La memoria se midio con un archivo inventado con la forma de la tabla de 2024
-# (5.3 millones de filas y 31 columnas): la tabla ocupa 1.49 GB y el proceso de
-# R llega a 2.9 GB mientras la lee, con `estado` o sin el. Las tablas de las
-# otras ediciones son mas chicas (la de 2016, 4.2 millones de filas y 27
-# columnas); su tamaño se estimo en proporcion.
+# La memoria se midio con los archivos del INEGI (4 de diciembre de 2026, R
+# 4.6.2 en Linux). La tabla de 2024 (5.3 millones de filas y 31 columnas) ocupa
+# 1.17 GB; mientras se lee, R usa 2.3 GB (2.5 GB con `estado`) y el proceso
+# llega a 2.8 GB. La de 2016 (4.2 millones de filas y 27 columnas) ocupa
+# 0.82 GB y el proceso llega a 1.6 GB. Las de 2018, 2020 y 2022 estan entre
+# las dos (0.86, 0.96 y 1.12 GB). Lo que ocupa la tabla ya no incluye los
+# nombres de fila de foreign::read.dbf(), que leer_dbf() quita.
 enigh_avisar_grande <- function(plan, entidades = NULL) {
   grandes <- plan[!is.na(plan$bytes) & plan$bytes > 30 * 1024^2, , drop = FALSE]
   for (i in seq_len(nrow(grandes))) {
     message(
       "La tabla ", comillas(grandes$tabla[i]), " es grande: su descarga pesa ", tamano_texto(grandes$bytes[i]),
-      " y tiene varios millones de filas. Leerla puede tardar: la tabla ocupa de 1 a 1.5 GB de memoria y, ",
+      " y tiene varios millones de filas. Leerla puede tardar: la tabla ocupa de 0.8 a 1.2 GB de memoria y, ",
       "mientras se lee, R usa hasta 3 GB.",
       if (!is.null(entidades)) " `estado` no lo evita: las filas se eligen despu\u00e9s de leer el archivo nacional."
     )

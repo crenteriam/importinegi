@@ -409,6 +409,8 @@ La ENIGH es una encuesta por muestreo, por lo que las estimaciones deben utiliza
 personas06 = merge(tablas06$poblacion, tablas06$hogares[, c("FOLIO", "FACTOR")], by = "FOLIO")
 ```
 
+En la edición de 2000, las tablas `ingresos` y `erogaciones` incluyen una columna `FACTOR` distinta del factor de la tabla de hogares; las estimaciones deben utilizar el factor de hogares o el del concentrado.
+
 La función devuelve las columnas con los nombres que utiliza el INEGI, todos en mayúsculas. El INEGI publica los nombres en mayúsculas en unas tablas y en minúsculas en otras, a veces dentro de la misma edición, por lo que la función los homologa para que las tablas se puedan unir. Las columnas conservan el tipo de dato que les da el INEGI: los folios, las claves y la mayoría de los códigos se almacenan como texto, para conservar los ceros a la izquierda, y las cantidades se almacenan como números. Los datos que el INEGI deja en blanco o llena con asteriscos se codifican como valores perdidos (`NA`).
 
 Los nombres de las variables y sus códigos cambian de una edición a otra, por lo que las tablas de dos ediciones no se pueden combinar sin revisarlas. El INEGI describe las tablas y las variables de cada edición en su descriptor de archivos. La dirección de ese documento queda almacenada en el objeto, junto con la dirección de los archivos descargados, como se muestra en el siguiente bloque de código.
@@ -521,11 +523,14 @@ tablas20 = enigh_ns(year = 2020, tabla = c("concentrado", "poblacion"))
 # Unir el factor de expansión de cada hogar a las personas
 factores20 = tablas20$concentrado[, c("FOLIOVIV", "FOLIOHOG", "FACTOR")]
 personas20 = merge(tablas20$poblacion, factores20, by = c("FOLIOVIV", "FOLIOHOG"))
+
+# Hogares que representa la muestra de cada entidad en la ENIGH 2024
+hogares24.ent = tapply(concentrado24$FACTOR, substr(concentrado24$FOLIOVIV, 1, 2), sum)
 ```
 
 Las columnas se devuelven como en las otras dos series: con los nombres que utiliza el INEGI, todos en mayúsculas, y con el tipo de dato que el INEGI les da. El INEGI publica los nombres de esta serie en minúsculas; para regresarlos a minúsculas se puede utilizar `names(tabla) = tolower(names(tabla))`. Cuatro nombres llegan recortados a diez caracteres, que es el límite del formato DBF, en las ediciones de 2016 a 2022: `ANIO_PICKU` y `ANIO_CARRE` en la tabla de hogares, y `COMBUSTIBL` y `MEDIDOR_LU` en la tabla de viviendas. En 2024, el INEGI acortó esos nombres (`ANIO_PICK`, `ANIO_CARRE`, `COMBUS` y `MEDID_LUZ`). Los datos que el INEGI deja en blanco se codifican como valores perdidos (`NA`). En algunas variables, el INEGI utiliza un código de "no especificado": `&` en las columnas de texto y `-1` en las numéricas. La función conserva esos códigos.
 
-La tabla `gastohogar` es mucho más grande que las demás: tiene de 4.2 a 5.3 millones de filas, su descarga pesa de 39 a 58 MB y, ya leída, la de 2024 ocupa cerca de 1.5 GB de memoria. La función avisa antes de descargarla.
+La tabla `gastohogar` es mucho más grande que las demás: tiene de 4.2 a 5.3 millones de filas, su descarga pesa de 39 a 58 MB y, ya leída, la de 2024 ocupa cerca de 1.2 GB de memoria. La función avisa antes de descargarla.
 
 Los nombres de las variables cambian poco de una edición a otra, pero las tablas de dos ediciones no se pueden combinar sin revisarlas. Por ejemplo, en 2024 el INEGI cambió el catálogo de claves de gasto y la variable `CLAVE` pasó de 4 a 6 caracteres. La dirección del descriptor de archivos de cada edición queda almacenada en el atributo `descriptor` del objeto.
 

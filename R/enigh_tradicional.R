@@ -29,26 +29,29 @@
 #' @section Como unir las tablas:
 #' Las tablas de una edicion se unen con el identificador del hogar. De 1984 a 2006 es la variable \code{FOLIO}; desde 2008 son dos variables, \code{FOLIOVIV} (la vivienda) y \code{FOLIOHOG} (el hogar dentro de la vivienda). Las tablas con una fila por persona traen ademas el numero de renglon de la persona: \code{NUM_REN} hasta 2006 (\code{NUMREN} en 1992) y \code{NUMREN} desde 2008.
 #'
+#' Los nombres de las variables y sus codigos cambian de una edicion a otra, asi que las tablas de dos ediciones no se pueden apilar sin revisarlas. El INEGI describe las tablas y las variables de cada edicion en su descriptor de archivos, cuya direccion queda en el atributo \code{"descriptor"} del resultado.
+#'
+#' @section Ponderadores:
 #' El factor de expansion indica cuantos hogares representa cada hogar de la muestra, y las estimaciones deben usarlo. No esta en todas las tablas. Hasta 2006 se llama \code{FACTOR} en la tabla de hogares y \code{HOG} en el concentrado; en 2008 y 2010, \code{FACTOR} en las dos tablas; en 2012 y 2014, \code{FACTOR_HOG} en hogares y en el concentrado, y \code{FACTOR_VIV} en viviendas. Para ponderar las tablas de personas, de ingresos o de gastos hay que unirles el factor con el identificador del hogar. Las variables del diseño muestral (\code{EST_DIS} y \code{UPM}), que sirven para calcular la precision de las estimaciones, estan en el concentrado desde la edicion de 1992; las ediciones de 1984 y 1989 no las tienen.
 #'
-#' Los nombres de las variables y sus codigos cambian de una edicion a otra, asi que las tablas de dos ediciones no se pueden apilar sin revisarlas. El INEGI describe las tablas y las variables de cada edicion en su descriptor de archivos, cuya direccion queda en el atributo \code{"descriptor"} del resultado.
+#' En la edicion de 2000, las tablas de ingresos y de erogaciones traen ademas una columna \code{FACTOR} que no es el factor de hogares: difiere en casi todos los hogares, hasta en 11 por ciento. Las estimaciones deben usar el factor de hogares o el del concentrado.
 #'
 #' @section Contenido de las tablas:
 #' Los nombres de las columnas son los del INEGI, en mayusculas. El INEGI los publica en mayusculas en unas tablas y en minusculas en otras, a veces dentro de la misma edicion; la funcion los deja todos en mayusculas para que las tablas se puedan unir.
 #'
 #' Las columnas conservan el tipo que les da el INEGI en cada edicion: las que el INEGI declara como texto se devuelven como texto, con sus ceros a la izquierda (los folios, las claves y la mayoria de los codigos), y las que declara como numero, como numero. La funcion no convierte los codigos a numero, porque algunas columnas guardan varios codigos seguidos en un solo texto. Una misma variable puede ser texto en una edicion y numero en otra.
 #'
-#' Los datos que el INEGI deja en blanco o llena con asteriscos se devuelven como \code{NA}. Los codigos no se sustituyen por sus descripciones. La funcion omite los registros que los archivos del INEGI marcan como borrados, que la documentacion del INEGI tampoco cuenta.
+#' Los datos que el INEGI deja en blanco o llena con asteriscos se devuelven como \code{NA}. Los codigos no se sustituyen por sus descripciones. Desde 2008, en algunas variables el INEGI usa un codigo de "no especificado": \code{-1} en las columnas numericas y, en 2012 y 2014, \code{&} en las de texto; la funcion los deja como estan. La funcion omite los registros que los archivos del INEGI marcan como borrados, que la documentacion del INEGI tampoco cuenta.
 #'
 #' @param year Año del levantamiento de la encuesta en formato numerico. Es obligatorio. Los años disponibles son 1984, 1989, 1992, 1994, 1996, 1998, 2000, 2002, 2004, 2005, 2006, 2008, 2010, 2012 y 2014.
-#' @param tabla Tabla o tablas que se descargan, en formato alfanumerico. Por omision, \code{"concentrado"}; en ese caso la funcion avisa que tabla descarga y cuales son las demas tablas de la edicion. Las opciones son: \code{"concentrado"}, \code{"viviendas"}, \code{"hogares"}, \code{"poblacion"}, \code{"trabajos"}, \code{"ingresos"}, \code{"gastos"}, \code{"gastohogar"}, \code{"gastopersona"}, \code{"gastodiario"}, \code{"gastoeducacion"}, \code{"gastorecibo"}, \code{"gastocosto"}, \code{"gastotarjetas"}, \code{"erogaciones"}, \code{"nomonetario"}, \code{"agro"} y \code{"noagro"}. No todas las tablas existen en todas las ediciones (ver Detalles).
+#' @param tabla Tabla o tablas que se devuelven, en formato alfanumerico. Por omision, \code{"concentrado"}; en ese caso la funcion avisa que tabla descarga y cuales son las demas tablas de la edicion. Las opciones son: \code{"concentrado"}, \code{"viviendas"}, \code{"hogares"}, \code{"poblacion"}, \code{"trabajos"}, \code{"ingresos"}, \code{"gastos"}, \code{"gastohogar"}, \code{"gastopersona"}, \code{"gastodiario"}, \code{"gastoeducacion"}, \code{"gastorecibo"}, \code{"gastocosto"}, \code{"gastotarjetas"}, \code{"erogaciones"}, \code{"nomonetario"}, \code{"agro"} y \code{"noagro"}. No todas las tablas existen en todas las ediciones (ver Detalles).
 #'
 #' @examples
 #'
 #' # Consulta las tablas de cada edicion, sin descargar nada
 #' ediciones <- bases_importinegi("enigh_tradicional")
 #'
-#' # Descarga el concentrado de la ENIGH 2006: una fila por hogar
+#' # Descarga el concentrado de la ENIGH 2006, la tabla por omision; un mensaje lo avisa
 #' \dontrun{concentrado <- enigh_tradicional(year = 2006)}
 #'
 #' # Descarga dos tablas de la ENIGH 1994 y extrae una
@@ -61,11 +64,11 @@
 #' personas <- merge(tablas$poblacion, tablas$hogares[, c("FOLIO", "FACTOR")], by = "FOLIO")
 #' }
 #'
-#' # Direccion del descriptor de archivos de la edicion
+#' # Consulta la direccion del descriptor de archivos de la edicion
 #' \dontrun{attr(concentrado, "descriptor")}
 #'
 #' @return Si se indica una sola tabla, un data.frame. Si se indican varias, una lista con un data.frame por tabla, cada uno con el nombre de su tabla. El atributo \code{"fuente"} contiene la direccion de los archivos descargados y el atributo \code{"descriptor"}, la direccion del descriptor de archivos de la edicion.
-#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, las tablas de cada edicion y cuanto pesan. \code{\link{enigh_nc}} para la Nueva construccion de la ENIGH, de 2008 a 2014, y \code{\link{enigh_ns}} para la Nueva serie, de 2016 a 2024. \code{\link{catalogo_inegi}} para la documentacion de la encuesta en la Red Nacional de Metadatos.
+#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, las tablas de cada edicion y cuanto pesan. \code{\link{enigh_nc}} para la Nueva construccion de la ENIGH, de 2008 a 2014, y \code{\link{enigh_ns}} para la Nueva serie, de 2016 a 2024. \code{\link{catalogo_inegi}} para la documentacion de la encuesta en la Red Nacional de Metadatos. La viñeta del paquete, \code{vignette("importinegi")}, explica la funcion con ejemplos.
 #' @export
 enigh_tradicional <- function(year, tabla = "concentrado") {
   if (missing(year)) {

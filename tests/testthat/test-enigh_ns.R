@@ -469,7 +469,7 @@ test_that("enigh_ns() avisa antes de descargar la tabla de gastos del hogar", {
     trimws(aviso),
     paste0(
       "La tabla \"gastohogar\" es grande: su descarga pesa 58 MB y tiene varios millones de filas. ",
-      "Leerla puede tardar: la tabla ocupa de 1 a 1.5 GB de memoria y, mientras se lee, R usa hasta 3 GB."
+      "Leerla puede tardar: la tabla ocupa de 0.8 a 1.2 GB de memoria y, mientras se lee, R usa hasta 3 GB."
     )
   )
   # El aviso llega antes que la descarga

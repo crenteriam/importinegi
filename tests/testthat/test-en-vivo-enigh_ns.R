@@ -259,7 +259,7 @@ test_that("EN VIVO: enigh_ns() lee las tablas de las cinco ediciones", {
 
 # La tabla de gastos del hogar es la mas grande de la serie. La de 2024 se lee
 # en todas las ejecuciones (58 MB de descarga y 5.3 millones de filas), con su
-# tiempo y su memoria: la ayuda y la viñeta dicen que ocupa cerca de 1.5 GB.
+# tiempo y su memoria: la ayuda y la viñeta dicen que ocupa cerca de 1.2 GB.
 test_that("EN VIVO: la tabla de gastos del hogar de 2024 se lee completa, con el aviso de tabla grande", {
   en_vivo()
   esperadas <- dimensiones_ns()
@@ -281,8 +281,10 @@ test_that("EN VIVO: la tabla de gastos del hogar de 2024 se lee completa, con el
   expect_match(aviso, "La tabla \"gastohogar\" es grande: su descarga pesa 58 MB", fixed = TRUE)
   expect_identical(dim(gastos), c(esperada$filas, esperada$columnas))
   # Lo que dice la documentacion sobre la memoria
-  expect_gt(gb, 1.2)
-  expect_lt(gb, 1.8)
+  expect_gt(gb, 1.0)
+  expect_lt(gb, 1.4)
+  # Sin los nombres de fila de foreign::read.dbf(): 61 MB por millon de filas
+  expect_lt(.row_names_info(gastos), 0)
   expect_identical(names(gastos), toupper(names(gastos)))
   revisar_llaves_ns(gastos, "gastohogar", "ENIGH Nueva serie 2024 gastohogar")
   expect_identical(sort(unique(gastos$ENTIDAD)), sprintf("%02d", 1:32))

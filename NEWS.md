@@ -39,6 +39,8 @@
 * El paquete incluye la lista de productos de la Red Nacional de Caminos (12 productos) y el inventario de sus capas (155 capas, con el tamaño de cada una). Se generan con el script `data-raw/rnc.R` a partir del servicio de productos del INEGI y de los indices de sus archivos zip. La tarea de GitHub Actions que regenera el registro ejecuta tambien este script.
 * `cpv_censo()`, `cpv_conteo()` y `cpv_intercensal()` revisan el metodo de compresion de cada archivo antes de descomprimirlo. Si un archivo nacional usa un metodo que R no abre y la base tiene archivos por entidad, los descargan en su lugar y avisan; si no los tiene, el error explica la causa y nombra el archivo del INEGI (antes decia que el archivo estaba dañado).
 * La lectura de archivos DBF marca como UTF-8 el texto que ya esta en esa codificacion, para que se lea bien tambien en los equipos cuya codificacion no es UTF-8.
+* Las tablas que se leen de un archivo DBF se devuelven con la numeracion automatica de las filas. `foreign::read.dbf()` guarda el numero de cada fila como texto, lo que ocupa 61 MB de memoria por cada millon de filas: la tabla de gastos del hogar de la ENIGH 2024 pasa de 1.49 a 1.17 GB. Los datos no cambian. El cambio aplica a todas las funciones que leen archivos DBF.
+* En todas las funciones con el argumento `estado`, un texto vacio (`""`) y un numero con decimales (`9.5`) producen el mensaje de error de entidad no valida. Antes, el texto vacio detenia la funcion con un error de R en ingles, y `9.5` se leia como la entidad 09.
 
 ## Funciones
 
@@ -104,6 +106,7 @@
     * Lee los archivos DBF, el unico formato que el INEGI publica en las 15 ediciones. Todos los archivos son nacionales, por lo que la funcion no tiene el argumento `estado`.
     * El atributo `"descriptor"` del resultado contiene la direccion del descriptor de archivos de la edicion, el documento del INEGI que describe las tablas y sus variables.
     * Mensajes de error que indican que años y que tablas existen, y en que ediciones existe una tabla. Si la informacion esta en otra tabla de la edicion, el mensaje lo dice: las caracteristicas de la vivienda estan en `"hogares"` hasta 2010, y los gastos, en `"gastos"` hasta 2010 y en `"gastohogar"` y `"gastopersona"` desde 2012.
+    * Aviso al descargar las tablas `"ingresos"` o `"erogaciones"` de 2000: traen una columna `FACTOR` que no es el factor de expansion de los hogares (difiere en casi todos los hogares, hasta en 11 por ciento). Las estimaciones deben usar el factor de la tabla `"hogares"` o el del concentrado.
 * Nueva funcion `enigh_nc()`, que descarga la Nueva construccion de la ENIGH, de 2008 a 2014, por tabla. Se usa igual que `enigh_tradicional()` y comparte su programacion.
 * **Cambio incompatible:** se elimino `enigh_nuevaconstruccion()`. `enigh_nc()` la sustituye: el argumento `datos` pasa a ser `tabla`.
     * `enigh_nuevaconstruccion(2014, "hogares")` pasa a ser `enigh_nc(2014, "hogares")`.
@@ -135,6 +138,7 @@
     * Aviso antes de descargar la tabla `"gastohogar"`, que tiene de 4.2 a 5.3 millones de filas.
     * El atributo `"descriptor"` del resultado contiene la direccion del descriptor de archivos de la edicion.
     * Mensajes de error que indican que años y que tablas existen. Con un año anterior a 2016, el mensaje dice en cual de las otras dos series esta esa edicion y con que funcion se descarga. Si en `tabla` se escribe el nombre que el INEGI da al archivo de una tabla, el mensaje dice como se llama esa tabla en el paquete.
+    * Si en `estado` se escribe el nombre de una tabla (por ejemplo, `"hogares"` como segundo argumento, sin escribir `tabla =`), el mensaje de error dice que es una tabla y que se pide con `tabla`.
 * `enigh_tradicional()` y `enigh_nc()`: con un año de 2016 en adelante, el mensaje de error remite a `enigh_ns()`.
 * `enoe()`:
     * `enoe(year, trimestre, integrar, estado, tabla)`: los tres primeros argumentos son los de la serie 1.x, en el mismo orden; `tabla` y `estado` son nuevos. `trimestre` acepta tambien el numero del trimestre (de 1 a 4).
@@ -207,6 +211,7 @@
 * Ayuda de `enigh_tradicional()` y nueva subseccion de la viñeta, "Serie tradicional": tablas por edicion, como unirlas con el identificador del hogar, donde esta el factor de expansion y como se devuelven las columnas. La seccion de la ENIGH de la viñeta presenta ahora las tres series de la encuesta.
 * Ayuda de `enigh_nc()` y subseccion de la viñeta "Nueva Construccion", reescrita para `enigh_nc()`: que cambia respecto de la serie tradicional, tablas por edicion, como unirlas con el identificador del hogar, donde estan el factor de expansion y las variables del diseño muestral, y como se devuelven las columnas. La documentacion ya no menciona `enigh_nuevaconstruccion()`.
 * Ayuda de `enigh_ns()` y nueva subseccion de la viñeta, "Nueva Serie": tablas por edicion, argumento `estado`, como unir las tablas con el identificador del hogar, donde estan el factor de expansion y las variables del diseño muestral, y como se devuelven las columnas.
+* Ayuda de `enigh_tradicional()`, `enigh_nc()` y `enigh_ns()`: el factor de expansion pasa a una seccion propia, "Ponderadores"; las de `enigh_tradicional()` y `enigh_nc()` explican los codigos de "no especificado" del INEGI (`&` y `-1`), y las de `enigh_nc()` y `enigh_ns()` se acortan a menos de 1,400 palabras. La viñeta agrega la nota del `FACTOR` de 2000 y un ejemplo de estimacion por entidad.
 * Ayuda de `cndhf()` y nueva seccion de la viñeta, "Censo Nacional de Derechos Humanos Federal": modulos, temas, tablas, catalogos, siglas del INEGI y claves de la entidad y del municipio.
 * Ayuda de `enoe()` y seccion de la ENOE de la viñeta, actualizadas: trimestres disponibles, tablas, argumentos `tabla` y `estado`, valor que devuelve la funcion, como se integran las tablas y ponderadores. La ayuda de `bases_importinegi()` y la seccion "Bases de datos disponibles" de la viñeta describen las filas de la ENOE.
 * Ayuda de `etoe()` y nueva seccion de la viñeta, "Encuesta Telefonica de Ocupacion y Empleo": meses disponibles, versiones de los ponderadores, tablas, como se integran y como unir varios meses. La ayuda de `enoe()` y la seccion de la ENOE de la viñeta remiten a `etoe()`. La ayuda de `bases_importinegi()` y la seccion "Bases de datos disponibles" de la viñeta describen las filas de la ETOE.
