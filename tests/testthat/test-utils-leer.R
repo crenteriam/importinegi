@@ -339,14 +339,17 @@ test_that("nulos_a_na() convierte otras marcas cuando se le indican", {
   # Los caracteres con significado en una expresion regular se toman tal cual
   puntos <- data.frame(a = c("n.d.", "nxdx", "N.D."), stringsAsFactors = FALSE)
   expect_identical(nulos_a_na(puntos, marcas = "N.D.")$a, c(NA, "nxdx", NA))
-  # Las marcas de sig_mg() y sig_rnc(): con siglas o con palabras. "Ninguno"
-  # no es una de ellas
+  # Las marcas de sig_mg() y sig_rnc(): "no aplica", con siglas o con palabras.
+  # "N/D", "No disponible" y "Ninguno" no son de ellas
   palabras <- data.frame(
     a = c("No Aplica", "NO DISPONIBLE", " no aplica ", "Ninguno", "No aplica aqu\u00ed", "N/A", "n/d"),
     stringsAsFactors = FALSE
   )
-  expect_identical(nulos_a_na(palabras, marcas = marcas_sin_dato())$a, c(NA, NA, NA, "Ninguno", "No aplica aqu\u00ed", NA, NA))
-  expect_identical(nulos_a_na(palabras, marcas = c("NULL", marcas_sin_dato()))$a[4], "Ninguno")
+  expect_identical(
+    nulos_a_na(palabras, marcas = marcas_no_aplica())$a,
+    c(NA, "NO DISPONIBLE", NA, "Ninguno", "No aplica aqu\u00ed", NA, "n/d")
+  )
+  expect_identical(nulos_a_na(palabras, marcas = c("NULL", marcas_no_aplica()))$a[4], "Ninguno")
 })
 
 test_that("leer_dbf() marca como UTF-8 el texto que ya lo es", {

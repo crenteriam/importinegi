@@ -11,7 +11,8 @@
 #   - que cada llamada devuelve una sola capa: un objeto de clase sf en los
 #     mapas y un data.frame en las tablas;
 #   - que el texto llega como UTF-8 valido, tambien en la tabla de tarifas;
-#   - que no quedan "NULL" ni las marcas de marcas_sin_dato() como texto;
+#   - que no quedan "NULL" ni las marcas de marcas_no_aplica() como texto, y
+#     que "N/D" se conserva;
 #   - que el aviso de las coordenadas es el mismo en las tres
 #     escrituras que usa el INEGI;
 #   - que las capas y los tamaños del registro del paquete son los del indice
@@ -73,7 +74,7 @@ marcas_en_archivo <- function(year, mapa) {
 marcas_en_tabla <- function(crudo) {
   texto <- names(crudo)[vapply(crudo, is.character, logical(1))]
   legibles <- lapply(crudo[texto], function(x) x[!is.na(x) & validUTF8(x)])
-  cuentas <- vapply(legibles, function(x) sum(toupper(trimws(x)) %in% c("NULL", marcas_sin_dato())), numeric(1))
+  cuentas <- vapply(legibles, function(x) sum(toupper(trimws(x)) %in% c("NULL", marcas_no_aplica())), numeric(1))
   cuentas <- cuentas[cuentas > 0]
   otras <- sum(vapply(crudo[texto], function(x) sum(!validUTF8(x[!is.na(x)])), numeric(1)))
   paste0(
@@ -123,12 +124,14 @@ revisar_capa <- function(year, mapa, resultado) {
   # A con tilde seguida de otro que no es ASCII
   revueltos <- vapply(datos[texto], function(x) any(grepl("\u00c3[^ -~]", x[validUTF8(x)]), na.rm = TRUE), logical(1))
   expect_false(any(revueltos), info = paste(etiqueta, "acentos revueltos en:", paste(texto[revueltos], collapse = ", ")))
-  # Las marcas de dato faltante llegan como NA
-  quedan <- vapply(datos[texto], function(x) any(toupper(trimws(x)) %in% c("NULL", marcas_sin_dato()), na.rm = TRUE), logical(1))
+  # El texto "NULL" y las marcas de "no aplica" llegan como NA
+  quedan <- vapply(datos[texto], function(x) any(toupper(trimws(x)) %in% c("NULL", marcas_no_aplica()), na.rm = TRUE), logical(1))
   expect_false(any(quedan), info = paste(etiqueta, "marcas en:", paste(texto[quedan], collapse = ", ")))
+  conservadas <- sum(vapply(datos[texto], function(x) sum(toupper(trimws(x)) %in% c("N/D", "NO DISPONIBLE")), numeric(1)))
   con_acento <- unique(unlist(lapply(datos[texto], function(x) utils::head(grep("[^ -~]", x, value = TRUE), 2))))
   cat(
     "[en vivo] rnc ", etiqueta, ": ", nrow(capa), " filas; ", paste(names(datos), collapse = ","), "; ", geometria,
+    "; N/D conservadas: ", conservadas,
     "; marcas en el archivo: ", marcas_en_archivo(year, mapa), "; acentos: ",
     if (length(con_acento) > 0) paste(utils::head(con_acento, 3), collapse = " | ") else "(ninguno)", "\n", sep = ""
   )
@@ -174,6 +177,10 @@ test_that("en vivo: sig_rnc() descarga una capa de cada edicion en shapefile sin
   # Registros que reporta el INEGI: 39 transbordadores en 2014 y 1,369 plazas de cobro en 2024
   expect_identical(nrow(suppressMessages(sig_rnc(2014, "transbordador"))), 39L)
   expect_identical(nrow(plazas), 1369L)
+  # "N/D" (no disponible) se conserva como texto: 27 nombres de transbordadores
+  # y 39 de plazas de cobro de 2024
+  expect_identical(sum(trimws(cruces$NOMBRE) == "N/D", na.rm = TRUE), 27L)
+  expect_identical(sum(trimws(plazas$NOMBRE) == "N/D", na.rm = TRUE), 39L)
 })
 
 test_that("en vivo: las tablas sin geometria y el texto de la tabla de tarifas", {

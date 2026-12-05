@@ -95,9 +95,9 @@ revisar_mapa <- function(etiqueta, resultado, proyeccion, clave = NULL, aviso = 
   texto <- names(datos)[vapply(datos, is.character, logical(1))]
   validos <- vapply(datos[texto], function(x) all(validUTF8(x)), logical(1))
   expect_true(all(validos), info = paste(etiqueta, "texto no valido en:", paste(texto[!validos], collapse = ", ")))
-  # El texto "NULL" y las marcas de dato faltante llegan como NA
+  # El texto "NULL" y las marcas de "no aplica" llegan como NA
   quedan <- vapply(datos[texto], function(x) {
-    any(toupper(trimws(x[!is.na(x) & validUTF8(x)])) %in% c("NULL", marcas_sin_dato()))
+    any(toupper(trimws(x[!is.na(x) & validUTF8(x)])) %in% c("NULL", marcas_no_aplica()))
   }, logical(1))
   expect_false(any(quedan), info = paste(etiqueta, "marcas en:", paste(texto[quedan], collapse = ", ")))
   # Un solo tipo de geometria, tambien cuando se combinan entidades

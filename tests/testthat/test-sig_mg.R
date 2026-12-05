@@ -403,7 +403,7 @@ test_that("marcogeo_leer() lee el texto con la codificacion que corresponde a ca
   expect_false(validUTF8(directo$NOM_MUN[2]))
 })
 
-test_that("marcogeo_leer() convierte en NA las marcas de dato faltante y conserva \"Ninguno\"", {
+test_that("marcogeo_leer() convierte en NA las marcas de \"no aplica\" y conserva \"N/D\", \"No Disponible\" y \"Ninguno\"", {
   skip_if_not_installed("sf")
   carpeta <- withr::local_tempdir()
   frentes <- sf::st_sf(
@@ -417,15 +417,15 @@ test_that("marcogeo_leer() convierte en NA las marcas de dato faltante y conserv
   sf::st_write(frentes, shp, quiet = TRUE)
   leido <- marcogeo_leer(shp)
   esperar_un_mapa(leido)
-  expect_identical(leido$CVEVIAL, c("00123", NA, NA, NA, NA))
-  expect_identical(leido$NOMVIAL, c("Ninguno", NA, NA, "Benito Ju\u00e1rez", NA))
+  expect_identical(leido$CVEVIAL, c("00123", NA, NA, "N/D", NA))
+  expect_identical(leido$NOMVIAL, c("Ninguno", NA, "NO DISPONIBLE", "Benito Ju\u00e1rez", NA))
   # Otras maneras de escribirlo, y las marcas dentro de un texto mas largo, se conservan
   expect_identical(leido$TIPOVIAL, c("Calle", "Ninguna", "Sin Nombre", "N/A Norte", "ND"))
   # La geometria no cambia
   expect_identical(sf::st_coordinates(leido), sf::st_coordinates(frentes))
   # sig_rnc() lee solo con "NULL" y convierte sus marcas despues
   expect_identical(marcogeo_leer(shp, marcas = "NULL")$CVEVIAL, c("00123", "N/A", "n/a", "N/D", NA))
-  expect_identical(marcas_sin_dato(), c("N/A", "N/D", "NO APLICA", "NO DISPONIBLE"))
+  expect_identical(marcas_no_aplica(), c("N/A", "NO APLICA"))
 })
 
 test_that("marcogeo_filtrar() encuentra la clave de la entidad en la columna que la tenga", {

@@ -20,7 +20,8 @@
 #
 # La funcion devuelve cada capa como la publica el INEGI: no cambia los nombres
 # de las columnas, la geometria ni las coordenadas. Convierte en NA el texto
-# "NULL", como todo el paquete, y las marcas de marcas_sin_dato().
+# "NULL", como todo el paquete, y las marcas de marcas_no_aplica(); "N/D" se
+# conserva como texto.
 
 # Capas ------------------------------------------------------------------------------
 
@@ -45,9 +46,10 @@ rnc_nombres_inegi <- function(capa) {
 }
 
 # Valores que el INEGI usa en lugar de un dato y que se devuelven como NA:
-# "N/A" (no aplicable) y "N/D" (no disponible), tambien escritos con palabras.
+# "N/A" (no aplicable), tambien escrito con palabras. "N/D" (no disponible)
+# se conserva como texto.
 rnc_marcas <- function() {
-  marcas_sin_dato()
+  marcas_no_aplica()
 }
 
 # Descargas a partir de las cuales se avisa antes de empezar.

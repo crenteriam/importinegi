@@ -262,7 +262,7 @@ test_that("una capa sin coordenadas declaradas se devuelve sin ellas, con un avi
 
 # Valores ---------------------------------------------------------------------------------
 
-test_that("\"N/A\", \"N/D\" y \"NULL\" se devuelven como NA", {
+test_that("\"N/A\" y \"NULL\" se devuelven como NA y \"N/D\" se conserva", {
   servidor <- rnc_local()
   vial <- suppressMessages(sig_rnc(2024, "red_vial"))
   esperar_un_mapa(vial)
@@ -275,8 +275,12 @@ test_that("\"N/A\", \"N/D\" y \"NULL\" se devuelven como NA", {
   # minusculas y espacios
   expect_identical(vial$ADMINISTRA, c("Federal", NA, "Municipal", "Federal", NA, "Municipal"))
   expect_identical(vial$JURISDI, c("33", NA, "09", "33", NA, "09"))
-  # "N/D" en un nombre; dentro de un texto mas largo, la marca no cuenta
-  expect_identical(vial$NOMBRE, c("M\u00e9xico - Quer\u00e9taro", "Ni\u00f1os H\u00e9roes", NA, "M\u00e9xico - Quer\u00e9taro", "Ni\u00f1os H\u00e9roes", "Acceso N/A"))
+  # "N/D" (no disponible) se conserva como texto; "N/A" dentro de un texto mas
+  # largo no cuenta
+  expect_identical(
+    vial$NOMBRE,
+    c("M\u00e9xico - Quer\u00e9taro", "Ni\u00f1os H\u00e9roes", "N/D", "M\u00e9xico - Quer\u00e9taro", "Ni\u00f1os H\u00e9roes", "Acceso N/A")
+  )
   # El texto "NULL", como en todo el paquete
   expect_identical(vial$TIPO_VIAL, c("Carretera", "Calle", "Camino", NA, "Calle", "Camino"))
   # Las columnas conservan su tipo y las claves, sus ceros
@@ -286,21 +290,21 @@ test_that("\"N/A\", \"N/D\" y \"NULL\" se devuelven como NA", {
   expect_equal(vial$LONGITUD[2], 201)
 
   cruces <- suppressMessages(sig_rnc(2024, "transbordador"))
-  expect_identical(cruces$NOMBRE, c(NA, "Tlacojalpan", "Boca del R\u00edo"))
+  expect_identical(cruces$NOMBRE, c("N/D", "Tlacojalpan", "Boca del R\u00edo"))
   # En las tablas, en los shapefiles de 2014 y en el GeoPackage
-  expect_identical(suppressMessages(sig_rnc(2024, "tarifas"))$NOMBRE_ENT, c("Palmillas", NA))
+  expect_identical(suppressMessages(sig_rnc(2024, "tarifas"))$NOMBRE_ENT, c("Palmillas", "N/D"))
   expect_identical(suppressMessages(sig_rnc(2014, "red_vial"))$DESC_SUP, c("Asfalto", "Terracer\u00eda", NA))
   expect_identical(suppressMessages(sig_rnc(2025, "red_vial"))$ADMINISTRA, c("Federal", NA, "Municipal", "Federal"))
-  expect_identical(suppressMessages(sig_rnc(2025, "tarifas"))$NOMBRE_ENT, c("Palmillas", NA))
+  expect_identical(suppressMessages(sig_rnc(2025, "tarifas"))$NOMBRE_ENT, c("Palmillas", "N/D"))
   # Los identificadores de las maniobras prohibidas son texto
   maniobras <- suppressMessages(sig_rnc(2024, "maniobra_prohibida"))
   expect_identical(maniobras$ID_RED1, c("000000001", "000000002"))
   expect_identical(maniobras$ID_RED2, c("000000002", NA))
 })
 
-test_that("las marcas escritas con palabras tambien se devuelven como NA y \"Ninguno\" se conserva", {
+test_that("\"No Aplica\" tambien se devuelve como NA; \"No Disponible\" y \"Ninguno\" se conservan", {
   servidor <- rnc_local()
-  expect_identical(rnc_marcas(), marcas_sin_dato())
+  expect_identical(rnc_marcas(), marcas_no_aplica())
   leer <- rnc_leer_shp
   local_mocked_bindings(rnc_leer_shp = function(...) {
     datos <- leer(...)
@@ -310,7 +314,7 @@ test_that("las marcas escritas con palabras tambien se devuelven como NA y \"Nin
   })
   vial <- suppressMessages(sig_rnc(2024, "red_vial"))
   esperar_un_mapa(vial)
-  expect_identical(vial$NOMBRE[1:3], c(NA, NA, "No aplica en este tramo"))
+  expect_identical(vial$NOMBRE[1:3], c(NA, "NO DISPONIBLE", "No aplica en este tramo"))
   expect_identical(vial$ADMINISTRA[1:2], c("Ninguno", NA))
 })
 

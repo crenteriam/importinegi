@@ -633,7 +633,7 @@ marcogeo_extraer_shp <- function(zip, ruta = NULL, base = NULL, exigir = TRUE) {
 # indica al lector. La opcion no se usa en las capas que si declaran su
 # codificacion, porque la sustituiria. Las celdas con el texto "NULL" o con una
 # de las `marcas` se devuelven como NA.
-marcogeo_leer <- function(shp, marcas = c("NULL", marcas_sin_dato())) {
+marcogeo_leer <- function(shp, marcas = c("NULL", marcas_no_aplica())) {
   carpeta <- dirname(shp)
   base <- tolower(tools::file_path_sans_ext(basename(shp)))
   hermanos <- list.files(carpeta)
