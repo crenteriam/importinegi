@@ -62,7 +62,7 @@ proyeccion_documentada <- function(year, mapa) {
   }
 }
 
-# Aviso del sistema de coordenadas que corresponde a cada mapa, segun la
+# Aviso de la proyeccion cartografica que corresponde a cada capa, segun la
 # ayuda: el final del mensaje. NULL en los mapas sin archivo de proyeccion.
 aviso_documentado <- function(year, mapa) {
   proyeccion <- proyeccion_documentada(year, mapa)
@@ -74,16 +74,16 @@ aviso_documentado <- function(year, mapa) {
   }
   # Conica Conforme de Lambert: ITRF92 hasta 2014, salvo las AGEB urbanas de 2000
   if (year <= 2014 && !(year == 2000 && mapa == "ageb_urbana")) {
-    "C\u00f3nica Conforme de Lambert (en metros), datum ITRF92. Equivale a EPSG:6362."
+    "C\u00f3nica Conforme de Lambert (en metros), con datum ITRF92. Equivale a EPSG:6362."
   } else {
-    "C\u00f3nica Conforme de Lambert (en metros), datum ITRF2008. Equivale a EPSG:6372."
+    "C\u00f3nica Conforme de Lambert (en metros), con datum ITRF2008. Equivale a EPSG:6372."
   }
 }
 
 # Comprueba un mapa descargado y lo describe en el registro de la ejecucion.
 # `clave` es la entidad pedida, si se pidio una en la descarga por capa o por
 # entidad: todas las filas deben ser suyas. `aviso` es el final del aviso del
-# sistema de coordenadas que documenta la ayuda (ver aviso_documentado()).
+# de la proyeccion cartografica que documenta la ayuda (ver aviso_documentado()).
 revisar_mapa <- function(etiqueta, resultado, proyeccion, clave = NULL, aviso = NULL) {
   mapa <- resultado$mapa
   # Siempre un solo mapa
@@ -95,8 +95,13 @@ revisar_mapa <- function(etiqueta, resultado, proyeccion, clave = NULL, aviso = 
   texto <- names(datos)[vapply(datos, is.character, logical(1))]
   validos <- vapply(datos[texto], function(x) all(validUTF8(x)), logical(1))
   expect_true(all(validos), info = paste(etiqueta, "texto no valido en:", paste(texto[!validos], collapse = ", ")))
-  # El texto "NULL" llega como NA
-  expect_false(any(vapply(datos[texto], function(x) any(x == "NULL", na.rm = TRUE), logical(1))), info = etiqueta)
+  # El texto "NULL" y las marcas de dato faltante llegan como NA
+  quedan <- vapply(datos[texto], function(x) {
+    any(toupper(trimws(x[!is.na(x) & validUTF8(x)])) %in% c("NULL", marcas_sin_dato()))
+  }, logical(1))
+  expect_false(any(quedan), info = paste(etiqueta, "marcas en:", paste(texto[quedan], collapse = ", ")))
+  # Un solo tipo de geometria, tambien cuando se combinan entidades
+  expect_false(inherits(sf::st_geometry(mapa), "sfc_GEOMETRY"), info = paste(etiqueta, "geometria mezclada"))
   con_acento <- unique(unlist(lapply(datos[texto], function(x) utils::head(grep("[^ -~]", x, value = TRUE), 2))))
 
   crs <- sf::st_crs(mapa)
@@ -113,14 +118,18 @@ revisar_mapa <- function(etiqueta, resultado, proyeccion, clave = NULL, aviso = 
     }
     expect_true(caja[["xmin"]] > 900000 && caja[["xmax"]] < 4200000 && caja[["ymin"]] > 300000 && caja[["ymax"]] < 2500000, info = etiqueta)
   }
-  # Un solo aviso del sistema de coordenadas, que corresponde al mapa
-  avisos <- sub("\n$", "", grep("^Sistema de coordenadas del mapa: ", resultado$mensajes, value = TRUE))
+  # Un solo aviso de la proyeccion cartografica, que corresponde a la capa
+  avisos <- sub("\n$", "", grep("^Proyecci\u00f3n cartogr\u00e1fica de la capa: |^La capa no tiene proyecci\u00f3n cartogr\u00e1fica: ", resultado$mensajes, value = TRUE))
   if (proyeccion == "ninguna") {
     expect_length(avisos, 0)
   } else {
     expect_length(avisos, 1)
-    tipo <- if (proyeccion == "geograficas") "geogr\u00e1ficas (longitud y latitud, en grados)" else "C\u00f3nica Conforme de Lambert (en metros)"
-    expect_match(avisos, paste0("Sistema de coordenadas del mapa: ", tipo, ", datum "), fixed = TRUE, info = etiqueta)
+    inicio <- if (proyeccion == "geograficas") {
+      "La capa no tiene proyecci\u00f3n cartogr\u00e1fica: sus coordenadas son geogr\u00e1ficas (longitud y latitud, en grados), con datum "
+    } else {
+      "Proyecci\u00f3n cartogr\u00e1fica de la capa: C\u00f3nica Conforme de Lambert (en metros), con datum "
+    }
+    expect_true(all(startsWith(avisos, inicio)), info = paste(etiqueta, "aviso:", paste(avisos, collapse = " | ")))
     if (!is.null(aviso)) {
       expect_true(all(endsWith(avisos, aviso)), info = paste(etiqueta, "aviso:", paste(avisos, collapse = " | ")))
     }
@@ -200,7 +209,7 @@ test_that("EN VIVO: descarga por capa, varias entidades en un solo mapa", {
   expect_identical(as.vector(table(substr(dos$mapa$CVEGEO, 1, 2))), c(11L, 10L))
   expect_length(attr(dos$mapa, "fuente"), 2L)
   # Entidad sin el mapa: se sabe sin descargar
-  expect_error(sig_mg(2025, "territorio_insular", estado = "Aguascalientes"), "no publica el mapa")
+  expect_error(sig_mg(2025, "territorio_insular", estado = "Aguascalientes"), "no publica la capa")
 })
 
 test_that("EN VIVO: producto completo de 1995, con el texto en Latin-1 y el filtro por entidad", {

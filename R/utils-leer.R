@@ -309,8 +309,8 @@ leer_xlsx <- function(archivo) {
 # las columnas de otro tipo (numeros, fechas, geometrias).
 #
 # `marcas` son los textos que se convierten, con la misma comparacion. Por
-# omision, solo "NULL". sig_rnc() la usa tambien con "N/A" y "N/D", que el
-# INEGI escribe en la Red Nacional de Caminos en lugar de un dato.
+# omision, solo "NULL". sig_mg() y sig_rnc() la usan tambien con las marcas de
+# marcas_sin_dato().
 nulos_a_na <- function(datos, marcas = "NULL") {
   marcas <- toupper(marcas)
   # Las marcas, como texto literal en una expresion regular
@@ -333,6 +333,13 @@ nulos_a_na <- function(datos, marcas = "NULL") {
     }
   }
   datos
+}
+
+# Marcas con las que el INEGI escribe que un dato no aplica o no esta
+# disponible, con sus siglas o con palabras. sig_mg() y sig_rnc() las
+# convierten en NA; nulos_a_na() las compara sin distinguir mayusculas.
+marcas_sin_dato <- function() {
+  c("N/A", "N/D", "NO APLICA", "NO DISPONIBLE")
 }
 
 # Convierte en NA los codigos de dato faltante de las columnas de texto, salvo

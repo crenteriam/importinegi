@@ -11,8 +11,8 @@
 #   - que cada llamada devuelve una sola capa: un objeto de clase sf en los
 #     mapas y un data.frame en las tablas;
 #   - que el texto llega como UTF-8 valido, tambien en la tabla de tarifas;
-#   - que no quedan "N/A", "N/D" ni "NULL" como texto;
-#   - que el aviso del sistema de coordenadas es el mismo en las tres
+#   - que no quedan "NULL" ni las marcas de marcas_sin_dato() como texto;
+#   - que el aviso de las coordenadas es el mismo en las tres
 #     escrituras que usa el INEGI;
 #   - que las capas y los tamaños del registro del paquete son los del indice
 #     de cada producto.
@@ -35,8 +35,8 @@ rnc_completo <- function() {
 }
 
 aviso_rnc_en_vivo <- paste0(
-  "Sistema de coordenadas del mapa: geogr\u00e1ficas (longitud y latitud, en grados), datum ITRF2008. ",
-  "Equivale a EPSG:6365."
+  "La capa no tiene proyecci\u00f3n cartogr\u00e1fica: sus coordenadas son geogr\u00e1ficas (longitud y latitud, en grados), ",
+  "con datum ITRF2008. Equivale a EPSG:6365."
 )
 
 # Llama a la funcion y guarda sus mensajes.
@@ -73,7 +73,7 @@ marcas_en_archivo <- function(year, mapa) {
 marcas_en_tabla <- function(crudo) {
   texto <- names(crudo)[vapply(crudo, is.character, logical(1))]
   legibles <- lapply(crudo[texto], function(x) x[!is.na(x) & validUTF8(x)])
-  cuentas <- vapply(legibles, function(x) sum(toupper(trimws(x)) %in% c("N/A", "N/D", "NULL")), numeric(1))
+  cuentas <- vapply(legibles, function(x) sum(toupper(trimws(x)) %in% c("NULL", marcas_sin_dato())), numeric(1))
   cuentas <- cuentas[cuentas > 0]
   otras <- sum(vapply(crudo[texto], function(x) sum(!validUTF8(x[!is.na(x)])), numeric(1)))
   paste0(
@@ -89,7 +89,7 @@ revisar_capa <- function(year, mapa, resultado) {
   tabla <- rnc_vocabulario()$tabla[rnc_vocabulario()$capa == mapa]
   expect_gt(nrow(capa), 0, label = paste(etiqueta, "filas"))
   expect_match(attr(capa, "fuente"), "^https://www[.]inegi[.]org[.]mx/.*/geografia/caminos/", info = etiqueta)
-  avisos <- grep("^Sistema de coordenadas del mapa", resultado$mensajes, value = TRUE)
+  avisos <- grep("proyecci\u00f3n cartogr\u00e1fica", resultado$mensajes, value = TRUE)
   if (tabla) {
     expect_identical(class(capa), "data.frame", info = etiqueta)
     expect_length(avisos, 0)
@@ -124,7 +124,7 @@ revisar_capa <- function(year, mapa, resultado) {
   revueltos <- vapply(datos[texto], function(x) any(grepl("\u00c3[^ -~]", x[validUTF8(x)]), na.rm = TRUE), logical(1))
   expect_false(any(revueltos), info = paste(etiqueta, "acentos revueltos en:", paste(texto[revueltos], collapse = ", ")))
   # Las marcas de dato faltante llegan como NA
-  quedan <- vapply(datos[texto], function(x) any(toupper(trimws(x)) %in% c("N/A", "N/D", "NULL"), na.rm = TRUE), logical(1))
+  quedan <- vapply(datos[texto], function(x) any(toupper(trimws(x)) %in% c("NULL", marcas_sin_dato()), na.rm = TRUE), logical(1))
   expect_false(any(quedan), info = paste(etiqueta, "marcas en:", paste(texto[quedan], collapse = ", ")))
   con_acento <- unique(unlist(lapply(datos[texto], function(x) utils::head(grep("[^ -~]", x, value = TRUE), 2))))
   cat(

@@ -19,12 +19,12 @@
 #       descarga el producto completo y se conserva el GeoPackage.
 #
 # La funcion devuelve cada capa como la publica el INEGI: no cambia los nombres
-# de las columnas, la geometria ni el sistema de coordenadas. Convierte en NA
-# el texto "NULL", como todo el paquete, y los valores "N/A" y "N/D".
+# de las columnas, la geometria ni las coordenadas. Convierte en NA el texto
+# "NULL", como todo el paquete, y las marcas de marcas_sin_dato().
 
 # Capas ------------------------------------------------------------------------------
 
-# Vocabulario de `mapa`: los nombres del INEGI. `tabla` indica las capas sin
+# Vocabulario de `capa`: los nombres del INEGI. `tabla` indica las capas sin
 # geometria.
 rnc_vocabulario <- function() {
   data.frame(
@@ -45,9 +45,9 @@ rnc_nombres_inegi <- function(capa) {
 }
 
 # Valores que el INEGI usa en lugar de un dato y que se devuelven como NA:
-# "N/A" (no aplicable) y "N/D" (no disponible).
+# "N/A" (no aplicable) y "N/D" (no disponible), tambien escritos con palabras.
 rnc_marcas <- function() {
-  c("N/A", "N/D")
+  marcas_sin_dato()
 }
 
 # Descargas a partir de las cuales se avisa antes de empezar.
@@ -74,25 +74,8 @@ rnc_ediciones <- function() {
 # Fila de la edicion que corresponde a `year`.
 rnc_edicion <- function(year) {
   ediciones <- rnc_ediciones()
-  if (missing(year) || is.null(year)) {
-    detener(
-      "Debes indicar el a\u00f1o de la edici\u00f3n de la Red Nacional de Caminos en `year`. ",
-      "A\u00f1os disponibles: ", enumerar(ediciones$year), "."
-    )
-  }
-  validar_escalar(year, "year")
-  numero <- suppressWarnings(as.integer(as.character(year)))
-  if (is.na(numero)) {
-    detener("`year` debe ser un a\u00f1o en formato num\u00e9rico (por ejemplo, 2024).")
-  }
-  edicion <- ediciones[ediciones$year == numero, ]
-  if (nrow(edicion) != 1) {
-    detener(
-      "No hay una edici\u00f3n de la Red Nacional de Caminos con `year = ", numero, "`. ",
-      "A\u00f1os disponibles: ", enumerar(ediciones$year), "."
-    )
-  }
-  edicion
+  numero <- validar_year(year, ediciones$year, "sig_rnc")
+  ediciones[ediciones$year == numero, ]
 }
 
 # Capas de una edicion, en el orden del vocabulario, con el tamaño de su
@@ -114,28 +97,29 @@ rnc_lista_capas <- function(year) {
   paste0("\"", capas$capa, "\"", tamanos, collapse = ", ")
 }
 
-# Valida `mapa` y lo devuelve con el nombre del vocabulario.
-rnc_capa <- function(mapa, edicion) {
+# Valida `capa` y la devuelve con el nombre del vocabulario.
+rnc_capa <- function(capa, edicion) {
   year <- edicion$year
-  if (missing(mapa) || is.null(mapa)) {
-    detener("Debes indicar la capa en `mapa`. Capas de la edici\u00f3n ", year, ": ", rnc_lista_capas(year), ".")
+  if (missing(capa) || is.null(capa)) {
+    detener("Debes indicar la capa en `capa`. Capas de la edici\u00f3n ", year, ": ", rnc_lista_capas(year), ".")
   }
-  validar_escalar(mapa, "mapa")
-  if (!is.character(mapa)) {
-    detener("`mapa` debe ser el nombre de una capa, entre comillas (por ejemplo, \"puente\").")
+  validar_escalar(capa, "capa")
+  if (!is.character(capa)) {
+    detener("`capa` debe ser el nombre de una capa, entre comillas (por ejemplo, \"puente\").")
   }
-  buscada <- rnc_normalizar(mapa)
+  pedida <- capa
+  buscada <- rnc_normalizar(pedida)
   if (buscada == "unionp") {
     detener(
-      "`mapa = ", comillas(mapa), "` es el nombre que el INEGI le da a la capa de uniones en 2025. ",
-      "En sig_rnc() esa capa se llama \"union\" en todas las ediciones: usa mapa = \"union\"."
+      "`capa = ", comillas(pedida), "` es el nombre que el INEGI le da a la capa de uniones en 2025. ",
+      "En sig_rnc() esa capa se llama \"union\" en todas las ediciones: usa capa = \"union\"."
     )
   }
   vocabulario <- rnc_vocabulario()$capa
   capa <- vocabulario[match(buscada, rnc_normalizar(vocabulario))]
   if (is.na(capa)) {
     detener(
-      "`mapa = ", comillas(mapa), "` no es una opci\u00f3n v\u00e1lida. Capas de la edici\u00f3n ", year, ": ",
+      "`capa = ", comillas(pedida), "` no es una opci\u00f3n v\u00e1lida. Capas de la edici\u00f3n ", year, ": ",
       rnc_lista_capas(year), "."
     )
   }
@@ -339,7 +323,8 @@ rnc_leer_shp <- function(edicion, capa, tabla) {
   if (tabla) {
     leer_dbf(file.path(carpeta, paste0(capa, ".dbf")))
   } else {
-    marcogeo_leer(file.path(carpeta, paste0(capa, ".shp")))
+    # Las marcas se convierten despues, en rnc_obtener(), en todos los formatos
+    marcogeo_leer(file.path(carpeta, paste0(capa, ".shp")), marcas = "NULL")
   }
 }
 
@@ -375,11 +360,11 @@ rnc_leer_gpkg <- function(edicion, capa) {
 }
 
 # Motor de sig_rnc(). Devuelve siempre una sola capa: un objeto de clase sf en
-# los mapas y un data.frame en las tablas sin geometria. Al terminar describe
-# en un mensaje el sistema de coordenadas del mapa (ver utils-crs.R).
-rnc_obtener <- function(year, mapa) {
+# las capas con geometria y un data.frame en las tablas sin ella. Al terminar
+# describe en un mensaje las coordenadas de la capa (ver utils-crs.R).
+rnc_obtener <- function(year, capa) {
   edicion <- rnc_edicion(year)
-  capa <- rnc_capa(mapa, edicion)
+  capa <- rnc_capa(capa, edicion)
   requiere_paquete("sf")
   tabla <- rnc_vocabulario()$tabla[rnc_vocabulario()$capa == capa]
   datos <- if (edicion$formato == "gpkg") rnc_leer_gpkg(edicion, capa) else rnc_leer_shp(edicion, capa, tabla)
@@ -387,8 +372,8 @@ rnc_obtener <- function(year, mapa) {
   attr(datos, "fuente") <- inegi_url(edicion$ruta)
   if (inherits(datos, "sf")) {
     message(crs_mensaje(datos) %||% paste0(
-      "El archivo del INEGI no declara el sistema de coordenadas de este mapa: se devuelve sin \u00e9l. ",
-      "La secci\u00f3n \"Sistema de coordenadas\" de ?sig_rnc indica el que usa la Red Nacional de Caminos."
+      "El archivo del INEGI no declara las coordenadas de esta capa: se devuelve sin esa declaraci\u00f3n. ",
+      "La secci\u00f3n \"Proyeccion cartografica\" de ?sig_rnc indica las que usa la Red Nacional de Caminos."
     ))
   }
   datos

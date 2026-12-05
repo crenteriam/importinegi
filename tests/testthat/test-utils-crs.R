@@ -1,4 +1,4 @@
-# Sistema de coordenadas de un mapa: datum, tipo de coordenadas, codigo EPSG
+# Coordenadas de una capa: datum, proyeccion cartografica, codigo EPSG
 # equivalente y texto del mensaje. Los textos de los .prj son los de archivos
 # reales del INEGI.
 
@@ -31,13 +31,14 @@ geograficas_inegi <- function(nombre, datum, final = "") {
 
 mensaje_ccl <- function(datum, epsg) {
   paste0(
-    "Sistema de coordenadas del mapa: C\u00f3nica Conforme de Lambert (en metros), datum ", datum,
+    "Proyecci\u00f3n cartogr\u00e1fica de la capa: C\u00f3nica Conforme de Lambert (en metros), con datum ", datum,
     ". Equivale a EPSG:", epsg, "."
   )
 }
 mensaje_geograficas <- function(datum, epsg) {
   paste0(
-    "Sistema de coordenadas del mapa: geogr\u00e1ficas (longitud y latitud, en grados), datum ", datum,
+    "La capa no tiene proyecci\u00f3n cartogr\u00e1fica: sus coordenadas son geogr\u00e1ficas (longitud y latitud, en grados), con datum ",
+    datum,
     ". Equivale a EPSG:", epsg, "."
   )
 }
@@ -134,27 +135,34 @@ test_that("el mensaje reconoce los sistemas del INEGI por su codigo EPSG", {
   expect_identical(crs_mensaje(sf::st_crs(4483)), mensaje_geograficas("ITRF92", 4483))
   # Frentes de manzana de 2024
   expect_identical(crs_mensaje(sf::st_crs(4326)), mensaje_geograficas("WGS 84", 4326))
-  # Tambien recibe un mapa
-  mapa <- sf::st_sf(a = 1L, geometry = sf::st_sfc(sf::st_point(c(2500000, 1000000)), crs = 6372))
-  expect_identical(crs_mensaje(mapa), mensaje_ccl("ITRF2008", 6372))
+  # Tambien recibe una capa
+  capa <- sf::st_sf(a = 1L, geometry = sf::st_sfc(sf::st_point(c(2500000, 1000000)), crs = 6372))
+  expect_identical(crs_mensaje(capa), mensaje_ccl("ITRF2008", 6372))
 })
 
 test_that("un sistema ajeno al INEGI se describe con lo que declara el archivo", {
   skip_if_not_installed("sf")
   # Proyeccion distinta: el nombre que declara y el codigo que reconoce sf
   utm <- crs_mensaje(sf::st_crs(32614))
-  expect_match(utm, "^Sistema de coordenadas del mapa: proyectadas \\(WGS 84 / UTM zone 14N\\), datum WGS 84[.]")
+  expect_match(utm, "^Proyecci\u00f3n cartogr\u00e1fica de la capa: WGS 84 / UTM zone 14N, con datum WGS 84[.]")
+  expect_identical(crs_describir(sf::st_crs(32614))$tipo, "WGS 84 / UTM zone 14N")
+  expect_false(crs_describir(sf::st_crs(32614))$geografica)
   expect_match(utm, "Equivale a EPSG:32614[.]$")
   # Datum distinto en coordenadas geograficas
   nad27 <- crs_mensaje(sf::st_crs(4267))
-  expect_match(nad27, "geogr\u00e1ficas \\(longitud y latitud, en grados\\), datum North American Datum 1927[.]")
+  expect_match(
+    nad27,
+    "^La capa no tiene proyecci\u00f3n cartogr\u00e1fica: sus coordenadas son geogr\u00e1ficas \\(longitud y latitud, en grados\\), con datum North American Datum 1927[.]"
+  )
+  expect_true(crs_describir(sf::st_crs(4267))$geografica)
+  expect_identical(crs_describir(sf::st_crs(4267))$tipo, NA_character_)
   expect_match(nad27, "Equivale a EPSG:4267[.]$")
   # Los parametros del INEGI con otro datum no reciben un codigo del INEGI
   otra <- sf::st_crs("+proj=lcc +lat_0=12 +lon_0=-102 +lat_1=17.5 +lat_2=29.5 +x_0=2500000 +y_0=0 +datum=WGS84 +units=m +no_defs")
   expect_identical(crs_describir(otra)$tipo, "C\u00f3nica Conforme de Lambert (en metros)")
   expect_identical(crs_describir(otra)$datum, "WGS 84")
   expect_false(crs_describir(otra)$epsg %in% c(6372L, 6362L))
-  # Sin sistema de coordenadas no hay descripcion
+  # Sin coordenadas declaradas no hay descripcion
   expect_null(crs_mensaje(sf::st_crs(NA)))
   expect_null(crs_mensaje(sf::st_sf(a = 1L, geometry = sf::st_sfc(sf::st_point(c(0, 0))))))
 })

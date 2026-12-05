@@ -31,9 +31,9 @@ En \code{"enoe"} hay una fila por trimestre: \code{base} es el trimestre, como s
 
 En \code{"etoe"} hay una fila por mes: \code{base} es el mes, como se escribe en el argumento \code{mes} de la funcion (\code{"abril"}); \code{descripcion} indica las versiones de los ponderadores en que se publica el mes, como se escriben en el argumento \code{poblacion} (\code{"cpv2020"} y \code{"conapo"}); \code{tablas} lista las cinco tablas del mes, que se descargan todas por omision, y \code{tamano_mb} es el tamaño del archivo de la version que se descarga por omision.
 
-En \code{"sig_mg"} hay una fila por edicion del Marco Geoestadistico: \code{year} es el año de edicion; \code{base} es la version de la edicion, como se escribe en el argumento \code{version} de la funcion (solo hace falta indicarla en los años que tienen varias ediciones); \code{tablas} lista los mapas de la edicion, que se piden con el argumento \code{mapa}, y \code{tamano_mb} es el peso de todos los mapas de la edicion para todo el pais.
+En \code{"sig_mg"} hay una fila por edicion del Marco Geoestadistico: \code{year} es el año de edicion; \code{base} es la version de la edicion, como se escribe en el argumento \code{version} de la funcion (solo hace falta indicarla en los años que tienen varias ediciones); \code{tablas} lista las capas de la edicion, que se piden con el argumento \code{capa}, y \code{tamano_mb} es el peso de todas las capas de la edicion para todo el pais.
 
-En \code{"sig_rnc"} hay una fila por edicion de la Red Nacional de Caminos: \code{year} es el año de edicion; \code{base} vale \code{"rnc"}; \code{tablas} lista las capas de la edicion, que se piden con el argumento \code{mapa}; \code{formato} es \code{"shp"} de 2014 a 2024 y \code{"gpkg"} en 2025, y \code{tamano_mb} es el peso del archivo de la edicion, con todas sus capas (la funcion descarga solo la capa que se pide, salvo en 2025).
+En \code{"sig_rnc"} hay una fila por edicion de la Red Nacional de Caminos: \code{year} es el año de edicion; \code{base} vale \code{"rnc"}; \code{tablas} lista las capas de la edicion, que se piden con el argumento \code{capa}; \code{formato} es \code{"shp"} de 2014 a 2024 y \code{"gpkg"} en 2025, y \code{tamano_mb} es el peso del archivo de la edicion, con todas sus capas (la funcion descarga solo la capa que se pide, salvo en 2025).
 }
 \description{
 Devuelve una tabla con las bases de datos del INEGI que se pueden descargar con las funciones de este paquete, por proyecto estadistico y año. No descarga ningun archivo ni requiere conexion a internet.
@@ -75,7 +75,7 @@ bases_importinegi(proyecto = "enoe", year = 2020)
 # Meses de la ETOE, con las versiones de sus ponderadores.
 bases_importinegi(proyecto = "etoe")
 
-# Ediciones del Marco Geoestadistico y mapas de la edicion de 2025.
+# Ediciones del Marco Geoestadistico y capas de la edicion de 2025.
 marco <- bases_importinegi(proyecto = "sig_mg")
 marco[, c("year", "base", "descripcion")]
 marco$tablas[marco$year == 2025]
@@ -86,7 +86,7 @@ rnc$tablas[rnc$year == 2014]
 
 }
 \seealso{
-\code{\link{sig_mg}} para descargar los mapas del Marco Geoestadistico y \code{\link{sig_rnc}}, las capas de la Red Nacional de Caminos.
+\code{\link{sig_mg}} para descargar las capas del Marco Geoestadistico y \code{\link{sig_rnc}}, las capas de la Red Nacional de Caminos.
 
 \code{\link{enigh_tradicional}}, \code{\link{enigh_nc}} y \code{\link{enigh_ns}} para descargar la serie tradicional, la Nueva construccion y la Nueva serie de la Encuesta Nacional de Ingresos y Gastos de los Hogares.
 

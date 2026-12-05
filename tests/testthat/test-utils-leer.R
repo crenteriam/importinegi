@@ -310,7 +310,7 @@ test_that("leer_xlsx() devuelve como NA el texto NULL", {
 })
 
 test_that("las funciones que leen por su cuenta aplican nulos_a_na() a su resultado", {
-  # Los mapas no pasan por leer_dbf(): los leen marcogeo_leer(), de un
+  # Las capas no pasan por leer_dbf(): las leen marcogeo_leer(), de un
   # shapefile, y rnc_leer_gpkg(), de un GeoPackage. enoe() ya lee con
   # leer_dbf(). La regla se prueba con sus muestras en test-enoe.R, en
   # test-sig_mg.R y en test-sig_rnc.R
@@ -329,8 +329,8 @@ test_that("nulos_a_na() convierte otras marcas cuando se le indican", {
   )
   # Por omision, solo "NULL"
   expect_identical(nulos_a_na(datos)$administra, c("Federal", "N/A", " n/a ", "N/D", NA))
-  # Con las marcas de la Red Nacional de Caminos: la celda completa, sin
-  # distinguir mayusculas ni espacios en los extremos
+  # Con otras marcas: la celda completa, sin distinguir mayusculas ni
+  # espacios en los extremos
   limpio <- nulos_a_na(datos, marcas = c("N/A", "N/D"))
   expect_identical(limpio$administra, c("Federal", NA, NA, NA, "NULL"))
   expect_identical(limpio$nombre, c("Acceso N/A", "N/Disponible", NA, "N/A.", "Null"))
@@ -339,6 +339,14 @@ test_that("nulos_a_na() convierte otras marcas cuando se le indican", {
   # Los caracteres con significado en una expresion regular se toman tal cual
   puntos <- data.frame(a = c("n.d.", "nxdx", "N.D."), stringsAsFactors = FALSE)
   expect_identical(nulos_a_na(puntos, marcas = "N.D.")$a, c(NA, "nxdx", NA))
+  # Las marcas de sig_mg() y sig_rnc(): con siglas o con palabras. "Ninguno"
+  # no es una de ellas
+  palabras <- data.frame(
+    a = c("No Aplica", "NO DISPONIBLE", " no aplica ", "Ninguno", "No aplica aqu\u00ed", "N/A", "n/d"),
+    stringsAsFactors = FALSE
+  )
+  expect_identical(nulos_a_na(palabras, marcas = marcas_sin_dato())$a, c(NA, NA, NA, "Ninguno", "No aplica aqu\u00ed", NA, NA))
+  expect_identical(nulos_a_na(palabras, marcas = c("NULL", marcas_sin_dato()))$a[4], "Ninguno")
 })
 
 test_that("leer_dbf() marca como UTF-8 el texto que ya lo es", {

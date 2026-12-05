@@ -24,7 +24,7 @@
 #'
 #' Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano:
 #' \itemize{
-#'   \item \code{\link{sig_mg}}: Marco Geoestadístico, de 1995 a 2026, por edición, mapa y entidad.
+#'   \item \code{\link{sig_mg}}: Marco Geoestadístico, de 1995 a 2026, por edición, capa y entidad.
 #'   \item \code{\link{sig_rnc}}: Red Nacional de Caminos, de 2014 a 2025, por capa.
 #' }
 #'

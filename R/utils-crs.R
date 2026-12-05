@@ -1,9 +1,9 @@
-# Utilidades internas: sistema de coordenadas de un mapa ------------------------
+# Utilidades internas: proyeccion cartografica de una capa ----------------------
 #
-# sig_mg() y sig_rnc() devuelven cada mapa con el sistema de coordenadas que
-# declara su archivo, sin transformarlo, y al terminar lo describen en un
-# mensaje: si las coordenadas son geograficas o proyectadas, el datum y el
-# codigo EPSG equivalente.
+# sig_mg() y sig_rnc() devuelven cada capa con las coordenadas que declara su
+# archivo, sin transformarlas, y al terminar las describen en un mensaje: la
+# proyeccion cartografica o, si la capa no tiene, que sus coordenadas son
+# geograficas; el datum, y el codigo EPSG equivalente.
 #
 # La descripcion sale de lo que declara el archivo, no de una tabla por
 # edicion. El codigo EPSG no se toma del que reconozca sf: el INEGI escribe un
@@ -78,21 +78,23 @@ crs_es_ccl_inegi <- function(parametros) {
   !anyNA(valores) && all(abs(valores - c(12, -102, 17.5, 29.5, 2500000, 0)) < 1e-6)
 }
 
-# Describe un sistema de coordenadas: `tipo` (el texto del mensaje), `datum` y
-# `epsg`, el codigo EPSG equivalente, o NA si no es uno de los sistemas del
-# INEGI y sf tampoco reconoce ninguno.
+# Describe las coordenadas de una capa: `geografica` (TRUE si no tiene
+# proyeccion cartografica), `tipo` (el nombre de la proyeccion, o NA si es
+# geografica), `datum` y `epsg`, el codigo EPSG equivalente, o NA si no es una
+# de las declaraciones del INEGI y sf tampoco reconoce ninguna.
 crs_describir <- function(crs) {
   datum <- crs_datum(crs)
   conocido <- if (is.na(datum)) "" else datum
-  if (isTRUE(sf::st_is_longlat(crs))) {
-    tipo <- "geogr\u00e1ficas (longitud y latitud, en grados)"
+  geografica <- isTRUE(sf::st_is_longlat(crs))
+  if (geografica) {
+    tipo <- NA_character_
     epsg <- switch(conocido, "ITRF2008" = 6365L, "ITRF92" = 4483L, "WGS 84" = 4326L, NA_integer_)
   } else if (crs_es_ccl_inegi(crs_parametros(crs))) {
     tipo <- "C\u00f3nica Conforme de Lambert (en metros)"
     epsg <- switch(conocido, "ITRF2008" = 6372L, "ITRF92" = 6362L, NA_integer_)
   } else {
     nombre <- crs$Name
-    tipo <- paste0("proyectadas", if (!is.null(nombre) && !is.na(nombre)) paste0(" (", nombre, ")"))
+    tipo <- if (!is.null(nombre) && !is.na(nombre)) nombre else "sin nombre"
     epsg <- NA_integer_
   }
   if (is.na(epsg)) {
@@ -101,11 +103,11 @@ crs_describir <- function(crs) {
       epsg <- as.integer(reconocido)
     }
   }
-  list(tipo = tipo, datum = datum, epsg = epsg)
+  list(geografica = geografica, tipo = tipo, datum = datum, epsg = epsg)
 }
 
-# Texto del mensaje que describe el sistema de coordenadas de un mapa, o NULL si
-# el mapa no declara ninguno.
+# Texto del mensaje que describe la proyeccion cartografica de una capa o, si
+# no tiene, sus coordenadas geograficas. NULL si la capa no declara nada.
 crs_mensaje <- function(datos) {
   crs <- sf::st_crs(datos)
   if (is.na(crs)) {
@@ -113,8 +115,15 @@ crs_mensaje <- function(datos) {
   }
   descripcion <- crs_describir(crs)
   paste0(
-    "Sistema de coordenadas del mapa: ", descripcion$tipo,
-    if (!is.na(descripcion$datum)) paste0(", datum ", descripcion$datum), ".",
+    if (descripcion$geografica) {
+      paste0(
+        "La capa no tiene proyecci\u00f3n cartogr\u00e1fica: sus coordenadas son geogr\u00e1ficas ",
+        "(longitud y latitud, en grados)"
+      )
+    } else {
+      paste0("Proyecci\u00f3n cartogr\u00e1fica de la capa: ", descripcion$tipo)
+    },
+    if (!is.na(descripcion$datum)) paste0(", con datum ", descripcion$datum), ".",
     if (!is.na(descripcion$epsg)) paste0(" Equivale a EPSG:", descripcion$epsg, ".")
   )
 }

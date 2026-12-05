@@ -113,7 +113,7 @@ test_that("sig_marcogeo() ya no se exporta y sig_mg() la sustituye", {
   expect_true("sig_mg" %in% getNamespaceExports("importinegi"))
   argumentos <- formals(sig_mg)
   # Conserva los argumentos de sig_marcogeo() y agrega `estado`
-  expect_identical(names(argumentos), c("year", "mapa", "estado", "version"))
+  expect_identical(names(argumentos), c("year", "capa", "estado", "version"))
   expect_null(argumentos$estado)
   expect_null(argumentos$version)
 })
@@ -124,7 +124,7 @@ test_that("sig_caminos_descarga() y sig_caminos_extrae() ya no se exportan y sig
   expect_true("sig_rnc" %in% getNamespaceExports("importinegi"))
   # Una sola funcion, con los dos argumentos obligatorios
   argumentos <- formals(sig_rnc)
-  expect_identical(names(argumentos), c("year", "mapa"))
+  expect_identical(names(argumentos), c("year", "capa"))
   expect_true(all(vapply(argumentos, function(valor) identical(valor, quote(expr = )), logical(1))))
 })
 
