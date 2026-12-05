@@ -3389,6 +3389,7 @@ fidelidad_ocupacion_ejemplos <- function() {
 #       sociodemografica
 #   d3  texto con letras que no son ASCII en las columnas descriptivas
 #   d4  2009-T4: el residente cuya edad no coincide entre tablas
+#   d5  2022-T1: la columna UR de cada tabla (filtro "ur2022")
 fidelidad_ocupacion_detalle <- function() {
   emitir("inicio", "ocupacion_detalle", R.version.string, paste0("filtro=", filtro))
   options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_ocupacion"))
@@ -3436,6 +3437,50 @@ fidelidad_ocupacion_detalle <- function() {
           invisible(gc())
         }, error = function(e) emitir("d1", etiqueta, caso$nombre, "ERROR", recortar(conditionMessage(e), 300)))
       }
+    }
+    emitir("fin", "ocupacion_detalle")
+    return(invisible(NULL))
+  }
+
+  # d5: UR en 2022-T1 (filtro "ur2022"): cada tabla contra las demas y contra
+  # el tamaño de localidad, con el trimestre anterior de referencia
+  if (!is.na(filtro) && identical(filtro, "ur2022")) {
+    cuenta <- function(x, n = 12) {
+      t <- sort(table(x, useNA = "ifany"), decreasing = TRUE)
+      paste(utils::head(paste0(names(t), "=", t), n), collapse = " ")
+    }
+    cruce <- function(a, b, na, nb) {
+      t <- table(paste0(na, "=", a), paste0(nb, "=", b), useNA = "ifany")
+      paste(sprintf("%s %s: %d", rep(rownames(t), ncol(t)), rep(colnames(t), each = nrow(t)), as.integer(t)), collapse = " ; ")
+    }
+    for (par in list(c(2021L, 4L), c(2022L, 1L), c(2022L, 2L))) {
+      tryCatch({
+        tablas <- llamar(enoe, list(year = par[1], trimestre = par[2]))$valor
+        if (inherits(tablas, "error")) {
+          stop(conditionMessage(tablas))
+        }
+        llaves <- attr(tablas, "llave")
+        etiqueta <- sprintf("%d-T%d", par[1], par[2])
+        emitir("d5", etiqueta, paste(vapply(names(tablas), function(n) paste0(n, ": ", cuenta(tablas[[n]]$UR)), character(1)), collapse = " | "))
+        mh <- match(ocup_clave(tablas$sdem, llaves$hog), ocup_clave(tablas$hog, llaves$hog))
+        mv <- match(ocup_clave(tablas$hog, llaves$viv), ocup_clave(tablas$viv, llaves$viv))
+        emitir("d5", paste(etiqueta, "cruces"), cruce(tablas$sdem$UR, tablas$hog$UR[mh], "sdem", "hog"),
+               cruce(tablas$hog$UR, tablas$viv$UR[mv], "hog", "viv"))
+        for (n in c("viv", "hog", "sdem")) {
+          d <- tablas[[n]]
+          emitir("d5", paste(etiqueta, n, "UR por T_LOC_TRI"), cruce(d$UR, d$T_LOC_TRI, "UR", "T_LOC"))
+        }
+        distinto <- which(tablas$hog$UR != tablas$viv$UR[mv])
+        if (length(distinto) > 0) {
+          h <- tablas$hog[distinto, , drop = FALSE]
+          emitir("d5", paste(etiqueta, "hogares cuyo UR no es el de su vivienda"), paste0("n=", length(distinto)),
+                 paste0("ENT: ", length(unique(h$ENT)), " entidades"), paste0("T_LOC_TRI: ", cuenta(h$T_LOC_TRI)),
+                 paste0("R_DEF: ", cuenta(h$R_DEF, 6)), paste0("MES_CAL: ", cuenta(h$MES_CAL)), paste0("TIPO: ", cuenta(h$TIPO)),
+                 paste0("CD_A: ", cuenta(h$CD_A, 10)))
+        }
+        rm(tablas)
+        invisible(gc())
+      }, error = function(e) emitir("d5", paste(par, collapse = "-T"), "ERROR", recortar(conditionMessage(e), 300)))
     }
     emitir("fin", "ocupacion_detalle")
     return(invisible(NULL))
