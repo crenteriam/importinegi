@@ -246,7 +246,7 @@ servidor_prueba <- function(entorno = parent.frame()) {
   })
   # Archivos de la serie tradicional de la ENIGH, en las rutas del registro del
   # paquete. Responde con las muestras de fixtures/enigh (algunas tablas de las
-  # ediciones 1984, 1994, 2006, 2008, 2010 y 2014); para el resto, como el INEGI
+  # ediciones 1984, 1994, 2000, 2006, 2008, 2010 y 2014); para el resto, como el INEGI
   # cuando un archivo no existe. La muestra se elige por la edicion y por el
   # nombre corto del archivo: la de
   # ".../2006/microdatos/Tra_Gastos_2006_concil_2010_dbf.zip" es

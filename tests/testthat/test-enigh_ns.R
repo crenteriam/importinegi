@@ -184,7 +184,33 @@ test_that("enigh_ns() valida `estado` antes de descargar y antes de avisar", {
   expect_error(enigh_ns(2024, estado = character()), "`estado` debe ser una o varias entidades")
   mensajes <- testthat::capture_messages(try(enigh_ns(2024, estado = "Jalisko"), silent = TRUE))
   expect_identical(mensajes, character())
+  # Un texto vacio y una clave con decimales, en espa\u00f1ol
+  expect_error(enigh_ns(2024, estado = ""), "No se reconoce la entidad `estado = \"\"`", fixed = TRUE)
+  expect_error(enigh_ns(2024, estado = 9.5), "`estado = 9.5` no es una clave de entidad v\u00e1lida")
   expect_identical(descargas_enigh(servidor), 0L)
+})
+
+test_that("enigh_ns() dice que el valor de `estado` es una tabla", {
+  servidor <- censo_local()
+  # En enigh_tradicional() y enigh_nc() el segundo argumento es `tabla`; aqui, `estado`
+  expect_error(
+    enigh_ns(2024, "poblacion"),
+    "`estado = \"poblacion\"` no es una entidad. \"poblacion\" es una tabla: escr\u00edbela con `tabla = \"poblacion\"`.",
+    fixed = TRUE
+  )
+  expect_error(enigh_ns(2024, "Poblaci\u00f3n"), "\"poblacion\" es una tabla: escr\u00edbela con `tabla = \"poblacion\"`", fixed = TRUE)
+  expect_error(enigh_ns(2024, "Ingresos JCF"), "escr\u00edbela con `tabla = \"ingresos_jcf\"`", fixed = TRUE)
+  # Con el nombre que el INEGI da al archivo, la pista lleva el nombre del paquete
+  expect_error(enigh_ns(2024, "gastoshogar"), "\"gastohogar\" es una tabla: escr\u00edbela con `tabla = \"gastohogar\"`", fixed = TRUE)
+  # Una tabla de la serie que no existe en esa edicion tambien es una tabla
+  expect_error(enigh_ns(2016, "agroproductos"), "escr\u00edbela con `tabla = \"agroproductos\"`", fixed = TRUE)
+  expect_error(enigh_ns(2024, estado = c("Colima", "hogares")), "`estado = \"hogares\"` no es una entidad", fixed = TRUE)
+  # Lo que no es entidad ni tabla conserva el error de siempre
+  expect_error(enigh_ns(2024, "zzz"), "No se reconoce la entidad `estado = \"zzz\"`", fixed = TRUE)
+  expect_error(enigh_ns(2024, "Jalisko"), "Jalisco")
+  expect_identical(descargas_enigh(servidor), 0L)
+  # Con el argumento con nombre, la tabla se descarga
+  expect_identical(nrow(enigh_ns(2022, tabla = "poblacion")), 5L)
 })
 
 # Lectura ----------------------------------------------------------------------

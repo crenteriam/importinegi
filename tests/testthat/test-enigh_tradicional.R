@@ -167,6 +167,8 @@ test_that("enigh_tradicional() descarga el concentrado por omision", {
   expect_identical(names(concentrado), c("FOLIO", "UBICA_GEO", "ZONA", "HOG", "INGCOR", "TAM_HOG"))
   expect_identical(nrow(concentrado), 3L)
   expect_identical(rownames(concentrado), c("1", "2", "3"))
+  # La numeracion de las filas es la automatica, no texto
+  expect_identical(.row_names_info(concentrado), -3L)
   expect_identical(descargas_enigh(servidor), 1L)
   # El texto queda como texto, con sus ceros; los numeros, como numero
   expect_identical(concentrado$FOLIO, c("19840119001", "19840119002", "19840910540"))
@@ -180,6 +182,34 @@ test_that("enigh_tradicional() descarga el concentrado por omision", {
   expect_null(attr(concentrado, "data_types"))
   # El año se acepta como texto y la tabla, con mayusculas
   expect_identical(enigh_tradicional("1984", "CONCENTRADO"), concentrado)
+})
+
+test_that("al descargar ingresos o erogaciones de 2000 se avisa que su FACTOR no es el de hogares", {
+  servidor <- censo_local()
+  aviso <- paste0(
+    "La tabla \"ingresos\" de 2000 trae una columna FACTOR que no es el factor de expansi\u00f3n de los hogares. ",
+    "Usa el factor de la tabla \"hogares\" o el del concentrado."
+  )
+  mensajes <- testthat::capture_messages(tablas <- enigh_tradicional(2000, c("hogares", "ingresos")))
+  expect_identical(trimws(mensajes[grepl("FACTOR", mensajes)]), aviso)
+  # El aviso llega antes que la descarga
+  expect_lt(which(grepl("FACTOR", mensajes)), which(grepl("Descargando", mensajes))[1])
+  # La funcion devuelve la columna como viene: no coincide con la de hogares
+  expect_identical(tablas$hogares$FACTOR, c(2345, 1545, 310))
+  expect_identical(tablas$ingresos$FACTOR, c(2276, 2276, 1503, 310))
+  expect_identical(names(tablas$ingresos), c("FOLIO", "NUM_REN", "CLAVE", "ING_TRI", "FACTOR", "ESTRATO"))
+  unidas <- merge(tablas$ingresos, tablas$hogares[, c("FOLIO", "FACTOR")], by = "FOLIO", suffixes = c("", "_HOGAR"))
+  expect_identical(sum(unidas$FACTOR != unidas$FACTOR_HOGAR), 3L)
+
+  # Solo con esas dos tablas de esa edicion
+  expect_false(any(grepl("FACTOR", testthat::capture_messages(enigh_tradicional(2000, "hogares")))))
+  expect_message(enigh_avisar_factor("enigh_tradicional", 2000, "erogaciones"), "La tabla \"erogaciones\" de 2000")
+  expect_length(testthat::capture_messages(enigh_avisar_factor("enigh_tradicional", 2000, c("ingresos", "erogaciones"))), 2L)
+  expect_silent(enigh_avisar_factor("enigh_tradicional", 2000, c("concentrado", "hogares", "gastos")))
+  expect_silent(enigh_avisar_factor("enigh_tradicional", 1998, "ingresos"))
+  expect_silent(enigh_avisar_factor("enigh_tradicional", 2002, c("ingresos", "erogaciones")))
+  expect_silent(enigh_avisar_factor("enigh_nc", 2008, "ingresos"))
+  expect_silent(enigh_avisar_factor("enigh_ns", 2020, "ingresos"))
 })
 
 test_that("las columnas conservan el tipo que declara el INEGI", {

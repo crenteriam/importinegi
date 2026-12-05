@@ -15,6 +15,8 @@
 #               El zip de gastos no trae la tabla que se espera.
 #   trad1994_*  Dos tablas en el zip de gastos (gastos94.dbf y eroga94.dbf) y
 #               una nota en el del concentrado.
+#   trad2000_*  Los ingresos traen una columna FACTOR que no es el factor de la
+#               tabla de hogares (asi vienen los archivos del INEGI de 2000).
 #   trad2006_*  Tablas dentro de una carpeta, concentrado con los nombres de las
 #               columnas en minusculas y un registro borrado en las erogaciones.
 #   trad2008_*  Cuatro tablas en el zip de gastos, con campos de tipo F, y los
@@ -194,6 +196,25 @@ zip_enigh("trad1994_poblacion.zip", list(
     tabla(FOLIO = folios94[c(1, 1, 2, 3)], NUM_REN = c("01", "02", "01", "01"), PARENTESCO = c("1", "2", "1", "1"),
           SEXO = c("1", "2", "2", "1"), EDAD = c(30, 28, 61, 8), PRESTACIO1 = c("010203", NA, "000000", NA)),
     c(FOLIO = "C11", NUM_REN = "C2", PARENTESCO = "C1", SEXO = "C1", EDAD = "N2", PRESTACIO1 = "C6")
+  )
+))
+
+# Edicion 2000 ------------------------------------------------------------------------
+# El FACTOR de los ingresos no es el de hogares: los dos primeros hogares llevan
+# los valores de los archivos del INEGI (2,345 contra 2,276 y 1,545 contra 1,503)
+folios00 <- c("200001110020", "200001110070", "200032560010")
+zip_enigh("trad2000_hogares.zip", list(
+  "hogares.dbf" = escribir_dbf(
+    tabla(FOLIO = folios00, ESTRATO = c("1", "1", "4"), UBICA_GEO = c("01001", "01001", "32056"),
+          TAM_HOG = c(4, 2, 6), FACTOR = c(2345, 1545, 310)),
+    c(FOLIO = "C12", ESTRATO = "C1", UBICA_GEO = "C5", TAM_HOG = "N2", FACTOR = "N11.2")
+  )
+))
+zip_enigh("trad2000_ingresos.zip", list(
+  "ingresos.dbf" = escribir_dbf(
+    tabla(FOLIO = folios00[c(1, 1, 2, 3)], NUM_REN = c("01", "02", "01", "01"), CLAVE = c("P001", "P023", "P001", "P032"),
+          ING_TRI = c(15000, 2400.5, 9800, 1200), FACTOR = c(2276, 2276, 1503, 310), ESTRATO = c("1", "1", "1", "4")),
+    c(FOLIO = "C12", NUM_REN = "C2", CLAVE = "C4", ING_TRI = "N12.2", FACTOR = "N11.2", ESTRATO = "C1")
   )
 ))
 

@@ -413,6 +413,59 @@ enigh_avisar_grande <- function(plan, entidades = NULL) {
   invisible(NULL)
 }
 
+# Aviso de una anomalia conocida de un archivo del INEGI (regla A-9). En la
+# edicion de 2000 de la serie tradicional, las tablas de ingresos y de
+# erogaciones traen una columna FACTOR (y otra, ESTRATO) que no tienen en 1998
+# ni en 2002. Ese FACTOR es constante en cada hogar, pero no es el de la tabla
+# de hogares ni el del concentrado: difiere en 9,944 de los 10,089 hogares de
+# ingresos y en 4,384 de los 4,458 de erogaciones, entre 8 % menos y 11 % mas
+# (archivos del INEGI, 4 de diciembre de 2026). El mensaje sale solo cuando se
+# descarga una de esas dos tablas.
+enigh_avisar_factor <- function(programa, year, tablas) {
+  if (!identical(programa, "enigh_tradicional") || !identical(as.integer(year), 2000L)) {
+    return(invisible(NULL))
+  }
+  for (tabla in intersect(tablas, c("ingresos", "erogaciones"))) {
+    message(
+      "La tabla ", comillas(tabla), " de 2000 trae una columna FACTOR que no es el factor de expansi\u00f3n ",
+      "de los hogares. Usa el factor de la tabla \"hogares\" o el del concentrado."
+    )
+  }
+  invisible(NULL)
+}
+
+# Entidades pedidas en `estado`, como claves de dos digitos (NULL: todo el
+# pais). En enigh_tradicional() y enigh_nc() el segundo argumento es `tabla`,
+# y en enigh_ns(), `estado`: quien escribe enigh_ns(2024, "poblacion") recibe
+# un error que dice que el valor es una tabla y como indicarla.
+enigh_entidades <- function(programa, estado) {
+  tryCatch(
+    gobierno_entidades(estado),
+    error = function(e) {
+      if (is.character(estado)) {
+        compacto <- function(x) gsub(" ", "", normalizar_texto(x), fixed = TRUE)
+        nombres <- unique(enigh_archivos(programa)$tabla)
+        del_inegi <- enigh_nombres_inegi()
+        buscadas <- compacto(estado)
+        es_tabla <- which(buscadas %in% c(compacto(nombres), names(del_inegi)))
+        if (length(es_tabla) > 0) {
+          i <- es_tabla[1]
+          tabla <- if (buscadas[i] %in% names(del_inegi)) {
+            del_inegi[[buscadas[i]]]
+          } else {
+            nombres[match(buscadas[i], compacto(nombres))]
+          }
+          detener(
+            "`estado = ", comillas(estado[i]), "` no es una entidad. ", comillas(tabla), " es una tabla: ",
+            "escr\u00edbela con `tabla = ", comillas(tabla), "`."
+          )
+        }
+      }
+      stop(e)
+    }
+  )
+}
+
 # Conserva las filas de las entidades pedidas (claves de dos digitos). En la
 # Nueva serie, los dos primeros digitos de FOLIOVIV son la clave de la entidad
 # en todas las tablas: asi lo documenta el INEGI y asi se comprobo en los 32.7
@@ -584,13 +637,14 @@ enigh_leer_archivo <- function(url, tamano, tablas, patrones, destino = NA_chara
 enigh_obtener <- function(programa, year, tabla, omision = FALSE, estado = NULL) {
   year <- enigh_validar_year(programa, year)
   tablas <- enigh_validar_tabla(programa, year, tabla)
-  entidades <- gobierno_entidades(estado)
+  entidades <- enigh_entidades(programa, estado)
   if (isTRUE(omision)) {
     enigh_avisar_omision(programa, year, tablas)
   }
   archivos <- enigh_archivos(programa, year)
   plan <- archivos[match(tablas, archivos$tabla), , drop = FALSE]
   enigh_avisar_grande(plan, entidades)
+  enigh_avisar_factor(programa, year, tablas)
   descriptor <- enigh_descriptor(programa, year)
   tipos <- stats::setNames(lapply(plan$tabla, function(nombre) enigh_tipos_csv(programa, year, nombre)), plan$tabla)
 

@@ -54,7 +54,10 @@ estado_clave <- function(estado, nacional = TRUE, argumento = "estado") {
   tabla <- inegi_estados()
 
   if (is.numeric(estado) || grepl("^[0-9]{1,2}$", estado)) {
-    clave <- sprintf("%02d", as.integer(estado))
+    # Solo los enteros son claves: as.integer() recortaria 9.5 a la entidad 09
+    numero <- as.numeric(estado)
+    entero <- is.finite(numero) && numero == trunc(numero) && abs(numero) < 100
+    clave <- if (entero) sprintf("%02d", as.integer(numero)) else NA_character_
     if (!clave %in% tabla$clave) {
       detener(
         "`", argumento, " = ", comillas(estado), "` no es una clave de entidad v\u00e1lida. ",
@@ -70,7 +73,12 @@ estado_clave <- function(estado, nacional = TRUE, argumento = "estado") {
     )
     buscado <- normalizar_texto(estado)
     if (!buscado %in% names(nombres)) {
-      parecidos <- agrep(buscado, normalizar_texto(tabla$nombre), max.distance = 0.25)
+      # agrep() se detiene con un texto vacio ("", " " o "-" ya normalizados)
+      parecidos <- if (nzchar(buscado)) {
+        agrep(buscado, normalizar_texto(tabla$nombre), max.distance = 0.25)
+      } else {
+        integer()
+      }
       sugerencia <- if (length(parecidos) > 0) {
         paste0(" \u00bfQuisiste decir ", enumerar(tabla$nombre[parecidos]), "?")
       } else {

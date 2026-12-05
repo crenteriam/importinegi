@@ -5,7 +5,10 @@ iter_muestra <- function() {
 
 test_that("leer_tabla() lee un DBF igual que foreign::read.dbf(as.is = TRUE)", {
   archivo <- iter_muestra()
-  expect_identical(leer_tabla(archivo), foreign::read.dbf(archivo, as.is = TRUE))
+  # Lo unico que cambia es la numeracion de las filas, que foreign deja como texto
+  crudo <- foreign::read.dbf(archivo, as.is = TRUE)
+  rownames(crudo) <- NULL
+  expect_identical(leer_tabla(archivo), crudo)
   expect_identical(leer_tabla(archivo)$ENTIDAD, c("01", "01", "01"))
 })
 
@@ -106,6 +109,21 @@ test_that("leer_dbf() omite los registros marcados como borrados", {
   expect_identical(leidos$CLAVE, c("A001", "A003"))
   expect_identical(leidos$GASTO, c(10.5, 30.25))
   expect_identical(rownames(leidos), c("1", "2"))
+})
+
+test_that("leer_dbf() deja la numeracion automatica de las filas", {
+  archivo <- tempfile(fileext = ".dbf")
+  on.exit(unlink(archivo))
+  foreign::write.dbf(data.frame(CLAVE = c("A001", "A002", "A003"), GASTO = c(1.5, 2, 3), stringsAsFactors = FALSE), archivo)
+  # foreign::read.dbf() numera las filas con texto: 61 MB por millon de filas
+  crudo <- foreign::read.dbf(archivo, as.is = TRUE)
+  expect_type(attr(crudo, "row.names"), "character")
+  leidos <- leer_dbf(archivo)
+  expect_identical(.row_names_info(leidos), -3L)
+  expect_identical(rownames(leidos), c("1", "2", "3"))
+  expect_identical(leidos$CLAVE, crudo$CLAVE)
+  expect_identical(leidos$GASTO, crudo$GASTO)
+  expect_lt(as.numeric(utils::object.size(leidos)), as.numeric(utils::object.size(crudo)))
 })
 
 # Copia de un DBF con el espacio que Visual FoxPro reserva en el encabezado

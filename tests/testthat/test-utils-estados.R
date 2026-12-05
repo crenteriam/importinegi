@@ -46,6 +46,27 @@ test_that("estado_clave() acepta la clave numerica", {
   expect_error(estado_clave(33), "no es una clave de entidad v\u00e1lida")
 })
 
+test_that("estado_clave() no recorta los decimales ni acepta numeros fuera de rango", {
+  # as.integer(9.5) es 9: antes se tomaba como la entidad 09, sin aviso
+  expect_error(estado_clave(9.5), "`estado = 9.5` no es una clave de entidad v\u00e1lida")
+  expect_error(estado_clave(-1), "no es una clave de entidad v\u00e1lida")
+  expect_error(estado_clave(Inf), "no es una clave de entidad v\u00e1lida")
+  expect_error(estado_clave(1e12), "no es una clave de entidad v\u00e1lida")
+  expect_no_warning(try(estado_clave(1e12), silent = TRUE))
+  expect_identical(estado_clave(14.0), "14")
+  expect_error(estado_clave("9.5"), "No se reconoce la entidad `estado = \"9.5\"`")
+})
+
+test_that("estado_clave() responde en espa\u00f1ol a un texto vac\u00edo", {
+  # agrep() se detenia con "'pattern' must be a non-empty character string"
+  for (vacio in c("", " ", "-", "\u00bf?")) {
+    expect_error(estado_clave(vacio), "No se reconoce la entidad `estado = ", fixed = TRUE, info = vacio)
+    mensaje <- tryCatch(estado_clave(vacio), error = function(e) conditionMessage(e))
+    expect_false(grepl("pattern", mensaje), info = vacio)
+    expect_false(grepl("Quisiste decir", mensaje), info = vacio)
+  }
+})
+
 test_that("estado_clave() sugiere el nombre correcto ante un error de dedo", {
   expect_error(estado_clave("Jalisko"), "No se reconoce la entidad.*Jalisco")
   expect_error(estado_clave("Narnia"), "No se reconoce la entidad `estado = \"Narnia\"`")

@@ -48,6 +48,9 @@ leer_dbf <- function(archivo) {
       invokeRestart("muffleMessage")
     }
   )
+  # foreign::read.dbf() numera las filas con texto ("1", "2"...), que ocupa
+  # 61 MB por millon de filas: se deja la numeracion automatica
+  rownames(datos) <- NULL
   datos <- dbf_quitar_sobrantes(datos, archivo, mensajes)
   borrados <- dbf_borrados(archivo)
   if (any(borrados)) {
