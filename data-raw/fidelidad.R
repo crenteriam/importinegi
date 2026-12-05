@@ -2370,6 +2370,473 @@ fidelidad_gobierno_correcciones <- function() {
   emitir("fin", "gobierno_correcciones")
 }
 
+# Familia: enigh ---------------------------------------------------------------------
+#
+# ENIGH: enigh_tradicional(), enigh_nc() y enigh_ns(). Lee cada tabla de cada
+# edicion con la funcion del paquete y la compara, celda por celda, con una
+# lectura propia de los bytes del DBF (o de las lineas del CSV), que no usa el
+# lector del paquete ni foreign. Una linea por archivo del INEGI (e0), tres por
+# tabla (e1: forma, tipos y comparacion con los bytes; e2: columnas de llave,
+# factor y geografia; e5: descripcion general) y, por edicion, las relaciones
+# entre tablas (e3) y, en la Nueva serie, `estado` (e4).
+#
+# El filtro elige series y ediciones: "enigh_ns-2022-2024,enigh_nc".
+
+# Compara un DBF con la tabla `d` que devolvio el paquete. Devuelve un vector de
+# texto con nombre. Los registros se leen por bloques, como texto de ancho fijo.
+enigh_comparar_dbf <- function(archivo, d, por_bloque = 150000) {
+  entero <- function(b) sum(as.numeric(b) * 256^(seq_along(b) - 1))
+  con <- file(archivo, open = "rb")
+  on.exit(close(con))
+  enc <- readBin(con, what = "raw", n = 32)
+  registros <- entero(enc[5:8])
+  largo_enc <- entero(enc[9:10])
+  largo_reg <- entero(enc[11:12])
+  resto <- readBin(con, what = "raw", n = largo_enc - 32)
+  fin <- which(resto[seq(1, length(resto), by = 32)] == as.raw(0x0d))[1]
+  ncampos <- if (is.na(fin)) length(resto) %/% 32 else fin - 1
+  desc <- matrix(resto[seq_len(ncampos * 32)], ncol = 32, byrow = TRUE)
+  nombre <- vapply(seq_len(ncampos), function(i) {
+    b <- desc[i, 1:11]
+    rawToChar(b[seq_len(match(as.raw(0), b, nomatch = 12L) - 1L)])
+  }, character(1))
+  tipo <- vapply(seq_len(ncampos), function(i) rawToChar(desc[i, 12]), character(1))
+  ancho <- as.integer(desc[, 17])
+  decimales <- as.integer(desc[, 18])
+  if (sum(ancho) + 1 != largo_reg) {
+    largos <- tipo == "C"
+    ancho[largos] <- ancho[largos] + 256L * decimales[largos]
+    decimales[largos] <- 0L
+  }
+  inicio <- cumsum(c(2L, ancho))[seq_len(ncampos)]
+  columna <- match(toupper(nombre), names(d))
+  clase <- ifelse(is.na(columna), "(falta)", clases(d)[columna])
+  variante <- ifelse(tipo %in% c("N", "F"), ifelse(decimales > 0, "d", ifelse(ancho > 9, "L", "")), "")
+  mapa <- table(paste0(tipo, variante, ">", clase))
+
+  cero <- stats::setNames(numeric(ncampos), nombre)
+  cuenta <- list(dif = cero, nulos = cero, izq = cero, no_ascii = cero, blanco_na = cero, blanco_valor = cero,
+                 ast_na = cero, ast_valor = cero, sucio = cero, amp = cero, menos1 = cero)
+  ejemplos <- character()
+  ejemplo <- function(etiqueta, campo, crudo, valor) {
+    if (length(ejemplos) < 12) {
+      ejemplos <<- c(ejemplos, sprintf("%s %s '%s'>'%s'", etiqueta, campo, crudo, valor))
+    }
+  }
+  borrados <- 0
+  cortos <- 0
+  leidos <- 0
+  fila <- 0
+  solo_numeros <- rep(TRUE, ncampos)
+  con_ceros <- rep(FALSE, ncampos)
+  con_datos <- rep(FALSE, ncampos)
+  while (leidos < registros) {
+    k <- min(por_bloque, registros - leidos)
+    reg <- suppressWarnings(readChar(con, nchars = rep(largo_reg, k), useBytes = TRUE))
+    if (length(reg) == 0) {
+      break
+    }
+    leidos <- leidos + length(reg)
+    Encoding(reg) <- "latin1"
+    completos <- nchar(reg, type = "bytes") == largo_reg
+    cortos <- cortos + sum(!completos)
+    vigentes <- substr(reg, 1, 1) != "*"
+    borrados <- borrados + sum(!vigentes)
+    filas_d <- fila + seq_len(sum(vigentes))
+    fila <- fila + sum(vigentes)
+    usar <- completos[vigentes]
+    reg <- reg[vigentes]
+    if (max(filas_d, 0) > nrow(d)) {
+      next
+    }
+    for (j in seq_len(ncampos)) {
+      if (is.na(columna[j])) {
+        next
+      }
+      crudo <- substr(reg, inicio[j], inicio[j] + ancho[j] - 1L)
+      limpio <- sub("^ +", "", sub(" +$", "", crudo))
+      valor <- d[[columna[j]]][filas_d]
+      if (tipo[j] %in% c("N", "F")) {
+        en_blanco <- limpio == ""
+        con_asterisco <- grepl("*", limpio, fixed = TRUE)
+        numero <- suppressWarnings(as.numeric(limpio))
+        sucio <- !en_blanco & !con_asterisco & is.na(numero)
+        v <- suppressWarnings(as.numeric(valor))
+        limpios <- !en_blanco & !con_asterisco & !sucio
+        distinto <- usar & limpios & (is.na(v) | abs(v - numero) > 1e-9 * pmax(1, abs(numero)))
+        cuenta$blanco_na[j] <- cuenta$blanco_na[j] + sum(usar & en_blanco & is.na(v))
+        cuenta$blanco_valor[j] <- cuenta$blanco_valor[j] + sum(usar & en_blanco & !is.na(v))
+        cuenta$ast_na[j] <- cuenta$ast_na[j] + sum(usar & con_asterisco & is.na(v))
+        cuenta$ast_valor[j] <- cuenta$ast_valor[j] + sum(usar & con_asterisco & !is.na(v))
+        cuenta$sucio[j] <- cuenta$sucio[j] + sum(usar & sucio)
+        cuenta$menos1[j] <- cuenta$menos1[j] + sum(usar & limpios & numero == -1, na.rm = TRUE)
+        cuenta$dif[j] <- cuenta$dif[j] + sum(distinto, na.rm = TRUE)
+        if (any(usar & sucio)) {
+          i <- which(usar & sucio)[1]
+          ejemplo("sucio", nombre[j], crudo[i], format(v[i]))
+        }
+        if (any(usar & en_blanco & !is.na(v))) {
+          i <- which(usar & en_blanco & !is.na(v))[1]
+          ejemplo("blanco", nombre[j], crudo[i], format(v[i]))
+        }
+        if (any(distinto, na.rm = TRUE)) {
+          i <- which(distinto)[1]
+          ejemplo("dif", nombre[j], crudo[i], format(v[i], digits = 15))
+        }
+      } else {
+        esperado <- limpio
+        if (tipo[j] == "D" && inherits(valor, "Date")) {
+          valor <- format(valor, "%Y%m%d")
+        } else if (tipo[j] == "L" && is.logical(valor)) {
+          esperado <- ifelse(limpio %in% c("T", "t", "Y", "y"), "TRUE", ifelse(limpio %in% c("F", "f", "N", "n"), "FALSE", ""))
+          valor <- as.character(valor)
+        } else {
+          valor <- as.character(valor)
+        }
+        esperado[esperado == ""] <- NA
+        es_null <- !is.na(esperado) & toupper(esperado) == "NULL"
+        cuenta$nulos[j] <- cuenta$nulos[j] + sum(usar & es_null & is.na(valor))
+        esperado[es_null & is.na(valor)] <- NA
+        distinto <- usar & (xor(is.na(esperado), is.na(valor)) | (!is.na(esperado) & !is.na(valor) & esperado != valor))
+        cuenta$dif[j] <- cuenta$dif[j] + sum(distinto)
+        cuenta$izq[j] <- cuenta$izq[j] + sum(usar & grepl("^ +[^ ]", crudo))
+        cuenta$no_ascii[j] <- cuenta$no_ascii[j] + sum(usar & grepl("[^\x01-\x7f]", crudo, useBytes = TRUE))
+        cuenta$amp[j] <- cuenta$amp[j] + sum(usar & grepl("&", limpio, fixed = TRUE))
+        presentes <- limpio[usar & limpio != ""]
+        if (length(presentes) > 0) {
+          con_datos[j] <- TRUE
+          solo_numeros[j] <- solo_numeros[j] && all(grepl("^-?[0-9]+([.][0-9]+)?$", presentes))
+          con_ceros[j] <- con_ceros[j] || any(grepl("^0[0-9]", presentes))
+        }
+        if (any(distinto)) {
+          i <- which(distinto)[1]
+          ejemplo("dif", nombre[j], crudo[i], valor[i])
+        }
+        if (cuenta$izq[j] > 0 && sum(grepl(paste0("^izq ", nombre[j], " "), ejemplos)) == 0) {
+          i <- which(usar & grepl("^ +[^ ]", crudo))[1]
+          if (!is.na(i)) {
+            ejemplo("izq", nombre[j], crudo[i], valor[i])
+          }
+        }
+      }
+    }
+  }
+  lista <- function(x, n = 10) {
+    x <- x[x > 0]
+    if (length(x) == 0) {
+      return("0")
+    }
+    x <- sort(x, decreasing = TRUE)
+    paste0(sum(x), " en ", length(x), " col: ", paste(utils::head(paste0(names(x), "=", x), n), collapse = " "))
+  }
+  de_texto <- tipo == "C" & con_datos
+  c(
+    dbf = sprintf("registros=%d borrados=%d campos=%d largo=%d(%s) pagina=%s cortos=%d",
+                  registros, borrados, ncampos, largo_reg, if (sum(ancho) + 1 == largo_reg) "ok" else "NO CUADRA",
+                  sprintf("%02x", as.integer(enc[30])), cortos),
+    filas_ok = as.character(fila == nrow(d) && leidos == registros),
+    columnas_ok = as.character(ncampos == ncol(d) && !anyNA(columna)),
+    tipos = paste(names(mapa), as.integer(mapa), sep = "=", collapse = " "),
+    nombres = sprintf("minusculas=%d de %d; de10=%s", sum(nombre != toupper(nombre)), ncampos,
+                      paste(toupper(nombre[nchar(nombre) == 10]), collapse = ",")),
+    dif = lista(cuenta$dif),
+    null_a_na = lista(cuenta$nulos),
+    blanco_num_na = lista(cuenta$blanco_na, 4),
+    blanco_num_valor = lista(cuenta$blanco_valor),
+    asterisco_na = lista(cuenta$ast_na),
+    asterisco_valor = lista(cuenta$ast_valor),
+    sucio = lista(cuenta$sucio),
+    espacio_izq = lista(cuenta$izq),
+    no_ascii = lista(cuenta$no_ascii),
+    amp = lista(cuenta$amp, 6),
+    menos1 = lista(cuenta$menos1, 6),
+    texto_numerico = sprintf("%d de %d col de texto con datos (con ceros a la izquierda: %d)",
+                             sum(de_texto & solo_numeros), sum(de_texto), sum(de_texto & solo_numeros & con_ceros)),
+    ejemplos = recortar(paste(ejemplos, collapse = " ; "), 600)
+  )
+}
+
+# Compara un CSV con la tabla `d`: lineas y campos del archivo, y cada celda.
+enigh_comparar_csv <- function(archivo, d) {
+  lineas <- readLines(archivo, warn = FALSE, encoding = "latin1")
+  lineas <- lineas[nzchar(lineas)]
+  comillas_en <- sum(grepl("\"", lineas, fixed = TRUE))
+  partes <- strsplit(lineas, ",", fixed = TRUE)
+  # strsplit() no devuelve el ultimo campo si esta vacio
+  campos <- lengths(partes) + endsWith(lineas, ",")
+  nombres <- toupper(gsub("\"", "", sub("^﻿", "", partes[[1]]), fixed = TRUE))
+  n <- length(lineas) - 1
+  dif <- stats::setNames(numeric(length(nombres)), nombres)
+  blancos <- 0
+  ejemplos <- character()
+  if (comillas_en <= 1 && all(campos == length(nombres)) && n == nrow(d)) {
+    for (j in seq_along(nombres)) {
+      crudo <- vapply(partes[-1], function(p) if (length(p) >= j) p[j] else "", character(1))
+      limpio <- trimws(gsub("\"", "", crudo, fixed = TRUE))
+      valor <- d[[match(nombres[j], names(d))]]
+      blancos <- blancos + sum(limpio == "")
+      if (is.numeric(valor)) {
+        numero <- suppressWarnings(as.numeric(limpio))
+        distinto <- xor(limpio == "", is.na(valor)) | (limpio != "" & (is.na(numero) | is.na(valor) | abs(numero - valor) > 1e-9 * pmax(1, abs(numero))))
+      } else {
+        esperado <- ifelse(limpio == "", NA, limpio)
+        distinto <- xor(is.na(esperado), is.na(valor)) | (!is.na(esperado) & !is.na(valor) & esperado != valor)
+      }
+      distinto[is.na(distinto)] <- TRUE
+      dif[j] <- sum(distinto)
+      if (any(distinto) && length(ejemplos) < 8) {
+        i <- which(distinto)[1]
+        ejemplos <- c(ejemplos, sprintf("%s '%s'>'%s'", nombres[j], crudo[i], format(valor[i])))
+      }
+    }
+  }
+  c(
+    csv = sprintf("lineas=%d campos=%s comillas=%d blancos=%d", n, paste(sort(unique(campos)), collapse = "/"), comillas_en, blancos),
+    filas_ok = as.character(n == nrow(d)),
+    columnas_ok = as.character(length(nombres) == ncol(d) && all(nombres %in% names(d))),
+    tipos = paste(names(table(clases(d))), as.integer(table(clases(d))), sep = "=", collapse = " "),
+    dif = if (sum(dif) == 0) "0" else paste0(sum(dif), " en ", sum(dif > 0), " col: ",
+                                              paste(utils::head(paste0(names(dif)[dif > 0], "=", dif[dif > 0]), 10), collapse = " ")),
+    ejemplos = recortar(paste(ejemplos, collapse = " ; "), 600)
+  )
+}
+
+# Columnas con las que se unen las tablas, por nivel.
+enigh_llaves <- function(d) {
+  primero <- function(opciones) {
+    hallado <- intersect(opciones, names(d))
+    if (length(hallado) == 0) character() else hallado[1]
+  }
+  hogar <- if (all(c("FOLIOVIV", "FOLIOHOG") %in% names(d))) {
+    c("FOLIOVIV", "FOLIOHOG")
+  } else if ("FOLIOVIV" %in% names(d)) {
+    "FOLIOVIV"
+  } else {
+    primero(c("FOLIO", "FOLIOHOG"))
+  }
+  list(
+    hogar = hogar,
+    persona = primero(c("NUMREN", "NUM_REN", "N_REN", "NUMPER", "NUM_PER")),
+    trabajo = primero(c("ID_TRABAJO", "NUMTRAB", "NUM_TRAB", "ID_TRABAJ")),
+    producto = primero(c("NUMPROD", "NUM_PROD")),
+    clave = primero(c("CLAVE"))
+  )
+}
+enigh_pegar <- function(d, columnas) {
+  if (length(columnas) == 0) {
+    return(rep("", nrow(d)))
+  }
+  do.call(paste, c(unname(lapply(d[columnas], as.character)), sep = "\r"))
+}
+
+fidelidad_enigh <- function() {
+  emitir("inicio", "enigh", R.version.string, paste0("filtro=", filtro))
+  options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_enigh"))
+  pedidos <- if (is.na(filtro)) c("enigh_tradicional", "enigh_nc", "enigh_ns") else strsplit(filtro, ",", fixed = TRUE)[[1]]
+  con_hash <- requireNamespace("rlang", quietly = TRUE)
+  huella <- function(x) if (con_hash) substr(rlang::hash(x), 1, 12) else "(sin rlang)"
+  notables <- paste0(
+    "^(FOLIO|FOLIOVIV|FOLIOHOG|NUM_?REN|N_REN|ID_TRABAJO|NUM_?TRAB|NUMPROD|FACTOR.*|HOG|EST_DIS|UPM|UBICA_GEO|",
+    "ENTIDAD|ENT|AGEB|CLAVE|TOT_INTEG|TAM_HOG|TOT_RESI|TOT_HOG|ING_?COR|INGCOR|GAS(TO)?_?MON|ANIO_.*|COMBUS.*|",
+    "MEDID.*|MIN_8|ESTRATO|TAM_LOC|EST_SOCIO|CONAPO)$"
+  )
+  for (pedido in pedidos) {
+    partes <- strsplit(pedido, "-", fixed = TRUE)[[1]]
+    programa <- partes[1]
+    todos <- tryCatch(interno("enigh_archivos")(programa), error = function(e) NULL)
+    if (is.null(todos)) {
+      emitir("e0", pedido, "ERROR", "serie desconocida")
+      next
+    }
+    if (length(partes) > 1) {
+      todos <- todos[todos$year %in% as.integer(partes[-1]), , drop = FALSE]
+    }
+    funcion <- interno(programa)
+    for (year in sort(unique(todos$year))) {
+      plan <- todos[todos$year == year, , drop = FALSE]
+      if (en_local) {
+        plan <- plan[plan$tabla %in% c("concentrado", "hogares", "poblacion", "viviendas", "noagro", "erogaciones", "gastotarjetas"), , drop = FALSE]
+      }
+      edicion <- paste(programa, year, sep = "/")
+      guardado <- list()
+      for (i in seq_len(nrow(plan))) {
+        fila <- plan[i, ]
+        etiqueta <- paste(edicion, fila$tabla, sep = "/")
+        tryCatch({
+          r <- llamar(funcion, list(year = year, tabla = fila$tabla))
+          if (inherits(r$valor, "error")) {
+            stop(conditionMessage(r$valor))
+          }
+          d <- r$valor
+          zip <- interno("ruta_cache")(fila$url)
+          contenido <- interno("enigh_contenido")(zip, fila$formato)
+          if (i == match(fila$url, plan$url)) {
+            todo <- utils::unzip(zip, list = TRUE)
+            emitir("e0", paste(edicion, basename(fila$url), sep = "/"),
+                   paste0("bytes=", file.size(zip), " registro=", fila$bytes),
+                   paste0("miembros=", nrow(todo)),
+                   recortar(paste(sprintf("%s(%.1fMB)", basename(gsub("\\\\", "/", todo$Name)), todo$Length / 1024^2), collapse = " "), 900))
+          }
+          elegido <- contenido[grep(fila$patron, contenido$nombre), , drop = FALSE]
+          extraido <- interno("gobierno_extraer")(zip, elegido[1, , drop = FALSE])
+          comparacion <- tryCatch(
+            if (identical(fila$formato, "dbf")) enigh_comparar_dbf(extraido$archivos[1], d) else enigh_comparar_csv(extraido$archivos[1], d),
+            error = function(e) c(comparacion = paste("ERROR", conditionMessage(e)))
+          )
+          md5 <- unname(tools::md5sum(extraido$archivos[1]))
+          unlink(extraido$carpeta, recursive = TRUE)
+          sin_atributos <- unname(lapply(d, identity))
+          campos <- c(
+            forma = paste0(nrow(d), "x", ncol(d)),
+            miembro = paste0(basename(elegido$ruta[1]), if (nrow(elegido) != 1) paste0(" (", nrow(elegido), " candidatos)") else ""),
+            comparacion,
+            filas_r = if (.row_names_info(d) < 0) "automaticas" else "explicitas",
+            atributos = paste(setdiff(names(attributes(d)), c("names", "row.names", "class")), collapse = ","),
+            repetidos = as.character(sum(duplicated(names(d)))),
+            md5 = substr(md5, 1, 12),
+            h_nombres = huella(names(d)),
+            h_clases = huella(unname(clases(d))),
+            h_contenido = huella(sin_atributos),
+            mb = sprintf("%.0f", as.numeric(utils::object.size(d)) / 1024^2),
+            segundos = sprintf("%.0f", r$segundos),
+            avisos = recortar(paste(r$avisos, collapse = " // "), 300),
+            mensajes = recortar(paste(r$mensajes, collapse = " // "), 260)
+          )
+          campos <- campos[nzchar(campos)]
+          do.call(emitir, c(list("e1", etiqueta), as.list(paste(names(campos), campos, sep = "="))))
+
+          # e2: columnas de llave, factor y geografia
+          llaves <- enigh_llaves(d)
+          de_nota <- grep(notables, names(d), value = TRUE)
+          descritas <- vapply(de_nota, function(nombre) {
+            v <- d[[nombre]]
+            anchos <- if (is.character(v)) paste(utils::head(sort(unique(nchar(v[!is.na(v)]))), 4), collapse = "/") else ""
+            sprintf("%s:%s%s", nombre, substr(class(v)[1], 1, 3), if (nzchar(anchos)) paste0(":", anchos) else "")
+          }, character(1))
+          k_hogar <- enigh_pegar(d, llaves$hogar)
+          niveles <- list(H = llaves$hogar, HP = c(llaves$hogar, llaves$persona),
+                          HPT = c(llaves$hogar, llaves$persona, llaves$trabajo),
+                          HPTN = c(llaves$hogar, llaves$persona, llaves$trabajo, llaves$producto),
+                          HPTNC = c(llaves$hogar, llaves$persona, llaves$trabajo, llaves$producto, llaves$clave))
+          niveles <- niveles[!duplicated(niveles)]
+          repetidas <- vapply(niveles, function(columnas) {
+            if (length(columnas) == 0) NA_real_ else sum(duplicated(enigh_pegar(d, columnas)))
+          }, numeric(1))
+          de_factor <- grep("^(FACTOR.*|HOG)$", names(d), value = TRUE)
+          de_factor <- de_factor[vapply(d[de_factor], is.numeric, logical(1))]
+          sumas <- vapply(de_factor, function(nombre) sprintf("%s=%.0f(NA %d)", nombre, sum(d[[nombre]], na.rm = TRUE), sum(is.na(d[[nombre]]))), character(1))
+          geografia <- character()
+          if ("FOLIOVIV" %in% names(d)) {
+            prefijo <- substr(as.character(d$FOLIOVIV), 1, 2)
+            geografia <- c(geografia, sprintf("prefijos=%d fuera_01_32=%d", length(unique(prefijo)), sum(!prefijo %in% sprintf("%02d", 1:32))))
+            for (nombre in intersect(c("ENTIDAD", "ENT", "UBICA_GEO"), names(d))) {
+              geografia <- c(geografia, sprintf("%s_distinta=%d", nombre, sum(substr(as.character(d[[nombre]]), 1, 2) != prefijo, na.rm = TRUE)))
+            }
+          }
+          expandido <- character()
+          if (fila$tabla == "concentrado" && length(de_factor) > 0) {
+            f <- d[[de_factor[1]]]
+            for (nombre in intersect(c("TOT_INTEG", "TAM_HOG", "TOT_RESI", "INGCOR", "ING_COR", "GASMON", "GASTO_MON", "GAS_MON"), names(d))) {
+              v <- suppressWarnings(as.numeric(d[[nombre]]))
+              expandido <- c(expandido, sprintf("sum(f*%s)=%.0f media_pond=%.4f", nombre, sum(f * v, na.rm = TRUE), sum(f * v, na.rm = TRUE) / sum(f[!is.na(v)])))
+            }
+          }
+          emitir("e2", etiqueta,
+                 paste0("llaves: H=", paste(llaves$hogar, collapse = "+"), " P=", paste(llaves$persona, collapse = ""),
+                        " T=", paste(llaves$trabajo, collapse = ""), " N=", paste(llaves$producto, collapse = ""),
+                        " C=", paste(llaves$clave, collapse = "")),
+                 paste0("repetidas: ", paste(names(repetidas), repetidas, sep = "=", collapse = " ")),
+                 paste0("hogares_distintos=", length(unique(k_hogar)), " llave_NA=", sum(!stats::complete.cases(d[llaves$hogar]))),
+                 paste0("factor: ", paste(sumas, collapse = " ")),
+                 paste0("geo: ", paste(geografia, collapse = " ")),
+                 paste0("expandido: ", paste(expandido, collapse = " ; ")),
+                 paste0("notables: ", paste(descritas, collapse = " ")))
+          emitir_descripcion("e5", etiqueta, r)
+
+          # Lo que se guarda para las relaciones entre tablas de la edicion
+          nota <- list(llave = llaves$hogar, hogares = unique(k_hogar), filas = nrow(d))
+          if (length(de_factor) > 0) {
+            nota$factor <- stats::setNames(d[[de_factor[1]]], k_hogar)[!duplicated(k_hogar)]
+            nota$factor_cte <- all(tapply(d[[de_factor[1]]], k_hogar, function(x) length(unique(x)) == 1))
+          }
+          if (fila$tabla == "poblacion") {
+            nota$personas_por_hogar <- table(k_hogar)
+          }
+          if ("FOLIOVIV" %in% names(d)) {
+            nota$viviendas <- unique(as.character(d$FOLIOVIV))
+            nota$prefijo <- table(substr(as.character(d$FOLIOVIV), 1, 2))
+          }
+          guardado[[fila$tabla]] <- nota
+
+          # e4: `estado` en la Nueva serie, en tres tablas
+          if (identical(programa, "enigh_ns") && fila$tabla %in% c("concentrado", "poblacion", "gastotarjetas")) {
+            pedidas <- c("06", "14")
+            r2 <- llamar(funcion, list(year = year, estado = c("Colima", 14), tabla = fila$tabla))
+            if (inherits(r2$valor, "error")) {
+              emitir("e4", etiqueta, "ERROR", recortar(conditionMessage(r2$valor), 300))
+            } else {
+              esperada <- d[substr(as.character(d$FOLIOVIV), 1, 2) %in% pedidas, , drop = FALSE]
+              iguales <- isTRUE(all.equal(esperada, r2$valor, check.attributes = FALSE))
+              emitir("e4", etiqueta, paste0("filas=", nrow(r2$valor), " esperadas=", nrow(esperada)),
+                     paste0("iguales=", iguales),
+                     paste0("filas_r=", if (.row_names_info(r2$valor) < 0) "automaticas" else "explicitas"),
+                     paste0("atributos=", paste(setdiff(names(attributes(r2$valor)), c("names", "row.names", "class")), collapse = ",")),
+                     paste0("mensajes=", recortar(paste(r2$mensajes, collapse = " // "), 200)))
+            }
+            rm(r2)
+          }
+          rm(d, r, sin_atributos)
+          invisible(gc())
+        }, error = function(e) emitir("e1", etiqueta, "ERROR", recortar(conditionMessage(e), 400)))
+      }
+
+      # e3: relaciones entre las tablas de la edicion
+      tryCatch({
+        base <- guardado[["concentrado"]]
+        if (is.null(base)) {
+          stop("sin concentrado")
+        }
+        lineas <- character()
+        for (tabla in setdiff(names(guardado), "concentrado")) {
+          otra <- guardado[[tabla]]
+          if (identical(otra$llave, base$llave)) {
+            lineas <- c(lineas, sprintf("%s: hogares=%d fuera_del_concentrado=%d faltan=%d%s", tabla, length(otra$hogares),
+                                        sum(!otra$hogares %in% base$hogares), sum(!base$hogares %in% otra$hogares),
+                                        if (!is.null(otra$factor) && !is.null(base$factor)) {
+                                          comunes <- intersect(names(otra$factor), names(base$factor))
+                                          sprintf(" factor_distinto=%d factor_cte=%s", sum(otra$factor[comunes] != base$factor[comunes], na.rm = TRUE), otra$factor_cte)
+                                        } else ""))
+          } else if (!is.null(otra$viviendas) && !is.null(base$viviendas)) {
+            extra <- ""
+            if (!is.null(otra$factor) && !is.null(base$factor) && identical(otra$llave, "FOLIOVIV")) {
+              de_vivienda <- otra$factor[sub("\r.*$", "", names(base$factor))]
+              extra <- sprintf(" factor_distinto_al_de_la_vivienda=%d", sum(de_vivienda != base$factor, na.rm = TRUE) + sum(is.na(de_vivienda)))
+            }
+            lineas <- c(lineas, sprintf("%s (por vivienda): viviendas=%d fuera=%d faltan=%d%s", tabla, length(otra$viviendas),
+                                        sum(!otra$viviendas %in% base$viviendas), sum(!base$viviendas %in% otra$viviendas), extra))
+          } else {
+            lineas <- c(lineas, sprintf("%s: llave distinta (%s)", tabla, paste(otra$llave, collapse = "+")))
+          }
+        }
+        personas <- guardado[["poblacion"]]
+        if (!is.null(personas) && !is.null(base$factor) && identical(personas$llave, base$llave)) {
+          por_hogar <- personas$personas_por_hogar
+          lineas <- c(lineas, sprintf("personas_expandidas(factor del concentrado por fila de poblacion)=%.0f",
+                                      sum(as.numeric(por_hogar) * base$factor[names(por_hogar)], na.rm = TRUE)))
+        }
+        if (!is.null(base$prefijo)) {
+          lineas <- c(lineas, paste0("hogares_por_prefijo: min=", min(base$prefijo), " max=", max(base$prefijo), " n=", length(base$prefijo)))
+        }
+        do.call(emitir, c(list("e3", edicion, paste0("concentrado: hogares=", length(base$hogares), " filas=", base$filas)), as.list(lineas)))
+      }, error = function(e) emitir("e3", edicion, "ERROR", recortar(conditionMessage(e), 300)))
+      rm(guardado)
+      unlink(getOption("importinegi.cache_dir"), recursive = TRUE)
+      invisible(gc())
+    }
+  }
+  emitir("fin", "enigh")
+}
+
 # Ejecucion -----------------------------------------------------------------------
 
 familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_poblacion_detalle,
@@ -2382,7 +2849,8 @@ familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_
                  gobierno_detalle3 = fidelidad_gobierno_detalle3,
                  gobierno_columnas = fidelidad_gobierno_columnas,
                  gobierno_explora = fidelidad_gobierno_explora,
-                 gobierno_correcciones = fidelidad_gobierno_correcciones)
+                 gobierno_correcciones = fidelidad_gobierno_correcciones,
+                 enigh = fidelidad_enigh)
 if (!familia %in% names(familias)) {
   stop("Familia desconocida: ", familia, ". Familias: ", paste(names(familias), collapse = ", "), ".")
 }
