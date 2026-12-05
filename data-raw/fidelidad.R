@@ -3632,8 +3632,14 @@ mapas_recortar_bytes <- function(x, lado = c("ambos", "derecha", "izquierda")) {
   x
 }
 
+# Marcas que sig_mg() y sig_rnc() convierten en NA: el texto "NULL" y las de
+# marcas_sin_dato(), sin distinguir mayusculas ni espacios en los extremos.
+mapas_marcas <- function() {
+  c("NULL", "N/A", "N/D", "NO APLICA", "NO DISPONIBLE")
+}
+
 # Compara los atributos de `d` con los bytes del DBF. Devuelve un vector con nombre.
-mapas_comparar_dbf <- function(dbf, d, marcas = "NULL", por_bloque = 200000) {
+mapas_comparar_dbf <- function(dbf, d, marcas = mapas_marcas(), por_bloque = 200000) {
   entero <- function(b) sum(as.numeric(b) * 256^(seq_along(b) - 1))
   con <- file(dbf, open = "rb")
   on.exit(close(con))
@@ -3879,7 +3885,7 @@ mapas_huella <- function(atributos) {
 }
 
 # Describe una capa. `shp` es la ruta del .shp extraido aparte (o NULL).
-mapas_describir <- function(d, shp = NULL, marcas = "NULL", validar = TRUE) {
+mapas_describir <- function(d, shp = NULL, marcas = mapas_marcas(), validar = TRUE) {
   campo <- function(nombre, valor) paste0(nombre, "=", valor)
   es_sf <- inherits(d, "sf")
   atributos <- if (es_sf) sf::st_drop_geometry(d) else d
@@ -3946,7 +3952,8 @@ mapas_describir <- function(d, shp = NULL, marcas = "NULL", validar = TRUE) {
   atr <- c(campo("columnas", recortar(paste(names(atributos), substr(clases(atributos), 1, 3), sep = ":", collapse = " "), 700)),
            campo("texto_no_ascii", length(no_ascii)), campo("utf8_invalido", sum(invalidos)),
            campo("sospechoso", sum(grepl(enc2utf8("\u00c3|\u00c2|\ufffd"), enc2utf8(no_ascii), useBytes = TRUE))),
-           campo("marcas_restantes", sum(valores %in% c("NULL", "N/A", "N/D", "NA", "N.D.", "ND"))),
+           campo("marcas_restantes", sum(toupper(trimws(valores)) %in% mapas_marcas())),
+           campo("marcas_parecidas", sum(valores %in% c("NA", "N.D.", "ND"))),
            campo("con_espacios", sum(startsWith(valores, " ") | endsWith(valores, " "))),
            campo("na", sum(vapply(atributos, function(x) sum(is.na(x)), numeric(1)))),
            campo("repetidas", repetidas),
@@ -4027,7 +4034,7 @@ mapas_extraer_mg <- function(edicion, mapa, clave) {
 
 # Lee una capa del Marco Geoestadistico y escribe sus lineas g1 y g2.
 mapas_leer_mg <- function(edicion, mapa, clave, etiqueta, validar = TRUE, extraer = TRUE) {
-  argumentos <- list(year = edicion$year, mapa = mapa, estado = clave)
+  argumentos <- list(year = edicion$year, capa = mapa, estado = clave)
   if (nzchar(edicion$version)) {
     argumentos$version <- edicion$version
   }
@@ -4098,7 +4105,7 @@ fidelidad_mapas_mg <- function(fichas) {
           # g3: lo que conserva `estado`
           if (!startsWith(mapa, "zonas_")) {
             dos <- c("06", "18")
-            argumentos <- list(year = edicion$year, mapa = mapa, estado = dos)
+            argumentos <- list(year = edicion$year, capa = mapa, estado = dos)
             if (nzchar(edicion$version)) {
               argumentos$version <- edicion$version
             }
@@ -4187,6 +4194,37 @@ fidelidad_mapas_mg <- function(fichas) {
                  paste0("ajena=", paste(names(resumenes)[!vapply(resumenes, function(x) x$propia, logical(1))], collapse = " ")),
                  paste0("dif_firmas=", distintas(firma)), paste0("dif_clases=", distintas(firma_clases)),
                  paste0("dif_crs=", distintas(escrituras)))
+          # g6: dos entidades con tipos de geometria distintos se combinan en un solo tipo
+          if (length(unique(tipos)) > 1) {
+            par <- c(names(tipos)[1], names(tipos)[tipos != tipos[1]][1])
+            argumentos <- list(year = edicion$year, capa = mapa, estado = par)
+            if (nzchar(edicion$version)) {
+              argumentos$version <- edicion$version
+            }
+            r <- llamar(interno("sig_mg"), argumentos)
+            if (inherits(r$valor, "error")) {
+              emitir("g6", paste(nombre_edicion, mapa, sep = "/"), "ERROR", recortar(conditionMessage(r$valor), 300))
+            } else {
+              filas <- sum(vapply(resumenes[par], function(x) x$n, numeric(1)))
+              medida <- sum(vapply(resumenes[par], function(x) x$medida, numeric(1)))
+              emitir("g6", paste(nombre_edicion, mapa, sep = "/"), paste0("entidades=", paste(par, collapse = "+")),
+                     paste0("tipos=", paste(tipos[par], collapse = " y ")),
+                     paste0("clase=", class(sf::st_geometry(r$valor))[1]),
+                     paste0("filas_ok=", nrow(r$valor) == filas),
+                     paste0("medida_ok=", if (grepl("POINT", tipos[par[1]])) {
+                       "(puntos)"
+                     } else {
+                       isTRUE(all.equal(mapas_medida(mapas_plana(r$valor)), medida))
+                     }))
+            }
+            if (edicion$via == "B") {
+              for (clave in par) {
+                unlink(interno("ruta_cache")(interno("marcogeo_url_capa")(edicion$year, clave, capa)))
+              }
+            }
+            rm(r)
+            invisible(gc())
+          }
         }
 
         # g4: archivo de todo el pais contra los de las entidades
@@ -4274,7 +4312,7 @@ for nombre, tipo, pk in columnas:
             nulos += 1
         elif isinstance(v, str):
             texto += 1
-            if v in ("NULL", "N/A", "N/D"): marcas += 1
+            if v.strip().upper() in ("NULL", "N/A", "N/D", "NO APLICA", "NO DISPONIBLE"): marcas += 1
             elif v == "": vacios += 1
             else: largo += len(v.encode("utf-8"))
         else:
@@ -4363,13 +4401,13 @@ fidelidad_mapas_rnc <- function(fichas) {
     for (capa in capas) {
       etiqueta <- paste0("rnc/", year, "/", capa)
       tryCatch({
-        r <- llamar(interno("sig_rnc"), list(year = year, mapa = capa))
+        r <- llamar(interno("sig_rnc"), list(year = year, capa = capa))
         if (inherits(r$valor, "error")) {
           emitir("g1", etiqueta, "ERROR", recortar(conditionMessage(r$valor), 400), paste0("mensajes=", recortar(paste(r$mensajes, collapse = " // "), 300)))
           next
         }
         d <- r$valor
-        marcas <- c("NULL", "N/A", "N/D")
+        marcas <- mapas_marcas()
         if (edicion$formato == "gpkg") {
           gpkg <- interno("rnc_ruta_local")(paste0("rnc_", year, ".gpkg"))
           descripcion <- mapas_describir(d, NULL, marcas = marcas, validar = FALSE)
@@ -4506,7 +4544,7 @@ fidelidad_mapas_detalle <- function() {
   if (identical(partes[1], "marcas")) {
     # Valores de texto que parecen marcas de dato faltante, por columna, en lo
     # que devuelve la funcion ("marcas-mg-2025") o, en la Red Nacional de
-    # Caminos, antes de convertir "N/A" y "N/D" ("marcas-rnc-2024").
+    # Caminos, antes de convertir sus marcas ("marcas-rnc-2024").
     options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_mapas"))
     patron <- paste0("^(N/?[AD]|N[.][AD][.]?|NULL|S/?N|S[.]N[.]?|NINGUN[OA]|SIN NOMBRE|SIN DATO|SIN INFORMACI.N|NO APLICA|",
                      "NO ESPECIFICAD[OA]|NO DISPONIBLE|DESCONOCID[OA]|-+|[*]+|[.]+|0+|9+|[?]+)$")
@@ -4559,9 +4597,9 @@ fidelidad_mapas_detalle <- function() {
     antes <- sum(gc()[, 2])
     base <- pico_proceso()
     r <- if (identical(partes[1], "rnc")) {
-      llamar(interno("sig_rnc"), list(year = as.integer(partes[2]), mapa = partes[3]))
+      llamar(interno("sig_rnc"), list(year = as.integer(partes[2]), capa = partes[3]))
     } else {
-      llamar(interno("sig_mg"), list(year = as.integer(partes[2]), mapa = partes[3], estado = if (length(partes) > 3) partes[4] else "nacional"))
+      llamar(interno("sig_mg"), list(year = as.integer(partes[2]), capa = partes[3], estado = if (length(partes) > 3) partes[4] else "nacional"))
     }
     memoria <- gc()
     if (inherits(r$valor, "error")) {
