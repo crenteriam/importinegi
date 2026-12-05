@@ -2339,7 +2339,7 @@ fidelidad_gobierno_correcciones <- function() {
             if (length(hay) > 0) con <- c(con, paste0(nombre, "$", columna, "=", paste(hay, collapse = "/")))
           }
         }
-        if (length(con) == 0) return(NULL)
+        if (length(con) > 0) {
         catalogos <- tryCatch(llamar(cndhf, list(tema$year, tema$modulo, tema = tema$archivo, tabla = "catalogos"))$valor, error = function(e) list())
         definiciones <- character()
         if (is.list(catalogos) && !inherits(catalogos, "error")) {
@@ -2356,6 +2356,7 @@ fidelidad_gobierno_correcciones <- function() {
         if (!linea %in% vistos) {
           vistos <<- c(vistos, linea)
           emitir("gc6", tema$year, tema$archivo, linea, paste0("catalogos=", recortar(paste(names(catalogos), collapse = ","), 300)))
+        }
         }
       }, error = function(e) emitir("gc6", tema$year, tema$archivo, "ERROR", recortar(conditionMessage(e), 200)))
     }
