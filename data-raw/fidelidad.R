@@ -2892,6 +2892,96 @@ fidelidad_enigh_ejemplos <- function() {
   emitir("fin", "enigh_ejemplos")
 }
 
+# Familia: enigh_detalle ---------------------------------------------------------------
+#
+# ENIGH, de cerca: lo que salio distinto en la familia "enigh".
+#   d1  serie tradicional de 2000: la columna FACTOR de ingresos y de erogaciones
+#       contra el factor de hogares y del concentrado
+#   d2  serie tradicional de 1992: el hogar de ingresos que no esta en el concentrado
+#   d3  EST_DIS y UPM del concentrado contra los de hogares (2008 y 2010, las dos series)
+#   d4  nombres de fila: clase y memoria con y sin ellos, en una tabla mediana
+fidelidad_enigh_detalle <- function() {
+  emitir("inicio", "enigh_detalle", R.version.string)
+  options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_enigh"))
+  callado <- function(expr) suppressMessages(expr)
+  resumen <- function(x) paste(sprintf("%.4f", stats::quantile(x, c(0, 0.01, 0.25, 0.5, 0.75, 0.99, 1), na.rm = TRUE)), collapse = "/")
+  tryCatch({
+    t <- callado(enigh_tradicional(2000, c("concentrado", "hogares", "ingresos", "erogaciones")))
+    h <- stats::setNames(t$hogares$FACTOR, t$hogares$FOLIO)
+    emitir("d1", "hogares", paste0("clase=", class(t$hogares$FACTOR)[1]), paste0("suma=", sprintf("%.2f", sum(h))),
+           paste0("enteros=", all(h == round(h))), paste0("concentrado HOG igual=", isTRUE(all.equal(unname(h[t$concentrado$FOLIO]), t$concentrado$HOG))),
+           paste0("ejemplos=", paste(utils::head(format(h, digits = 12), 5), collapse = " ")))
+    for (nombre in c("ingresos", "erogaciones")) {
+      d <- t[[nombre]]
+      por_hogar <- tapply(d$FACTOR, d$FOLIO, function(x) x[1])
+      constante <- all(tapply(d$FACTOR, d$FOLIO, function(x) length(unique(x)) == 1))
+      del_hogar <- h[names(por_hogar)]
+      razon <- as.numeric(por_hogar) / as.numeric(del_hogar)
+      emitir("d1", nombre, paste0("clase=", class(d$FACTOR)[1]), paste0("hogares=", length(por_hogar)), paste0("constante_en_el_hogar=", constante),
+             paste0("iguales=", sum(por_hogar == del_hogar)), paste0("distintos=", sum(por_hogar != del_hogar)),
+             paste0("enteros=", all(por_hogar == round(por_hogar))),
+             paste0("suma_por_hogar=", sprintf("%.2f", sum(por_hogar)), " suma_factor_hogares_mismos=", sprintf("%.2f", sum(del_hogar))),
+             paste0("razon(min/p1/p25/med/p75/p99/max)=", resumen(razon)),
+             paste0("ejemplos=", paste(utils::head(sprintf("%s:%s/%s", names(por_hogar), format(por_hogar), format(del_hogar, digits = 10)), 4), collapse = " ")))
+    }
+    # Columnas de ingresos y erogaciones de 2000 frente a las de 1998 y 2002
+    for (y in c(1998, 2002)) {
+      o <- callado(enigh_tradicional(y, c("ingresos", "erogaciones")))
+      emitir("d1", paste0("columnas ", y), paste0("ingresos=", paste(names(o$ingresos), collapse = ",")), paste0("erogaciones=", paste(names(o$erogaciones), collapse = ",")))
+    }
+    emitir("d1", "columnas 2000", paste0("ingresos=", paste(names(t$ingresos), collapse = ",")), paste0("erogaciones=", paste(names(t$erogaciones), collapse = ",")))
+  }, error = function(e) emitir("d1", "ERROR", recortar(conditionMessage(e), 300)))
+
+  tryCatch({
+    t <- callado(enigh_tradicional(1992, c("concentrado", "hogares", "poblacion", "ingresos", "gastos", "nomonetario")))
+    ajenos <- setdiff(unique(t$ingresos$FOLIO), t$concentrado$FOLIO)
+    emitir("d2", "1992", paste0("folios de ingresos fuera del concentrado=", paste(ajenos, collapse = ",")),
+           paste0("filas=", sum(t$ingresos$FOLIO %in% ajenos)),
+           paste0("en hogares=", sum(ajenos %in% t$hogares$FOLIO), " en poblacion=", sum(ajenos %in% t$poblacion$FOLIO),
+                  " en gastos=", sum(ajenos %in% t$gastos$FOLIO), " en nomonetario=", sum(ajenos %in% t$nomonetario$FOLIO)),
+           paste0("anchos de FOLIO: concentrado=", paste(sort(unique(nchar(t$concentrado$FOLIO))), collapse = "/"),
+                  " ingresos=", paste(sort(unique(nchar(t$ingresos$FOLIO))), collapse = "/")),
+           paste0("parecidos en el concentrado=", paste(utils::head(t$concentrado$FOLIO[substr(t$concentrado$FOLIO, 1, 9) %in% substr(ajenos, 1, 9)], 6), collapse = ",")),
+           paste0("filas del folio=", recortar(paste(utils::capture.output(print(t$ingresos[t$ingresos$FOLIO %in% ajenos, ], row.names = FALSE)), collapse = " // "), 600)))
+  }, error = function(e) emitir("d2", "ERROR", recortar(conditionMessage(e), 300)))
+
+  for (caso in list(list("enigh_nc", 2008), list("enigh_tradicional", 2008), list("enigh_nc", 2010), list("enigh_tradicional", 2010))) {
+    tryCatch({
+      t <- callado(interno(caso[[1]])(caso[[2]], c("concentrado", "hogares")))
+      llave <- function(d) paste(d$FOLIOVIV, d$FOLIOHOG)
+      orden <- match(llave(t$concentrado), llave(t$hogares))
+      campos <- character()
+      for (columna in c("EST_DIS", "UPM", "UBICA_GEO", "FACTOR")) {
+        a <- as.character(t$concentrado[[columna]])
+        b <- as.character(t$hogares[[columna]])[orden]
+        ancho <- max(nchar(b), na.rm = TRUE)
+        relleno <- ifelse(is.na(a), NA, formatC(a, width = ancho, flag = "0"))
+        relleno <- gsub(" ", "0", relleno)
+        campos <- c(campos, sprintf("%s: clase %s/%s anchos %s|%s iguales=%d iguales_con_ceros=%d de %d ej=%s|%s", columna,
+                                    class(t$concentrado[[columna]])[1], class(t$hogares[[columna]])[1],
+                                    paste(sort(unique(nchar(a))), collapse = "/"), paste(sort(unique(nchar(b))), collapse = "/"),
+                                    sum(a == b, na.rm = TRUE), sum(relleno == b, na.rm = TRUE), length(a),
+                                    paste(utils::head(a[a != b], 3), collapse = ","), paste(utils::head(b[a != b], 3), collapse = ",")))
+      }
+      do.call(emitir, c(list("d3", paste(caso[[1]], caso[[2]], sep = "/")), as.list(campos)))
+    }, error = function(e) emitir("d3", paste(caso[[1]], caso[[2]], sep = "/"), "ERROR", recortar(conditionMessage(e), 300)))
+  }
+
+  tryCatch({
+    d <- callado(enigh_ns(2024, tabla = "ingresos"))
+    antes <- as.numeric(utils::object.size(d))
+    nombres <- attr(d, "row.names")
+    sin <- d
+    rownames(sin) <- NULL
+    despues <- as.numeric(utils::object.size(sin))
+    emitir("d4", "enigh_ns/2024/ingresos", paste0("filas=", nrow(d)), paste0("clase de los nombres de fila=", class(nombres)[1]),
+           paste0("MB con=", sprintf("%.1f", antes / 1024^2), " sin=", sprintf("%.1f", despues / 1024^2),
+                  " por millon de filas=", sprintf("%.1f", (antes - despues) / 1024^2 / (nrow(d) / 1e6))),
+           paste0("iguales sin los nombres=", isTRUE(all.equal(d, sin, check.attributes = FALSE))))
+  }, error = function(e) emitir("d4", "ERROR", recortar(conditionMessage(e), 300)))
+  emitir("fin", "enigh_detalle")
+}
+
 # Ejecucion -----------------------------------------------------------------------
 
 familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_poblacion_detalle,
@@ -2905,7 +2995,8 @@ familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_
                  gobierno_columnas = fidelidad_gobierno_columnas,
                  gobierno_explora = fidelidad_gobierno_explora,
                  gobierno_correcciones = fidelidad_gobierno_correcciones,
-                 enigh = fidelidad_enigh, enigh_ejemplos = fidelidad_enigh_ejemplos)
+                 enigh = fidelidad_enigh, enigh_ejemplos = fidelidad_enigh_ejemplos,
+                 enigh_detalle = fidelidad_enigh_detalle)
 if (!familia %in% names(familias)) {
   stop("Familia desconocida: ", familia, ". Familias: ", paste(names(familias), collapse = ", "), ".")
 }
