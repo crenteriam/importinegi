@@ -4485,6 +4485,57 @@ fidelidad_mapas_detalle <- function() {
     if (length(linea) == 1) round(as.numeric(gsub("[^0-9]", "", linea)) / 1024) else NA
   }
   partes <- strsplit(if (is.na(filtro)) "mg-2025-manzanas" else filtro, "-", fixed = TRUE)[[1]]
+  if (identical(partes[1], "marcas")) {
+    # Valores de texto que parecen marcas de dato faltante, por columna, en lo
+    # que devuelve la funcion ("marcas-mg-2025") o, en la Red Nacional de
+    # Caminos, antes de convertir "N/A" y "N/D" ("marcas-rnc-2024").
+    options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_mapas"))
+    patron <- paste0("^(N/?[AD]|N[.][AD][.]?|NULL|S/?N|S[.]N[.]?|NINGUN[OA]|SIN NOMBRE|SIN DATO|SIN INFORMACI.N|NO APLICA|",
+                     "NO ESPECIFICAD[OA]|NO DISPONIBLE|DESCONOCID[OA]|-+|[*]+|[.]+|0+|9+|[?]+)$")
+    tabular <- function(etiqueta, d) {
+      atributos <- if (inherits(d, "sf")) sf::st_drop_geometry(d) else d
+      for (columna in names(atributos)[vapply(atributos, is.character, logical(1))]) {
+        valores <- atributos[[columna]]
+        valores <- valores[!is.na(valores)]
+        valores <- valores[validUTF8(valores)]
+        marcas <- valores[grepl(patron, trimws(valores), ignore.case = TRUE, perl = TRUE)]
+        if (length(marcas) > 0) {
+          cuenta <- sort(table(marcas), decreasing = TRUE)
+          emitir("d2", etiqueta, columna, paste0("filas=", nrow(atributos)), paste0("con_marca=", length(marcas)),
+                 recortar(paste(sprintf("'%s':%d", names(cuenta), as.integer(cuenta)), collapse = " "), 500))
+        }
+      }
+    }
+    year <- as.integer(partes[3])
+    if (identical(partes[2], "rnc")) {
+      edicion <- interno("rnc_edicion")(year)
+      for (capa in interno("rnc_capas_edicion")(year)$capa) {
+        tryCatch({
+          tabla <- interno("rnc_vocabulario")()
+          tabla <- tabla$tabla[tabla$capa == capa]
+          d <- suppressMessages(if (edicion$formato == "gpkg") interno("rnc_leer_gpkg")(edicion, capa) else interno("rnc_leer_shp")(edicion, capa, tabla))
+          tabular(paste0("rnc/", year, "/", capa), d)
+          emitir("d2", paste0("rnc/", year, "/", capa), "(leida)", paste0("filas=", nrow(d)))
+          rm(d)
+          invisible(gc())
+        }, error = function(e) emitir("d2", paste0("rnc/", year, "/", capa), "ERROR", recortar(conditionMessage(e), 300)))
+      }
+    } else {
+      edicion <- interno("marcogeo_edicion")(year, NULL)
+      for (mapa in interno("marcogeo_mapas_edicion")(edicion)) {
+        tryCatch({
+          estado <- if (edicion$via == "B" && mapa %in% c("manzanas", "frentes", "vialidades")) "09" else "nacional"
+          d <- suppressMessages(interno("sig_mg")(year, mapa, estado = estado))
+          tabular(paste0("mg/", year, "/", mapa, "/", estado), d)
+          emitir("d2", paste0("mg/", year, "/", mapa, "/", estado), "(leida)", paste0("filas=", nrow(d)))
+          rm(d)
+          invisible(gc())
+        }, error = function(e) emitir("d2", paste0("mg/", year, "/", mapa), "ERROR", recortar(conditionMessage(e), 300)))
+      }
+    }
+    emitir("fin", "mapas_detalle")
+    return(invisible())
+  }
   tryCatch({
     invisible(gc(reset = TRUE))
     antes <- sum(gc()[, 2])
