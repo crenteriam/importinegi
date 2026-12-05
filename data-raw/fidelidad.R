@@ -4493,7 +4493,7 @@ fidelidad_mapas_detalle <- function() {
         emitir("d3", texto, "ERROR", recortar(conditionMessage(r$valor), 300))
       } else {
         emitir("d3", texto, paste0("proyectos=", nrow(r$valor)), paste0("columnas=", paste(names(r$valor), collapse = ",")),
-               recortar(paste(utils::head(do.call(paste, c(r$valor[intersect(c("id", "nombre", "titulo", "siglas"), names(r$valor))], sep = " ")), 12), collapse = " ; "), 900))
+               recortar(paste(utils::head(do.call(paste, c(r$valor[intersect(c("id", "title", "year_start", "year_end"), names(r$valor))], sep = " ")), 12), collapse = " ; "), 900))
       }
     }
     emitir("fin", "mapas_detalle")
