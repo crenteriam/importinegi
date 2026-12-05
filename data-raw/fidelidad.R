@@ -3656,7 +3656,8 @@ mapas_comparar_dbf <- function(dbf, d, marcas = "NULL", por_bloque = 200000) {
   mapa_tipos <- table(paste0(tipo, variante, ">", clase))
 
   cuenta <- c(celdas = 0, dif = 0, vacias = 0, marcas = 0, izq = 0, no_ascii = 0, utf8 = 0, latin1 = 0, cp1252 = 0,
-              mojibake = 0, asteriscos = 0, sucios = 0, marcas_otra_forma = 0)
+              mojibake = 0, asteriscos = 0, sucios = 0, marcas_otra_forma = 0, invalidos_r = 0)
+  ejemplos_invalidos <- character()
   ejemplos <- character()
   ejemplo <- function(etiqueta, campo, crudo, valor) {
     if (length(ejemplos) < 10) {
@@ -3720,6 +3721,16 @@ mapas_comparar_dbf <- function(dbf, d, marcas = "NULL", por_bloque = 200000) {
         derecha <- sub(" +$", "", crudo)
         ambos <- sub("^ +", "", derecha)
         v <- enc2utf8(as.character(valor))
+        # Texto que el paquete entrego marcado como UTF-8 sin serlo: no se puede
+        # comparar con expresiones regulares; se cuenta y se aparta
+        invalido <- !is.na(v) & !validUTF8(v)
+        if (any(invalido)) {
+          cuenta["invalidos_r"] <- cuenta["invalidos_r"] + sum(invalido)
+          if (length(ejemplos_invalidos) < 6) {
+            ejemplos_invalidos <- c(ejemplos_invalidos, sprintf("%s '%s'", nombre[j], utils::head(derecha[invalido], 2)))
+          }
+          v[invalido] <- "(texto invalido)"
+        }
         es_marca <- toupper(ambos) %in% marcas
         cuenta["marcas_otra_forma"] <- cuenta["marcas_otra_forma"] + sum(es_marca & !derecha %in% marcas)
         esperado_na <- ambos == "" | es_marca
@@ -3727,6 +3738,7 @@ mapas_comparar_dbf <- function(dbf, d, marcas = "NULL", por_bloque = 200000) {
         igual <- !is.na(v) & v == enc2utf8(derecha)
         igual_izq <- !igual & !is.na(v) & v == enc2utf8(ambos)
         mal <- (esperado_na & !is.na(v)) | (!esperado_na & !igual & !igual_izq)
+        mal[invalido] <- FALSE
         cuenta["vacias"] <- cuenta["vacias"] + sum(ambos == "")
         cuenta["marcas"] <- cuenta["marcas"] + sum(es_marca)
         cuenta["izq"] <- cuenta["izq"] + sum(igual_izq & !esperado_na)
@@ -3750,7 +3762,7 @@ mapas_comparar_dbf <- function(dbf, d, marcas = "NULL", por_bloque = 200000) {
           cuenta["cp1252"] <- cuenta["cp1252"] + sum(ok_w & !ok_l & !ok_u)
           # Bytes que son UTF-8 valido de varios bytes y que el paquete entrego con otra lectura
           cuenta["mojibake"] <- cuenta["mojibake"] + sum(valido & !ok_u)
-          mal[cuales] <- !(ok_u | ok_l | ok_w)
+          mal[cuales] <- !(ok_u | ok_l | ok_w) & !invalido[cuales]
           if (length(no_ascii_texto) < 6) {
             no_ascii_texto <- unique(c(no_ascii_texto, utils::head(vv[!is.na(vv)], 3)))
           }
@@ -3771,7 +3783,8 @@ mapas_comparar_dbf <- function(dbf, d, marcas = "NULL", por_bloque = 200000) {
     sobran = paste0("sobran=", paste(sobran, collapse = ",")),
     cuenta = paste(names(cuenta), format(cuenta, scientific = FALSE, trim = TRUE), sep = "=", collapse = " "),
     ejemplos = paste0("ejemplos=", recortar(paste(ejemplos, collapse = " ; "), 500)),
-    texto = paste0("texto=", recortar(paste(no_ascii_texto, collapse = " ; "), 200)))
+    texto = paste0("texto=", recortar(paste(no_ascii_texto, collapse = " ; "), 200)),
+    invalidos = paste0("ejemplos_invalidos=", recortar(paste(ejemplos_invalidos, collapse = " ; "), 400)))
 }
 
 # Texto de un dato del sistema de coordenadas, que puede faltar.
@@ -3875,7 +3888,10 @@ mapas_describir <- function(d, shp = NULL, marcas = "NULL", validar = TRUE) {
   }
   texto <- vapply(atributos, is.character, logical(1))
   valores <- as.character(unlist(lapply(atributos[texto], function(x) x[!is.na(x)]), use.names = FALSE))
-  no_ascii <- valores[grepl("[^ -~]", valores)]
+  invalidos <- !validUTF8(valores)
+  no_ascii <- valores[!invalidos]
+  no_ascii <- no_ascii[grepl("[^ -~]", no_ascii)]
+  valores[invalidos] <- "(texto invalido)"
   entidad <- mapas_entidad(atributos)
   claves <- intersect(c("CVEGEO", "CVE_GEO", "CLAVE"), toupper(names(atributos)))
   repetidas <- if (length(claves) > 0) {
@@ -3885,7 +3901,7 @@ mapas_describir <- function(d, shp = NULL, marcas = "NULL", validar = TRUE) {
     "(sin clave)"
   }
   atr <- c(campo("columnas", recortar(paste(names(atributos), substr(clases(atributos), 1, 3), sep = ":", collapse = " "), 700)),
-           campo("texto_no_ascii", length(no_ascii)), campo("utf8_invalido", sum(!validUTF8(no_ascii))),
+           campo("texto_no_ascii", length(no_ascii)), campo("utf8_invalido", sum(invalidos)),
            campo("sospechoso", sum(grepl("Ã|Â|�", no_ascii))),
            campo("marcas_restantes", sum(valores %in% c("NULL", "N/A", "N/D", "NA", "N.D.", "ND"))),
            campo("con_espacios", sum(startsWith(valores, " ") | endsWith(valores, " "))),
