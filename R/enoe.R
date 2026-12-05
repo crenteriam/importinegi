@@ -1,12 +1,12 @@
-#' ENOE
+#' Encuesta Nacional de Ocupacion y Empleo
 #'
-#' Encuesta Nacional de Ocupacion y Empleo (ENOE)
+#' Descarga las tablas de un trimestre de la Encuesta Nacional de Ocupacion y Empleo (ENOE), de 2005 a 2026, y las devuelve por separado o integradas en una sola.
 #'
-#' La ENOE es un proyecto estadistico de encuestas en hogares especializado en informacion sobre el mercado laboral. La ENOE provee informacion trimestral sobre la fuerza laboral, la ocupacion, subocupacion y desocupacion de los miembros del hogar encuestado.
+#' La ENOE es un proyecto estadistico de encuestas en hogares especializado en informacion sobre el mercado laboral. La ENOE provee informacion trimestral sobre la fuerza laboral, la ocupacion, subocupacion y desocupacion de los miembros del hogar encuestado. Sus resultados tienen alcance nacional, por entidad federativa, por tamaño de localidad y para un grupo de ciudades (39 en 2025).
 #'
-#' La funcion descarga la serie vigente de la encuesta (poblacion de 15 años y mas), del primer trimestre de 2005 al tercer trimestre de 2026. El INEGI no publico la ENOE del segundo trimestre de 2020: en ese trimestre levanto la Encuesta Telefonica de Ocupacion y Empleo (ETOE), que se descarga con \code{\link{etoe}}. \code{\link{bases_importinegi}} lista los trimestres disponibles sin descargar nada: \code{bases_importinegi("enoe")}.
+#' La funcion descarga la serie vigente de la encuesta (poblacion de 15 años y mas), del primer trimestre de 2005 al tercer trimestre de 2026. El segundo trimestre de 2020 no existe: el INEGI levanto en su lugar la Encuesta Telefonica de Ocupacion y Empleo (ver \code{\link{etoe}}). \code{bases_importinegi("enoe")} lista los trimestres disponibles sin descargar nada.
 #'
-#' Cada trimestre se publica en cinco bases de datos (tablas), que se eligen con el argumento \code{tabla}:
+#' Cada trimestre se publica en cinco tablas, que se eligen con el argumento \code{tabla}:
 #' \describe{
 #'   \item{\code{"viv"}}{Vivienda: una fila por vivienda seleccionada.}
 #'   \item{\code{"hog"}}{Hogar: una fila por hogar, incluidos los hogares que no se entrevistaron.}
@@ -14,55 +14,66 @@
 #'   \item{\code{"coe1"} y \code{"coe2"}}{Cuestionario de ocupacion y empleo, primera y segunda parte: una fila por residente de 12 años o mas. El cuestionario tiene una version basica y una ampliada, con mas preguntas; \code{bases_importinegi("enoe")} indica cual se aplico en cada trimestre.}
 #' }
 #'
-#' La funcion toma la direccion del archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga el archivo nacional del trimestre (de 18 a 40 MB) en una carpeta temporal y lee las bases de datos en formato DBF. El INEGI no publica la ENOE por entidad federativa: con el argumento \code{estado}, la funcion descarga el archivo nacional y conserva las filas de las entidades indicadas. Requiere conexion a internet.
+#' La funcion toma la direccion del archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga el archivo nacional del trimestre (de 18 a 40 MB) en una carpeta temporal y lee las tablas en formato DBF. Ya leidas, las cinco tablas ocupan de 0.7 a 1.2 GB de memoria y la tabla integrada, de 0.8 a 1.4 GB; al integrarlas, R usa unos 2.5 GB. Requiere conexion a internet.
 #'
-#' @section Como unir las bases de datos:
-#' Las bases de datos de un trimestre se unen con las columnas que identifican a la vivienda (\code{CD_A}, \code{ENT}, \code{CON} y \code{V_SEL}), al hogar (las de la vivienda, \code{N_HOG} y \code{H_MUD}) y al residente (las del hogar y \code{N_REN}). Desde el tercer trimestre de 2020, la vivienda se identifica ademas con \code{TIPO} y \code{MES_CAL} (y con \code{CA} hasta el segundo trimestre de 2021); desde el tercer trimestre de 2025, la columna \code{ENT} se llama \code{CVE_ENT}. El atributo \code{"llave"} del resultado indica las columnas que identifican cada fila en el trimestre descargado.
+#' @section Como unir las tablas:
+#' Las tablas de un trimestre se unen con las columnas que identifican a la vivienda (\code{CD_A}, \code{ENT}, \code{CON} y \code{V_SEL}), al hogar (las de la vivienda, \code{N_HOG} y \code{H_MUD}) y al residente (las del hogar y \code{N_REN}). Desde el tercer trimestre de 2020, la vivienda se identifica ademas con \code{TIPO} y \code{MES_CAL} (y con \code{CA} hasta el segundo trimestre de 2021); desde el tercer trimestre de 2025, la columna \code{ENT} se llama \code{CVE_ENT}. El atributo \code{"llave"} del resultado indica las columnas que identifican cada fila en el trimestre descargado.
 #'
-#' Con \code{integrar = TRUE}, la funcion hace esa union y devuelve una sola base de datos:
+#' Con \code{integrar = TRUE}, la funcion hace esa union y devuelve una sola tabla:
 #' \itemize{
 #'   \item Tiene una fila por residente. Los residentes sin cuestionario de ocupacion y empleo (los menores de 12 años, principalmente) quedan con \code{NA} en las columnas del cuestionario.
-#'   \item No se pierde ninguna fila. Los hogares sin residentes, que son hogares que no se entrevistaron, se agregan al final, con \code{NA} en las columnas de los residentes. Se reconocen porque su \code{N_REN} es \code{NA}; su \code{R_DEF} indica el resultado de la entrevista. Los hogares con entrevista suspendida (\code{R_DEF} igual a \code{"15"}) si tienen residentes y aparecen en las filas de sus residentes.
-#'   \item Las columnas que se repiten en varias bases de datos quedan una sola vez, con el valor de la base de datos de mas detalle.
-#'   \item Las preguntas de vivienda y de hogar llevan el sufijo de su base de datos (\code{P1_VIV}, \code{P2_VIV}, \code{P3_VIV}, \code{P4_1_HOG} y \code{P4_2_HOG}), porque se llaman igual que otras preguntas del cuestionario de ocupacion y empleo.
-#'   \item Se mantienen los ponderadores del residente, del hogar y de la vivienda (ver la seccion Ponderadores).
-#'   \item Con el argumento \code{tabla}, se integran solamente las bases de datos indicadas. Por ejemplo, \code{tabla = c("hog", "viv")} devuelve una fila por hogar.
+#'   \item No se pierde ninguna fila. Los hogares sin residentes, que son hogares que no se entrevistaron, se agregan al final, con \code{NA} en las columnas de los residentes. Se reconocen porque su \code{N_REN} es \code{NA}; su \code{R_DEF} indica el resultado de la entrevista.
+#'   \item Las columnas que se repiten en varias tablas quedan una sola vez, con el valor de la tabla de mas detalle.
+#'   \item Las preguntas de vivienda y de hogar llevan el sufijo de su tabla (\code{P1_VIV}, \code{P2_VIV}, \code{P3_VIV}, \code{P4_1_HOG} y \code{P4_2_HOG}), porque se llaman igual que otras preguntas del cuestionario de ocupacion y empleo.
+#'   \item Con el argumento \code{tabla}, se integran solamente las tablas indicadas. Por ejemplo, \code{tabla = c("hog", "viv")} devuelve una fila por hogar. Con una sola tabla, \code{integrar} no tiene efecto.
 #' }
 #'
 #' @section Ponderadores:
-#' El ponderador indica cuantas personas, hogares o viviendas representa cada fila de la muestra, y las estimaciones deben usarlo. Hasta el primer trimestre de 2020 se llama \code{FAC}. Desde el tercer trimestre de 2020 hay dos: \code{FAC_TRI}, para las estimaciones trimestrales, y \code{FAC_MEN}, para las mensuales. Las cifras que publica el INEGI se reproducen con el ponderador de la base de datos \code{"sdem"} y los residentes con entrevista completa (\code{R_DEF} igual a \code{"00"}), sin los ausentes definitivos (\code{C_RES} igual a \code{"1"} o \code{"3"}) y de 15 a 98 años de edad (\code{EDA}).
+#' El ponderador indica cuantas personas, hogares o viviendas representa cada fila de la muestra, y las estimaciones deben usarlo. Hasta el primer trimestre de 2020 se llama \code{FAC}. Desde el tercer trimestre de 2020 hay dos: \code{FAC_TRI}, para las estimaciones trimestrales, y \code{FAC_MEN}, para las mensuales. Las cifras que publica el INEGI se reproducen con el ponderador de la tabla \code{"sdem"} y los residentes con entrevista completa (\code{R_DEF} igual a \code{"00"}), sin los ausentes definitivos (\code{C_RES} igual a \code{"1"} o \code{"3"}) y de 15 a 98 años de edad (\code{EDA}).
 #'
-#' Las bases de datos de vivienda, de hogar y sociodemografica tienen cada una su ponderador, y los tres no siempre coinciden: en cada trimestre, el ponderador de entre 1.7 y 4 de cada 100 residentes es distinto del de su hogar. Por eso, la base de datos integrada mantiene los tres. El ponderador del residente conserva su nombre (\code{FAC}, o \code{FAC_TRI} y \code{FAC_MEN}); el del hogar y el de la vivienda llevan el sufijo de su base de datos: \code{FAC_HOG} y \code{FAC_VIV}, o \code{FAC_TRI_HOG}, \code{FAC_MEN_HOG}, \code{FAC_TRI_VIV} y \code{FAC_MEN_VIV}. Las estimaciones de personas usan el ponderador del residente; las de hogares, el del hogar, y las de viviendas, el de la vivienda. Como la base de datos integrada tiene una fila por residente, para estimar hogares o viviendas hay que conservar antes una sola fila por hogar o por vivienda, o descargar esas bases de datos con el argumento \code{tabla}. Los hogares sin residentes tienen \code{NA} en el ponderador del residente.
+#' Las tablas de vivienda, de hogar y sociodemografica tienen cada una su ponderador, y los tres no siempre coinciden: en cada trimestre, el ponderador de entre 1.7 y 4 de cada 100 residentes es distinto del de su hogar. Por eso, la tabla integrada mantiene los tres: el del hogar y el de la vivienda llevan el sufijo de su tabla (por ejemplo, \code{FAC_HOG} y \code{FAC_TRI_VIV}). Como la tabla integrada tiene una fila por residente, para estimar hogares o viviendas hay que conservar antes una sola fila por hogar o por vivienda, o descargar esas tablas con el argumento \code{tabla}.
 #'
-#' @section Contenido de las bases de datos:
-#' Los nombres de las columnas son los del INEGI, en mayusculas. Las columnas conservan el tipo que les da el INEGI: las que declara como texto se devuelven como texto, con sus ceros a la izquierda (las columnas de identificacion y las respuestas de los cuestionarios, incluida la edad, \code{EDA}), y las que declara como numero, como numero (los ponderadores y las variables precodificadas de la base de datos \code{"sdem"}). Los datos que el INEGI deja en blanco se devuelven como \code{NA}. Los codigos no se sustituyen por sus descripciones.
+#' @section Contenido de las tablas:
+#' Los nombres de las columnas son los del INEGI, en mayusculas. Las columnas conservan el tipo que les da el INEGI: son texto, con sus ceros a la izquierda, las columnas de identificacion y las respuestas de los cuestionarios, incluida la edad (\code{EDA}); son numero los ponderadores y las variables precodificadas de la tabla \code{"sdem"}. Los datos que el INEGI deja en blanco se devuelven como \code{NA}. Los codigos no se sustituyen por sus descripciones.
 #'
-#' Algunas columnas cambian de nombre, aparecen o desaparecen a lo largo de la serie (los cambios mayores ocurren en el tercer trimestre de 2020, de 2021 y de 2025), y el cuestionario ampliado tiene mas columnas que el basico, asi que las bases de datos de dos trimestres no se pueden apilar sin revisarlas.
+#' Algunas columnas cambian de nombre, aparecen o desaparecen a lo largo de la serie (los cambios mayores ocurren en el tercer trimestre de 2020, de 2021 y de 2025), y el cuestionario ampliado tiene mas columnas que el basico, asi que las tablas de dos trimestres no se pueden apilar sin revisarlas.
 #'
-#' El INEGI reemplaza los archivos de trimestres ya publicados cuando actualiza sus estimaciones de poblacion o corrige datos, y lo explica en una nota que acompaña a los archivos. Cuando el trimestre descargado trae esa nota, la funcion la muestra como mensaje y la guarda en el atributo \code{"nota"} del resultado. La direccion del archivo descargado queda en el atributo \code{"fuente"}.
+#' El INEGI reemplaza los archivos de trimestres ya publicados cuando actualiza sus estimaciones de poblacion o corrige datos, y lo explica en una nota que acompaña a los archivos. Cuando el trimestre descargado trae esa nota, la funcion la muestra como mensaje y la guarda en el atributo \code{"nota"} del resultado.
 #'
-#' @param year Año de levantamiento de la encuesta en formato numerico, de 2005 en adelante.
-#' @param trimestre Trimestre de levantamiento de la encuesta en formato alfanumerico. Las opciones son: "trim1", "trim2", "trim3" y "trim4". Tambien se acepta el numero del trimestre, de 1 a 4.
-#' @param integrar \code{FALSE}: descarga por separado y en una lista las cinco bases de datos que componen la ENOE. \code{TRUE}: integra las cinco bases de datos en una sola, utilizando el identificador unico del entrevistado. La base de datos integrada tiene una fila por residente, conserva los hogares sin residentes y mantiene los ponderadores del residente, del hogar y de la vivienda (ver las secciones Como unir las bases de datos y Ponderadores).
+#' @param year Año del levantamiento de la encuesta en formato numerico. Es obligatorio. Los años disponibles son de 2005 a 2026.
+#' @param trimestre Trimestre del levantamiento en formato alfanumerico. Es obligatorio. Las opciones son: \code{"trim1"}, \code{"trim2"}, \code{"trim3"} y \code{"trim4"}; tambien se acepta el numero del trimestre, de 1 a 4.
+#' @param integrar \code{FALSE}: devuelve por separado, en una lista, las tablas del trimestre. \code{TRUE}: las integra en una sola tabla, con una fila por residente. Por omision, \code{FALSE}.
 #' @param estado Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de Mexico"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayusculas ni acentos, y varias entidades a la vez. La funcion descarga el archivo nacional y conserva las filas de las entidades indicadas. Por omision, todo el pais.
 #' @param tabla Tabla o tablas que se devuelven: \code{"viv"} (vivienda), \code{"hog"} (hogar), \code{"sdem"} (sociodemografico), \code{"coe1"} y \code{"coe2"} (cuestionario de ocupacion y empleo, primera y segunda parte). Por omision, las cinco.
 #'
 #' @examples
 #'
-#' # Descargar las bases de datos de la ENOE 2009, Trimestre 1, sin integrar.
-#' \dontrun{enoe(year = 2009, trimestre = "trim1")}
+#' # Consulta los trimestres disponibles, sin descargar nada
+#' trimestres <- bases_importinegi("enoe")
 #'
-#' # Descargar las bases de datos de la ENOE 2009, Trimestre 1, integradas
-#' \dontrun{enoe(year = 2009, trimestre = "trim1", integrar = TRUE)}
+#' # Descarga las cinco tablas del primer trimestre de 2024, en una lista
+#' \dontrun{tablas <- enoe(year = 2024, trimestre = "trim1")}
 #'
-#' # Descargar solamente la base de datos sociodemografica de la ENOE 2024, Trimestre 1
-#' \dontrun{enoe(year = 2024, trimestre = "trim1", tabla = "sdem")}
+#' # Descarga solamente la tabla sociodemografica
+#' \dontrun{sdem <- enoe(year = 2024, trimestre = "trim1", tabla = "sdem")}
 #'
-#' # Descargar las bases de datos de la ENOE 2024, Trimestre 1, de Jalisco, integradas
-#' \dontrun{enoe(year = 2024, trimestre = "trim1", integrar = TRUE, estado = "Jalisco")}
-#' @return Con \code{integrar = FALSE}, una lista con las cinco bases de datos en formato data.frame, con los nombres \code{coe1}, \code{coe2}, \code{hog}, \code{sdem} y \code{viv}. Si en \code{tabla} se indica una sola base de datos, un data.frame; si se indican varias, una lista con esas bases de datos, en el orden indicado. Con \code{integrar = TRUE}, un data.frame. El resultado tiene los atributos \code{"fuente"}, \code{"llave"} y, cuando el INEGI publico una nota sobre los archivos del trimestre, \code{"nota"}.
-#' @seealso \code{\link{bases_importinegi}} para consultar los trimestres disponibles.
-#' @seealso \code{\link{etoe}} para descargar la Encuesta Telefonica de Ocupacion y Empleo, que sustituyo a la ENOE en abril, mayo y junio de 2020.
+#' # Descarga dos tablas; el resultado es una lista
+#' \dontrun{tablas <- enoe(year = 2024, trimestre = "trim1", tabla = c("sdem", "coe1"))}
+#'
+#' # Descarga las tablas de Jalisco, integradas en una sola
+#' \dontrun{jalisco <- enoe(year = 2024, trimestre = "trim1", integrar = TRUE, estado = "Jalisco")}
+#'
+#' # Estima la poblacion economicamente activa
+#' \dontrun{
+#' edad <- as.numeric(sdem$EDA)
+#' validos <- sdem$R_DEF %in% "00" & sdem$C_RES %in% c("1", "3") & edad %in% 15:98
+#' sum(sdem$FAC_TRI[validos & sdem$CLASE1 %in% 1])
+#' }
+#'
+#' # Consulta la direccion del archivo descargado
+#' \dontrun{attr(sdem, "fuente")}
+#' @return Con \code{integrar = FALSE}, una lista con las cinco tablas en formato data.frame, con los nombres \code{coe1}, \code{coe2}, \code{hog}, \code{sdem} y \code{viv}. Si en \code{tabla} se indica una sola tabla, un data.frame; si se indican varias, una lista con esas tablas, en el orden indicado. Con \code{integrar = TRUE}, un data.frame. El resultado tiene los atributos \code{"fuente"}, \code{"llave"} y, cuando el INEGI publico una nota sobre los archivos del trimestre, \code{"nota"}.
+#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, los trimestres disponibles y cuanto pesan. \code{\link{etoe}} para la Encuesta Telefonica de Ocupacion y Empleo, que sustituyo a la ENOE en abril, mayo y junio de 2020. \code{\link{catalogo_inegi}} para la documentacion de la encuesta en la Red Nacional de Metadatos. La viñeta del paquete, \code{vignette("importinegi")}, explica la funcion con ejemplos.
 #' @export
 
 enoe <- function(year, trimestre, integrar = FALSE, estado = NULL, tabla = NULL) {
