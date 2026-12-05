@@ -3633,9 +3633,14 @@ mapas_recortar_bytes <- function(x, lado = c("ambos", "derecha", "izquierda")) {
 }
 
 # Marcas que sig_mg() y sig_rnc() convierten en NA: el texto "NULL" y las de
-# marcas_sin_dato(), sin distinguir mayusculas ni espacios en los extremos.
+# marcas_no_aplica(), sin distinguir mayusculas ni espacios en los extremos.
+# "N/D" y "No disponible" se conservan como texto (mapas_conservadas()).
 mapas_marcas <- function() {
-  c("NULL", "N/A", "N/D", "NO APLICA", "NO DISPONIBLE")
+  c("NULL", "N/A", "NO APLICA")
+}
+
+mapas_conservadas <- function() {
+  c("N/D", "NO DISPONIBLE")
 }
 
 # Compara los atributos de `d` con los bytes del DBF. Devuelve un vector con nombre.
@@ -3953,6 +3958,7 @@ mapas_describir <- function(d, shp = NULL, marcas = mapas_marcas(), validar = TR
            campo("texto_no_ascii", length(no_ascii)), campo("utf8_invalido", sum(invalidos)),
            campo("sospechoso", sum(grepl(enc2utf8("\u00c3|\u00c2|\ufffd"), enc2utf8(no_ascii), useBytes = TRUE))),
            campo("marcas_restantes", sum(toupper(trimws(valores)) %in% mapas_marcas())),
+           campo("marcas_conservadas", sum(toupper(trimws(valores)) %in% mapas_conservadas())),
            campo("marcas_parecidas", sum(valores %in% c("NA", "N.D.", "ND"))),
            campo("con_espacios", sum(startsWith(valores, " ") | endsWith(valores, " "))),
            campo("na", sum(vapply(atributos, function(x) sum(is.na(x)), numeric(1)))),
@@ -4312,7 +4318,7 @@ for nombre, tipo, pk in columnas:
             nulos += 1
         elif isinstance(v, str):
             texto += 1
-            if v.strip().upper() in ("NULL", "N/A", "N/D", "NO APLICA", "NO DISPONIBLE"): marcas += 1
+            if v.strip().upper() in ("NULL", "N/A", "NO APLICA"): marcas += 1
             elif v == "": vacios += 1
             else: largo += len(v.encode("utf-8"))
         else:
