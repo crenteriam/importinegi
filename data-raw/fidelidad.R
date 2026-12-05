@@ -2201,7 +2201,8 @@ fidelidad_gobierno_correcciones <- function() {
   if ("claves" %in% partes) {
     for (year in sort(unique(temas$year))) {
       de_year <- temas[temas$year == year & temas$modulo %in% c("agua", "residuos"), ]
-      cuenta <- c(tablas = 0, con_clave = 0, sin_clave = 0, clave_no_texto = 0, clave_no_5 = 0, filtro_mal = 0, mensaje_mal = 0)
+      cuenta <- c(tablas = 0, con_clave = 0, sin_clave = 0, clave_no_texto = 0, clave_no_5 = 0, filtro_mal = 0, mensaje_mal = 0,
+                  con_mun3 = 0, mun3_no_texto = 0, mun3_no_3 = 0)
       sin <- character()
       nombres <- character()
       for (i in seq_len(nrow(de_year))) {
@@ -2217,6 +2218,11 @@ fidelidad_gobierno_correcciones <- function() {
           for (nombre in names(tablas)) {
             d <- tablas[[nombre]]
             cuenta[["tablas"]] <- cuenta[["tablas"]] + 1
+            for (columna in grep("^municipio[0-9]*$", names(d), value = TRUE, ignore.case = TRUE)) {
+              cuenta[["con_mun3"]] <- cuenta[["con_mun3"]] + 1
+              cuenta[["mun3_no_texto"]] <- cuenta[["mun3_no_texto"]] + !is.character(d[[columna]])
+              cuenta[["mun3_no_3"]] <- cuenta[["mun3_no_3"]] + any(!is.na(d[[columna]]) & !grepl("^[0-9]{3}$", d[[columna]]))
+            }
             clave <- interno("gobierno_columnas_clave")(d, programa, tema$modulo)$municipio
             entidad <- interno("gobierno_entidad_fila")(d, programa, tema$modulo)
             if (is.null(entidad)) {
