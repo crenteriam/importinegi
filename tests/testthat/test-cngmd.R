@@ -250,6 +250,13 @@ test_that("en agua y residuos, la clave del municipio se reconoce por sus otros 
   expect_identical(gobierno_preparar(data.frame(folio = c(1001L, 14039L)), "cngmd", "seguridad")$folio, c(1001L, 14039L))
   expect_identical(gobierno_entidad_fila(agua, "cngmd", "agua"), c("01", "14"))
   expect_null(gobierno_entidad_fila(agua, "cngmd", "seguridad"))
+  # En 2013, la clave de 3 digitos del municipio se llama "municipio" y viene como numero
+  y2013 <- gobierno_preparar(data.frame(folio = c(1001L, 14039L), entidad = c(1L, 14L), municipio = c(1L, 39L)), "cngmd", "agua")
+  expect_identical(y2013$municipio, c("001", "039"))
+  expect_identical(y2013$entidad, c("01", "14"))
+  expect_identical(gobierno_preparar(data.frame(municipio1 = c("001", "039"), stringsAsFactors = FALSE), "cngmd", "residuos")$municipio1, c("001", "039"))
+  # En los demas modulos, una columna "municipio" no es una clave
+  expect_identical(gobierno_preparar(data.frame(municipio = c(1L, 39L)), "cngmd", "ayuntamiento")$municipio, c(1L, 39L))
 })
 
 test_that("los numeros sin parte entera o con el punto al final son numeros", {

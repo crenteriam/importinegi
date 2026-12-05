@@ -433,7 +433,9 @@ gobierno_extraer <- function(zip, filas) {
 # y "mnpio" (2023). Solo se reconocen en esos dos modulos: en los demas no hay
 # columnas con esos nombres (revisado en las 3,458 tablas del censo). Las
 # columnas sdfn_rsur_recib_cve_folio_01 a _15 de 2017 no son la clave y no
-# coinciden con el patron.
+# coinciden con el patron. En esos dos modulos, las ediciones de 2013 y de 2015
+# traen ademas la clave de 3 digitos del municipio en una columna "municipio"
+# (o "municipio1"), que en parte de las tablas de 2013 viene como numero.
 gobierno_claves <- function(programa = "cngmd", modulo = NULL) {
   claves <- switch(
     programa,
@@ -451,6 +453,7 @@ gobierno_claves <- function(programa = "cngmd", modulo = NULL) {
   )
   if (identical(programa, "cngmd") && !is.null(modulo) && modulo %in% c("agua", "residuos")) {
     claves$municipio$patron <- "^(ub(ic?a?)?_?geo[a-z_]*|cvegeo|folio[a-z0-9_]*|[a-z0-9_]+_folio|mnpio)$"
+    claves$mun$patron <- "^(cve_mun|municipio[0-9]*)$"
   }
   claves
 }
