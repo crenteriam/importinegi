@@ -3620,6 +3620,18 @@ mapas_prj <- function(archivos) {
   c(prj = paste0("prj=", if (length(nombre)) nombre else substr(texto, 1, 40)), datum = paste0("datum=", if (length(datum)) datum else ""))
 }
 
+# Quita espacios de un texto que se maneja por bytes y lo deja marcado como
+# Latin-1 (un caracter por byte). Las expresiones regulares de R no aceptan
+# texto en Latin-1 con los bytes 0x80 a 0x9F, que son los de continuacion de
+# UTF-8: por eso se trabaja con useBytes.
+mapas_recortar_bytes <- function(x, lado = c("ambos", "derecha", "izquierda")) {
+  lado <- match.arg(lado)
+  patron <- switch(lado, ambos = "^ +| +$", derecha = " +$", izquierda = "^ +")
+  x <- gsub(patron, "", x, useBytes = TRUE)
+  Encoding(x) <- "latin1"
+  x
+}
+
 # Compara los atributos de `d` con los bytes del DBF. Devuelve un vector con nombre.
 mapas_comparar_dbf <- function(dbf, d, marcas = "NULL", por_bloque = 200000) {
   entero <- function(b) sum(as.numeric(b) * 256^(seq_along(b) - 1))
@@ -3656,7 +3668,7 @@ mapas_comparar_dbf <- function(dbf, d, marcas = "NULL", por_bloque = 200000) {
   mapa_tipos <- table(paste0(tipo, variante, ">", clase))
 
   cuenta <- c(celdas = 0, dif = 0, vacias = 0, marcas = 0, izq = 0, no_ascii = 0, utf8 = 0, latin1 = 0, cp1252 = 0,
-              mojibake = 0, asteriscos = 0, sucios = 0, marcas_otra_forma = 0, invalidos_r = 0)
+              mojibake = 0, asteriscos = 0, sucios = 0, marcas_otra_forma = 0, invalidos_r = 0, bytes_no_utf8 = 0)
   ejemplos_invalidos <- character()
   ejemplos <- character()
   ejemplo <- function(etiqueta, campo, crudo, valor) {
@@ -3683,7 +3695,7 @@ mapas_comparar_dbf <- function(dbf, d, marcas = "NULL", por_bloque = 200000) {
     close(flujo)
     leidos <- leidos + k
     Encoding(reg) <- "latin1"
-    vigentes <- substr(reg, 1, 1) != "*"
+    vigentes <- bytes[seq(1, by = largo_reg, length.out = k)] != as.raw(0x2a)
     borrados <- borrados + sum(!vigentes)
     filas_d <- fila + seq_len(sum(vigentes))
     fila <- fila + sum(vigentes)
@@ -3700,9 +3712,10 @@ mapas_comparar_dbf <- function(dbf, d, marcas = "NULL", por_bloque = 200000) {
       valor <- atributos[[columna[j]]][filas_d]
       cuenta["celdas"] <- cuenta["celdas"] + length(crudo)
       if (tipo[j] %in% c("N", "F")) {
-        limpio <- trimws(crudo)
+        limpio <- mapas_recortar_bytes(crudo)
+        limpio[grepl("[^ -~]", limpio, useBytes = TRUE)] <- "?"
         en_blanco <- limpio == ""
-        con_asterisco <- grepl("*", limpio, fixed = TRUE)
+        con_asterisco <- grepl("*", limpio, fixed = TRUE, useBytes = TRUE)
         numero <- suppressWarnings(as.numeric(limpio))
         sucio <- !en_blanco & !con_asterisco & is.na(numero)
         v <- suppressWarnings(as.numeric(valor))
@@ -3712,14 +3725,16 @@ mapas_comparar_dbf <- function(dbf, d, marcas = "NULL", por_bloque = 200000) {
         cuenta["asteriscos"] <- cuenta["asteriscos"] + sum(con_asterisco)
         cuenta["sucios"] <- cuenta["sucios"] + sum(sucio)
       } else if (tipo[j] == "D") {
-        limpio <- trimws(crudo)
+        limpio <- mapas_recortar_bytes(crudo)
+        limpio[grepl("[^ -~]", limpio, useBytes = TRUE)] <- "?"
         esperado_na <- limpio == "" | limpio == "00000000"
         v <- if (inherits(valor, "Date")) format(valor, "%Y%m%d") else gsub("[^0-9]", "", as.character(valor))
         mal <- (esperado_na & !is.na(v)) | (!esperado_na & (is.na(v) | v != limpio))
         cuenta["vacias"] <- cuenta["vacias"] + sum(esperado_na)
       } else {
-        derecha <- sub(" +$", "", crudo)
-        ambos <- sub("^ +", "", derecha)
+        derecha <- mapas_recortar_bytes(crudo, "derecha")
+        ambos <- mapas_recortar_bytes(derecha, "izquierda")
+        raro <- grepl("[^ -~]", derecha, useBytes = TRUE)
         v <- enc2utf8(as.character(valor))
         # Texto que el paquete entrego marcado como UTF-8 sin serlo: no se puede
         # comparar con expresiones regulares; se cuenta y se aparta
@@ -3731,30 +3746,35 @@ mapas_comparar_dbf <- function(dbf, d, marcas = "NULL", por_bloque = 200000) {
           }
           v[invalido] <- "(texto invalido)"
         }
-        es_marca <- toupper(ambos) %in% marcas
-        cuenta["marcas_otra_forma"] <- cuenta["marcas_otra_forma"] + sum(es_marca & !derecha %in% marcas)
-        esperado_na <- ambos == "" | es_marca
-        raro <- grepl("[^ -~]", derecha)
-        igual <- !is.na(v) & v == enc2utf8(derecha)
-        igual_izq <- !igual & !is.na(v) & v == enc2utf8(ambos)
-        mal <- (esperado_na & !is.na(v)) | (!esperado_na & !igual & !igual_izq)
+        # Las celdas con bytes fuera de ASCII se comparan aparte, por bytes
+        simple <- ambos
+        simple[raro] <- "x"
+        simple_derecha <- derecha
+        simple_derecha[raro] <- "x"
+        es_marca <- !raro & toupper(simple) %in% marcas
+        cuenta["marcas_otra_forma"] <- cuenta["marcas_otra_forma"] + sum(es_marca & !simple %in% marcas)
+        esperado_na <- simple == "" | es_marca
+        igual <- !raro & !is.na(v) & v == simple_derecha
+        igual_izq <- !raro & !igual & !is.na(v) & v == simple
+        mal <- (esperado_na & !is.na(v)) | (!esperado_na & !raro & !igual & !igual_izq)
         mal[invalido] <- FALSE
-        cuenta["vacias"] <- cuenta["vacias"] + sum(ambos == "")
+        cuenta["vacias"] <- cuenta["vacias"] + sum(simple == "")
         cuenta["marcas"] <- cuenta["marcas"] + sum(es_marca)
         cuenta["izq"] <- cuenta["izq"] + sum(igual_izq & !esperado_na)
         if (any(raro)) {
           cuales <- which(raro)
-          latin <- enc2utf8(ambos[cuales])
-          bytes_campo <- iconv(latin, from = "UTF-8", to = "latin1")
-          utf <- bytes_campo
-          Encoding(utf) <- "UTF-8"
-          valido <- !is.na(utf) & validUTF8(utf)
-          suelto <- bytes_campo
+          # Los bytes del campo, sin marca de codificacion, y sus tres lecturas
+          suelto <- ambos[cuales]
           Encoding(suelto) <- "unknown"
+          utf <- suelto
+          Encoding(utf) <- "UTF-8"
+          valido <- validUTF8(utf)
+          latin <- suppressWarnings(iconv(suelto, from = "ISO-8859-1", to = "UTF-8"))
           cp <- suppressWarnings(iconv(suelto, from = "CP1252", to = "UTF-8"))
-          vv <- sub("^ +", "", v[cuales])
+          vv <- gsub("^ +", "", v[cuales], useBytes = TRUE)
+          Encoding(vv) <- "UTF-8"
           ok_u <- valido & !is.na(vv) & vv == ifelse(valido, utf, "")
-          ok_l <- !is.na(vv) & vv == latin
+          ok_l <- !is.na(vv) & !is.na(latin) & vv == latin
           ok_w <- !is.na(vv) & !is.na(cp) & vv == cp
           cuenta["no_ascii"] <- cuenta["no_ascii"] + length(cuales)
           cuenta["utf8"] <- cuenta["utf8"] + sum(ok_u)
@@ -3762,6 +3782,8 @@ mapas_comparar_dbf <- function(dbf, d, marcas = "NULL", por_bloque = 200000) {
           cuenta["cp1252"] <- cuenta["cp1252"] + sum(ok_w & !ok_l & !ok_u)
           # Bytes que son UTF-8 valido de varios bytes y que el paquete entrego con otra lectura
           cuenta["mojibake"] <- cuenta["mojibake"] + sum(valido & !ok_u)
+          # Bytes que no son UTF-8 valido, en un archivo que declara UTF-8, se ven en el resumen por capa
+          cuenta["bytes_no_utf8"] <- cuenta["bytes_no_utf8"] + sum(!valido)
           mal[cuales] <- !(ok_u | ok_l | ok_w) & !invalido[cuales]
           if (length(no_ascii_texto) < 6) {
             no_ascii_texto <- unique(c(no_ascii_texto, utils::head(vv[!is.na(vv)], 3)))
@@ -3771,7 +3793,7 @@ mapas_comparar_dbf <- function(dbf, d, marcas = "NULL", por_bloque = 200000) {
       if (any(mal)) {
         cuenta["dif"] <- cuenta["dif"] + sum(mal)
         primero <- which(mal)[1]
-        ejemplo("dif", nombre[j], trimws(crudo[primero]), as.character(valor[primero]))
+        ejemplo("dif", nombre[j], mapas_recortar_bytes(crudo[primero]), as.character(valor[primero]))
       }
     }
   }
@@ -3821,6 +3843,23 @@ mapas_entidad <- function(d) {
     return(NULL)
   }
   list(columna = names(d)[posicion], entidad = substr(trimws(as.character(d[[posicion]])), 1, 2))
+}
+
+# Numero de claves distintas de una capa de entidades o de municipios.
+mapas_distintos <- function(atributos) {
+  nombres <- toupper(names(atributos))
+  de <- function(columna) trimws(as.character(atributos[[match(columna, nombres)]]))
+  entidad <- intersect(c("CVE_ENT", "CVE_EDO"), nombres)[1]
+  clave <- if ("CVE_MUN" %in% nombres && !is.na(entidad)) {
+    paste0(de(entidad), de("CVE_MUN"))
+  } else if (any(c("CVEGEO", "CVE_GEO", "CVEMUNI", "CVE_CONCA", "CLAVE") %in% nombres)) {
+    de(intersect(c("CVEGEO", "CVE_GEO", "CVEMUNI", "CVE_CONCA", "CLAVE"), nombres)[1])
+  } else if (!is.na(entidad)) {
+    de(entidad)
+  } else {
+    return(NA_integer_)
+  }
+  length(unique(clave))
 }
 
 # Huella de los atributos de un conjunto de filas, sin importar su orden.
@@ -3890,7 +3929,7 @@ mapas_describir <- function(d, shp = NULL, marcas = "NULL", validar = TRUE) {
   valores <- as.character(unlist(lapply(atributos[texto], function(x) x[!is.na(x)]), use.names = FALSE))
   invalidos <- !validUTF8(valores)
   no_ascii <- valores[!invalidos]
-  no_ascii <- no_ascii[grepl("[^ -~]", no_ascii)]
+  no_ascii <- no_ascii[grepl("[^ -~]", no_ascii, useBytes = TRUE)]
   valores[invalidos] <- "(texto invalido)"
   entidad <- mapas_entidad(atributos)
   claves <- intersect(c("CVEGEO", "CVE_GEO", "CLAVE"), toupper(names(atributos)))
@@ -3902,7 +3941,7 @@ mapas_describir <- function(d, shp = NULL, marcas = "NULL", validar = TRUE) {
   }
   atr <- c(campo("columnas", recortar(paste(names(atributos), substr(clases(atributos), 1, 3), sep = ":", collapse = " "), 700)),
            campo("texto_no_ascii", length(no_ascii)), campo("utf8_invalido", sum(invalidos)),
-           campo("sospechoso", sum(grepl("Ã|Â|�", no_ascii))),
+           campo("sospechoso", sum(grepl(enc2utf8("\u00c3|\u00c2|\ufffd"), enc2utf8(no_ascii), useBytes = TRUE))),
            campo("marcas_restantes", sum(valores %in% c("NULL", "N/A", "N/D", "NA", "N.D.", "ND"))),
            campo("con_espacios", sum(startsWith(valores, " ") | endsWith(valores, " "))),
            campo("na", sum(vapply(atributos, function(x) sum(is.na(x)), numeric(1)))),
@@ -4049,7 +4088,8 @@ fidelidad_mapas_mg <- function(fichas) {
           }
           d <- nacional$d
           if (mapa %in% c("entidades", "municipios")) {
-            cotejo[[mapa]] <- c(n = nrow(d), km2 = mapas_area_km2(d), entidades = length(unique(nacional$resumen$entidad)))
+            cotejo[[mapa]] <- c(n = nrow(d), km2 = mapas_area_km2(d), entidades = length(unique(nacional$resumen$entidad)),
+                                distintos = mapas_distintos(nacional$atributos))
           }
           # g3: lo que conserva `estado`
           if (!startsWith(mapa, "zonas_")) {
@@ -4155,7 +4195,8 @@ fidelidad_mapas_mg <- function(fichas) {
           if (!is.null(nacional)) {
             d <- nacional$d
             if (mapa %in% c("entidades", "municipios")) {
-              cotejo[[mapa]] <- c(n = nrow(d), km2 = mapas_area_km2(d), entidades = length(unique(nacional$resumen$entidad)))
+              cotejo[[mapa]] <- c(n = nrow(d), km2 = mapas_area_km2(d), entidades = length(unique(nacional$resumen$entidad)),
+                                  distintos = mapas_distintos(nacional$atributos))
             }
             entidad <- nacional$resumen$entidad
             if (!is.null(entidad) && length(resumenes) > 0) {
@@ -4193,7 +4234,7 @@ fidelidad_mapas_mg <- function(fichas) {
     }
     if (length(cotejo) > 0) {
       emitir("g5", nombre_edicion, paste(vapply(names(cotejo), function(m) {
-        sprintf("%s: n=%.0f km2=%.0f entidades=%.0f", m, cotejo[[m]][["n"]], cotejo[[m]][["km2"]], cotejo[[m]][["entidades"]])
+        sprintf("%s: n=%.0f distintos=%.0f km2=%.0f entidades=%.0f", m, cotejo[[m]][["n"]], cotejo[[m]][["distintos"]], cotejo[[m]][["km2"]], cotejo[[m]][["entidades"]])
       }, character(1)), collapse = " ; "))
     }
     # Los productos se borran al terminar la edicion: el disco del servidor es limitado
