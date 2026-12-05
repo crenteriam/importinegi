@@ -4485,6 +4485,20 @@ fidelidad_mapas_detalle <- function() {
     if (length(linea) == 1) round(as.numeric(gsub("[^0-9]", "", linea)) / 1024) else NA
   }
   partes <- strsplit(if (is.na(filtro)) "mg-2025-manzanas" else filtro, "-", fixed = TRUE)[[1]]
+  if (identical(partes[1], "catalogo")) {
+    # Proyectos de la Red Nacional de Metadatos que mencionan los dos productos
+    for (texto in c("marco geoestadistico", "geoestadistic", "red nacional de caminos", "caminos", "cartograf")) {
+      r <- llamar(interno("catalogo_inegi"), list(buscar = texto))
+      if (inherits(r$valor, "error")) {
+        emitir("d3", texto, "ERROR", recortar(conditionMessage(r$valor), 300))
+      } else {
+        emitir("d3", texto, paste0("proyectos=", nrow(r$valor)), paste0("columnas=", paste(names(r$valor), collapse = ",")),
+               recortar(paste(utils::head(do.call(paste, c(r$valor[intersect(c("id", "nombre", "titulo", "siglas"), names(r$valor))], sep = " ")), 12), collapse = " ; "), 900))
+      }
+    }
+    emitir("fin", "mapas_detalle")
+    return(invisible())
+  }
   if (identical(partes[1], "marcas")) {
     # Valores de texto que parecen marcas de dato faltante, por columna, en lo
     # que devuelve la funcion ("marcas-mg-2025") o, en la Red Nacional de
