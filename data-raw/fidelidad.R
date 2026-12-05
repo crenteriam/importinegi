@@ -2905,7 +2905,8 @@ fidelidad_enigh_detalle <- function() {
   options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_enigh"))
   callado <- function(expr) suppressMessages(expr)
   resumen <- function(x) paste(sprintf("%.4f", stats::quantile(x, c(0, 0.01, 0.25, 0.5, 0.75, 0.99, 1), na.rm = TRUE)), collapse = "/")
-  tryCatch({
+  solo_memoria <- identical(filtro, "memoria")
+  if (!solo_memoria) tryCatch({
     t <- callado(enigh_tradicional(2000, c("concentrado", "hogares", "ingresos", "erogaciones")))
     h <- stats::setNames(t$hogares$FACTOR, t$hogares$FOLIO)
     emitir("d1", "hogares", paste0("clase=", class(t$hogares$FACTOR)[1]), paste0("suma=", sprintf("%.2f", sum(h))),
@@ -2932,7 +2933,7 @@ fidelidad_enigh_detalle <- function() {
     emitir("d1", "columnas 2000", paste0("ingresos=", paste(names(t$ingresos), collapse = ",")), paste0("erogaciones=", paste(names(t$erogaciones), collapse = ",")))
   }, error = function(e) emitir("d1", "ERROR", recortar(conditionMessage(e), 300)))
 
-  tryCatch({
+  if (!solo_memoria) tryCatch({
     t <- callado(enigh_tradicional(1992, c("concentrado", "hogares", "poblacion", "ingresos", "gastos", "nomonetario")))
     ajenos <- setdiff(unique(t$ingresos$FOLIO), t$concentrado$FOLIO)
     emitir("d2", "1992", paste0("folios de ingresos fuera del concentrado=", paste(ajenos, collapse = ",")),
@@ -2945,7 +2946,7 @@ fidelidad_enigh_detalle <- function() {
            paste0("filas del folio=", recortar(paste(utils::capture.output(print(t$ingresos[t$ingresos$FOLIO %in% ajenos, ], row.names = FALSE)), collapse = " // "), 600)))
   }, error = function(e) emitir("d2", "ERROR", recortar(conditionMessage(e), 300)))
 
-  for (caso in list(list("enigh_nc", 2008), list("enigh_tradicional", 2008), list("enigh_nc", 2010), list("enigh_tradicional", 2010))) {
+  for (caso in if (solo_memoria) list() else list(list("enigh_nc", 2008), list("enigh_tradicional", 2008), list("enigh_nc", 2010), list("enigh_tradicional", 2010))) {
     tryCatch({
       t <- callado(interno(caso[[1]])(caso[[2]], c("concentrado", "hogares")))
       llave <- function(d) paste(d$FOLIOVIV, d$FOLIOHOG)
@@ -2967,7 +2968,7 @@ fidelidad_enigh_detalle <- function() {
     }, error = function(e) emitir("d3", paste(caso[[1]], caso[[2]], sep = "/"), "ERROR", recortar(conditionMessage(e), 300)))
   }
 
-  tryCatch({
+  if (!solo_memoria) tryCatch({
     d <- callado(enigh_ns(2024, tabla = "ingresos"))
     antes <- as.numeric(utils::object.size(d))
     nombres <- attr(d, "row.names")
@@ -2979,6 +2980,35 @@ fidelidad_enigh_detalle <- function() {
                   " por millon de filas=", sprintf("%.1f", (antes - despues) / 1024^2 / (nrow(d) / 1e6))),
            paste0("iguales sin los nombres=", isTRUE(all.equal(d, sin, check.attributes = FALSE))))
   }, error = function(e) emitir("d4", "ERROR", recortar(conditionMessage(e), 300)))
+  # d5: memoria de la tabla de gastos del hogar (la mas chica y la mas grande),
+  # con la numeracion automatica de las filas. Solo con el filtro "memoria".
+  if (identical(filtro, "memoria")) {
+    pico_proceso <- function() {
+      linea <- grep("^VmHWM", readLines("/proc/self/status"), value = TRUE)
+      if (length(linea) == 0) NA_real_ else as.numeric(gsub("[^0-9]", "", linea)) / 1024
+    }
+    for (caso in list(list(2016, NULL), list(2024, NULL), list(2024, "Jalisco"))) {
+      tryCatch({
+        argumentos <- list(year = caso[[1]], tabla = "gastohogar")
+        if (!is.null(caso[[2]])) {
+          argumentos$estado <- caso[[2]]
+        }
+        r <- medir(enigh_ns, argumentos)
+        if (inherits(r$valor, "error")) {
+          stop(conditionMessage(r$valor))
+        }
+        d <- r$valor
+        emitir("d5", texto_llamada("enigh_ns", argumentos), paste0("forma=", nrow(d), "x", ncol(d)),
+               paste0("tabla_mb=", sprintf("%.0f", as.numeric(utils::object.size(d)) / 1024^2)),
+               paste0("max_gc_mb=", sprintf("%.0f", r$mb_max)), paste0("pico_proceso_mb=", sprintf("%.0f", pico_proceso())),
+               paste0("filas_r=", if (.row_names_info(d) < 0) "automaticas" else "explicitas"),
+               paste0("segundos=", sprintf("%.0f", r$segundos)),
+               paste0("mensajes=", recortar(paste(r$mensajes, collapse = " // "), 400)))
+        rm(d, r)
+        invisible(gc())
+      }, error = function(e) emitir("d5", paste(caso[[1]], "gastohogar"), "ERROR", recortar(conditionMessage(e), 300)))
+    }
+  }
   emitir("fin", "enigh_detalle")
 }
 
