@@ -19,7 +19,8 @@
 #
 # Otras familias (cada una se describe en su seccion): gobierno y sus
 # variantes, enigh, enigh_ejemplos, enigh_detalle, ocupacion (enoe() y
-# etoe(); por ejemplo, ocupacion:enoe-2005-2006,etoe) y ocupacion_ejemplos.
+# etoe(); por ejemplo, ocupacion:enoe-2005-2006,etoe), ocupacion_ejemplos y
+# ocupacion_detalle.
 #
 # Bloques de la familia poblacion:
 #   estructura  cada edicion, base y tabla, con la entidad de archivo mas chico:
@@ -3378,6 +3379,136 @@ fidelidad_ocupacion_ejemplos <- function() {
               c("^## Encuesta Nacional de Ocupacion y Empleo", "^## Encuesta Telefonica de Ocupacion y Empleo"))
 }
 
+# Familia: ocupacion_detalle --------------------------------------------------------
+#
+# ENOE, de cerca: lo que salio distinto en la familia "ocupacion".
+#   d1  memoria: las cinco tablas y la tabla integrada de un trimestre, medidas
+#       una por una, sin otras tablas en la memoria (filtro "memoria"; los
+#       trimestres se pueden indicar: ocupacion_detalle:memoria-2024-1-2018-4)
+#   d2  2020-T1: la columna UR del cuestionario contra la de la tabla
+#       sociodemografica
+#   d3  texto con letras que no son ASCII en las columnas descriptivas
+#   d4  2009-T4: el residente cuya edad no coincide entre tablas
+fidelidad_ocupacion_detalle <- function() {
+  emitir("inicio", "ocupacion_detalle", R.version.string, paste0("filtro=", filtro))
+  options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_ocupacion"))
+  enoe <- interno("enoe")
+  pico_proceso <- function() {
+    estado <- tryCatch(readLines("/proc/self/status"), error = function(e) character())
+    linea <- grep("^VmHWM", estado, value = TRUE)
+    if (length(linea) == 1) round(as.numeric(gsub("[^0-9]", "", linea)) / 1024) else NA
+  }
+  tamano <- function(x) {
+    if (is.data.frame(x)) {
+      return(sprintf("%dx%d %.0f MB", nrow(x), ncol(x), as.numeric(utils::object.size(x)) / 1024^2))
+    }
+    paste0(sprintf("%.0f MB en total: ", as.numeric(utils::object.size(x)) / 1024^2),
+           paste(sprintf("%s %dx%d %.0f MB", names(x), vapply(x, nrow, 1L), vapply(x, ncol, 1L),
+                         vapply(x, function(d) as.numeric(utils::object.size(d)) / 1024^2, numeric(1))), collapse = ", "))
+  }
+
+  if (!is.na(filtro) && grepl("^memoria", filtro)) {
+    numeros <- suppressWarnings(as.integer(strsplit(filtro, "-", fixed = TRUE)[[1]][-1]))
+    if (length(numeros) < 2) {
+      numeros <- c(2024L, 1L)
+    }
+    pares <- split(numeros, rep(seq_len(length(numeros) %/% 2), each = 2))
+    for (par in pares) {
+      etiqueta <- sprintf("enoe/%d-T%d", par[1], par[2])
+      # La primera llamada descarga el zip; las medidas son de las siguientes
+      llamar(enoe, list(year = par[1], trimestre = par[2], tabla = "viv"))
+      for (caso in list(list(nombre = "cinco tablas", extra = list()),
+                        list(nombre = "sdem", extra = list(tabla = "sdem")),
+                        list(nombre = "integrada", extra = list(integrar = TRUE)),
+                        list(nombre = "integrada, Jalisco", extra = list(integrar = TRUE, estado = "Jalisco")))) {
+        tryCatch({
+          invisible(gc(reset = TRUE))
+          antes <- sum(gc()[, 2])
+          r <- llamar(enoe, c(list(year = par[1], trimestre = par[2]), caso$extra))
+          memoria <- gc()
+          if (inherits(r$valor, "error")) {
+            stop(conditionMessage(r$valor))
+          }
+          emitir("d1", etiqueta, caso$nombre, tamano(r$valor), sprintf("antes_mb=%.0f", antes),
+                 sprintf("max_gc_mb=%.0f", sum(memoria[, 6])), paste0("pico_proceso_mb=", pico_proceso()),
+                 sprintf("segundos=%.0f", r$segundos))
+          rm(r)
+          invisible(gc())
+        }, error = function(e) emitir("d1", etiqueta, caso$nombre, "ERROR", recortar(conditionMessage(e), 300)))
+      }
+    }
+    emitir("fin", "ocupacion_detalle")
+    return(invisible(NULL))
+  }
+
+  # d2: UR en 2020-T1
+  tryCatch({
+    tablas <- llamar(enoe, list(year = 2020, trimestre = 1, tabla = c("sdem", "coe1", "coe2", "hog", "viv")))$valor
+    llave <- attr(tablas, "llave")$sdem
+    for (nombre in c("coe1", "coe2")) {
+      m <- match(ocup_clave(tablas[[nombre]], llave), ocup_clave(tablas$sdem, llave))
+      cruce <- table(paste0(nombre, "=", tablas[[nombre]]$UR), paste0("sdem=", tablas$sdem$UR[m]), useNA = "ifany")
+      emitir("d2", paste0("2020-T1 UR ", nombre, " contra sdem"),
+             paste(sprintf("%s %s: %d", rep(rownames(cruce), ncol(cruce)), rep(colnames(cruce), each = nrow(cruce)), as.integer(cruce)), collapse = " ; "))
+      distinto <- which(tablas[[nombre]]$UR != tablas$sdem$UR[m])
+      if (length(distinto) > 0 && nombre == "coe1") {
+        s <- tablas$sdem[m[distinto], , drop = FALSE]
+        cuenta <- function(x, n = 12) {
+          t <- sort(table(x, useNA = "ifany"), decreasing = TRUE)
+          paste(utils::head(paste0(names(t), "=", t), n), collapse = " ")
+        }
+        emitir("d2", "filas que difieren", paste0("n=", length(distinto)),
+               paste0("ENT: ", cuenta(s$ENT, 33)), paste0("T_LOC: ", cuenta(s$T_LOC)), paste0("CD_A: ", cuenta(s$CD_A, 8)),
+               paste0("R_DEF: ", cuenta(s$R_DEF)), paste0("EST_D: ", cuenta(s$EST_D, 6)))
+        hog <- tablas$hog
+        mh <- match(ocup_clave(s, attr(tablas, "llave")$hog), ocup_clave(hog, attr(tablas, "llave")$hog))
+        viv <- tablas$viv
+        mv <- match(ocup_clave(s, attr(tablas, "llave")$viv), ocup_clave(viv, attr(tablas, "llave")$viv))
+        emitir("d2", "UR de esas filas en las otras tablas",
+               paste0("sdem: ", cuenta(s$UR)), paste0("coe1: ", cuenta(tablas$coe1$UR[distinto])),
+               paste0("hog: ", cuenta(hog$UR[mh])), paste0("viv: ", if ("UR" %in% names(viv)) cuenta(viv$UR[mv]) else "(sin UR)"),
+               paste0("T_LOC de sdem por UR de sdem: ", paste(utils::capture.output(print(table(UR = tablas$sdem$UR, T_LOC = tablas$sdem$T_LOC, useNA = "ifany"))), collapse = " / ")))
+      }
+    }
+    rm(tablas)
+    invisible(gc())
+  }, error = function(e) emitir("d2", "ERROR", recortar(conditionMessage(e), 400)))
+
+  # d3: texto con letras que no son ASCII
+  for (par in list(c(2009L, 1L), c(2019L, 4L), c(2024L, 1L), c(2026L, 3L))) {
+    tryCatch({
+      sdem <- llamar(enoe, list(year = par[1], trimestre = par[2], tabla = "sdem"))$valor
+      if (inherits(sdem, "error")) {
+        stop(conditionMessage(sdem))
+      }
+      de_texto <- names(sdem)[vapply(sdem, is.character, logical(1))]
+      for (columna in de_texto) {
+        v <- sdem[[columna]]
+        raros <- unique(v[!is.na(v) & grepl("[^\x01-\x7f]", v)])
+        if (length(raros) > 0) {
+          emitir("d3", sprintf("%d-T%d %s", par[1], par[2], columna), paste0("distintos=", length(raros)),
+                 paste0("utf8_valido=", all(validUTF8(raros))), paste0("marcados=", paste(unique(Encoding(raros)), collapse = "/")),
+                 paste(utils::head(raros, 14), collapse = " ; "))
+        }
+      }
+      rm(sdem)
+      invisible(gc())
+    }, error = function(e) emitir("d3", paste(par, collapse = "-T"), "ERROR", recortar(conditionMessage(e), 300)))
+  }
+
+  # d4: 2009-T4, edad distinta entre tablas
+  tryCatch({
+    tablas <- llamar(enoe, list(year = 2009, trimestre = 4, tabla = c("sdem", "coe1")))$valor
+    llave <- attr(tablas, "llave")$sdem
+    m <- match(ocup_clave(tablas$coe1, llave), ocup_clave(tablas$sdem, llave))
+    distinto <- which(tablas$coe1$EDA != tablas$sdem$EDA[m])
+    emitir("d4", "2009-T4 EDA", paste0("n=", length(distinto)),
+           paste(sprintf("coe1=%s sdem=%s NAC_ANIO=%s", tablas$coe1$EDA[distinto], tablas$sdem$EDA[m[distinto]],
+                         if ("NAC_ANIO" %in% names(tablas$sdem)) tablas$sdem$NAC_ANIO[m[distinto]] else "?"), collapse = " ; "))
+  }, error = function(e) emitir("d4", "ERROR", recortar(conditionMessage(e), 300)))
+  emitir("fin", "ocupacion_detalle")
+}
+
 # Ejecucion -----------------------------------------------------------------------
 
 familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_poblacion_detalle,
@@ -3393,7 +3524,8 @@ familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_
                  gobierno_correcciones = fidelidad_gobierno_correcciones,
                  enigh = fidelidad_enigh, enigh_ejemplos = fidelidad_enigh_ejemplos,
                  enigh_detalle = fidelidad_enigh_detalle,
-                 ocupacion = fidelidad_ocupacion, ocupacion_ejemplos = fidelidad_ocupacion_ejemplos)
+                 ocupacion = fidelidad_ocupacion, ocupacion_ejemplos = fidelidad_ocupacion_ejemplos,
+                 ocupacion_detalle = fidelidad_ocupacion_detalle)
 if (!familia %in% names(familias)) {
   stop("Familia desconocida: ", familia, ". Familias: ", paste(names(familias), collapse = ", "), ".")
 }
