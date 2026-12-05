@@ -587,6 +587,17 @@ dt.sdem124 = enoe(year = 2024, trimestre = "trim1", tabla = "sdem")
 dt.enoe124.jal = enoe(year = 2024, trimestre = "trim1", integrar = TRUE, estado = "Jalisco")
 ```
 
+Las cifras que publica el INEGI se reproducen con el ponderador de la base de datos sociodemográfica y con los residentes que tienen entrevista completa (`R_DEF` igual a `00`), sin los ausentes definitivos (`C_RES` igual a `1` o `3`), de 15 a 98 años de edad (`EDA`). El siguiente bloque de código estima la población económicamente activa (`CLASE1` igual a `1`) del primer trimestre de 2024 con la base de datos sociodemográfica que se descargó en el bloque anterior. El resultado, 60,663,120 personas, es la cifra que publicó el INEGI.
+
+```{r, eval = FALSE}
+# Residentes con entrevista completa, sin ausentes definitivos, de 15 a 98 años
+edad = as.numeric(dt.sdem124$EDA)
+validos = dt.sdem124$R_DEF %in% "00" & dt.sdem124$C_RES %in% c("1", "3") & edad %in% 15:98
+
+# Estimar la población económicamente activa
+sum(dt.sdem124$FAC_TRI[validos & dt.sdem124$CLASE1 %in% 1])
+```
+
 ## Encuesta Telefonica de Ocupacion y Empleo
 
 La función `etoe()` descarga las bases de datos mensuales de la Encuesta Telefónica de Ocupación y Empleo (ETOE). El INEGI levantó esta encuesta en abril, mayo y junio de 2020, cuando suspendió las entrevistas en las viviendas de la ENOE por la emergencia sanitaria de COVID-19; por esa razón, la ENOE no tiene el segundo trimestre de 2020. La ETOE utiliza el mismo diseño conceptual y el mismo cuestionario básico de ocupación y empleo que la ENOE, pero el INEGI advierte que sus cifras no son estrictamente comparables con las de la ENOE.
