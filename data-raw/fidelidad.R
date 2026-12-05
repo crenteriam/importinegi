@@ -3668,7 +3668,7 @@ mapas_comparar_dbf <- function(dbf, d, marcas = "NULL", por_bloque = 200000) {
   mapa_tipos <- table(paste0(tipo, variante, ">", clase))
 
   cuenta <- c(celdas = 0, dif = 0, vacias = 0, marcas = 0, izq = 0, no_ascii = 0, utf8 = 0, latin1 = 0, cp1252 = 0,
-              mojibake = 0, asteriscos = 0, sucios = 0, marcas_otra_forma = 0, invalidos_r = 0, bytes_no_utf8 = 0)
+              mojibake = 0, asteriscos = 0, sucios = 0, marcas_otra_forma = 0, invalidos_r = 0, bytes_no_utf8 = 0, cp850 = 0)
   ejemplos_invalidos <- character()
   ejemplos <- character()
   ejemplo <- function(etiqueta, campo, crudo, valor) {
@@ -3771,20 +3771,24 @@ mapas_comparar_dbf <- function(dbf, d, marcas = "NULL", por_bloque = 200000) {
           valido <- validUTF8(utf)
           latin <- suppressWarnings(iconv(suelto, from = "ISO-8859-1", to = "UTF-8"))
           cp <- suppressWarnings(iconv(suelto, from = "CP1252", to = "UTF-8"))
+          dos <- suppressWarnings(iconv(suelto, from = "CP850", to = "UTF-8"))
           vv <- gsub("^ +", "", v[cuales], useBytes = TRUE)
           Encoding(vv) <- "UTF-8"
           ok_u <- valido & !is.na(vv) & vv == ifelse(valido, utf, "")
           ok_l <- !is.na(vv) & !is.na(latin) & vv == latin
           ok_w <- !is.na(vv) & !is.na(cp) & vv == cp
+          # Pagina de codigos de DOS: solo cuenta si el DBF la declara (LDID 1, 2 o 0x64 a 0x6B)
+          ok_d <- rep(ldid %in% c(1L, 2L, 100L:107L), length(cuales)) & !is.na(vv) & !is.na(dos) & vv == dos
           cuenta["no_ascii"] <- cuenta["no_ascii"] + length(cuales)
           cuenta["utf8"] <- cuenta["utf8"] + sum(ok_u)
           cuenta["latin1"] <- cuenta["latin1"] + sum(ok_l & !ok_u)
           cuenta["cp1252"] <- cuenta["cp1252"] + sum(ok_w & !ok_l & !ok_u)
+          cuenta["cp850"] <- cuenta["cp850"] + sum(ok_d & !ok_w & !ok_l & !ok_u)
           # Bytes que son UTF-8 valido de varios bytes y que el paquete entrego con otra lectura
           cuenta["mojibake"] <- cuenta["mojibake"] + sum(valido & !ok_u)
           # Bytes que no son UTF-8 valido, en un archivo que declara UTF-8, se ven en el resumen por capa
           cuenta["bytes_no_utf8"] <- cuenta["bytes_no_utf8"] + sum(!valido)
-          mal[cuales] <- !(ok_u | ok_l | ok_w) & !invalido[cuales]
+          mal[cuales] <- !(ok_u | ok_l | ok_w | ok_d) & !invalido[cuales]
           if (length(no_ascii_texto) < 6) {
             no_ascii_texto <- unique(c(no_ascii_texto, utils::head(vv[!is.na(vv)], 3)))
           }
