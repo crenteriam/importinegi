@@ -21,7 +21,8 @@
 # variantes, enigh, enigh_ejemplos, enigh_detalle, ocupacion (enoe() y
 # etoe(); por ejemplo, ocupacion:enoe-2005-2006,etoe), ocupacion_ejemplos y
 # ocupacion_detalle, mapas (sig_mg() y sig_rnc(); por ejemplo, mapas:mg-1995-2000,rnc-2014),
-# mapas_ejemplos y mapas_detalle.
+# mapas_ejemplos y mapas_detalle, consulta (catalogo_inegi() contra la Red Nacional
+# de Metadatos) y consulta_ejemplos.
 #
 # Bloques de la familia poblacion:
 #   estructura  cada edicion, base y tabla, con la entidad de archivo mas chico:
@@ -4625,6 +4626,363 @@ fidelidad_mapas_ejemplos <- function() {
   ejemplos_de("mapas_ejemplos", c("sig_mg", "sig_rnc"), c("^## Marco Geoestadistico", "^## Red Nacional de Caminos"), cache = "cache_mapas")
 }
 
+# Familia: consulta ------------------------------------------------------------------
+#
+# catalogo_inegi() contra la Red Nacional de Metadatos del INEGI. Bloques:
+#   c1  la exportacion CSV tal como llega (bytes, cabeceras, final del archivo)
+#       y lo que entrega con otros valores de `ps`
+#   c2  catalogo_inegi() contra una lectura aparte del CSV (python3, modulo csv)
+#   c3  contra el servicio JSON del catalogo: total, proyectos, periodo y fechas
+#   c4  columnas: clases, vacios, repetidos, periodo, texto y orden
+#   c5  buscar: ejemplos, acentos, vector y coincidencia por fragmento
+#   c6  year: proyectos por anio y proyectos sin periodo
+#   c7  fichas: lo que responde el sitio en la direccion de `url` y con
+#       identificadores que no existen
+#   c8  respuesta recortada (H-19) con el CSV real
+#   c9  tiempos y memoria
+# consulta_ejemplos corre los ejemplos de la ayuda de catalogo_inegi() y de
+# bases_importinegi(), y los de sus dos secciones de la vineta.
+
+consulta_py_csv <- function(archivo) {
+  codigo <- '
+import csv, json, sys, datetime
+filas = list(csv.reader(open(sys.argv[1], encoding="utf-8-sig", newline="")))
+cab = filas[0]
+print(json.dumps({"cab": cab, "n": len(filas) - 1, "anchos": sorted(set(len(f) for f in filas))}))
+for f in filas[1:]:
+    d = dict(zip(cab, f))
+    for c in ("created", "changed"):
+        try:
+            d[c + "_iso"] = datetime.datetime.strptime(d.get(c, ""), "%b-%d-%y").strftime("%Y-%m-%d")
+        except Exception:
+            d[c + "_iso"] = None
+    print(json.dumps(d))
+'
+  guion <- tempfile(fileext = ".py")
+  writeLines(codigo, guion)
+  on.exit(unlink(guion))
+  salida <- system2("python3", c("-I", guion, shQuote(archivo)), stdout = TRUE, stderr = TRUE)
+  cabecera <- jsonlite::fromJSON(salida[1])
+  filas <- lapply(salida[-1], jsonlite::fromJSON)
+  columnas <- unique(unlist(lapply(filas, names)))
+  tabla <- as.data.frame(lapply(stats::setNames(columnas, columnas), function(columna) {
+    vapply(filas, function(fila) { valor <- fila[[columna]]; if (is.null(valor) || length(valor) == 0 || is.na(valor)) NA_character_ else as.character(valor) }, character(1))
+  }), stringsAsFactors = FALSE, check.names = FALSE)
+  list(cabecera = cabecera, tabla = tabla)
+}
+
+consulta_pedir <- function(url) {
+  url <- interno("inegi_url")(url)
+  tryCatch({
+    inicio <- Sys.time()
+    respuesta <- httr2::req_perform(interno("inegi_solicitud")(url))
+    list(estado = httr2::resp_status(respuesta), url = httr2::resp_url(respuesta), cabeceras = httr2::resp_headers(respuesta),
+         cuerpo = tryCatch(httr2::resp_body_raw(respuesta), error = function(e) raw()),
+         segundos = as.numeric(difftime(Sys.time(), inicio, units = "secs")), error = NA_character_)
+  }, error = function(e) list(estado = NA, url = url, cabeceras = list(), cuerpo = raw(), segundos = NA, error = conditionMessage(e)))
+}
+consulta_texto <- function(bytes) {
+  texto <- rawToChar(bytes[bytes != as.raw(0)])
+  Encoding(texto) <- "UTF-8"
+  if (!validUTF8(texto)) texto <- iconv(texto, "latin1", "UTF-8")
+  texto
+}
+consulta_filas_csv <- function(texto) {
+  tryCatch(nrow(utils::read.csv(text = texto, check.names = FALSE, colClasses = "character", encoding = "UTF-8")), error = function(e) paste("ERROR:", recortar(conditionMessage(e), 120)))
+}
+
+fidelidad_consulta <- function() {
+  emitir("inicio", "consulta", R.version.string, format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z", tz = "America/Mexico_City"))
+  ruta <- interno("catalogo_url_exportacion")()
+
+  # c1 -----------------------------------------------------------------------------
+  cruda <- consulta_pedir(ruta)
+  bytes <- cruda$cuerpo
+  emitir("c1", "csv", paste0("estado=", cruda$estado), paste0("bytes=", length(bytes)), paste0("segundos=", sprintf("%.2f", cruda$segundos)),
+         paste0("bom=", length(bytes) >= 3 && identical(bytes[1:3], as.raw(c(0xef, 0xbb, 0xbf)))),
+         paste0("lf=", sum(bytes == as.raw(0x0a))), paste0("cr=", sum(bytes == as.raw(0x0d))),
+         paste0("ultimos_bytes=", paste(as.character(utils::tail(bytes, 6)), collapse = " ")),
+         paste0("error=", cruda$error))
+  cab <- cruda$cabeceras
+  emitir("c1", "cabeceras", paste(paste0(names(cab), ": ", recortar(unlist(lapply(cab, function(x) paste(x, collapse = ","))), 90)), collapse = " ;; "))
+  crudo <- tempfile(fileext = ".csv")
+  writeBin(bytes, crudo)
+  for (ps in c("", "?ps=15", "?ps=500", "?ps=825", "?ps=826", "?ps=1000", "?ps=5000", "?ps=100000", "?ps=0")) {
+    r <- consulta_pedir(paste0("/rnm/index.php/catalog/export/csv", ps))
+    emitir("c1", "ps", if (nzchar(ps)) ps else "(sin ps)", paste0("estado=", r$estado), paste0("bytes=", length(r$cuerpo)),
+           paste0("proyectos=", if (length(r$cuerpo) > 0) consulta_filas_csv(consulta_texto(r$cuerpo)) else NA), paste0("segundos=", sprintf("%.2f", r$segundos)),
+           paste0("igual_a_ps5000=", identical(r$cuerpo, bytes)))
+  }
+
+  # c2 -----------------------------------------------------------------------------
+  interno("memoria_borrar")("catalogo_rnm")
+  primera <- llamar(catalogo_inegi, list())
+  catalogo <- primera$valor
+  if (inherits(catalogo, "error")) {
+    emitir("c2", "ERROR", recortar(conditionMessage(catalogo), 400))
+    return(invisible(NULL))
+  }
+  emitir("c2", "paquete", paste0("filas=", nrow(catalogo)), paste0("columnas=", paste(names(catalogo), clases(catalogo), sep = ":", collapse = " ")),
+         paste0("mensajes=", recortar(paste(primera$mensajes, collapse = " // "), 200)), paste0("avisos=", recortar(paste(primera$avisos, collapse = " // "), 200)))
+  py <- tryCatch(consulta_py_csv(crudo), error = function(e) e)
+  if (inherits(py, "error")) {
+    emitir("c2", "python", "ERROR", recortar(conditionMessage(py), 300))
+    py <- NULL
+  } else {
+    emitir("c2", "python", paste0("filas=", py$cabecera$n), paste0("cabecera=", paste(py$cabecera$cab, collapse = ",")), paste0("campos_por_fila=", paste(py$cabecera$anchos, collapse = ",")),
+           paste0("mismo_orden_de_id=", identical(as.character(catalogo$id), trimws(py$tabla$id))))
+    aparte <- py$tabla
+    if (nrow(aparte) == nrow(catalogo)) {
+      total <- 0
+      for (columna in intersect(c("id", "idno", "title", "nation", "authoring_entity", "year_start", "year_end"), names(aparte))) {
+        a <- as.character(catalogo[[columna]])
+        crudos <- aparte[[columna]]
+        b <- trimws(crudos)
+        b[!is.na(b) & b == ""] <- NA
+        distintas <- which(!((is.na(a) & is.na(b)) | (!is.na(a) & !is.na(b) & a == b)))
+        total <- total + length(distintas)
+        emitir("c2", "columna", columna, paste0("celdas=", length(a)), paste0("distintas=", length(distintas)),
+               paste0("con_espacios_al_inicio_o_al_final=", sum(!is.na(crudos) & crudos != trimws(crudos))),
+               paste0("vacias_en_el_csv=", sum(is.na(crudos) | !nzchar(trimws(crudos)))), paste0("na_en_el_paquete=", sum(is.na(a))),
+               paste0("ejemplos=", paste(utils::head(sprintf("id %s: [%s] / [%s]", catalogo$id[distintas], recortar(a[distintas], 60), recortar(b[distintas], 60)), 4), collapse = " ;; ")))
+      }
+      for (columna in c("created", "changed")) {
+        a <- if (inherits(catalogo[[columna]], "Date")) format(catalogo[[columna]]) else as.character(catalogo[[columna]])
+        b <- aparte[[paste0(columna, "_iso")]]
+        distintas <- which(!((is.na(a) & is.na(b)) | (!is.na(a) & !is.na(b) & a == b)))
+        total <- total + length(distintas)
+        formas <- table(gsub("[0-9]", "9", gsub("[A-Za-z]", "a", aparte[[columna]])))
+        emitir("c2", "fecha", columna, paste0("clase=", class(catalogo[[columna]])[1]), paste0("distintas=", length(distintas)),
+               paste0("formas_en_el_csv=", paste(names(formas), as.integer(formas), sep = " x", collapse = ", ")),
+               paste0("rango=", paste(range(a, na.rm = TRUE), collapse = " a ")),
+               paste0("ejemplos=", paste(utils::head(sprintf("id %s: %s / %s / %s", catalogo$id[distintas], aparte[[columna]][distintas], a[distintas], b[distintas]), 4), collapse = " ;; ")))
+      }
+      esperada <- paste0(interno("inegi_base")(), "/rnm/index.php/catalog/", catalogo$id)
+      emitir("c2", "url", paste0("distintas=", sum(catalogo$url != esperada)), catalogo$url[1])
+      emitir("c2", "total", paste0("celdas_comparadas=", nrow(catalogo) * 9), paste0("distintas=", total))
+    }
+  }
+
+  # c3 -----------------------------------------------------------------------------
+  json <- tryCatch({
+    filas <- list()
+    encontrado <- NA
+    resumen <- ""
+    for (pagina in 1:30) {
+      texto <- interno("inegi_texto")(paste0("/rnm/index.php/api/catalog/search?ps=500&page=", pagina))
+      contenido <- jsonlite::fromJSON(texto)
+      resultado <- contenido$result
+      if (pagina == 1) {
+        escalares <- resultado[vapply(resultado, function(x) is.atomic(x) && length(x) == 1, logical(1))]
+        resumen <- paste(names(escalares), unlist(escalares), sep = "=", collapse = " ")
+        encontrado <- suppressWarnings(as.integer(resultado$found %||% resultado$total))
+      }
+      parte <- resultado$rows
+      if (!is.data.frame(parte) || nrow(parte) == 0) break
+      filas[[length(filas) + 1]] <- parte
+      if (sum(vapply(filas, nrow, 1L)) >= encontrado) break
+    }
+    comunes <- Reduce(intersect, lapply(filas, names))
+    list(resumen = resumen, encontrado = encontrado, paginas = length(filas), filas = do.call(rbind, lapply(filas, function(x) x[, comunes, drop = FALSE])))
+  }, error = function(e) e)
+  if (inherits(json, "error")) {
+    emitir("c3", "ERROR", recortar(conditionMessage(json), 400))
+  } else {
+    servicio <- json$filas
+    servicio <- servicio[!duplicated(servicio$id), , drop = FALSE]
+    emitir("c3", "servicio", json$resumen, paste0("paginas=", json$paginas), paste0("filas=", nrow(json$filas)), paste0("id_distintos=", nrow(servicio)),
+           paste0("campos=", paste(names(servicio), collapse = ",")))
+    emitir("c3", "total", paste0("encontrados_segun_el_servicio=", json$encontrado), paste0("proyectos_del_paquete=", nrow(catalogo)),
+           paste0("en_el_paquete_y_no_en_el_servicio=", length(setdiff(catalogo$id, as.integer(servicio$id)))),
+           paste0("en_el_servicio_y_no_en_el_paquete=", length(setdiff(as.integer(servicio$id), catalogo$id))),
+           paste0("ejemplos=", paste(utils::head(setdiff(as.integer(servicio$id), catalogo$id), 8), collapse = ",")))
+    orden <- match(catalogo$id, as.integer(servicio$id))
+    hay <- !is.na(orden)
+    for (columna in intersect(c("idno", "title", "nation", "authoring_entity", "year_start", "year_end"), names(servicio))) {
+      a <- as.character(catalogo[[columna]])[hay]
+      b <- trimws(as.character(servicio[[columna]])[orden[hay]])
+      b[!is.na(b) & b == ""] <- NA
+      distintas <- which(!((is.na(a) & is.na(b)) | (!is.na(a) & !is.na(b) & a == b)))
+      emitir("c3", "columna", columna, paste0("comparadas=", length(a)), paste0("distintas=", length(distintas)),
+             paste0("ejemplos=", paste(utils::head(sprintf("id %s: [%s] / [%s]", catalogo$id[hay][distintas], recortar(a[distintas], 70), recortar(b[distintas], 70)), 3), collapse = " ;; ")))
+    }
+    for (columna in intersect(c("created", "changed"), names(servicio))) {
+      crudas <- as.character(servicio[[columna]])[orden[hay]]
+      a <- if (inherits(catalogo[[columna]], "Date")) format(catalogo[[columna]])[hay] else as.character(catalogo[[columna]])[hay]
+      numericas <- all(grepl("^[0-9]+$", crudas[!is.na(crudas)]))
+      b <- if (numericas) format(as.Date(as.POSIXct(as.numeric(crudas), origin = "1970-01-01", tz = "UTC"), tz = "America/Mexico_City")) else substr(crudas, 1, 10)
+      distintas <- which(!((is.na(a) & is.na(b)) | (!is.na(a) & !is.na(b) & a == b)))
+      dias <- suppressWarnings(as.integer(as.Date(a[distintas]) - as.Date(b[distintas])))
+      emitir("c3", "fecha", columna, paste0("muestra_del_servicio=", paste(utils::head(crudas, 2), collapse = " , ")), paste0("comparadas=", length(a)), paste0("distintas=", length(distintas)),
+             paste0("diferencia_en_dias=", paste(names(table(dias)), as.integer(table(dias)), sep = " x", collapse = ", ")),
+             paste0("ejemplos=", paste(utils::head(sprintf("id %s: %s / %s", catalogo$id[hay][distintas], a[distintas], crudas[distintas]), 4), collapse = " ;; ")))
+    }
+  }
+
+  # c4 -----------------------------------------------------------------------------
+  for (columna in names(catalogo)) {
+    valores <- catalogo[[columna]]
+    campos <- c(paste0("clase=", class(valores)[1]), paste0("na=", sum(is.na(valores))), paste0("distintos=", length(unique(valores[!is.na(valores)]))))
+    if (is.character(valores)) {
+      presentes <- valores[!is.na(valores)]
+      campos <- c(campos, paste0("vacios=", sum(!nzchar(presentes))), paste0("largo_max=", max(nchar(presentes))), paste0("no_ascii=", sum(grepl("[^\x01-\x7f]", presentes, useBytes = TRUE))),
+                  paste0("utf8_invalido=", sum(!validUTF8(presentes))), paste0("revueltos=", sum(grepl("Ã[\u0080-¿]|Â[\u0080-¿]|�", presentes))),
+                  paste0("con_salto_de_linea=", sum(grepl("[\r\n]", presentes))), paste0("con_dos_espacios=", sum(grepl("  ", presentes, fixed = TRUE))),
+                  paste0("espacios_en_los_extremos=", sum(presentes != trimws(presentes))), paste0("entidades_html=", sum(grepl("&[a-zA-Z]+;|&#[0-9]+;", presentes))),
+                  paste0("marcas=", paste(names(table(presentes[toupper(presentes) %in% c("NULL", "NA", "N/A", "N/D", "ND", "S/D")])), collapse = ",")))
+    } else {
+      campos <- c(campos, paste0("rango=", paste(format(range(valores, na.rm = TRUE)), collapse = " a ")))
+    }
+    do.call(emitir, c(list("c4", "columna", columna), as.list(campos)))
+  }
+  repetidos <- function(columna) sum(duplicated(catalogo[[columna]][!is.na(catalogo[[columna]])]))
+  titulo_rep <- catalogo$title[duplicated(catalogo$title)]
+  emitir("c4", "repetidos", paste0("id=", repetidos("id")), paste0("idno=", repetidos("idno")), paste0("title=", repetidos("title")),
+         paste0("ejemplos_title=", paste(recortar(utils::head(unique(titulo_rep), 3), 90), collapse = " ;; ")))
+  inicio <- catalogo$year_start
+  fin <- catalogo$year_end
+  duracion <- fin - inicio
+  emitir("c4", "periodo", paste0("sin_inicio=", sum(is.na(inicio))), paste0("sin_fin=", sum(is.na(fin))), paste0("sin_ninguno=", sum(is.na(inicio) & is.na(fin))),
+         paste0("fin_antes_del_inicio=", sum(duracion < 0, na.rm = TRUE)), paste0("ceros=", sum(inicio == 0 | fin == 0, na.rm = TRUE)),
+         paste0("duracion=", paste(names(table(cut(duracion, c(-Inf, -1, 0, 1, 5, 10, Inf), labels = c("<0", "0", "1", "2-5", "6-10", ">10")))),
+                                   as.integer(table(cut(duracion, c(-Inf, -1, 0, 1, 5, 10, Inf)))), sep = ":", collapse = " ")),
+         paste0("mas_largos=", paste(utils::head(sprintf("id %d %d-%d", catalogo$id, inicio, fin)[order(-duracion)], 4), collapse = " ;; ")))
+  emitir("c4", "nation", paste(names(table(catalogo$nation, useNA = "ifany")), as.integer(table(catalogo$nation, useNA = "ifany")), sep = " x", collapse = " ;; "))
+  autor <- sort(table(catalogo$authoring_entity), decreasing = TRUE)
+  emitir("c4", "authoring_entity", paste0("distintos=", length(autor)), paste(recortar(names(autor)[1:3], 110), as.integer(autor)[1:3], sep = " x", collapse = " ;; "))
+  ordenes <- c(id_desc = !is.unsorted(rev(catalogo$id)), id_asc = !is.unsorted(catalogo$id), year_start_desc = !is.unsorted(rev(catalogo$year_start), na.rm = TRUE),
+               year_end_desc = !is.unsorted(rev(catalogo$year_end), na.rm = TRUE), title_asc = !is.unsorted(catalogo$title))
+  if (inherits(catalogo$created, "Date")) ordenes <- c(ordenes, created_desc = !is.unsorted(rev(catalogo$created)), changed_desc = !is.unsorted(rev(catalogo$changed)))
+  emitir("c4", "orden", paste(names(ordenes), ordenes, sep = "=", collapse = " "), paste0("primeros_id=", paste(utils::head(catalogo$id, 6), collapse = ",")),
+         paste0("primeros_periodos=", paste(utils::head(paste0(inicio, "-", fin), 6), collapse = ",")))
+  emitir("c4", "id", paste0("min=", min(catalogo$id)), paste0("max=", max(catalogo$id)), paste0("ausentes_entre_1_y_el_max=", max(catalogo$id) - nrow(catalogo)))
+  if (inherits(catalogo$created, "Date") && inherits(catalogo$changed, "Date")) {
+    emitir("c4", "fechas", paste0("changed_antes_de_created=", sum(catalogo$changed < catalogo$created, na.rm = TRUE)),
+           paste0("created_por_anio=", paste(names(table(format(catalogo$created, "%Y"))), as.integer(table(format(catalogo$created, "%Y"))), sep = ":", collapse = " ")),
+           paste0("changed_por_anio=", paste(names(table(format(catalogo$changed, "%Y"))), as.integer(table(format(catalogo$changed, "%Y"))), sep = ":", collapse = " ")))
+  }
+
+  # c5 -----------------------------------------------------------------------------
+  cuantos <- function(...) {
+    r <- llamar(catalogo_inegi, list(...))
+    if (inherits(r$valor, "error")) paste("ERROR:", recortar(conditionMessage(r$valor), 150)) else nrow(r$valor)
+  }
+  ene <- intToUtf8(0xf1)
+  o_ac <- intToUtf8(0xf3)
+  for (termino in c("enoe", "ocupacion y empleo", "ocupacion empleo", "enigh", "ciberacoso", "empleo", "censo")) {
+    emitir("c5", "ejemplo", termino, paste0("proyectos=", cuantos(buscar = termino)))
+  }
+  pares <- list(c(paste0("ocupaci", o_ac, "n"), "ocupacion"), c(paste0("POBLACI", intToUtf8(0xd3), "N"), "poblacion"), c(paste0("ni", ene, "as"), "ninas"),
+                c("ENOE", "enoe"), c("  Enoe  ", "enoe"), c("censo.*2020", "censo 2020"), c("MEX-INEGI.ESD3.03-ENOE", "mex inegi esd3 03 enoe"))
+  for (par in pares) {
+    emitir("c5", "equivalentes", par[1], par[2], paste0("proyectos=", cuantos(buscar = par[1]), "/", cuantos(buscar = par[2])),
+           paste0("mismos=", identical(tryCatch(catalogo_inegi(buscar = par[1])$id, error = function(e) NULL), tryCatch(catalogo_inegi(buscar = par[2])$id, error = function(e) NULL))))
+  }
+  emitir("c5", "vector", paste0("c(enoe, enigh)=", cuantos(buscar = c("enoe", "enigh"))), paste0("c(ocupacion, empleo)=", cuantos(buscar = c("ocupacion", "empleo"))),
+         paste0("ocupacion empleo=", cuantos(buscar = "ocupacion empleo")))
+  donde <- interno("normalizar_texto")(paste(ifelse(is.na(catalogo$title), "", catalogo$title), ifelse(is.na(catalogo$idno), "", catalogo$idno)))
+  terminos <- c("enoe", "enigh", "enut", "endireh", "envipe", "denue", "censo", "empleo", "salud", "agua", "ano", paste0("a", ene, "o"), "ene", "ti", "mujeres", "hogares", "violencia",
+                "gobierno", "ingresos", "2020", "y", "de", "a", "inegi", "mexico")
+  for (termino in terminos) {
+    normal <- interno("normalizar_texto")(termino)
+    por_fragmento <- grepl(normal, donde, fixed = TRUE)
+    palabra <- grepl(paste0("(^| )", normal, "( |$)"), donde)
+    inicio_palabra <- grepl(paste0("(^| )", normal), donde)
+    emitir("c5", "fragmento", termino, paste0("funcion=", cuantos(buscar = termino)), paste0("por_fragmento=", sum(por_fragmento)), paste0("al_inicio_de_palabra=", sum(inicio_palabra)),
+           paste0("palabra_completa=", sum(palabra)),
+           paste0("solo_por_fragmento=", recortar(paste(utils::head(catalogo$title[por_fragmento & !inicio_palabra], 2), collapse = " ;; "), 240)))
+  }
+  con_ene <- grepl(paste0("a", ene, "o"), tolower(catalogo$title), fixed = TRUE)
+  emitir("c5", "ene", paste0("buscar_a", "n", "o_con_ene=", cuantos(buscar = paste0("a", ene, "o"))), paste0("titulos_con_la_palabra_con_ene=", sum(con_ene)),
+         paste0("titulos_con_ene=", sum(grepl(ene, tolower(catalogo$title), fixed = TRUE))))
+  proyectos <- c(cpv_censo = "censo de poblacion y vivienda", cpv_conteo = "conteo de poblacion y vivienda", cpv_intercensal = "encuesta intercensal",
+                 enigh = "ingresos y gastos de los hogares", enoe = "encuesta nacional de ocupacion y empleo", etoe = "telefonica de ocupacion y empleo",
+                 cngmd = "gobiernos municipales", cndhf = "derechos humanos federal", sig_mg = "marco geoestadistico", sig_rnc = "red nacional de caminos")
+  for (nombre in names(proyectos)) {
+    r <- tryCatch(suppressMessages(catalogo_inegi(buscar = proyectos[[nombre]])), error = function(e) NULL)
+    emitir("c5", "proyecto", nombre, proyectos[[nombre]], paste0("proyectos=", if (is.null(r)) NA else nrow(r)),
+           paste0("periodo=", if (is.null(r) || nrow(r) == 0) "" else paste(range(c(r$year_start, r$year_end), na.rm = TRUE), collapse = "-")),
+           paste0("ejemplo=", if (is.null(r) || nrow(r) == 0) "" else recortar(paste0(r$title[1], " (id ", r$id[1], ")"), 160)))
+  }
+
+  # c6 -----------------------------------------------------------------------------
+  por_anio <- vapply(1980:2028, function(anio) {
+    r <- tryCatch(suppressMessages(catalogo_inegi(year = anio)), error = function(e) NULL)
+    if (is.null(r)) NA_integer_ else nrow(r)
+  }, integer(1))
+  aparte_anio <- vapply(1980:2028, function(anio) {
+    a <- ifelse(is.na(inicio), fin, inicio)
+    b <- ifelse(is.na(fin), inicio, fin)
+    sum(!is.na(a) & a <= anio & b >= anio)
+  }, integer(1))
+  emitir("c6", "por_anio", paste(1980:2028, por_anio, sep = ":", collapse = " "))
+  emitir("c6", "cotejo", paste0("iguales_a_la_cuenta_aparte=", identical(por_anio, aparte_anio)), paste0("year_2020=", por_anio[1980:2028 == 2020]),
+         paste0("proyectos_que_ningun_anio_encuentra=", sum(is.na(inicio) & is.na(fin))),
+         paste0("c(2019,2020)=", cuantos(year = c(2019, 2020))), paste0("2019:2021=", cuantos(year = 2019:2021)),
+         paste0("texto_2020=", cuantos(year = "2020")), paste0("1800=", cuantos(year = 1800)))
+
+  # c7 -----------------------------------------------------------------------------
+  set.seed(6)
+  ciber <- tryCatch(suppressMessages(catalogo_inegi(buscar = "ciberacoso"))$id, error = function(e) integer())
+  muestra_id <- unique(c(489L, 443L, min(catalogo$id), max(catalogo$id), utils::head(ciber, 2), sample(catalogo$id, min(14, nrow(catalogo)))))
+  ausente <- setdiff(seq_len(max(catalogo$id)), catalogo$id)
+  titulo_html <- function(texto) recortar(sub("^.*?<title[^>]*>\\s*(.*?)\\s*</title>.*$", "\\1", texto, perl = TRUE), 110)
+  bien <- 0
+  for (id in muestra_id) {
+    fila <- catalogo[catalogo$id == id, ]
+    r <- consulta_pedir(fila$url)
+    texto <- if (length(r$cuerpo) > 0) consulta_texto(r$cuerpo) else ""
+    tiene_clave <- grepl(fila$idno, texto, fixed = TRUE)
+    bien <- bien + (identical(as.integer(r$estado), 200L) && tiene_clave)
+    emitir("c7", "ficha", id, paste0("estado=", r$estado), paste0("bytes=", length(r$cuerpo)), paste0("segundos=", sprintf("%.2f", r$segundos)), paste0("misma_direccion=", identical(r$url, fila$url)),
+           paste0("contiene_la_clave=", tiene_clave), paste0("titulo_de_la_pagina=", if (nzchar(texto)) titulo_html(texto) else ""), paste0("title=", recortar(fila$title, 80)))
+  }
+  emitir("c7", "resumen", paste0("fichas=", length(muestra_id)), paste0("con_estado_200_y_la_clave_del_proyecto=", bien))
+  for (id in c(utils::head(ausente, 1), utils::tail(ausente, 1), max(catalogo$id) + 1L, 2020L, 99999L)) {
+    r <- consulta_pedir(interno("catalogo_ficha")(id))
+    texto <- if (length(r$cuerpo) > 0) consulta_texto(r$cuerpo) else ""
+    emitir("c7", "no_existe", id, paste0("estado=", r$estado), paste0("bytes=", length(r$cuerpo)), paste0("direccion_final=", r$url),
+           paste0("titulo_de_la_pagina=", if (nzchar(texto)) titulo_html(texto) else ""),
+           paste0("texto=", recortar(gsub("\\s+", " ", gsub("<[^>]+>", " ", sub("^.*?<body[^>]*>", "", gsub("<(script|style)[^>]*>.*?</(script|style)>", " ", texto, perl = TRUE), perl = TRUE))), 260)))
+  }
+
+  # c8 -----------------------------------------------------------------------------
+  encabezado <- utils::count.fields(crudo, sep = ",", quote = "\"")[1]
+  probar_recorte <- function(etiqueta, parte) {
+    archivo <- tempfile(fileext = ".csv")
+    on.exit(unlink(archivo))
+    writeBin(parte, archivo)
+    leido <- tryCatch(suppressWarnings(interno("leer_tabla")(archivo, convertir = TRUE)), error = function(e) NULL)
+    aceptado <- is.data.frame(leido) && nrow(leido) > 0 && all(c("id", "idno", "title") %in% names(leido))
+    campos <- tryCatch(suppressWarnings(utils::count.fields(archivo, sep = ",", quote = "\"")), error = function(e) NA)
+    emitir("c8", etiqueta, paste0("bytes=", length(parte)), paste0("lo_acepta_el_paquete=", aceptado), paste0("filas=", if (is.data.frame(leido)) nrow(leido) else NA),
+           paste0("termina_en_salto=", utils::tail(parte, 1) == as.raw(0x0a)), paste0("ultima_fila_completa=", isTRUE(utils::tail(campos, 1) == encabezado)),
+           paste0("id_como=", if (is.data.frame(leido) && "id" %in% names(leido)) class(leido$id)[1] else NA))
+  }
+  probar_recorte("completo", bytes)
+  for (fraccion in c(0.99, 0.9, 0.5, 0.1)) {
+    probar_recorte(paste0("recortado_al_", fraccion * 100), bytes[seq_len(floor(length(bytes) * fraccion))])
+  }
+  saltos <- which(bytes == as.raw(0x0a))
+  mitad <- saltos[which.min(abs(saltos - length(bytes) / 2))]
+  probar_recorte("recortado_en_un_fin_de_linea", bytes[seq_len(mitad)])
+  probar_recorte("sin_el_ultimo_byte", bytes[-length(bytes)])
+
+  # c9 -----------------------------------------------------------------------------
+  interno("memoria_borrar")("catalogo_rnm")
+  uno <- llamar(catalogo_inegi, list())
+  dos <- llamar(catalogo_inegi, list())
+  tres <- llamar(catalogo_inegi, list(buscar = "ocupacion y empleo", year = 2020))
+  emitir("c9", "tiempos", paste0("primera_llamada=", sprintf("%.2f", uno$segundos)), paste0("segunda=", sprintf("%.3f", dos$segundos)), paste0("busqueda=", sprintf("%.3f", tres$segundos)),
+         paste0("memoria_kb=", round(as.numeric(utils::object.size(uno$valor)) / 1024)), paste0("iguales=", identical(uno$valor, dos$valor)),
+         paste0("mensajes_primera=", recortar(paste(uno$mensajes, collapse = " // "), 120)), paste0("mensajes_segunda=", recortar(paste(dos$mensajes, collapse = " // "), 120)))
+  emitir("fin", "consulta")
+}
+
+fidelidad_consulta_ejemplos <- function() {
+  ejemplos_de("consulta_ejemplos", c("catalogo_inegi", "bases_importinegi"), c("^## Catalogo de proyectos estadisticos", "^## Bases de datos disponibles"), cache = "cache_consulta")
+}
+
 # Ejecucion -----------------------------------------------------------------------
 
 familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_poblacion_detalle,
@@ -4643,7 +5001,8 @@ familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_
                  ocupacion = fidelidad_ocupacion, ocupacion_ejemplos = fidelidad_ocupacion_ejemplos,
                  ocupacion_detalle = fidelidad_ocupacion_detalle,
                  mapas = fidelidad_mapas, mapas_ejemplos = fidelidad_mapas_ejemplos,
-                 mapas_detalle = fidelidad_mapas_detalle)
+                 mapas_detalle = fidelidad_mapas_detalle,
+                 consulta = fidelidad_consulta, consulta_ejemplos = fidelidad_consulta_ejemplos)
 if (!familia %in% names(familias)) {
   stop("Familia desconocida: ", familia, ". Familias: ", paste(names(familias), collapse = ", "), ".")
 }
