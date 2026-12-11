@@ -142,7 +142,9 @@ test_that("EN VIVO: cpv_censo() convierte las marcas del ITER y del AGEB de 2020
       "); altitud NA = ", sum(is.na(iter$ALTITUD)), "\n", sep = "")
   expect_gt(sum(iter$ALTITUD < 0, na.rm = TRUE), 0)
   texto <- names(iter)[vapply(iter, is.character, logical(1))]
-  expect_false(any(vapply(iter[texto], function(x) any(x %in% c("*", "N/D", "N/A")), logical(1))))
+  expect_false(any(vapply(iter[texto], function(x) any(x %in% c("*", "N/A")), logical(1))))
+  # "N/D" (no disponible) se conserva como texto
+  cat("[en vivo] 2020 iter 02: celdas con \"N/D\" = ", sum(vapply(iter[texto], function(x) sum(x %in% "N/D"), numeric(1))), "\n", sep = "")
   # Las coordenadas siguen siendo texto
   expect_type(iter$LONGITUD, "character")
   # Con otra entidad, las mismas clases

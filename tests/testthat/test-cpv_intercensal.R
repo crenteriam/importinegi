@@ -280,7 +280,7 @@ test_that("la lectura de XLSX encuentra la tabla aunque tenga titulo, notas y cl
 })
 
 test_that("las marcas de dato faltante dependen de la base y no se buscan en los nombres", {
-  expect_identical(poblacion_faltantes("iter"), c("*", "N/D", "N/A"))
+  expect_identical(poblacion_faltantes("iter"), c("*", "N/A"))
   expect_identical(poblacion_faltantes("resultados"), c("MI", "NA"))
   expect_null(poblacion_faltantes("muestra"))
   datos <- data.frame(CVE_ENT = "01", NOM_LOC = "NA", ESTIMADOR = "MI", TGF = c("MI"), PROM_HNV = "NA",

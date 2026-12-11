@@ -158,7 +158,8 @@ test_that("poblacion_preparar() convierte cada entidad y da el mismo resultado q
   expect_identical(dos$VACIA, rep(NA_character_, 3))
   iter <- poblacion_preparar(function() list(a, b), "iter")
   expect_identical(iter$CODIGO, c("05", "12", "7"))
-  expect_identical(iter$POBMAS, c(NA, 7L, NA))
+  # "N/D" se conserva: la columna que la trae en una entidad queda como texto
+  expect_identical(iter$POBMAS, c(NA, "7", "N/D"))
 })
 
 test_that("decidir_conversion() decide con los valores de todas las tablas", {
@@ -208,27 +209,31 @@ test_that("los nombres de las columnas pasan a mayusculas antes de combinar las 
   expect_named(nombres_mayusculas(doble), c("ENT", "x", "X"))
 })
 
-test_that("las marcas de los principales resultados se convierten en NA", {
-  expect_identical(poblacion_faltantes("iter"), c("*", "N/D", "N/A"))
+test_that("las marcas de los principales resultados se convierten en NA, salvo \"N/D\"", {
+  expect_identical(poblacion_faltantes("iter"), c("*", "N/A"))
   expect_identical(poblacion_faltantes("ageb"), poblacion_faltantes("iter"))
   expect_identical(poblacion_faltantes("viviendas"), poblacion_faltantes("iter"))
-  expect_identical(poblacion_faltantes("localidades"), c("*", "N/D", "N/A", "NA"))
+  expect_identical(poblacion_faltantes("localidades"), c("*", "N/A", "NA"))
   expect_null(poblacion_faltantes("entorno"))
   iter <- data.frame(ENTIDAD = "09", MUN = "002", LOC = c("0001", "0002", "0003"), POBFEM = c("12", "0", "*"),
                      REL_H_M = c("98.5", "N/A", "*"), PROM_HNV = c("2.1", "N/A", "N/D"), stringsAsFactors = FALSE)
   limpio <- poblacion_preparar(function() list(iter), "iter")
   expect_identical(limpio$REL_H_M, c(98.5, NA, NA))
-  expect_identical(limpio$PROM_HNV, c(2.1, NA, NA))
+  # "N/D" (no disponible) se conserva como texto (regla general, 11-dic): la
+  # columna que la trae no se convierte a numero
+  expect_identical(limpio$PROM_HNV, c("2.1", NA, "N/D"))
   expect_identical(limpio$POBFEM, c(12L, 0L, NA))
-  # la clase no depende de que la entidad tenga o no la marca
+  # la clase no depende de que la entidad tenga o no las marcas "*" y "N/A"
   sin_marca <- poblacion_preparar(function() list(iter[1, ]), "iter")
   expect_identical(class(sin_marca$REL_H_M), class(limpio$REL_H_M))
+  # con "N/D" si depende: sin ella, la columna es numero
+  expect_identical(sin_marca$PROM_HNV, 2.1)
   # en las localidades, "NA" (no aplica) pasa a NA; "NE" y "NDAI" se conservan
   localidades <- data.frame(ENT = "09", REDAGUA = c("SI", "NA", "NE", "NDAI", "*", "N/D"), stringsAsFactors = FALSE)
   expect_identical(poblacion_preparar(function() list(localidades), "localidades")$REDAGUA,
-                   c("SI", NA, "NE", "NDAI", NA, NA))
+                   c("SI", NA, "NE", "NDAI", NA, "N/D"))
   # en el ITER, el texto "NA" no es una marca
-  expect_identical(poblacion_preparar(function() list(localidades), "iter")$REDAGUA, c("SI", "NA", "NE", "NDAI", NA, NA))
+  expect_identical(poblacion_preparar(function() list(localidades), "iter")$REDAGUA, c("SI", "NA", "NE", "NDAI", NA, "N/D"))
 })
 
 test_that("poblacion_altitud() devuelve la altitud como numero en todos los casos", {

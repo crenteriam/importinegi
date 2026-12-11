@@ -184,10 +184,12 @@ poblacion_niveles <- function(base) {
 
 # Marcas que el INEGI escribe en lugar de un dato y que se convierten en NA. En
 # los principales resultados de los censos y de los conteos: "*" (dato
-# reservado), "N/D" (no disponible) y "N/A", que el INEGI escribe sin
-# documentarla en los indicadores que no se pueden calcular porque su divisor
-# es cero (relacion hombres-mujeres y promedio de hijos nacidos vivos del ITER
-# y del AGEB de 2020). En las localidades, ademas, "NA" (no aplica): en las de
+# reservado) y "N/A", que el INEGI escribe sin documentarla en los indicadores
+# que no se pueden calcular porque su divisor es cero (relacion
+# hombres-mujeres y promedio de hijos nacidos vivos del ITER y del AGEB de
+# 2020). "N/D" (no disponible) se conserva como texto: es la regla general del
+# paquete (decision del autor, 11-dic), asi que una columna de indicadores que
+# la trae se devuelve como texto. En las localidades, ademas, "NA" (no aplica): en las de
 # 2010 marca las variables que no se investigaron en localidades con menos de
 # 50 viviendas; "NE" (no especificado) y "NDAI" (no disponible por ausencia de
 # informante) se conservan como texto. En los principales resultados por
@@ -198,8 +200,8 @@ poblacion_faltantes <- function(base) {
     base,
     iter = ,
     ageb = ,
-    viviendas = c("*", "N/D", "N/A"),
-    localidades = c("*", "N/D", "N/A", "NA"),
+    viviendas = c("*", "N/A"),
+    localidades = c("*", "N/A", "NA"),
     resultados = c("MI", "NA"),
     NULL
   )

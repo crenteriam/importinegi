@@ -3,7 +3,7 @@
 # Lee una tabla del INEGI segun la extension del archivo (dbf, csv o xlsx).
 #
 # faltantes  Codigos que el INEGI usa para datos no disponibles o reservados
-#            (por ejemplo "*" y "N/D"); se convierten en NA.
+#            (por ejemplo "*" y "N/A"); se convierten en NA.
 # convertir  TRUE para convertir a numero las columnas de texto que solo
 #            contienen numeros.
 # texto      Columnas que siempre deben quedar como texto aunque parezcan
@@ -346,7 +346,7 @@ marcas_no_aplica <- function() {
 
 # Convierte en NA los codigos de dato faltante de las columnas de texto, salvo
 # en las columnas indicadas en `excepto`.
-limpiar_faltantes <- function(datos, codigos = c("*", "N/D"), excepto = NULL) {
+limpiar_faltantes <- function(datos, codigos = c("*", "N/A"), excepto = NULL) {
   for (columna in setdiff(names(datos), excepto)) {
     valores <- datos[[columna]]
     if (is.character(valores)) {

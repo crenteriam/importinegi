@@ -218,7 +218,8 @@ test_that("cpv_censo() descarga los resultados sobre localidades", {
   nacional <- suppressMessages(cpv_censo(2010, "localidades"))
   expect_identical(nacional$ENTIDAD, c("06", "06", "18"))
   expect_identical(nacional$NOM_LOC[3], "El Resbal\u00f3n")
-  expect_identical(nacional$DIST_CAB, c(12L, NA, 8L))
+  # "N/D" (no disponible) se conserva, y la columna queda como texto; "*" pasa a NA
+  expect_identical(nacional$DIST_CAB, c("12", "N/D", "8"))
   expect_identical(nacional$TIENDA, c(2L, NA, 1L))
   expect_match(attr(nacional, "fuente"), "cinco_mil_menos/resloc_nal_2010_dbf\\.zip$")
 
