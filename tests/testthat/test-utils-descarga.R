@@ -418,7 +418,8 @@ test_that("cada descarga se recibe en un archivo parcial propio, que no queda en
   destino <- file.path(carpeta, "archivo.zip")
   parciales <- c(ruta_parcial(destino), ruta_parcial(destino))
   expect_false(identical(parciales[1], parciales[2]))
-  expect_identical(dirname(parciales), rep(carpeta, 2))
+  # dirname() escribe la ruta con "/" tambien en Windows: se comparan dos rutas que pasaron por ella
+  expect_identical(dirname(parciales), rep(dirname(destino), 2))
   expect_match(basename(parciales), "^archivo[.]zip[.].*[.]parcial$")
   servidor <- servidor_prueba()
   withr::local_options(importinegi.espera = 0, importinegi.intentos = 1)
