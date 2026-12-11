@@ -5029,6 +5029,119 @@ fidelidad_consulta_detalle <- function() {
   emitir("fin", "consulta_detalle")
 }
 
+# Familia: poblacion_nd ---------------------------------------------------------------
+#
+# Efecto de conservar "N/D" como texto en cpv_censo() y cpv_conteo() (regla
+# general del autor, 11-dic). Por tabla: las columnas de texto que traen
+# "N/D", cuantas celdas, si serian numero sin la marca y en cuantas entidades
+# aparece. Filtros: "nacional" (ITER, localidades y viviendas, con el archivo
+# nacional), "ageb-2010" y "ageb-2020" (las 32 entidades).
+#   Rscript data-raw/fidelidad.R poblacion_nd:nacional
+poblacion_nd_numero <- function(x) grepl("^-?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)$", x)
+poblacion_nd_tabla <- function(d) {
+  entidad <- interno("columna_clave")(d, "ent")
+  texto <- names(d)[vapply(d, is.character, logical(1))]
+  filas <- list()
+  otras <- c("*" = 0, "N/A" = 0, "NA" = 0)
+  for (columna in texto) {
+    valores <- trimws(d[[columna]])
+    presentes <- !is.na(valores)
+    for (marca in names(otras)) {
+      otras[[marca]] <- otras[[marca]] + sum(presentes & valores == marca)
+    }
+    nd <- presentes & valores == "N/D"
+    if (!any(nd)) {
+      next
+    }
+    resto <- valores[presentes & !nd]
+    filas[[length(filas) + 1]] <- data.frame(
+      columna = columna, celdas = sum(nd), seria_numero = length(resto) == 0 || all(poblacion_nd_numero(resto)),
+      entidades = if (is.na(entidad)) NA_integer_ else length(unique(d[[entidad]][nd])), stringsAsFactors = FALSE
+    )
+  }
+  list(columnas = if (length(filas) > 0) do.call(rbind, filas) else NULL, otras = otras,
+       entidades = if (is.na(entidad)) NA_integer_ else length(unique(d[[entidad]])))
+}
+poblacion_nd_emitir <- function(etiqueta, d, r, resumen) {
+  columnas <- resumen$columnas
+  altitud <- if ("ALTITUD" %in% names(d)) paste0(class(d$ALTITUD)[1], ", NA=", sum(is.na(d$ALTITUD))) else "sin columna"
+  emitir("nd", etiqueta, paste0("filas=", nrow(d)), paste0("columnas=", ncol(d)),
+         paste0("clases=", paste(names(table(clases(d))), as.integer(table(clases(d))), sep = ":", collapse = " ")),
+         paste0("entidades=", resumen$entidades),
+         paste0("columnas_con_nd=", if (is.null(columnas)) 0 else nrow(columnas)),
+         paste0("celdas_nd=", if (is.null(columnas)) 0 else sum(columnas$celdas)),
+         paste0("serian_numero=", if (is.null(columnas)) 0 else sum(columnas$seria_numero)),
+         paste0("celdas_en_esas=", if (is.null(columnas)) 0 else sum(columnas$celdas[columnas$seria_numero])),
+         paste0("otras_marcas=", paste(names(resumen$otras), resumen$otras, sep = ":", collapse = " ")),
+         paste0("altitud=", altitud),
+         paste0("avisos=", recortar(paste(r$avisos, collapse = " // "), 400)))
+  if (!is.null(columnas)) {
+    partes <- sprintf("%s:%d:%s:%s", columnas$columna, columnas$celdas, ifelse(columnas$seria_numero, "num", "txt"), columnas$entidades)
+    for (inicio in seq(1, length(partes), by = 60)) {
+      emitir("nd_col", etiqueta, paste(partes[inicio:min(inicio + 59, length(partes))], collapse = " "))
+    }
+  }
+}
+fidelidad_poblacion_nd <- function() {
+  emitir("inicio", "poblacion_nd", R.version.string, paste0("filtro=", filtro))
+  options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_nd"))
+  pedido <- if (is.na(filtro)) "nacional" else filtro
+  if (pedido == "nacional") {
+    combinaciones <- list(
+      list("cpv_censo", 1990, "iter"), list("cpv_censo", 2000, "iter"), list("cpv_censo", 2010, "iter"), list("cpv_censo", 2020, "iter"),
+      list("cpv_conteo", 1995, "iter"), list("cpv_conteo", 2005, "iter"), list("cpv_conteo", 2005, "viviendas"),
+      list("cpv_censo", 2010, "localidades"), list("cpv_censo", 2020, "localidades")
+    )
+    for (combinacion in combinaciones) {
+      argumentos <- list(year = combinacion[[2]], base = combinacion[[3]], estado = "nacional")
+      if (combinacion[[3]] == "iter") {
+        argumentos$nivel <- "todos"
+      }
+      etiqueta <- paste(combinacion[[1]], combinacion[[2]], combinacion[[3]])
+      r <- llamar(get(combinacion[[1]]), argumentos)
+      if (inherits(r$valor, "error")) {
+        emitir("nd", etiqueta, "ERROR", recortar(conditionMessage(r$valor), 300))
+        next
+      }
+      poblacion_nd_emitir(etiqueta, r$valor, r, poblacion_nd_tabla(r$valor))
+      rm(r)
+      gc()
+    }
+  } else {
+    year <- as.integer(sub("^ageb-", "", pedido))
+    acumulado <- list()
+    for (clave in sprintf("%02d", 1:32)) {
+      etiqueta <- paste("cpv_censo", year, "ageb", clave)
+      r <- llamar(cpv_censo, list(year = year, base = "ageb", estado = clave, nivel = "todos"))
+      if (inherits(r$valor, "error")) {
+        emitir("nd", etiqueta, "ERROR", recortar(conditionMessage(r$valor), 300))
+        next
+      }
+      resumen <- poblacion_nd_tabla(r$valor)
+      poblacion_nd_emitir(etiqueta, r$valor, r, resumen)
+      if (!is.null(resumen$columnas)) {
+        acumulado[[clave]] <- cbind(entidad = clave, resumen$columnas, stringsAsFactors = FALSE)
+      }
+      rm(r)
+      gc()
+    }
+    if (length(acumulado) > 0) {
+      todo <- do.call(rbind, acumulado)
+      por_columna <- split(todo, todo$columna)
+      partes <- vapply(por_columna, function(x) sprintf("%s:%d:%s:%d", x$columna[1], sum(x$celdas), if (all(x$seria_numero)) "num" else "txt", nrow(x)), character(1))
+      emitir("nd_resumen", pedido, paste0("columnas_con_nd=", length(partes)), paste0("celdas_nd=", sum(todo$celdas)),
+             paste0("serian_numero=", sum(vapply(por_columna, function(x) all(x$seria_numero), logical(1)))),
+             paste0("entidades_con_nd=", length(unique(todo$entidad))))
+      for (inicio in seq(1, length(partes), by = 60)) {
+        emitir("nd_resumen_col", pedido, paste(partes[inicio:min(inicio + 59, length(partes))], collapse = " "))
+      }
+    } else {
+      emitir("nd_resumen", pedido, "columnas_con_nd=0")
+    }
+  }
+  emitir("fin", "poblacion_nd")
+}
+
 # Ejecucion -----------------------------------------------------------------------
 
 familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_poblacion_detalle,
@@ -5049,7 +5162,7 @@ familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_
                  mapas = fidelidad_mapas, mapas_ejemplos = fidelidad_mapas_ejemplos,
                  mapas_detalle = fidelidad_mapas_detalle,
                  consulta = fidelidad_consulta, consulta_ejemplos = fidelidad_consulta_ejemplos,
-                 consulta_detalle = fidelidad_consulta_detalle)
+                 consulta_detalle = fidelidad_consulta_detalle, poblacion_nd = fidelidad_poblacion_nd)
 if (!familia %in% names(familias)) {
   stop("Familia desconocida: ", familia, ". Familias: ", paste(names(familias), collapse = ", "), ".")
 }
