@@ -134,33 +134,30 @@ test_that("EN VIVO: cpv_censo() convierte las marcas del ITER y del AGEB de 2020
   # nivel del mar escritas como "00-2"
   expect_warning(iter <- suppressMessages(cpv_censo(2020, estado = "Baja California", nivel = "todos")), NA)
   describir_tabla("2020 iter 02", iter)
-  # "N/D" se conserva como texto: la columna que lo trae es texto; las demas, numero
-  numero_o_nd <- function(x) if (any(x %in% "N/D")) is.character(x) else is.numeric(x)
-  expect_true(numero_o_nd(iter$REL_H_M))
-  expect_true(numero_o_nd(iter$PROM_HNV))
-  expect_true(is.integer(iter$POBTOT))
+  expect_true(is.numeric(iter$REL_H_M))
+  expect_true(is.numeric(iter$PROM_HNV))
   expect_true(is.integer(iter$ALTITUD))
   cat("[en vivo] 2020 iter 02: REL_H_M NA = ", sum(is.na(iter$REL_H_M)), "; PROM_HNV NA = ", sum(is.na(iter$PROM_HNV)),
       "; altitudes negativas = ", sum(iter$ALTITUD < 0, na.rm = TRUE), " (minima ", min(iter$ALTITUD, na.rm = TRUE),
       "); altitud NA = ", sum(is.na(iter$ALTITUD)), "\n", sep = "")
   expect_gt(sum(iter$ALTITUD < 0, na.rm = TRUE), 0)
   texto <- names(iter)[vapply(iter, is.character, logical(1))]
-  expect_false(any(vapply(iter[texto], function(x) any(x %in% c("*", "N/A")), logical(1))))
-  # "N/D" (no disponible) se conserva como texto
-  cat("[en vivo] 2020 iter 02: celdas con \"N/D\" = ", sum(vapply(iter[texto], function(x) sum(x %in% "N/D"), numeric(1))), "\n", sep = "")
+  expect_false(any(vapply(iter[texto], function(x) any(x %in% c("*", "N/D", "N/A")), logical(1))))
   # Las coordenadas siguen siendo texto
   expect_type(iter$LONGITUD, "character")
   # Con otra entidad, las mismas clases
   colima <- suppressMessages(cpv_censo(2020, estado = "Colima", nivel = "todos"))
   clases <- function(x) vapply(x, function(columna) class(columna)[1], character(1))
-  expect_identical(clases(colima)[["ALTITUD"]], clases(iter)[["ALTITUD"]])
-  expect_true(numero_o_nd(colima$REL_H_M))
-  expect_true(numero_o_nd(colima$PROM_HNV))
+  expect_identical(clases(colima)[c("ALTITUD", "REL_H_M", "PROM_HNV")], clases(iter)[c("ALTITUD", "REL_H_M", "PROM_HNV")])
+  # "N/D" pasa a NA: los indicadores son numero en las dos entidades, aunque solo
+  # los archivos de Baja California traen la marca
   cat("[en vivo] 2020 iter: columnas de texto en Baja California = ", sum(clases(iter) == "character"),
       "; en Colima = ", sum(clases(colima) == "character"), "\n", sep = "")
+  expect_identical(sum(clases(iter) == "character"), sum(clases(colima) == "character"))
+  expect_true(is.integer(iter$P_0A2))
   expect_warning(ageb <- suppressMessages(cpv_censo(2020, "ageb", estado = "Colima", nivel = "todos")), NA)
-  expect_true(numero_o_nd(ageb$REL_H_M))
-  expect_true(numero_o_nd(ageb$PROM_HNV))
+  expect_true(is.numeric(ageb$REL_H_M))
+  expect_true(is.numeric(ageb$PROM_HNV))
   cat("[en vivo] 2020 ageb 06: REL_H_M NA = ", sum(is.na(ageb$REL_H_M)), "; PROM_HNV NA = ", sum(is.na(ageb$PROM_HNV)), "\n", sep = "")
 })
 

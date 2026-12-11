@@ -67,7 +67,7 @@ Las columnas conservan los nombres que les da el INEGI, en mayusculas. Las clave
 
 En el ITER, las coordenadas (\code{LONGITUD} y \code{LATITUD}) se conservan como texto y la altitud (\code{ALTITUD}) siempre se devuelve como numero. En el de 1995, la altitud de una localidad de Baja California no es un numero (\code{"54O"}): se devuelve como \code{NA}, con una advertencia.
 
-En las bases \code{"iter"} y \code{"viviendas"}, los datos que el INEGI reserva por confidencialidad (\code{"*"}) se convierten en \code{NA}. La funcion tambien convierte en \code{NA} el texto \code{"NULL"}.
+En las bases \code{"iter"} y \code{"viviendas"}, los datos que el INEGI reserva por confidencialidad (\code{"*"}) o marca como no disponibles (\code{"N/D"}) se convierten en \code{NA}. La funcion tambien convierte en \code{NA} el texto \code{"NULL"}.
 }
 
 \section{Como se levanto}{
