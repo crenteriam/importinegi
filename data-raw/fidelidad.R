@@ -4925,6 +4925,7 @@ fidelidad_consulta <- function() {
   set.seed(6)
   ciber <- tryCatch(suppressMessages(catalogo_inegi(buscar = "ciberacoso"))$id, error = function(e) integer())
   muestra_id <- unique(c(489L, 443L, min(catalogo$id), max(catalogo$id), utils::head(ciber, 2), sample(catalogo$id, min(14, nrow(catalogo)))))
+  muestra_id <- intersect(muestra_id, catalogo$id)
   ausente <- setdiff(seq_len(max(catalogo$id)), catalogo$id)
   titulo_html <- function(texto) recortar(sub("^.*?<title[^>]*>\\s*(.*?)\\s*</title>.*$", "\\1", texto, perl = TRUE), 110)
   bien <- 0
