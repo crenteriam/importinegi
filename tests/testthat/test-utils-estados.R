@@ -84,3 +84,51 @@ test_that("normalizar_texto() quita acentos, puntuacion y espacios de sobra", {
   expect_identical(normalizar_texto("Yucat\u00e1n"), "yucatan")
   expect_identical(normalizar_texto("\u00d1AND\u00da"), "nandu")
 })
+
+test_that("estados_claves() es la validacion comun de `estado`", {
+  expect_identical(estados_claves("Colima"), "06")
+  expect_identical(estados_claves(c("jal", 6, "Jalisco", "06")), c("14", "06"))
+  expect_identical(estados_claves("nacional"), "00")
+  expect_identical(estados_claves(c("Nacional", 0)), "00")
+  forma <- "`estado` debe ser una o varias entidades \\(nombre, abreviatura o clave\\) o \"nacional\"\\."
+  expect_error(estados_claves(NULL), forma)
+  expect_error(estados_claves(character()), forma)
+  expect_error(estados_claves(NA), forma)
+  expect_error(estados_claves(c("Colima", NA)), forma)
+  # "nacional" ya incluye a todas las entidades (regla X-1)
+  expect_error(
+    estados_claves(c("nacional", "Colima")),
+    "`estado = \"nacional\"` ya incluye a todas las entidades y no se combina con otras. Usa `estado = \"nacional\"` para todo el pa\u00eds, o indica solo las entidades que necesitas."
+  )
+  expect_error(estados_claves(c(14, 0)), "ya incluye a todas las entidades")
+  # La funcion que convierte cada valor puede ser la de la familia
+  expect_identical(estados_claves(c("a", "b"), resolver = function(valor) if (valor == "a") "01" else "02"), c("01", "02"))
+})
+
+test_that("`estado = \"todas\"` remite a \"nacional\" y no sugiere entidades parecidas", {
+  for (valor in c("todas", "Todas", "TODOS", "todo")) {
+    mensaje <- tryCatch(estado_clave(valor), error = conditionMessage)
+    expect_identical(
+      mensaje,
+      paste0("`estado = \"", valor, "\"` no es una entidad. Para todo el pa\u00eds usa `estado = \"nacional\"`."),
+      info = valor
+    )
+  }
+  # El error general escribe "nacional" en minusculas
+  expect_error(estado_clave("Atlantida"), "Usa el nombre de la entidad, su clave \\(1 a 32\\) o \"nacional\"\\.")
+})
+
+test_that("avisar_archivo_nacional() arma el aviso comun de los archivos nacionales", {
+  expect_message(
+    avisar_archivo_nacional("este tema", c("06", "01"), "5.2 MB"),
+    "El INEGI publica este tema en un solo archivo nacional: se descarga ese archivo \\(5.2 MB\\) y se conservan las filas de Colima, Aguascalientes\\."
+  )
+  expect_message(
+    avisar_archivo_nacional("la ENOE del primer trimestre de 2027", "14"),
+    "El INEGI publica la ENOE del primer trimestre de 2027 en un solo archivo nacional: se descarga ese archivo y se conservan las filas de Jalisco\\."
+  )
+  expect_message(
+    avisar_archivo_nacional("estas tablas", "14", "22 MB", archivos = 2),
+    "El INEGI publica estas tablas solo en archivos nacionales: se descargan esos archivos \\(22 MB en total\\) y se conservan las filas de Jalisco\\."
+  )
+})

@@ -164,8 +164,8 @@ test_that("cpv_conteo() valida el a\u00f1o, la base, la tabla y el nivel", {
                "`tabla` solo se usa con la base \"muestra\"; la base \"viviendas\" tiene una sola tabla")
   expect_error(cpv_conteo(2005, "muestra", estado = "Colima", nivel = "municipio"),
                "`nivel` solo se usa con las bases \"iter\" y \"viviendas\"; la base \"muestra\" no mezcla totales")
-  expect_error(cpv_conteo(1995, estado = "todas"), "No se reconoce la entidad")
-  expect_error(cpv_conteo(1995, "muestra", estado = c("nacional", "Colima")), "no se combina con otras entidades")
+  expect_error(cpv_conteo(1995, estado = "todas"), "`estado = \"todas\"` no es una entidad")
+  expect_error(cpv_conteo(1995, "muestra", estado = c("nacional", "Colima")), "`estado = \"nacional\"` ya incluye a todas las entidades y no se combina con otras")
   expect_identical(descargas_censo(servidor), 0L)
 })
 

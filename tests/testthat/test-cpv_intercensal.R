@@ -191,13 +191,25 @@ test_that("cpv_intercensal() filtra los niveles de los resultados", {
   municipios <- suppressMessages(cpv_intercensal(2025, "resultados", nivel = "municipio"))
   expect_identical(unique(paste(municipios$CVE_ENT, municipios$CVE_MUN)), c("01 001", "01 005", "06 002", "06 010"))
   expect_equal(municipios$POBTOT[municipios$ESTIMADOR == "Valor"], c(1000000, 500000, 300000, 200000))
-  # En el municipio de muestra insuficiente (**), los indicadores marcados con
-  # "MI" son NA, pero la poblacion si se publica
+  # En el municipio de muestra insuficiente (**), los indicadores conservan la
+  # marca "MI" y por eso se devuelven como texto; la poblacion si se publica
   expect_identical(unique(municipios$NOM_MUN), c("Aguascalientes", "Jes\u00fas Mar\u00eda**", "Colima", "Villa de \u00c1lvarez*"))
   insuficiente <- municipios$CVE_MUN == "005"
-  expect_type(municipios$PROM_HNV, "double")
-  expect_true(all(is.na(municipios$PROM_HNV[insuficiente])) && all(is.na(municipios$PCN_POB_AFRO[insuficiente])))
+  expect_type(municipios$POBTOT, "double")
+  expect_type(municipios$PROM_HNV, "character")
+  expect_type(municipios$PCN_POB_AFRO, "character")
+  expect_identical(unique(municipios$PROM_HNV[insuficiente]), "MI")
+  expect_identical(unique(municipios$PCN_POB_AFRO[insuficiente]), "MI")
   expect_false(anyNA(municipios$PROM_HNV[!insuficiente]))
+  expect_false(anyNA(suppressWarnings(as.numeric(municipios$PROM_HNV[!insuficiente]))))
+  # El tipo se decide con las filas que se devuelven: sin el municipio de
+  # muestra insuficiente, los mismos indicadores son numeros
+  colima <- suppressMessages(cpv_intercensal(2025, "resultados", estado = "Colima", nivel = "municipio"))
+  expect_identical(unique(colima$CVE_ENT), "06")
+  expect_type(colima$PROM_HNV, "double")
+  expect_type(colima$PCN_POB_AFRO, "double")
+  entidades <- suppressMessages(cpv_intercensal(2025, "resultados", nivel = "entidad"))
+  expect_type(entidades$PROM_HNV, "double")
 
   todos <- suppressMessages(cpv_intercensal(2025, "resultados", nivel = "todos"))
   expect_identical(nrow(todos), 60L)
@@ -281,7 +293,7 @@ test_that("la lectura de XLSX encuentra la tabla aunque tenga titulo, notas y cl
 
 test_that("las marcas de dato faltante dependen de la base y no se buscan en los nombres", {
   expect_identical(poblacion_faltantes("iter"), c("*", "N/D", "N/A"))
-  expect_identical(poblacion_faltantes("resultados"), c("MI", "NA"))
+  expect_identical(poblacion_faltantes("resultados"), "NA")
   expect_null(poblacion_faltantes("muestra"))
   datos <- data.frame(CVE_ENT = "01", NOM_LOC = "NA", ESTIMADOR = "MI", TGF = c("MI"), PROM_HNV = "NA",
                       POBTOT = "*", stringsAsFactors = FALSE)
@@ -289,7 +301,8 @@ test_that("las marcas de dato faltante dependen de la base y no se buscan en los
                               excepto = poblacion_identificacion(datos, "resultados"))
   expect_identical(limpio$NOM_LOC, "NA")
   expect_identical(limpio$ESTIMADOR, "MI")
-  expect_identical(c(limpio$TGF, limpio$PROM_HNV), c(NA_character_, NA_character_))
+  # "MI" (muestra insuficiente) se conserva; "NA" (no aplica) pasa a NA
+  expect_identical(c(limpio$TGF, limpio$PROM_HNV), c("MI", NA_character_))
   # "*" no es una marca de esta base
   expect_identical(limpio$POBTOT, "*")
   expect_null(poblacion_identificacion(datos, "iter"))

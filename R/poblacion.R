@@ -195,9 +195,11 @@ poblacion_niveles <- function(base) {
 # texto (decision del autor, 11-dic): en estas bases esta en las columnas de
 # indicadores, y conservarla devolveria como texto casi todos los indicadores
 # del ITER de 2000, 2010 y 2020, de las localidades de 2010 y del AGEB.
-# En los principales resultados por
-# localidad de la Encuesta Intercensal 2025, "MI" (no disponible por muestra
-# insuficiente) y "NA" (no aplica), segun el descriptor de esa base de datos.
+# En los principales resultados por localidad de la Encuesta Intercensal 2025,
+# solo "NA" (no aplica). "MI" (no disponible por muestra insuficiente) se
+# conserva como texto, como las demas marcas de dato no disponible (regla
+# general del paquete; decision del autor, 28-nov, confirmada el 11-dic): por
+# eso un indicador que la trae se devuelve como texto.
 poblacion_faltantes <- function(base) {
   switch(
     base,
@@ -205,7 +207,7 @@ poblacion_faltantes <- function(base) {
     ageb = ,
     viviendas = c("*", "N/D", "N/A"),
     localidades = c("*", "N/D", "N/A", "NA"),
-    resultados = c("MI", "NA"),
+    resultados = "NA",
     NULL
   )
 }
@@ -451,19 +453,11 @@ poblacion_zip_ilegibles <- function() {
 # archivo nacional, se aceptan las entidades: poblacion_obtener() descarga ese
 # archivo y conserva sus filas.
 poblacion_claves <- function(estado, archivos, descripcion) {
-  if (is.null(estado) || length(estado) == 0 || anyNA(estado)) {
-    detener("Falta indicar `estado`: una o varias entidades, o \"nacional\".")
-  }
   entidades <- setdiff(archivos$clave, "00")
-  claves <- unique(vapply(as.list(estado), function(e) estado_clave(e), character(1)))
+  claves <- estados_claves(estado)
 
-  if ("00" %in% claves) {
-    if (length(claves) > 1) {
-      detener("`estado = \"nacional\"` no se combina con otras entidades: pide todo el pa\u00eds o una lista de entidades.")
-    }
-    if (!"00" %in% archivos$clave) {
-      return(entidades)
-    }
+  if ("00" %in% claves && !"00" %in% archivos$clave) {
+    return(entidades)
   }
   faltan <- setdiff(claves, archivos$clave)
   if (length(faltan) > 0 && !identical(archivos$clave, "00")) {
@@ -901,11 +895,6 @@ poblacion_decidir_conversion <- function(tablas, base) {
   )
 }
 
-# Convierte a numero las columnas numericas de una tabla.
-poblacion_convertir <- function(datos, base) {
-  aplicar_conversion(datos, poblacion_decidir_conversion(list(datos), base))
-}
-
 # Devuelve la altitud como numero en todos los casos. Es una medida, pero el
 # INEGI la publica como texto y con dos rarezas: las altitudes bajo el nivel
 # del mar llevan el signo despues de los ceros ("00-2" son 2 metros bajo el
@@ -986,11 +975,30 @@ poblacion_preparar <- function(leer, base) {
       tablas[[i]] <- limpiar_faltantes(tablas[[i]], faltantes, excepto = identificacion)
     }
   }
+  if (poblacion_convierte_al_final(base)) {
+    return(unir_tablas(tablas))
+  }
   conversion <- poblacion_decidir_conversion(tablas, base)
   for (i in seq_along(tablas)) {
     tablas[[i]] <- aplicar_conversion(tablas[[i]], conversion)
   }
   unir_tablas(tablas)
+}
+
+# Bases en las que el tipo de las columnas se decide despues de elegir las
+# filas de la entidad y del nivel pedidos. En los resultados de la Encuesta
+# Intercensal 2025, la marca "MI" (muestra insuficiente) se conserva como texto
+# y solo esta en siete municipios: decidir el tipo con las filas que se
+# devuelven evita que 253 indicadores sean texto en las llamadas que no
+# incluyen esos municipios (las localidades, que son el valor por omision, las
+# entidades y el pais).
+poblacion_convierte_al_final <- function(base) {
+  identical(base, "resultados")
+}
+
+# Convierte a numero las columnas numericas de una tabla ya unida.
+poblacion_convertir <- function(datos, base) {
+  aplicar_conversion(datos, poblacion_decidir_conversion(list(datos), base))
 }
 
 # Motor -------------------------------------------------------------------------
@@ -1034,11 +1042,7 @@ poblacion_obtener <- function(programa, year, base, estado, tabla, nivel) {
     requiere_paquete("readxl")
   }
   if (!is.null(entidades)) {
-    nombres <- inegi_estados()$nombre[match(entidades, inegi_estados()$clave)]
-    message(
-      "El INEGI publica ", descripcion, " en un solo archivo nacional: se descarga ese archivo (",
-      tamano_texto(seleccion$bytes), ") y se conservan las filas de ", paste(nombres, collapse = ", "), "."
-    )
+    avisar_archivo_nacional(descripcion, entidades, tamano_texto(seleccion$bytes))
   }
   if (nrow(seleccion) > 1) {
     message(
@@ -1085,6 +1089,9 @@ poblacion_obtener <- function(programa, year, base, estado, tabla, nivel) {
   }
   if (!is.null(nivel)) {
     datos <- poblacion_filtrar_nivel(datos, base, nivel, nivel_explicito)
+  }
+  if (poblacion_convierte_al_final(base)) {
+    datos <- poblacion_convertir(datos, base)
   }
   datos <- poblacion_altitud(datos)
   rownames(datos) <- NULL

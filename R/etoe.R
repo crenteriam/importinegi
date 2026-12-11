@@ -195,23 +195,15 @@ etoe_bases <- function() {
 # Validacion de los argumentos -------------------------------------------------
 
 etoe_validar_year <- function(year, meses) {
-  disponibles <- paste0(
-    "La ETOE se levant\u00f3 en ", etoe_periodo(meses), ". Sus archivos se consultan con bases_importinegi(\"etoe\")."
+  disponibles <- " Sus archivos se consultan con bases_importinegi(\"etoe\")."
+  validar_year(
+    year, meses$year, "etoe",
+    nota = paste0(
+      "El INEGI solo levant\u00f3 la ETOE en ", etoe_periodo(meses),
+      "; los dem\u00e1s periodos se descargan con enoe(), la Encuesta Nacional de Ocupaci\u00f3n y Empleo. "
+    ),
+    cierre = disponibles
   )
-  if (is.null(year) || length(year) != 1 || is.na(year)) {
-    detener("Falta indicar el a\u00f1o en `year` (un solo valor). ", disponibles)
-  }
-  numero <- suppressWarnings(as.integer(as.character(year)))
-  if (is.na(numero) || !grepl("^[0-9]{4}$", trimws(as.character(year)))) {
-    detener("`year = ", comillas(year), "` no es un a\u00f1o. ", disponibles)
-  }
-  if (!numero %in% meses$year) {
-    detener(
-      "La ETOE de ", numero, " no existe: el INEGI solo la levant\u00f3 en ", etoe_periodo(meses),
-      ". Los dem\u00e1s periodos se descargan con enoe(), la Encuesta Nacional de Ocupaci\u00f3n y Empleo."
-    )
-  }
-  numero
 }
 
 # El mes se acepta con su nombre ("abril"), con sus tres primeras letras
@@ -290,6 +282,7 @@ etoe_obtener <- function(year, mes, integrar, tabla, estado, poblacion) {
   pedidas <- enoe_validar_tabla(tabla, encuesta = "ETOE")
   entidades <- enoe_entidades(estado)
   if (!is.null(entidades)) {
+    avisar_archivo_nacional(paste("la ETOE de", elegido$etiqueta), entidades, elegido$tamano)
     message(
       "La ETOE tiene alcance nacional. Su muestra es peque\u00f1a para hacer estimaciones por entidad federativa: ",
       "en algunas entidades tiene unas decenas de viviendas por mes."

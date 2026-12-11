@@ -289,10 +289,14 @@ test_that("marcogeo_claves() sigue la regla comun de `estado`", {
   expect_identical(marcogeo_claves(c("nay", "06", 1), edicion, "municipios"), c("01", "06", "18"))
   expect_identical(marcogeo_claves(c("Colima", "colima", "col"), edicion, "municipios"), "06")
   expect_identical(marcogeo_claves("nacional", edicion, "manzanas"), "00")
-  expect_identical(marcogeo_claves(c("Colima", "Nacional"), edicion, "municipios"), "00")
+  expect_error(marcogeo_claves(c("Colima", "Nacional"), edicion, "municipios"), "`estado = \"nacional\"` ya incluye a todas las entidades y no se combina con otras")
+  expect_identical(marcogeo_claves(c("nacional", "Nacional"), edicion, "municipios"), "00")
+  expect_error(marcogeo_claves("todas", edicion, "municipios"),
+               "`estado = \"todas\"` no es una entidad. Para todo el pa\u00eds usa `estado = \"nacional\"`")
   expect_error(marcogeo_claves("Narnia", edicion, "municipios"), "No se reconoce la entidad `estado = \"Narnia\"`")
-  expect_error(marcogeo_claves(character(), edicion, "municipios"), "`estado` debe ser")
-  expect_error(marcogeo_claves(NA, edicion, "municipios"), "`estado` debe ser")
+  expect_error(marcogeo_claves(character(), edicion, "municipios"),
+               "`estado` debe ser una o varias entidades \\(nombre, abreviatura o clave\\) o \"nacional\"")
+  expect_error(marcogeo_claves(NA, edicion, "municipios"), "`estado` debe ser una o varias entidades")
 })
 
 test_that("sin `estado` se descarga todo el pais o, si es muy pesado, Aguascalientes con un aviso", {

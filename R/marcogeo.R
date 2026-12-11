@@ -509,10 +509,7 @@ marcogeo_claves <- function(estado, edicion, mapa) {
     }
     return(omision)
   }
-  if (length(estado) == 0 || anyNA(estado)) {
-    detener("`estado` debe ser el nombre o la clave de una o varias entidades, o \"nacional\".")
-  }
-  claves <- unique(vapply(as.list(estado), marcogeo_entidad, character(1), edicion = edicion))
+  claves <- estados_claves(estado, resolver = function(valor) marcogeo_entidad(valor, edicion))
   if ("00" %in% claves) "00" else sort(claves)
 }
 

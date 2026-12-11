@@ -135,9 +135,10 @@ test_that("EN VIVO: cpv_intercensal() lee los principales resultados por localid
   expect_true(sum(niveles == "agregado") / 5 >= 30)
   expect_identical(nchar(unique(todos$CVEGEO)), rep(9L, length(unique(todos$CVEGEO))))
 
-  # Los 341 indicadores son numeros. Si alguno queda como texto, el INEGI usa
-  # una marca de dato faltante distinta de "MI" (muestra insuficiente) y "NA"
-  # (no aplica), que son las que describe el descriptor de la base
+  # Los 341 indicadores son numeros, salvo los que traen "MI" (muestra
+  # insuficiente), que se conserva como texto. Si un indicador queda como
+  # texto por otro valor, el INEGI usa una marca distinta de "MI" y "NA" (no
+  # aplica), que son las que describe el descriptor de la base
   claves <- c("CVEGEO", "CVE_ENT", "NOM_ENT", "CVE_MUN", "NOM_MUN", "CVE_LOC", "NOM_LOC", "ESTIMADOR")
   expect_identical(names(todos)[seq_along(claves)], claves)
   indicadores <- setdiff(names(todos), claves)
@@ -145,12 +146,40 @@ test_that("EN VIVO: cpv_intercensal() lee los principales resultados por localid
   texto <- indicadores[vapply(todos[indicadores], is.character, logical(1))]
   otras <- unique(unlist(lapply(todos[texto], function(x) {
     x <- trimws(x[!is.na(x)])
-    x[!grepl("^-?[0-9]+(\\.[0-9]+)?$", x)]
+    x[is.na(suppressWarnings(as.numeric(x)))]
   })))
   cat("[en vivo] 2025 resultados indicadores que quedaron como texto: ", length(texto), " (",
       paste(utils::head(texto, 10), collapse = ", "), "); valores no numericos: ",
       paste(utils::head(otras, 10), collapse = " | "), "\n", sep = "")
-  expect_length(texto, 0)
+  expect_identical(setdiff(otras, "MI"), character())
+  expect_gt(length(texto), 0)
+  # "MI" solo esta en municipios: el tipo se decide con las filas que se
+  # devuelven, asi que las localidades (el valor por omision), las entidades y
+  # el pais tienen todos los indicadores como numero
+  con_mi <- unique(todos$CVE_ENT[rowSums(todos[texto] == "MI", na.rm = TRUE) > 0])
+  cat("[en vivo] 2025 resultados entidades con municipios de muestra insuficiente: ", length(con_mi), " (",
+      paste(con_mi, collapse = ", "), "); municipios: ",
+      length(unique(todos$CVEGEO[rowSums(todos[texto] == "MI", na.rm = TRUE) > 0])), "\n", sep = "")
+  de_texto <- function(d) sum(vapply(d[intersect(indicadores, names(d))], is.character, logical(1)))
+  for (un_nivel in c("localidad", "entidad", "nacional", "municipio")) {
+    parte <- suppressMessages(cpv_intercensal(2025, "resultados", nivel = un_nivel))
+    cat("[en vivo] 2025 resultados nivel = ", un_nivel, ": ", nrow(parte), " filas; indicadores como texto: ",
+        de_texto(parte), " de ", length(indicadores), "\n", sep = "")
+    if (un_nivel == "municipio") {
+      expect_identical(de_texto(parte), length(texto))
+    } else {
+      expect_identical(de_texto(parte), 0L)
+    }
+  }
+  sin_mi <- setdiff(sprintf("%02d", 1:32), con_mi)[1]
+  parte <- suppressMessages(cpv_intercensal(2025, "resultados", estado = sin_mi, nivel = "municipio"))
+  cat("[en vivo] 2025 resultados municipios de la entidad ", sin_mi, " (sin muestra insuficiente): ",
+      "indicadores como texto: ", de_texto(parte), "\n", sep = "")
+  expect_identical(de_texto(parte), 0L)
+  parte <- suppressMessages(cpv_intercensal(2025, "resultados", estado = con_mi[1], nivel = "municipio"))
+  cat("[en vivo] 2025 resultados municipios de la entidad ", con_mi[1], " (con muestra insuficiente): ",
+      "indicadores como texto: ", de_texto(parte), "\n", sep = "")
+  expect_gt(de_texto(parte), 0)
   enteros <- sum(vapply(todos[indicadores], is.integer, logical(1)))
   cat("[en vivo] 2025 resultados indicadores: ", enteros, " enteros y ", length(indicadores) - enteros,
       " con decimales. Nombres: ", paste(indicadores, collapse = " "), "\n", sep = "")
@@ -183,7 +212,8 @@ test_that("EN VIVO: cpv_intercensal() lee los principales resultados por localid
         paste(names(tapply(por_fila, nivel_crudo, sum)), tapply(por_fila, nivel_crudo, sum), sep = "=", collapse = ", "),
         "\n", sep = "")
   }
-  expect_true(all(marcas[!is.na(marcas)] %in% poblacion_faltantes("resultados")))
+  expect_true(all(marcas[!is.na(marcas)] %in% c("MI", "NA")))
+  expect_identical(poblacion_faltantes("resultados"), "NA")
 
   # Nombres: el descriptor dice que un asterisco marca los municipios censados
   # y dos, los de muestra insuficiente

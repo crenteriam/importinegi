@@ -59,7 +59,10 @@ test_that("el cuestionario ampliado se asigna a los 26 trimestres en que se apli
 
 test_that("el a\u00f1o y el trimestre se validan sin descargar", {
   withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
-  expect_error(enoe(), "Falta indicar el a\u00f1o en `year` \\(un solo valor\\).*de 2005 a 2026.*bases_importinegi\\(\"enoe\"\\)")
+  expect_error(
+    enoe(),
+    "Falta indicar el a\u00f1o en `year` \\(un solo valor\\). A\u00f1os disponibles en enoe\\(\\): 2005, 2006, .*2026.*bases_importinegi\\(\"enoe\"\\)"
+  )
   expect_error(enoe(NA, "trim1"), "Falta indicar el a\u00f1o en `year`")
   expect_error(enoe(c(2024, 2025), 1), "Falta indicar el a\u00f1o en `year`")
   expect_error(enoe("dos mil", 1), "`year = \"dos mil\"` no es un a\u00f1o")
@@ -70,21 +73,30 @@ test_that("el a\u00f1o y el trimestre se validan sin descargar", {
   expect_error(enoe(2024, 5), "`trimestre = 5` no es un trimestre")
   expect_error(enoe(2024, "primero"), "`trimestre = \"primero\"` no es un trimestre.*o el n\u00famero del trimestre")
   # Trimestres que no existen
+  # Un año sin encuesta: la forma comun del paquete, con los años de enoe()
   expect_error(
     enoe(2004, 4),
-    "La ENOE del cuarto trimestre de 2004 no existe.*del primer trimestre de 2005 al tercer trimestre de 2026"
+    "`year = 2004` no est\u00e1 disponible. A\u00f1os disponibles en enoe\\(\\): 2005, 2006, .*Los trimestres se consultan con bases_importinegi\\(\"enoe\"\\)"
   )
+  expect_error(enoe(2090, 1), "`year = 2090` no est\u00e1 disponible. A\u00f1os disponibles en enoe\\(\\)")
+  expect_error(enoe(2024.5, 1), "`year = 2024.5` no es un a\u00f1o")
   # 2020-T2: el mensaje remite a etoe()
   expect_error(
     enoe(2020, "trim2"),
     "El INEGI no public\u00f3 la ENOE del segundo trimestre de 2020.*\\(ETOE\\), que es otro proyecto y se descarga con etoe\\(\\): por ejemplo, etoe\\(2020, \"abril\"\\)"
   )
-  expect_error(enoe(2999, 1), "El primer trimestre de 2999 todav\u00eda no ocurre")
+  expect_error(enoe(2999, 1), "`year = 2999` no est\u00e1 disponible. A\u00f1os disponibles en enoe\\(\\)")
+  # Un trimestre del año en curso que todavia no empieza conserva el mensaje
+  # del periodo (solo se puede comprobar antes de octubre)
+  hoy <- as.POSIXlt(Sys.Date())
+  if (hoy$mon < 9) {
+    expect_error(enoe(hoy$year + 1900L, 4), "El cuarto trimestre de [0-9]{4} todav\u00eda no ocurre")
+  }
   # El trimestre se escribe como en la serie 1.x o como numero
   for (trimestre in list("trim3", "TRIM3", " trim3 ", "trim 3", "Trimestre 3", "t3", "3", 3, 3L)) {
     expect_identical(enoe_validar_trimestre(trimestre), 3L)
   }
-  # El a\u00f1o tambien se acepta como texto
+  # El año tambien se acepta como texto
   expect_identical(enoe_elegir("2024", "trim1")$etiqueta, "primer trimestre de 2024")
   expect_true(enoe_elegir(2024, 1)$registrado)
   expect_match(enoe_elegir(2005, 1)$url, "/contenidos/programas/enoe/15ymas/microdatos/2005trim1_dbf[.]zip$")
@@ -113,6 +125,9 @@ test_that("enoe() dice que el valor de `estado` o de `integrar` es una tabla o u
   # Lo que no es una tabla conserva el error de entidad
   expect_error(enoe(2024, 1, estado = "personas"), "No se reconoce la entidad `estado = \"personas\"`", fixed = TRUE)
   expect_error(enoe(2024, 1, estado = 33), "no es una clave de entidad v\u00e1lida")
+  expect_error(enoe(2024, 1, estado = c("nacional", "Colima")), "`estado = \"nacional\"` ya incluye a todas las entidades y no se combina con otras")
+  expect_error(enoe(2024, 1, estado = "todas"), "`estado = \"todas\"` no es una entidad. Para todo el pa\u00eds usa")
+  expect_error(enoe(2024, 1, estado = NA), "`estado` debe ser una o varias entidades")
   # `integrar` es el tercero
   expect_error(
     enoe(2024, 1, "sdem"),
@@ -367,7 +382,7 @@ test_that("integrar = TRUE devuelve una fila por residente y conserva los hogare
     c("N_INF", "P1", "P3", "P4_1", "P4_2", "P6B1", "P6B2", "P4_1_HOG", "P4_2_HOG", "TIPOLEV", "FAC_TRI_HOG", "FAC_MEN_HOG",
       "P1_VIV", "P2_VIV", "P3_VIV", "FAC_TRI_VIV", "FAC_MEN_VIV")
   )
-  # Los residentes sin cuestionario de ocupacion (menores de 12 a\u00f1os) quedan con NA
+  # Los residentes sin cuestionario de ocupacion (menores de 12 años) quedan con NA
   expect_identical(integrada$P1, c("1", "1", NA, "1", "2", "2", "1", NA, NA, NA))
   expect_identical(integrada$P3, c("8343", "2332", NA, "2512", NA, NA, "1321", NA, NA, NA))
   expect_identical(integrada$P6B2, c("009000", "012000", NA, "007500", NA, NA, "015000", NA, NA, NA))
@@ -610,6 +625,13 @@ test_that("`estado` conserva las filas de las entidades indicadas", {
   todas <- enoe_silencio(2024, 1)
   jalisco <- enoe_silencio(2024, 1, estado = "Jalisco")
   expect_named(jalisco, names(todas))
+  # Avisa que descarga el archivo nacional para conservar la entidad
+  expect_message(
+    enoe(2024, 1, estado = "Jalisco"),
+    "El INEGI publica la ENOE del primer trimestre de 2024 en un solo archivo nacional: se descarga ese archivo \\([0-9.]+ [KMG]B\\) y se conservan las filas de Jalisco\\."
+  )
+  expect_false(any(grepl("archivo nacional", testthat::capture_messages(enoe(2024, 1)))))
+  expect_false(any(grepl("archivo nacional", testthat::capture_messages(enoe(2024, 1, estado = "nacional")))))
   expect_identical(vapply(jalisco, nrow, integer(1)), c(coe1 = 1L, coe2 = 1L, hog = 2L, sdem = 2L, viv = 2L))
   for (nombre in names(jalisco)) {
     expect_identical(unique(jalisco[[nombre]]$ENT), "14", info = nombre)

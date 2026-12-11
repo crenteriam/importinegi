@@ -65,7 +65,7 @@ test_that("el a\u00f1o, el mes y la version de los ponderadores se validan sin d
   withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
   expect_error(
     etoe(),
-    "Falta indicar el a\u00f1o en `year` \\(un solo valor\\). La ETOE se levant\u00f3 en abril, mayo y junio de 2020.*bases_importinegi\\(\"etoe\"\\)"
+    "Falta indicar el a\u00f1o en `year` \\(un solo valor\\). A\u00f1os disponibles en etoe\\(\\): 2020. Sus archivos se consultan con bases_importinegi\\(\"etoe\"\\)"
   )
   expect_error(etoe(NA, "abril"), "Falta indicar el a\u00f1o en `year`")
   expect_error(etoe(c(2020, 2021), "abril"), "Falta indicar el a\u00f1o en `year`")
@@ -74,9 +74,9 @@ test_that("el a\u00f1o, el mes y la version de los ponderadores se validan sin d
   # Años sin ETOE: el mensaje remite a enoe()
   expect_error(
     etoe(2019, "abril"),
-    "La ETOE de 2019 no existe: el INEGI solo la levant\u00f3 en abril, mayo y junio de 2020. Los dem\u00e1s periodos se descargan con enoe\\(\\)"
+    "`year = 2019` no est\u00e1 disponible. El INEGI solo levant\u00f3 la ETOE en abril, mayo y junio de 2020; los dem\u00e1s periodos se descargan con enoe\\(\\), la Encuesta Nacional de Ocupaci\u00f3n y Empleo. A\u00f1os disponibles en etoe\\(\\): 2020."
   )
-  expect_error(etoe(2021, 4), "La ETOE de 2021 no existe")
+  expect_error(etoe(2021, 4), "`year = 2021` no est\u00e1 disponible.*enoe\\(\\).*A\u00f1os disponibles en etoe\\(\\): 2020")
   expect_error(
     etoe(2020),
     "Falta indicar el mes en `mes` \\(un solo valor\\). Opciones: \"abril\", \"mayo\" y \"junio\", o el n\u00famero del mes \\(4 a 6\\)"
@@ -460,10 +460,16 @@ test_that("`estado` conserva las filas de las entidades y avisa del alcance de l
   expect_identical(jalisco$sdem$FAC32_NP, c(0L, 0L))
   expect_identical(etoe_silencio(2020, "abril", estado = 14), jalisco)
   expect_identical(etoe_silencio(2020, "abril", estado = c("cdmx", "jal")), todas)
+  # Ademas de su aviso propio, el comun del archivo nacional
+  expect_true(any(grepl(
+    "El INEGI publica la ETOE de abril de 2020 en un solo archivo nacional: se descarga ese archivo \\([0-9.]+ [KMG]B\\) y se conservan las filas de Jalisco\\.",
+    mensajes
+  )))
+  expect_error(etoe(2020, "abril", estado = c("nacional", "Jalisco")), "`estado = \"nacional\"` ya incluye a todas las entidades y no se combina con otras")
   # Sin `estado` o con todo el pais no hay aviso
   expect_false(any(grepl("alcance nacional", testthat::capture_messages(etoe(2020, "abril", tabla = "viv")))))
   mensajes <- testthat::capture_messages(nacional <- etoe(2020, "abril", estado = "nacional"))
-  expect_false(any(grepl("alcance nacional", mensajes)))
+  expect_false(any(grepl("alcance nacional|archivo nacional", mensajes)))
   expect_identical(nacional, todas)
 
   # Con integrar = TRUE: residentes y hogares sin entrevista de la entidad
@@ -510,7 +516,7 @@ test_that("bases_importinegi() lista los meses de la ETOE", {
   withr::local_options(importinegi.registro = NULL)
   bases <- bases_importinegi("etoe")
   # Una fila por mes: cada fila de la tabla es una combinacion distinta de
-  # proyecto, a\u00f1o y base
+  # proyecto, año y base
   expect_identical(nrow(bases), 3L)
   expect_identical(unique(bases$proyecto), "etoe")
   expect_identical(bases$year, rep(2020L, 3))
@@ -523,7 +529,7 @@ test_that("bases_importinegi() lista los meses de la ETOE", {
   expect_identical(unique(bases$tablas), "coe1, coe2, hog, sdem, viv")
   expect_identical(unique(bases$cobertura), "nacional")
   expect_identical(unique(bases$formato), "dbf")
-  # El tama\u00f1o es el del archivo que se descarga por omision
+  # El tamaño es el del archivo que se descarga por omision
   expect_identical(bases$tamano_mb, c(2.4, 2.2, 2.6))
   expect_identical(bases_importinegi("etoe", 2020), bases)
   expect_identical(bases_importinegi("ETOE"), bases)

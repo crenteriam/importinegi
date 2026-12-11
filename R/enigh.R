@@ -645,6 +645,13 @@ enigh_obtener <- function(programa, year, tabla, omision = FALSE, estado = NULL)
   }
   archivos <- enigh_archivos(programa, year)
   plan <- archivos[match(tablas, archivos$tabla), , drop = FALSE]
+  if (!is.null(entidades)) {
+    propios <- !duplicated(plan$url)
+    avisar_archivo_nacional(
+      if (nrow(plan) == 1) paste0("la tabla ", comillas(plan$tabla)) else "estas tablas",
+      entidades, tamano_texto(plan$bytes[propios]), archivos = sum(propios)
+    )
+  }
   enigh_avisar_grande(plan, entidades)
   enigh_avisar_factor(programa, year, tablas)
   descriptor <- enigh_descriptor(programa, year)

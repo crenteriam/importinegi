@@ -108,6 +108,9 @@ test_that("el a\u00f1o y el modulo se validan", {
   expect_error(cngmd(2012, "agua"), "`year = 2012` no est\u00e1 disponible")
   expect_error(cngmd("dos mil", "agua"), "no es un a\u00f1o")
   expect_error(cngmd(2025), "Falta indicar el m\u00f3dulo en `modulo`.*\"proteccion_civil\"")
+  # Un valor que no es texto no es un modulo que falta
+  expect_error(cngmd(2025, modulo = 1), "`modulo = 1` no es una opci\u00f3n v\u00e1lida. M\u00f3dulos de cngmd\\(2025\\)")
+  expect_error(cngmd(2025, modulo = TRUE), "`modulo = TRUE` no es una opci\u00f3n v\u00e1lida")
   expect_error(cngmd(2025, "salud", "x"), "`modulo = \"salud\"` no es una opci\u00f3n v\u00e1lida")
   expect_error(
     cngmd(2015, "proteccion_civil", "x"),
@@ -130,7 +133,14 @@ test_that("`tabla` y `estado` se validan antes de descargar", {
   expect_identical(gobierno_validar_tabla("Cat\u00e1logos"), "catalogos")
   expect_identical(gobierno_validar_tabla("\u00cdndice"), "indice")
   expect_null(gobierno_entidades(NULL))
-  expect_null(gobierno_entidades(c("Jalisco", "nacional")))
+  expect_error(gobierno_entidades(c("Jalisco", "nacional")), "`estado = \"nacional\"` ya incluye a todas las entidades y no se combina con otras")
+  expect_error(
+    cngmd(2025, "ayuntamiento", "ayuntamientos", estado = c("nacional", "Colima")),
+    "`estado = \"nacional\"` ya incluye a todas las entidades y no se combina con otras. Usa `estado = \"nacional\"` para todo el pa\u00eds, o indica solo las entidades que necesitas."
+  )
+  expect_error(cngmd(2025, "ayuntamiento", "ayuntamientos", estado = "todas"),
+               "`estado = \"todas\"` no es una entidad. Para todo el pa\u00eds usa `estado = \"nacional\"`")
+  expect_error(cngmd(2025, "ayuntamiento", "ayuntamientos", estado = NA), "`estado` debe ser una o varias entidades")
   expect_identical(gobierno_entidades(c("jal", 6, "Jalisco")), c("14", "06"))
 })
 
@@ -389,6 +399,21 @@ test_that("`estado` conserva las filas de las entidades pedidas", {
   expect_identical(nrow(ayuntamientos_2025(tabla = "m1s1p3", estado = "Yucat\u00e1n")), 0L)
   todas <- ayuntamientos_2025(estado = "ags")
   expect_identical(vapply(todas, nrow, integer(1)), c(m1s1p1 = 1L, m1s1p3 = 1L, m1s1p12a = 1L))
+})
+
+test_that("cngmd() avisa que descarga el archivo nacional para conservar las entidades pedidas", {
+  censo_local()
+  expect_message(
+    cngmd(2025, "ayuntamiento", "ayuntamientos", tabla = "m1s1p3", estado = c("col", 1)),
+    "El INEGI publica este tema en un solo archivo nacional: se descarga ese archivo \\([0-9.]+ [KMG]B\\) y se conservan las filas de Colima, Aguascalientes\\."
+  )
+  # Sin `estado` y con "nacional" no hay nada que avisar
+  mensajes <- testthat::capture_messages(cngmd(2025, "ayuntamiento", "ayuntamientos", tabla = "m1s1p3"))
+  expect_false(any(grepl("archivo nacional", mensajes)))
+  mensajes <- testthat::capture_messages(
+    cngmd(2025, "ayuntamiento", "ayuntamientos", tabla = "m1s1p3", estado = "nacional")
+  )
+  expect_false(any(grepl("archivo nacional", mensajes)))
 })
 
 test_that("se leen los zip con \"\\\" como separador y la clave numerica de 2021", {

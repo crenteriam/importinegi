@@ -100,6 +100,7 @@ test_that("el a\u00f1o y el modulo se validan", {
   expect_error(cndhf(2016, "estructura", "consejo"), "`year = 2016` no est\u00e1 disponible")
   expect_error(cndhf("dos mil", "estructura"), "no es un a\u00f1o")
   expect_error(cndhf(2025), "Falta indicar el m\u00f3dulo en `modulo`.*\"estructura\", \"proteccion\"")
+  expect_error(cndhf(2025, modulo = 1), "`modulo = 1` no es una opci\u00f3n v\u00e1lida. M\u00f3dulos de cndhf\\(2025\\)")
   expect_error(cndhf(2025, "ayuntamiento", "consejo"), "`modulo = \"ayuntamiento\"` no es una opci\u00f3n v\u00e1lida")
   # El modulo acepta mayusculas y acentos
   expect_identical(gobierno_validar_modulo("cndhf", 2025, "Protecci\u00f3n"), "proteccion")

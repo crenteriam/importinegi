@@ -190,19 +190,16 @@ enoe_bases <- function() {
 
 # Validacion de los argumentos -------------------------------------------------
 
+# Los años de la funcion van del primero del registro al año en curso: el
+# INEGI publica un trimestre nuevo cada tres meses y enoe() busca en su sitio
+# los posteriores al registro (ver enoe_elegir()). Cuando el año existe y el
+# trimestre no, el error es el del periodo.
 enoe_validar_year <- function(year, trimestres) {
-  disponibles <- paste0(
-    "A\u00f1os disponibles en enoe(): de ", min(trimestres$year), " a ", max(trimestres$year),
-    ". Los trimestres se consultan con bases_importinegi(\"enoe\")."
+  hoy <- as.POSIXlt(Sys.Date())$year + 1900L
+  validar_year(
+    year, seq(min(trimestres$year), max(max(trimestres$year), hoy)), "enoe",
+    cierre = " Los trimestres se consultan con bases_importinegi(\"enoe\")."
   )
-  if (is.null(year) || length(year) != 1 || is.na(year)) {
-    detener("Falta indicar el a\u00f1o en `year` (un solo valor). ", disponibles)
-  }
-  numero <- suppressWarnings(as.integer(as.character(year)))
-  if (is.na(numero) || !grepl("^[0-9]{4}$", trimws(as.character(year)))) {
-    detener("`year = ", comillas(year), "` no es un a\u00f1o. ", disponibles)
-  }
-  numero
 }
 
 # El trimestre se acepta como en la serie 1.x ("trim1" a "trim4") o como numero.
@@ -456,10 +453,9 @@ enoe_leer_tabla <- function(zip, ruta, entidades = NULL) {
   on.exit(unlink(carpeta, recursive = TRUE), add = TRUE)
   datos <- leer_dbf(buscar_archivos(carpeta, extension = "dbf", exigir = TRUE)[1])
   names(datos) <- toupper(names(datos))
-  # foreign::read.dbf() numera las filas con texto y agrega el atributo
-  # "data_types", que se pierde al elegir filas: se quitan para que las tablas
-  # tengan la misma forma con y sin `estado`
-  rownames(datos) <- NULL
+  # foreign::read.dbf() agrega el atributo "data_types", que se pierde al
+  # elegir filas: se quita para que las tablas tengan la misma forma con y sin
+  # `estado`
   attr(datos, "data_types") <- NULL
   if (!is.null(entidades)) {
     datos <- enoe_filtrar_entidades(datos, entidades)
@@ -699,6 +695,9 @@ enoe_obtener <- function(year, trimestre, integrar, tabla, estado) {
   integrar <- enoe_validar_integrar(integrar)
   pedidas <- enoe_validar_tabla(tabla)
   entidades <- enoe_entidades(estado)
+  if (!is.null(entidades)) {
+    avisar_archivo_nacional(paste("la ENOE del", elegido$etiqueta), entidades, elegido$tamano)
+  }
 
   zip <- enoe_descargar(elegido)
   if (!isTRUE(getOption("importinegi.cache", FALSE))) {

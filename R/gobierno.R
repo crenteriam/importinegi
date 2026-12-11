@@ -170,8 +170,11 @@ gobierno_validar_modulo <- function(programa, year, modulo) {
   temas <- gobierno_temas(programa, year)
   propios <- intersect(todos, temas$modulo)
   disponibles <- paste0("M\u00f3dulos de ", programa, "(", year, "): ", enumerar(propios), ".")
-  if (is.null(modulo) || length(modulo) != 1 || is.na(modulo) || !is.character(modulo)) {
+  if (is.null(modulo) || length(modulo) != 1 || is.na(modulo)) {
     detener("Falta indicar el m\u00f3dulo en `modulo` (un solo valor). ", disponibles)
+  }
+  if (!is.character(modulo)) {
+    detener("`modulo = ", comillas(modulo), "` no es una opci\u00f3n v\u00e1lida. ", disponibles)
   }
   buscado <- gsub(" ", "_", normalizar_texto(modulo), fixed = TRUE)
   if (!buscado %in% todos) {
@@ -277,10 +280,7 @@ gobierno_entidades <- function(estado) {
   if (is.null(estado)) {
     return(NULL)
   }
-  if (length(estado) == 0 || anyNA(estado)) {
-    detener("`estado` debe ser una o varias entidades (nombre, abreviatura o clave) o \"nacional\".")
-  }
-  claves <- unique(vapply(as.list(estado), estado_clave, character(1)))
+  claves <- estados_claves(estado)
   if ("00" %in% claves) NULL else claves
 }
 
@@ -766,6 +766,9 @@ gobierno_obtener <- function(programa, year, modulo, tema, tabla, estado = NULL)
   tabla <- gobierno_validar_tabla(tabla, programa)
   entidades <- gobierno_entidades(estado)
   etiqueta <- paste0("\"", elegido$tema, "\" (", year, ")")
+  if (!is.null(entidades)) {
+    avisar_archivo_nacional("este tema", entidades, elegido$tamano)
+  }
 
   zip <- inegi_descargar(elegido$url, tamano = elegido$tamano)
   if (!isTRUE(getOption("importinegi.cache", FALSE))) {

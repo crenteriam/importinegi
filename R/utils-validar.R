@@ -35,10 +35,12 @@ validar_escalar <- function(valor, argumento) {
 # Valida `year` contra los años de una funcion y lo devuelve como entero. Los
 # tres errores tienen la forma comun del paquete: falta el año, no es un año
 # (texto, decimales, TRUE) o no esta disponible. `nota` es un texto que se
-# agrega al tercero, o una funcion que lo arma con el año ya leido.
-validar_year <- function(year, propios, funcion, nota = "") {
+# agrega al tercero, o una funcion que lo arma con el año ya leido. `cierre`
+# es una frase que se agrega al final de los tres (por ejemplo, donde se
+# consultan los periodos de cada año).
+validar_year <- function(year, propios, funcion, nota = "", cierre = "") {
   propios <- sort(unique(propios))
-  disponibles <- paste0("A\u00f1os disponibles en ", funcion, "(): ", enumerar(propios), ".")
+  disponibles <- paste0("A\u00f1os disponibles en ", funcion, "(): ", enumerar(propios), ".", cierre)
   if (is.null(year) || length(year) != 1 || is.na(year)) {
     detener("Falta indicar el a\u00f1o en `year` (un solo valor). ", disponibles)
   }

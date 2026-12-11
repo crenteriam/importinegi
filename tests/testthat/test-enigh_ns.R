@@ -181,10 +181,12 @@ test_that("enigh_ns() valida `estado` antes de descargar y antes de avisar", {
   expect_error(enigh_ns(2024, estado = "Jalisko"), "Jalisco")
   expect_error(enigh_ns(2024, tabla = "poblacion", estado = 40), "no es una clave de entidad v\u00e1lida")
   expect_error(enigh_ns(2024, estado = NA), "`estado` debe ser una o varias entidades")
+  expect_error(enigh_ns(2024, estado = c("nacional", "Jalisco")), "`estado = \"nacional\"` ya incluye a todas las entidades y no se combina con otras")
+  expect_error(enigh_ns(2024, estado = "todas"), "`estado = \"todas\"` no es una entidad. Para todo el pa\u00eds usa")
   expect_error(enigh_ns(2024, estado = character()), "`estado` debe ser una o varias entidades")
   mensajes <- testthat::capture_messages(try(enigh_ns(2024, estado = "Jalisko"), silent = TRUE))
   expect_identical(mensajes, character())
-  # Un texto vacio y una clave con decimales, en espa\u00f1ol
+  # Un texto vacio y una clave con decimales, en español
   expect_error(enigh_ns(2024, estado = ""), "No se reconoce la entidad `estado = \"\"`", fixed = TRUE)
   expect_error(enigh_ns(2024, estado = 9.5), "`estado = 9.5` no es una clave de entidad v\u00e1lida")
   expect_identical(descargas_enigh(servidor), 0L)
@@ -383,6 +385,19 @@ test_that("`estado` conserva las filas de la entidad, que se toma del folio de l
   jalisco <- enigh_ns(year = 2024, tabla = "concentrado", estado = "Jalisco")
   # El archivo es nacional: se descarga igual
   expect_identical(descargas_enigh(servidor), 2L)
+  # Avisa que descarga el archivo nacional para conservar la entidad
+  expect_message(
+    enigh_ns(2024, tabla = "concentrado", estado = "Jalisco"),
+    "El INEGI publica la tabla \"concentrado\" en un solo archivo nacional: se descarga ese archivo \\([0-9.]+ [KMG]B\\) y se conservan las filas de Jalisco\\."
+  )
+  expect_message(
+    enigh_ns(2024, tabla = c("concentrado", "viviendas"), estado = c("Jalisco", "Colima")),
+    "El INEGI publica estas tablas solo en archivos nacionales: se descargan esos archivos \\([0-9.]+ [KMG]B en total\\) y se conservan las filas de Jalisco, Colima\\."
+  )
+  sin_estado <- testthat::capture_messages(enigh_ns(2024, tabla = "concentrado"))
+  expect_false(any(grepl("archivo nacional", sin_estado)))
+  todo <- testthat::capture_messages(enigh_ns(2024, tabla = "concentrado", estado = "nacional"))
+  expect_false(any(grepl("se conservan las filas", todo)))
   expect_s3_class(jalisco, "data.frame")
   expect_identical(names(jalisco), names(completo))
   # Una vivienda urbana y una rural de Jalisco

@@ -263,9 +263,11 @@ test_that("cpv_censo() valida la entidad y el nivel antes de descargar", {
   servidor <- censo_local()
   expect_error(cpv_censo(2010, estado = "Colimaa"), "No se reconoce la entidad.*Colima")
   expect_error(cpv_censo(2010, estado = 40), "no es una clave de entidad v\u00e1lida")
-  expect_error(cpv_censo(2010, estado = c("nacional", "Colima")), "no se combina con otras entidades")
-  expect_error(cpv_censo(2010, estado = character()), "Falta indicar `estado`: una o varias entidades, o \"nacional\"")
-  expect_error(cpv_censo(2010, estado = "todas"), "No se reconoce la entidad `estado = \"todas\"`")
+  expect_error(cpv_censo(2010, estado = c("nacional", "Colima")), "`estado = \"nacional\"` ya incluye a todas las entidades y no se combina con otras")
+  expect_error(cpv_censo(2010, estado = character()),
+               "`estado` debe ser una o varias entidades \\(nombre, abreviatura o clave\\) o \"nacional\"")
+  expect_error(cpv_censo(2010, estado = "todas"),
+               "`estado = \"todas\"` no es una entidad. Para todo el pa\u00eds usa `estado = \"nacional\"`")
   expect_error(cpv_censo(2010, estado = "Colima", nivel = "nacional"), "solo est\u00e1 en el archivo nacional")
   expect_error(cpv_censo(2010, estado = "Colima", nivel = "manzana"), "no es una opci\u00f3n v\u00e1lida para la base \"iter\"")
   expect_error(cpv_censo(2010, estado = "Colima", nivel = c("todos", "entidad")), "no es una opci\u00f3n v\u00e1lida")
