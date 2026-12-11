@@ -2915,12 +2915,15 @@ fidelidad_enigh_ejemplos <- function() {
 #   d2  serie tradicional de 1992: el hogar de ingresos que no esta en el concentrado
 #   d3  EST_DIS y UPM del concentrado contra los de hogares (2008 y 2010, las dos series)
 #   d4  nombres de fila: clase y memoria con y sin ellos, en una tabla mediana
+#   d5  memoria de la tabla de gastos del hogar (filtro "memoria")
+#   d6  clave de la entidad en cada tabla de la serie tradicional y de la Nueva
+#       construccion (filtro "entidad"; regla E-6)
 fidelidad_enigh_detalle <- function() {
   emitir("inicio", "enigh_detalle", R.version.string)
   options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_enigh"))
   callado <- function(expr) suppressMessages(expr)
   resumen <- function(x) paste(sprintf("%.4f", stats::quantile(x, c(0, 0.01, 0.25, 0.5, 0.75, 0.99, 1), na.rm = TRUE)), collapse = "/")
-  solo_memoria <- identical(filtro, "memoria")
+  solo_memoria <- !is.na(filtro)
   if (!solo_memoria) tryCatch({
     t <- callado(enigh_tradicional(2000, c("concentrado", "hogares", "ingresos", "erogaciones")))
     h <- stats::setNames(t$hogares$FACTOR, t$hogares$FOLIO)
@@ -3022,6 +3025,114 @@ fidelidad_enigh_detalle <- function() {
         rm(d, r)
         invisible(gc())
       }, error = function(e) emitir("d5", paste(caso[[1]], "gastohogar"), "ERROR", recortar(conditionMessage(e), 300)))
+    }
+  }
+  # d6: donde esta la clave de la entidad. Para cada edicion: la entidad de cada
+  # vivienda segun UBICA_GEO (del concentrado, de hogares o de viviendas) y, en
+  # cada tabla, las columnas con geografia, el folio y si sus dos primeros
+  # digitos (o los de otra posicion) son la entidad.
+  if (identical(filtro, "entidad")) {
+    geo <- "UBICA|^ENT|ENTIDAD|^EDO|ESTADO|^MUN|GEO|^LOC$|^CVE"
+    validas <- sprintf("%02d", 1:32)
+    anchos <- function(x) paste(utils::head(sort(unique(nchar(x[!is.na(x)]))), 5), collapse = "/")
+    con_ceros <- function(x) {
+      x <- trimws(as.character(x))
+      ancho <- suppressWarnings(max(nchar(x), na.rm = TRUE))
+      ifelse(is.na(x), NA_character_, gsub(" ", "0", formatC(x, width = ancho, flag = " ")))
+    }
+    folio_de <- function(d) {
+      if ("FOLIOVIV" %in% names(d)) return(list(nombre = "FOLIOVIV", valor = as.character(d$FOLIOVIV)))
+      if ("FOLIO" %in% names(d)) return(list(nombre = "FOLIO", valor = as.character(d$FOLIO)))
+      NULL
+    }
+    for (programa in c("enigh_tradicional", "enigh_nc")) {
+      archivos <- interno("enigh_archivos")(programa)
+      for (y in sort(unique(archivos$year))) {
+        tryCatch({
+          tablas <- archivos$tabla[archivos$year == y]
+          # Tabla por tabla, con la copia local: asi una tabla que falle no
+          # impide ver las demas
+          t <- list()
+          for (tabla in tablas) {
+            leida <- tryCatch(callado(interno(programa)(y, tabla)), error = function(e) e)
+            if (inherits(leida, "error")) {
+              emitir("d6", paste(programa, y, tabla, sep = "/"), "ERROR", recortar(conditionMessage(leida), 120))
+            } else {
+              t[[tabla]] <- leida
+            }
+          }
+          # Entidad de cada vivienda segun UBICA_GEO
+          referencia <- NULL
+          origenes <- character()
+          for (origen in c("concentrado", "hogares", "viviendas")) {
+            d <- t[[origen]]
+            folio <- if (is.null(d)) NULL else folio_de(d)
+            if (is.null(d) || !"UBICA_GEO" %in% names(d) || is.null(folio)) {
+              next
+            }
+            u <- d$UBICA_GEO
+            entidad <- substr(con_ceros(u), 1, 2)
+            propia <- stats::setNames(entidad, folio$valor)
+            propia <- propia[!duplicated(names(propia))]
+            por_entidad <- table(entidad[!duplicated(folio$valor)])
+            contra <- if (is.null(referencia)) "" else {
+              comunes <- intersect(names(propia), names(referencia))
+              sprintf(" comunes_con_referencia=%d iguales=%d", length(comunes), sum(propia[comunes] == referencia[comunes], na.rm = TRUE))
+            }
+            origenes <- c(origenes, sprintf(
+              "%s.UBICA_GEO: clase=%s anchos=%s NA=%d entidades=%d validas=%d viviendas_por_entidad(min/max)=%d/%d ej=%s%s",
+              origen, class(u)[1], anchos(as.character(u)), sum(is.na(u)), length(por_entidad),
+              sum(names(por_entidad) %in% validas), min(por_entidad), max(por_entidad),
+              paste(utils::head(unique(as.character(u)), 4), collapse = ","), contra
+            ))
+            if (is.null(referencia)) {
+              referencia <- propia
+            }
+          }
+          do.call(emitir, c(list("d6", paste(programa, y, sep = "/"), paste0("tablas=", length(t)),
+                                 if (is.null(referencia)) "sin UBICA_GEO en concentrado, hogares ni viviendas" else paste0("viviendas_con_entidad=", length(referencia))),
+                            as.list(origenes)))
+          for (nombre in names(t)) {
+            d <- t[[nombre]]
+            columnas_geo <- grep(geo, names(d), value = TRUE)
+            de_geo <- vapply(columnas_geo, function(columna) {
+              valores <- d[[columna]]
+              sprintf("%s:%s:%s:ej=%s", columna, class(valores)[1],
+                      if (is.character(valores)) anchos(valores) else paste(range(valores, na.rm = TRUE), collapse = "..")
+                      , paste(utils::head(unique(as.character(valores)), 3), collapse = ","))
+            }, character(1))
+            folio <- folio_de(d)
+            campos <- c(paste0("forma=", nrow(d), "x", ncol(d)), paste0("primeras=", paste(utils::head(names(d), 8), collapse = ",")),
+                        paste0("geo=", if (length(de_geo) == 0) "ninguna" else paste(de_geo, collapse = " ")))
+            if (is.null(folio)) {
+              campos <- c(campos, "folio=ninguno")
+            } else {
+              valor <- folio$valor
+              prefijo <- substr(valor, 1, 2)
+              campos <- c(campos, sprintf("folio=%s clase=%s anchos=%s NA=%d ej=%s", folio$nombre, class(d[[folio$nombre]])[1], anchos(valor),
+                                          sum(is.na(valor)), paste(utils::head(unique(valor), 3), collapse = ",")),
+                          sprintf("prefijo2: distintos=%d validos=%d filas_con_prefijo_valido=%d de %d", length(unique(prefijo)),
+                                  sum(unique(prefijo) %in% validas), sum(prefijo %in% validas), length(prefijo)))
+              if (!is.null(referencia)) {
+                de_referencia <- unname(referencia[valor])
+                con <- !is.na(de_referencia)
+                ancho <- suppressWarnings(max(nchar(valor), na.rm = TRUE))
+                por_posicion <- vapply(seq_len(max(ancho - 1, 1)), function(k) sum(substr(valor[con], k, k + 1) == de_referencia[con]), numeric(1))
+                campos <- c(campos, sprintf("referencia: filas_con_vivienda_en_referencia=%d de %d prefijo_igual=%d mejor_posicion=%d (%d) por_posicion=%s",
+                                            sum(con), length(con), sum(prefijo[con] == de_referencia[con]), which.max(por_posicion), max(por_posicion),
+                                            paste(por_posicion, collapse = "/")))
+                if ("UBICA_GEO" %in% names(d)) {
+                  propia <- substr(con_ceros(d$UBICA_GEO), 1, 2)
+                  campos <- c(campos, sprintf("propia: UBICA_GEO igual a referencia=%d de %d", sum(propia[con] == de_referencia[con], na.rm = TRUE), sum(con)))
+                }
+              }
+            }
+            do.call(emitir, c(list("d6", paste(programa, y, nombre, sep = "/")), as.list(campos)))
+          }
+          rm(t)
+          invisible(gc())
+        }, error = function(e) emitir("d6", paste(programa, y, sep = "/"), "ERROR", recortar(conditionMessage(e), 300)))
+      }
     }
   }
   emitir("fin", "enigh_detalle")
