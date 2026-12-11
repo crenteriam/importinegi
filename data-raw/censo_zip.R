@@ -185,6 +185,10 @@ censo_resumir <- function(indice) {
   )
 }
 
+censo_finales <- new.env()
+censo_finales$revisados <- 0
+censo_finales$rechazados <- 0
+
 censo_leer <- function(url, respuesta) {
   if (inherits(respuesta, "httr2_http") && !is.null(respuesta$resp)) {
     respuesta <- respuesta$resp
@@ -207,6 +211,15 @@ censo_leer <- function(url, respuesta) {
     httr2::resp_body_raw(tramo)
   }
   indice <- tryCatch(censo_indice(cola, total, leer), error = function(e) paste("error:", conditionMessage(e)))
+  # La regla con que el paquete decide si un zip descargado esta completo
+  # (zip_completo()) debe aceptar todos los zip del INEGI: se anota cada uno
+  # que no la cumple.
+  valido <- tryCatch(isTRUE(ns("zip_final_valido")(cola, total, leer)), error = function(e) NA)
+  censo_finales$revisados <- censo_finales$revisados + 1
+  if (!isTRUE(valido)) {
+    censo_finales$rechazados <- censo_finales$rechazados + 1
+    cat("@@|final|rechazado|", url, "|", total, "|", valido, "\n", sep = "")
+  }
   resumen <- censo_resumir(indice)
   resumen$total <- total
   resumen
@@ -234,6 +247,7 @@ resumir_censo <- function(censo) {
   if (nrow(leidos) < nrow(censo)) {
     print(utils::head(sort(table(censo$nota[!censo$leido]), decreasing = TRUE), 10))
   }
+  cat("@@|final|resumen|revisados=", censo_finales$revisados, "|rechazados=", censo_finales$rechazados, "\n", sep = "")
   cat("Entradas en total:", format(sum(leidos$entradas), big.mark = ","),
       "| contenido descomprimido:", round(sum(leidos$descomprimido) / 1024^3, 1), "GB\n")
   medidas <- c("no_ascii", "utf8_bandera", "utf8_sin_bandera", "otra_codificacion", "barra", "puntos", "absolutas",

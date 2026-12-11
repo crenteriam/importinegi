@@ -917,7 +917,7 @@ test_that("producto por entidad: errores del servidor y del contenido", {
   # Producto que no esta en el servidor: no hay respuesta parcial
   expect_error(
     suppressMessages(sig_mg(2018, "municipios", estado = "Colima", version = "junio")),
-    "c\u00f3digo 200 a la descarga parcial de .*889463592587_s[.]zip"
+    "El INEGI no tiene publicado el archivo .*889463592587_s[.]zip"
   )
   # Producto sin el zip de una entidad
   expect_error(
@@ -1019,4 +1019,71 @@ test_that("bases_importinegi() lista las 26 ediciones del Marco Geoestadistico y
   # Filtros de bases_importinegi()
   expect_identical(nrow(bases_importinegi("sig_mg", year = 2018)), 3L)
   expect_true("sig_mg" %in% bases_importinegi(year = 2010)$proyecto)
+})
+
+# Descargas: producto completo y archivos ya descargados (H-20, H-24, H-25) -------------
+
+test_that("producto por entidad: si el servidor no acepta la descarga parcial, se descarga completo al disco", {
+  servidor <- marcogeo_local()
+  con_rango <- suppressMessages(sig_mg(2018, "municipios", estado = "Colima", version = "febrero"))
+  unlink(file.path(tempdir(), "importinegi", "marcogeo"), recursive = TRUE)
+  memoria_borrar()
+  atender_rango(servidor, FALSE)
+  testthat::local_mocked_bindings(zip_tamano_cola = function() 600)
+  antes <- descargas_sig(servidor)
+  mensajes <- testthat::capture_messages(
+    colima <- sig_mg(2018, "municipios", estado = "Colima", version = "febrero")
+  )
+  despues <- descargas_sig(servidor)
+  # Avisa antes de descargar, con el tamaño del producto
+  expect_match(
+    mensajes[1],
+    "El servidor del INEGI no acept\u00f3 la descarga parcial de 889463526636_s.zip: se descarga el archivo completo \\([0-9.]+ [KMG]B\\), que se conserva durante esta sesi\u00f3n de R\\."
+  )
+  expect_match(mensajes[2], "Descargando 889463526636_s.zip")
+  # La solicitud parcial que se corto y la descarga completa
+  expect_identical(despues$solicitudes - antes$solicitudes, 2)
+  esperar_un_mapa(colima)
+  expect_identical(sf::st_drop_geometry(colima), sf::st_drop_geometry(con_rango))
+  # Otra entidad del mismo producto ya no descarga nada
+  mensajes <- testthat::capture_messages(
+    ags <- sig_mg(2018, "municipios", estado = "Aguascalientes", version = "febrero")
+  )
+  expect_match(mensajes[1], "Usando la copia local de 889463526636_s.zip.", fixed = TRUE)
+  expect_identical(descargas_sig(servidor)$solicitudes, despues$solicitudes)
+  esperar_un_mapa(ags)
+  unlink(file.path(tempdir(), "importinegi", "marcogeo"), recursive = TRUE)
+})
+
+test_that("descarga por capa: si falla un archivo de varios, los ya descargados se conservan", {
+  servidor <- marcogeo_local()
+  antes <- descargas_sig(servidor)$solicitudes
+  # El servidor de prueba no tiene el archivo de Nayarit
+  expect_error(
+    suppressMessages(sig_mg(2025, "municipios", estado = c("Colima", "Nayarit"))),
+    "El INEGI no tiene publicado el archivo .*2025_1_18_MUN[.]zip.* El archivo que ya se descarg\u00f3 se conserva durante esta sesi\u00f3n de R: si repites la llamada, solo se descargar\u00e1n los que faltan\\."
+  )
+  primera <- descargas_sig(servidor)$solicitudes
+  # El servidor de prueba solo cuenta los archivos que entrega: el de Colima
+  expect_identical(primera - antes, 1)
+  # Al repetir, el de Colima no se descarga otra vez
+  mensajes <- testthat::capture_messages(
+    dos <- sig_mg(2025, "municipios", estado = c("Colima", "Aguascalientes"))
+  )
+  expect_true(any(grepl("Usando la copia local de 2025_1_06_MUN.zip.", mensajes, fixed = TRUE)))
+  expect_identical(descargas_sig(servidor)$solicitudes - primera, 1)
+  esperar_un_mapa(dos)
+  expect_identical(sort(unique(dos$CVE_ENT)), c("01", "06"))
+  # Cuando todo se lee bien, no queda nada en la carpeta de la sesion
+  expect_false(any(file.exists(ruta_reintento(c(
+    marcogeo_url_capa(2025, "06", "MUN"), marcogeo_url_capa(2025, "01", "MUN")
+  )))))
+})
+
+test_that("descarga por capa: un archivo que no se puede leer no queda en la carpeta temporal", {
+  servidor <- marcogeo_local()
+  antes <- list.files(tempdir(), pattern = "^importinegi_.*[.]zip$")
+  testthat::local_mocked_bindings(marcogeo_leer = function(...) stop("lectura fallida"))
+  expect_error(suppressMessages(sig_mg(2025, "municipios", estado = "Colima")), "lectura fallida")
+  expect_identical(list.files(tempdir(), pattern = "^importinegi_.*[.]zip$"), antes)
 })

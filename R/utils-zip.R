@@ -9,7 +9,7 @@
 # zip, como las da utils::unzip(list = TRUE)) solo extrae esos archivos.
 inegi_descomprimir <- function(zip, anidados = TRUE, archivos = NULL) {
   if (!es_zip(zip)) {
-    detener("El archivo ", basename(zip), " no es un zip v\u00e1lido.")
+    detener("El archivo ", nombre_inegi(zip), " no es un zip v\u00e1lido.")
   }
   carpeta <- tempfile("importinegi_")
   dir.create(carpeta)
@@ -35,7 +35,10 @@ inegi_descomprimir <- function(zip, anidados = TRUE, archivos = NULL) {
   carpeta
 }
 
+# Antes de extraer revisa el metodo de compresion y que ninguna ruta salga de
+# la carpeta (zip_revisar()). Los mensajes nombran el archivo del INEGI.
 extraer_zip <- function(zip, carpeta, archivos = NULL) {
+  zip_revisar(zip, archivos)
   resultado <- tryCatch(
     utils::unzip(zip, files = archivos, exdir = carpeta),
     warning = function(w) w,
@@ -43,7 +46,7 @@ extraer_zip <- function(zip, carpeta, archivos = NULL) {
   )
   if (inherits(resultado, "condition") || length(resultado) == 0) {
     detalle <- if (inherits(resultado, "condition")) conditionMessage(resultado) else "el zip est\u00e1 vac\u00edo"
-    detener("No se pudo descomprimir ", basename(zip), ": ", detalle, ".")
+    detener("No se pudo descomprimir ", nombre_inegi(zip), ": ", detalle, ".")
   }
   invisible(resultado)
 }

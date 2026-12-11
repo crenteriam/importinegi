@@ -173,18 +173,122 @@ zip_indice_local <- function(zip) {
   zip_indice_interpretar(leer(tamano - cuantos, cuantos), tamano, leer)
 }
 
+# Dice si un zip guardado en disco esta completo. Una descarga cortada empieza
+# como un zip ("PK") y no tiene su final: el registro que cierra el indice, con
+# el indice justo donde ese registro dice. No descomprime nada: lee el final
+# del archivo. La posicion declarada del indice debe ser la real, lo que
+# descarta que el registro hallado sea el de un zip guardado dentro de otro
+# que quedo cortado.
+zip_completo <- function(archivo) {
+  if (!es_zip(archivo)) {
+    return(FALSE)
+  }
+  tamano <- file.size(archivo)
+  conexion <- file(archivo, open = "rb")
+  on.exit(close(conexion), add = TRUE)
+  leer <- function(desde, cuantos) {
+    seek(conexion, where = desde, origin = "start")
+    readBin(conexion, what = "raw", n = cuantos)
+  }
+  cuantos <- min(tamano, zip_tamano_cola())
+  zip_final_valido(leer(tamano - cuantos, cuantos), tamano, leer)
+}
+
+# La comprobacion de zip_completo(), sobre el final de un archivo: `cola` son
+# sus ultimos bytes; `tamano`, lo que mide el archivo, y `leer(desde, cuantos)`
+# trae otro tramo. Esta aparte para poder aplicarla a un zip remoto (lo hace
+# data-raw/censo_zip.R con los zip del registro).
+zip_final_valido <- function(cola, tamano, leer) {
+  inicio_cola <- tamano - length(cola)
+  candidatos <- which(cola == as.raw(0x50))
+  for (fin in rev(candidatos[candidatos <= length(cola) - 21])) {
+    if (!zip_firma(cola, fin, c(0x50, 0x4b, 0x05, 0x06))) {
+      next
+    }
+    tamano_indice <- zip_campo(cola, fin, 12, 4)
+    posicion_indice <- zip_campo(cola, fin, 16, 4)
+    limite <- inicio_cola + fin - 1
+    if (zip_campo(cola, fin, 10, 2) == 65535 || tamano_indice == 4294967295 || posicion_indice == 4294967295) {
+      # Zip de mas de 4 GB o de mas de 65 535 archivos
+      localizador <- fin - 20
+      if (localizador < 1 || !zip_firma(cola, localizador, c(0x50, 0x4b, 0x06, 0x07))) {
+        next
+      }
+      limite <- zip_campo(cola, localizador, 8, 8)
+      if (limite + 56 > tamano) {
+        next
+      }
+      registro <- leer(limite, 56)
+      if (length(registro) < 56 || !zip_firma(registro, 1, c(0x50, 0x4b, 0x06, 0x06))) {
+        next
+      }
+      tamano_indice <- zip_campo(registro, 1, 40, 8)
+      posicion_indice <- zip_campo(registro, 1, 48, 8)
+    }
+    if (posicion_indice + tamano_indice > limite) {
+      next
+    }
+    if (tamano_indice == 0) {
+      return(TRUE)
+    }
+    primero <- leer(posicion_indice, 4)
+    if (length(primero) == 4 && zip_firma(primero, 1, c(0x50, 0x4b, 0x01, 0x02))) {
+      return(TRUE)
+    }
+  }
+  FALSE
+}
+
 # Se detiene si alguno de los archivos del zip usa un metodo de compresion que
-# utils::unzip() no puede abrir (solo abre los metodos 0 y 8).
-zip_exigir_metodos <- function(indice, zip) {
+# utils::unzip() no puede abrir (solo abre los metodos 0 y 8). El error es de
+# la clase "importinegi_metodo_zip". `zip` es el nombre del archivo para el
+# mensaje y `consejo`, una frase que se agrega al final.
+zip_exigir_metodos <- function(indice, zip, consejo = "") {
   ajenos <- indice[!indice$metodo %in% c(0, 8), ]
   if (nrow(ajenos) > 0) {
-    detener(
-      "R no puede descomprimir ", enumerar(basename(ajenos$nombre), maximo = 6), " de ", basename(zip),
-      ": el INEGI lo comprimi\u00f3 con ", zip_metodo(ajenos$metodo[1]), ", un m\u00e9todo que ",
-      "utils::unzip() no maneja. Puedes descomprimir el archivo con otro programa y leerlo con sf::st_read()."
-    )
+    stop(structure(
+      class = c("importinegi_metodo_zip", "error", "condition"),
+      list(
+        message = paste0(
+          "R no puede descomprimir ", enumerar(basename(ajenos$nombre), maximo = 6), " de ", basename(zip),
+          ": el INEGI lo comprimi\u00f3 con ", zip_metodo(ajenos$metodo[1]), ", un m\u00e9todo que ",
+          "utils::unzip() no maneja.", if (nzchar(consejo)) paste0(" ", consejo)
+        ),
+        call = NULL
+      )
+    ))
   }
   invisible(TRUE)
+}
+
+# Consejo para las capas: se pueden leer con sf despues de descomprimirlas con
+# otro programa.
+zip_consejo_capa <- function() {
+  "Puedes descomprimir el archivo con otro programa y leerlo con sf::st_read()."
+}
+
+# Revisa un zip antes de extraerlo con utils::unzip(): que ninguna ruta salga
+# de la carpeta de destino ("..", rutas absolutas) y que lo que se va a extraer
+# (`archivos`, o todo) use un metodo de compresion que R abre. Si el indice no
+# se puede leer, no se detiene: lo dira la descompresion.
+zip_revisar <- function(zip, archivos = NULL) {
+  indice <- tryCatch(zip_indice_local(zip), error = function(e) NULL)
+  if (is.null(indice) || nrow(indice) == 0) {
+    return(invisible(TRUE))
+  }
+  rutas <- gsub("\\", "/", ifelse(is.na(indice$nombre), "", indice$nombre), fixed = TRUE)
+  fuera <- grepl("(^|/)[.][.](/|$)", rutas) | grepl("^(/|[A-Za-z]:)", rutas)
+  if (any(fuera)) {
+    detener(
+      "El archivo ", nombre_inegi(zip), " no se descomprime: contiene rutas que salen de la carpeta de destino (",
+      enumerar(indice$nombre[fuera], maximo = 3), "). Puedes reportarlo en ",
+      "https://github.com/crenteriam/importinegi/issues"
+    )
+  }
+  if (!is.null(archivos)) {
+    indice <- indice[indice$original %in% archivos | indice$nombre %in% archivos, , drop = FALSE]
+  }
+  zip_exigir_metodos(indice, nombre_inegi(zip))
 }
 
 # Zip remotos ---------------------------------------------------------------------
@@ -196,22 +300,114 @@ zip_posicion <- function(valor) {
 
 # Pide al servidor un tramo de un archivo (cabecera Range). `rango` es el texto
 # que sigue a "bytes=": "0-99", o "-66000" para los ultimos 66 000 bytes.
+#
+# Si el servidor no atiende la solicitud parcial, enviaria el archivo completo
+# (hasta 2.9 GB): con `maxfilesize_large`, curl corta la transferencia en
+# cuanto la respuesta declara mas bytes que los pedidos. En ese caso, y cuando
+# el servidor responde 200 con un archivo pequeño, el error es de la clase
+# "importinegi_sin_parcial": quien pidio el tramo decide si descarga el archivo
+# completo (regla D-7).
 zip_remoto_solicitar <- function(url, rango, destino = NULL, progreso = FALSE) {
-  solicitud <- httr2::req_headers(inegi_solicitud(url), Range = paste0("bytes=", rango))
+  solicitud <- zip_solicitud_parcial(url, rango)
   if (progreso && interactive()) {
     solicitud <- httr2::req_progress(solicitud)
   }
   respuesta <- inegi_ejecutar(solicitud, destino = destino)
   estado <- httr2::resp_status(respuesta)
   if (estado != 206) {
-    detener(
+    mensaje <- paste0(
       "El INEGI respondi\u00f3 con el c\u00f3digo ", estado, " a la descarga parcial de ", url, ". ",
       "Es posible que el archivo ya no exista o que el servidor haya dejado de aceptar descargas ",
       "parciales; en ese caso har\u00eda falta descargar el archivo completo. Puedes reportarlo en ",
       "https://github.com/crenteriam/importinegi/issues"
     )
+    if (estado == 200) {
+      # Con codigo 200 llego un archivo completo y pequeño. Si no empieza como
+      # un zip, es la pagina de "no encontrado" del INEGI: el archivo no existe
+      inicio <- if (is.null(destino)) httr2::resp_body_raw(respuesta) else readBin(destino, what = "raw", n = 2)
+      if (length(inicio) < 2 || !identical(inicio[1:2], as.raw(c(0x50, 0x4b)))) {
+        detener(
+          "El INEGI no tiene publicado el archivo ", url, " ",
+          "(su sitio respondi\u00f3 con una p\u00e1gina de \"no encontrado\"). ",
+          "Es posible que la direcci\u00f3n haya cambiado; puedes reportarlo en ",
+          "https://github.com/crenteriam/importinegi/issues"
+        )
+      }
+      stop(structure(
+        class = c("importinegi_sin_parcial", "error", "condition"),
+        list(message = mensaje, call = NULL)
+      ))
+    }
+    detener(mensaje)
   }
   respuesta
+}
+
+# Lee en la memoria `cuantos` bytes de un archivo remoto a partir de `desde` y
+# comprueba que lleguen todos.
+zip_remoto_bytes <- function(url, desde, cuantos) {
+  tramo <- paste0(zip_posicion(desde), "-", zip_posicion(desde + cuantos - 1))
+  bytes <- httr2::resp_body_raw(zip_remoto_solicitar(url, tramo))
+  if (length(bytes) != cuantos) {
+    detener("La descarga de una parte de ", basename(url), " qued\u00f3 incompleta. Intenta de nuevo.")
+  }
+  bytes
+}
+
+# Solicitud de un tramo de un archivo, con el limite de tamaño que corta la
+# transferencia si el servidor envia mas que lo pedido.
+zip_solicitud_parcial <- function(url, rango) {
+  solicitud <- httr2::req_headers(inegi_solicitud(url), Range = paste0("bytes=", rango))
+  httr2::req_options(solicitud, maxfilesize_large = zip_largo_rango(rango))
+}
+
+# Bytes que pide un rango: "0-99" son 100 y "-66000", los ultimos 66 000.
+zip_largo_rango <- function(rango) {
+  partes <- as.numeric(strsplit(sub("^-", "0-", rango), "-", fixed = TRUE)[[1]])
+  if (startsWith(rango, "-")) partes[2] else partes[2] - partes[1] + 1
+}
+
+# Descarga completa de un producto cuyo servidor no acepto la descarga parcial
+# (regla D-7): avisa antes, con el tamaño, y lo recibe en disco, en `completo`,
+# donde se conserva durante la sesion de R.
+zip_descargar_completo <- function(url, completo, tamano = NULL) {
+  message(
+    "El servidor del INEGI no acept\u00f3 la descarga parcial de ", basename(url),
+    ": se descarga el archivo completo",
+    if (!is.null(tamano) && !is.na(tamano)) paste0(" (", tamano, ")"),
+    ", que se conserva durante esta sesi\u00f3n de R."
+  )
+  inegi_descargar(url, destino = completo, tamano = tamano, cache = FALSE)
+}
+
+# Copia a `destino` un archivo guardado sin comprimir dentro de un zip que ya
+# esta en disco (`entrada` es su fila en el indice). Es lo que hace
+# zip_remoto_entrada() cuando el producto se tuvo que descargar completo.
+zip_local_entrada <- function(zip, entrada, destino) {
+  if (entrada$metodo != 0) {
+    detener(
+      basename(entrada$nombre), " est\u00e1 comprimido dentro de ", nombre_inegi(zip),
+      " y no se puede copiar por separado."
+    )
+  }
+  inicio <- zip_fuente_datos(zip_fuente_local(zip), entrada)
+  dir.create(dirname(destino), recursive = TRUE, showWarnings = FALSE)
+  parcial <- ruta_parcial(destino)
+  on.exit(unlink(parcial), add = TRUE)
+  origen <- file(zip, open = "rb")
+  on.exit(close(origen), add = TRUE, after = FALSE)
+  salida <- file(parcial, open = "wb")
+  seek(origen, where = inicio, origin = "start")
+  copiado <- zip_copiar_bytes(origen, salida, entrada$comprimido)
+  close(salida)
+  if (!copiado || file.size(parcial) != entrada$comprimido) {
+    detener("No se pudo copiar ", basename(entrada$nombre), " de ", nombre_inegi(zip), ": el archivo est\u00e1 incompleto.")
+  }
+  unlink(destino)
+  if (!file.rename(parcial, destino)) {
+    file.copy(parcial, destino, overwrite = TRUE)
+  }
+  invisible(destino)
 }
 
 # Indice de un zip remoto. Solo descarga el final del archivo. Se guarda en la
@@ -230,10 +426,7 @@ zip_remoto_indice <- function(url) {
   if (is.na(tamano)) {
     detener("El INEGI no indic\u00f3 el tama\u00f1o de ", url, "; no se puede leer su \u00edndice.")
   }
-  leer <- function(desde, cuantos) {
-    tramo <- paste0(zip_posicion(desde), "-", zip_posicion(desde + cuantos - 1))
-    httr2::resp_body_raw(zip_remoto_solicitar(url, tramo))
-  }
+  leer <- function(desde, cuantos) zip_remoto_bytes(url, desde, cuantos)
   memoria_guardar(clave, zip_indice_interpretar(cola, tamano, leer))
 }
 
@@ -256,7 +449,7 @@ zip_remoto_entrada <- function(url, entrada, destino, silencioso = FALSE) {
   inicio <- entrada$posicion + 30 + zip_campo(encabezado, 1, 26, 2) + zip_campo(encabezado, 1, 28, 2)
 
   dir.create(dirname(destino), recursive = TRUE, showWarnings = FALSE)
-  parcial <- paste0(destino, ".parcial")
+  parcial <- ruta_parcial(destino)
   on.exit(unlink(parcial), add = TRUE)
   if (!silencioso) {
     message(
@@ -344,7 +537,12 @@ zip_fuente_local <- function(archivo) {
 # la memoria, por si es el archivo entero.
 #
 # La fuente remota se guarda en la memoria de la sesion.
-zip_fuente_remota <- function(url, completo) {
+#
+# Si el archivo mide mas que el tramo pedido, curl corta la transferencia antes
+# de recibirlo (ver zip_remoto_solicitar()): entonces se avisa, con el tamaño
+# (`tamano`, un texto), y se descarga completo al disco (regla D-7); la fuente
+# lleva `avisado = TRUE`.
+zip_fuente_remota <- function(url, completo, tamano = NULL) {
   url <- inegi_url(url)
   clave <- paste0("zip_fuente:", url)
   guardada <- memoria_obtener(clave)
@@ -352,12 +550,20 @@ zip_fuente_remota <- function(url, completo) {
     return(guardada)
   }
   dir.create(dirname(completo), recursive = TRUE, showWarnings = FALSE)
-  recibido <- paste0(completo, ".parcial")
+  recibido <- ruta_parcial(completo)
   on.exit(unlink(recibido), add = TRUE)
-  solicitud <- httr2::req_headers(
-    inegi_solicitud(url), Range = paste0("bytes=-", zip_posicion(zip_tamano_cola()))
+  solicitud <- zip_solicitud_parcial(url, paste0("-", zip_posicion(zip_tamano_cola())))
+  respuesta <- tryCatch(
+    inegi_ejecutar(solicitud, destino = recibido),
+    importinegi_sin_parcial = function(e) NULL
   )
-  respuesta <- inegi_ejecutar(solicitud, destino = recibido)
+  if (is.null(respuesta)) {
+    zip_descargar_completo(url, completo, tamano)
+    fuente <- zip_fuente_local(completo)
+    fuente$completa <- TRUE
+    fuente$avisado <- TRUE
+    return(fuente)
+  }
   estado <- httr2::resp_status(respuesta)
   if (estado == 206) {
     rango <- httr2::resp_header(respuesta, "Content-Range")
@@ -409,8 +615,7 @@ zip_fuente_leer <- function(fuente, desde, cuantos) {
   if (desde >= inicio_cola && desde + cuantos <= fuente$tamano) {
     return(fuente$cola[desde - inicio_cola + seq_len(cuantos)])
   }
-  tramo <- paste0(zip_posicion(desde), "-", zip_posicion(desde + cuantos - 1))
-  httr2::resp_body_raw(zip_remoto_solicitar(fuente$url, tramo))
+  zip_remoto_bytes(fuente$url, desde, cuantos)
 }
 
 # Indice del zip que ocupa `largo` bytes de la fuente a partir de `inicio`: toda
@@ -458,7 +663,7 @@ zip_fuente_datos <- function(fuente, entrada) {
 # remota descarga solo esos archivos: una solicitud parcial por cada grupo de
 # archivos contiguos, que se recibe en disco.
 zip_fuente_empacar <- function(fuente, entradas, nombres, destino, progreso = FALSE) {
-  zip_exigir_metodos(entradas, fuente$nombre)
+  zip_exigir_metodos(entradas, fuente$nombre, zip_consejo_capa())
   limite <- 4294967295
   if (any(entradas$comprimido >= limite | entradas$tamano >= limite) ||
       sum(entradas$comprimido) + 200 * nrow(entradas) >= limite) {
@@ -472,7 +677,7 @@ zip_fuente_empacar <- function(fuente, entradas, nombres, destino, progreso = FA
   grupos <- cumsum(c(TRUE, entradas$posicion[-1] != entradas$fin[-nrow(entradas)]))
 
   dir.create(dirname(destino), recursive = TRUE, showWarnings = FALSE)
-  parcial <- paste0(destino, ".parcial")
+  parcial <- ruta_parcial(destino)
   on.exit(unlink(parcial), add = TRUE)
   salida <- file(parcial, open = "wb")
   abierta <- TRUE

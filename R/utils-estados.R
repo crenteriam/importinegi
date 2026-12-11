@@ -40,7 +40,13 @@ estados_alias <- function() {
 
 # Minusculas, sin acentos ni puntuacion y con espacios simples.
 normalizar_texto <- function(x) {
-  x <- enc2utf8(as.character(x))
+  x <- as.character(x)
+  # El texto de un script guardado en UTF-8 llega sin marca de codificacion a
+  # una sesion que no es UTF-8: si es UTF-8 valido, se trata como tal (lo mismo
+  # que hace leer_dbf() con los datos)
+  sin_marca <- !is.na(x) & Encoding(x) == "unknown" & validUTF8(x)
+  Encoding(x[sin_marca]) <- "UTF-8"
+  x <- enc2utf8(x)
   x <- chartr("\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc\u00f1\u00c1\u00c9\u00cd\u00d3\u00da\u00dc\u00d1", "aeiouunAEIOUUN", x)
   x <- tolower(x)
   x <- gsub("[^a-z0-9]+", " ", x)

@@ -43,6 +43,59 @@ servidor_prueba <- function(entorno = parent.frame()) {
   app$get("/solicitudes", function(req, res) {
     res$send(as.character(req$app$locals$solicitudes))
   })
+  # Descargas cortadas: el servidor envia solo el principio del zip, con codigo
+  # 200 y el tamaño de lo que envia, como cuando una transferencia llega corta
+  # sin que curl lo note. "/datos/cortado.zip", siempre la mitad;
+  # "/datos/cortado_una_vez.zip", el 95 % la primera vez y completo despues.
+  app$locals$cortados <- 0
+  app$get("/datos/cortado.zip", function(req, res) {
+    locales <- req$app$locals
+    locales$cortados <- locales$cortados + 1
+    archivo <- file.path(locales$carpeta, "muestra_dbf.zip")
+    bytes <- readBin(archivo, what = "raw", n = file.size(archivo))
+    res$set_type("application/zip")
+    res$send(bytes[seq_len(floor(length(bytes) / 2))])
+  })
+  app$get("/datos/cortado_una_vez.zip", function(req, res) {
+    locales <- req$app$locals
+    locales$cortados <- locales$cortados + 1
+    if (locales$cortados == 1) {
+      archivo <- file.path(locales$carpeta, "muestra_dbf.zip")
+      bytes <- readBin(archivo, what = "raw", n = file.size(archivo))
+      res$set_type("application/zip")
+      res$send(bytes[seq_len(floor(length(bytes) * 0.95))])
+    } else {
+      res$send_file("muestra_dbf.zip", root = locales$carpeta)
+    }
+  })
+  app$get("/cortados", function(req, res) {
+    res$send(as.character(req$app$locals$cortados))
+  })
+  # El servidor pide esperar (429 con Retry-After) la primera vez
+  app$locals$esperas <- 0
+  app$get("/datos/espera.zip", function(req, res) {
+    locales <- req$app$locals
+    locales$esperas <- locales$esperas + 1
+    if (locales$esperas == 1) {
+      res$set_header("Retry-After", "1")
+      res$send_status(429L)
+    } else {
+      res$send_file("muestra_dbf.zip", root = locales$carpeta)
+    }
+  })
+  # Respuesta que tarda mas que el tiempo maximo que fija la prueba
+  app$locals$lentos <- 0
+  app$get("/datos/lento.zip", function(req, res) {
+    if (is.null(res$locals$visto)) {
+      res$locals$visto <- TRUE
+      req$app$locals$lentos <- req$app$locals$lentos + 1
+      return(res$delay(5))
+    }
+    res$send_file("muestra_dbf.zip", root = req$app$locals$carpeta)
+  })
+  app$get("/lentos", function(req, res) {
+    res$send(as.character(req$app$locals$lentos))
+  })
   app$get("/agente", function(req, res) {
     res$send(req$get_header("User-Agent"))
   })

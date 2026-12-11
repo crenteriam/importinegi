@@ -390,6 +390,11 @@ copiar_entrada <- function(zip, entrada, destino) {
 # separador ni que sus nombres no sean UTF-8 valido, que macOS no acepta como
 # nombre de archivo.
 gobierno_extraer <- function(zip, filas) {
+  # Un metodo de compresion que R no abre se dice antes de intentar la copia
+  indice <- tryCatch(zip_indice_local(zip), error = function(e) NULL)
+  if (!is.null(indice)) {
+    zip_exigir_metodos(indice[indice$original %in% filas$original, , drop = FALSE], nombre_inegi(zip))
+  }
   carpeta <- tempfile("importinegi_")
   dir.create(carpeta)
   subcarpetas <- file.path(carpeta, sprintf("%04d", seq_len(nrow(filas))))
@@ -406,7 +411,7 @@ gobierno_extraer <- function(zip, filas) {
     )
     if (!copiado) {
       unlink(carpeta, recursive = TRUE)
-      detener("No se pudo extraer de ", basename(zip), ": ", basename(filas$ruta[i]), ".")
+      detener("No se pudo extraer de ", nombre_inegi(zip), ": ", basename(filas$ruta[i]), ".")
     }
   }
   list(carpeta = carpeta, archivos = archivos)

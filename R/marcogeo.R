@@ -547,7 +547,7 @@ marcogeo_ruta_local <- function(nombre) {
 
 marcogeo_descargar <- function(url, tamano = NULL) {
   destino <- marcogeo_ruta_local(basename(url))
-  if (file.exists(destino) && es_zip(destino)) {
+  if (file.exists(destino) && zip_completo(destino)) {
     message("Usando la copia local de ", basename(url), ".")
     return(destino)
   }
@@ -599,7 +599,7 @@ marcogeo_extraer_shp <- function(zip, ruta = NULL, base = NULL, exigir = TRUE) {
   if (anyNA(partes$original)) {
     detener("Los archivos de la capa en ", basename(zip), " tienen nombres que R no puede leer.")
   }
-  zip_exigir_metodos(partes, zip)
+  zip_exigir_metodos(partes, nombre_inegi(zip), zip_consejo_capa())
 
   carpeta <- tempfile("importinegi_")
   dir.create(carpeta)
@@ -784,7 +784,7 @@ marcogeo_via_a <- function(edicion, mapa, claves) {
         ". Puedes reportarlo en https://github.com/crenteriam/importinegi/issues"
       )
     }
-    zip_exigir_metodos(interno, zip)
+    zip_exigir_metodos(interno, nombre_inegi(zip), zip_consejo_capa())
     carpeta <- tempfile("importinegi_")
     dir.create(carpeta)
     on.exit(unlink(carpeta, recursive = TRUE), add = TRUE)
@@ -835,17 +835,49 @@ marcogeo_via_b <- function(edicion, mapa, claves) {
     )
   }
   urls <- vapply(claves, function(clave) marcogeo_url_capa(edicion$year, clave, capa), character(1))
+  # Si son varios archivos y uno falla, los que ya se descargaron se conservan
+  # en la carpeta temporal de la sesion, para que al repetir la llamada solo se
+  # descarguen los que faltan (regla D-5); si todos se leen bien, se borran.
+  # Con la copia local activada (importinegi.cache) se usa esa copia.
+  conservar <- isTRUE(getOption("importinegi.cache", FALSE))
+  varios <- length(urls) > 1 && !conservar
+  destinos <- if (varios) ruta_reintento(urls) else rep(NA_character_, length(urls))
   partes <- lapply(seq_along(claves), function(i) {
     tamano <- if (claves[i] == "00") tamano_texto(registro$bytes) else NULL
-    zip <- inegi_descargar(urls[[i]], tamano = tamano)
-    shp <- marcogeo_extraer_shp(zip)
-    datos <- marcogeo_leer(shp)
-    marcogeo_limpiar(shp)
-    if (!isTRUE(getOption("importinegi.cache", FALSE))) {
+    zip <- NULL
+    leida <- tryCatch(
+      {
+        zip <- if (varios) {
+          inegi_descargar(urls[[i]], destino = destinos[i], tamano = tamano, cache = TRUE)
+        } else {
+          inegi_descargar(urls[[i]], tamano = tamano)
+        }
+        shp <- marcogeo_extraer_shp(zip)
+        datos <- marcogeo_leer(shp)
+        marcogeo_limpiar(shp)
+        datos
+      },
+      error = function(e) {
+        # El archivo que fallo no se conserva: ni el de una sola descarga ni
+        # uno de varios que no se pudo leer
+        if (!is.null(zip) && !conservar) {
+          unlink(zip)
+        }
+        guardados <- if (varios) sum(file.exists(destinos)) else 0L
+        if (guardados == 0) {
+          stop(e)
+        }
+        detener(conditionMessage(e), " ", aviso_reintento(guardados))
+      }
+    )
+    if (!varios && !conservar) {
       unlink(zip)
     }
-    datos
+    leida
   })
+  if (varios) {
+    unlink(destinos)
+  }
   datos <- marcogeo_combinar(partes)
   attr(datos, "fuente") <- unname(urls)
   datos
@@ -857,7 +889,23 @@ marcogeo_via_p <- function(edicion, mapa, claves) {
   mapas <- marcogeo_mapas()
   sufijos <- strsplit(mapas$sufijo[mapas$mapa == mapa], "|", fixed = TRUE)[[1]]
   url <- marcogeo_url_producto(edicion)
-  indice <- zip_remoto_indice(url)
+  # Si el servidor no acepta la descarga parcial, el producto se descarga
+  # completo al disco, con un aviso, y los archivos se toman de esa copia, que
+  # dura la sesion de R (regla D-7).
+  completo <- marcogeo_ruta_local(basename(url))
+  indice <- NULL
+  if (file.exists(completo) && zip_completo(completo)) {
+    message("Usando la copia local de ", basename(url), ".")
+  } else {
+    indice <- tryCatch(zip_remoto_indice(url), importinegi_sin_parcial = function(e) {
+      zip_descargar_completo(url, completo, tamano_texto(marcogeo_producto(edicion)$bytes))
+      NULL
+    })
+  }
+  local <- is.null(indice)
+  if (local) {
+    indice <- zip_indice_local(completo)
+  }
   todas <- identical(claves, "00")
   nacional <- indice[grepl("integrad[^/]*[.]zip$", indice$nombre, ignore.case = TRUE), ]
   if (todas && nrow(nacional) == 1 && mapa %in% marcogeo_mapas_nacional()) {
@@ -889,8 +937,10 @@ marcogeo_via_p <- function(edicion, mapa, claves) {
   partes <- lapply(seq_along(claves), function(i) {
     entrada <- entradas[[i]]
     destino <- marcogeo_ruta_local(paste0(edicion$clave, "_", basename(entrada$nombre)))
-    if (file.exists(destino) && es_zip(destino)) {
+    if (file.exists(destino) && zip_completo(destino)) {
       message("Usando la copia local de ", basename(entrada$nombre), ".")
+    } else if (local) {
+      zip_local_entrada(completo, entrada, destino)
     } else {
       zip_remoto_entrada(url, entrada, destino)
     }

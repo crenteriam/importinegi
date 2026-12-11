@@ -154,11 +154,13 @@ test_that("zip_remoto_indice() se detiene si el archivo no existe o el servidor 
   # El INEGI responde 200 con una pagina HTML cuando el archivo no existe
   expect_error(
     zip_remoto_indice(ruta_producto("no_existe_s.zip")),
-    "respondi\u00f3 con el c\u00f3digo 200 a la descarga parcial de .*no_existe_s[.]zip"
+    "El INEGI no tiene publicado el archivo .*no_existe_s[.]zip"
   )
   expect_error(zip_remoto_indice("/datos/404.zip"), "c\u00f3digo 404 a la descarga parcial")
   # Servidor que no atiende la cabecera Range: responde con el archivo completo
-  expect_error(zip_remoto_indice("/datos/muestra_dbf.zip"), "c\u00f3digo 200 a la descarga parcial")
+  error <- tryCatch(zip_remoto_indice("/datos/muestra_dbf.zip"), error = function(e) e)
+  expect_s3_class(error, "importinegi_sin_parcial")
+  expect_match(conditionMessage(error), "c\u00f3digo 200 a la descarga parcial")
 })
 
 test_that("zip_remoto_entrada() descarga solo una parte del zip remoto", {
@@ -469,4 +471,64 @@ test_that("zip_fuente_remota() se detiene si el archivo no existe", {
   expect_error(zip_fuente_remota("/datos/403.zip", completo), "respondi\u00f3 con el c\u00f3digo 403")
   expect_false(file.exists(completo))
   expect_false(file.exists(paste0(completo, ".parcial")))
+})
+
+# El servidor no acepta la descarga parcial (H-20, regla D-7) ---------------------------
+
+test_that("zip_largo_rango() cuenta los bytes de un rango", {
+  expect_identical(zip_largo_rango("0-99"), 100)
+  expect_identical(zip_largo_rango("-66000"), 66000)
+  expect_identical(zip_largo_rango("3000000000-3000000029"), 30)
+})
+
+test_that("si el servidor env\u00eda m\u00e1s que el tramo pedido, la transferencia se corta sin recibir el archivo", {
+  servidor <- zip_local()
+  atender_rango(servidor, FALSE)
+  producto <- muestra("sig/producto_889463526636_s.zip")
+  antes <- descargas_sig(servidor)
+  # Se piden 100 bytes y el servidor responde con el producto completo
+  error <- tryCatch(zip_remoto_solicitar(inegi_url(ruta_producto("889463526636_s.zip")), "0-99"), error = function(e) e)
+  expect_s3_class(error, "importinegi_sin_parcial")
+  expect_match(conditionMessage(error), "El servidor del INEGI no acept\u00f3 la descarga parcial de .*889463526636_s.zip")
+  despues <- descargas_sig(servidor)
+  # Una sola solicitud, sin reintentos
+  expect_identical(despues$solicitudes - antes$solicitudes, 1)
+})
+
+test_that("zip_fuente_remota() avisa antes, con el tama\u00f1o, y descarga el producto completo al disco", {
+  servidor <- zip_local()
+  atender_rango(servidor, FALSE)
+  testthat::local_mocked_bindings(zip_tamano_cola = function() 600)
+  producto <- muestra("sig/producto_889463526636_s.zip")
+  completo <- file.path(withr::local_tempdir(), "descargas", "889463526636_s.zip")
+  mensajes <- testthat::capture_messages(
+    fuente <- zip_fuente_remota(ruta_producto("889463526636_s.zip"), completo, tamano = "2.9 GB")
+  )
+  # El aviso sale antes de la descarga
+  expect_identical(
+    mensajes[1],
+    "El servidor del INEGI no acept\u00f3 la descarga parcial de 889463526636_s.zip: se descarga el archivo completo (2.9 GB), que se conserva durante esta sesi\u00f3n de R.\n"
+  )
+  expect_match(mensajes[2], "Descargando 889463526636_s.zip \\(2.9 GB\\)")
+  expect_identical(fuente$tipo, "local")
+  expect_true(fuente$completa)
+  expect_true(fuente$avisado)
+  expect_identical(unname(tools::md5sum(completo)), unname(tools::md5sum(producto)))
+  expect_false(file.exists(paste0(completo, ".parcial")))
+})
+
+test_that("zip_local_entrada() copia un archivo guardado sin comprimir de un zip en disco", {
+  producto <- muestra("sig/producto_889463526636_s.zip")
+  indice <- zip_indice_local(producto)
+  destino <- file.path(withr::local_tempdir(), "partes", "06_colima.zip")
+  zip_local_entrada(producto, indice[2, ], destino)
+  expect_true(zip_completo(destino))
+  expect_identical(file.size(destino), indice$comprimido[2])
+  expect_false(file.exists(paste0(destino, ".parcial")))
+  # Un archivo comprimido no se copia por separado
+  comprimido <- zip_indice_local(muestra("muestra_dbf.zip"))
+  expect_error(
+    zip_local_entrada(muestra("muestra_dbf.zip"), comprimido[comprimido$metodo == 8, ][1, ], withr::local_tempfile()),
+    "est\u00e1 comprimido dentro de muestra_dbf.zip y no se puede copiar por separado"
+  )
 })

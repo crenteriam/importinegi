@@ -132,3 +132,17 @@ test_that("avisar_archivo_nacional() arma el aviso comun de los archivos naciona
     "El INEGI publica estas tablas solo en archivos nacionales: se descargan esos archivos \\(22 MB en total\\) y se conservan las filas de Jalisco\\."
   )
 })
+
+test_that("el texto UTF-8 sin marca se reconoce aunque la sesion no sea UTF-8", {
+  # Asi llega el texto de un script guardado en UTF-8 a una sesion en "C" o en
+  # Latin-1: sin marca de codificacion
+  sin_marca <- rawToChar(charToRaw(enc2utf8("Ciudad de M\u00e9xico")))
+  expect_identical(Encoding(sin_marca), "unknown")
+  withr::with_locale(c(LC_CTYPE = "C"), {
+    expect_identical(normalizar_texto(sin_marca), "ciudad de mexico")
+    expect_identical(estado_clave(sin_marca), "09")
+  })
+  # El texto en Latin-1 se sigue leyendo en una sesion UTF-8
+  expect_identical(normalizar_texto(iconv("Yucat\u00e1n", "UTF-8", "latin1")), "yucatan")
+  expect_identical(normalizar_texto(c("Quer\u00e9taro", NA, "ags")), c("queretaro", NA, "ags"))
+})

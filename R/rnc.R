@@ -217,13 +217,13 @@ rnc_ubicar <- function(fuente, capa, exigir = TRUE) {
 rnc_paquete <- function(edicion, capa) {
   year <- edicion$year
   destino <- rnc_ruta_local(paste0("rnc_", year, "_", capa, ".zip"))
-  if (file.exists(destino) && es_zip(destino)) {
+  if (file.exists(destino) && zip_completo(destino)) {
     message("Usando la copia local de la capa ", comillas(capa), " de ", year, ".")
     return(destino)
   }
   url <- inegi_url(edicion$ruta)
   completo <- rnc_ruta_local(basename(url))
-  if (file.exists(completo) && es_zip(completo)) {
+  if (file.exists(completo) && zip_completo(completo)) {
     message("Usando la copia local de ", basename(url), ".")
     fuente <- zip_fuente_local(completo)
   } else {
@@ -235,8 +235,8 @@ rnc_paquete <- function(edicion, capa) {
         "varios minutos."
       )
     }
-    fuente <- zip_fuente_remota(url, completo)
-    if (isTRUE(fuente$completa)) {
+    fuente <- zip_fuente_remota(url, completo, tamano_texto(edicion$bytes))
+    if (isTRUE(fuente$completa) && !isTRUE(fuente$avisado)) {
       message(
         "El servidor del INEGI no permiti\u00f3 descargar solo la capa: se descarg\u00f3 el archivo completo de la ",
         "edici\u00f3n ", year, " (", tamano_texto(fuente$tamano), "), que se conserva durante la sesi\u00f3n de R."
