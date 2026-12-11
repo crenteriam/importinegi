@@ -4956,9 +4956,27 @@ fidelidad_consulta <- function() {
     leido <- tryCatch(suppressWarnings(interno("leer_tabla")(archivo, convertir = TRUE)), error = function(e) NULL)
     aceptado <- is.data.frame(leido) && nrow(leido) > 0 && all(c("id", "idno", "title") %in% names(leido))
     campos <- tryCatch(suppressWarnings(utils::count.fields(archivo, sep = ",", quote = "\"")), error = function(e) NA)
-    emitir("c8", etiqueta, paste0("bytes=", length(parte)), paste0("lo_acepta_el_paquete=", aceptado), paste0("filas=", if (is.data.frame(leido)) nrow(leido) else NA),
+    # La funcion completa, con el archivo recortado en el lugar de la descarga. El numero
+    # de proyectos que declara el servicio del INEGI se consulta de verdad.
+    interno("memoria_borrar")("catalogo_rnm")
+    funcion <- tryCatch(
+      suppressMessages(suppressWarnings(testthat::with_mocked_bindings(
+        catalogo_inegi(),
+        inegi_descargar = function(ruta, destino = tempfile(fileext = ".csv"), ...) {
+          file.copy(archivo, destino, overwrite = TRUE)
+          destino
+        },
+        .package = "importinegi"
+      ))),
+      error = function(e) e
+    )
+    en_memoria <- !is.null(interno("memoria_obtener")("catalogo_rnm"))
+    interno("memoria_borrar")("catalogo_rnm")
+    emitir("c8", etiqueta, paste0("bytes=", length(parte)), paste0("lo_lee_el_lector=", aceptado), paste0("filas=", if (is.data.frame(leido)) nrow(leido) else NA),
            paste0("termina_en_salto=", utils::tail(parte, 1) == as.raw(0x0a)), paste0("ultima_fila_completa=", isTRUE(utils::tail(campos, 1) == encabezado)),
-           paste0("id_como=", if (is.data.frame(leido) && "id" %in% names(leido)) class(leido$id)[1] else NA))
+           paste0("id_como=", if (is.data.frame(leido) && "id" %in% names(leido)) class(leido$id)[1] else NA),
+           paste0("lo_acepta_la_funcion=", is.data.frame(funcion)), paste0("queda_en_memoria=", en_memoria),
+           paste0("error=", if (inherits(funcion, "error")) recortar(conditionMessage(funcion), 150) else ""))
   }
   probar_recorte("completo", bytes)
   for (fraccion in c(0.99, 0.9, 0.5, 0.1)) {
