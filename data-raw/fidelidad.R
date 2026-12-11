@@ -22,7 +22,7 @@
 # etoe(); por ejemplo, ocupacion:enoe-2005-2006,etoe), ocupacion_ejemplos y
 # ocupacion_detalle, mapas (sig_mg() y sig_rnc(); por ejemplo, mapas:mg-1995-2000,rnc-2014),
 # mapas_ejemplos y mapas_detalle, consulta (catalogo_inegi() contra la Red Nacional
-# de Metadatos) y consulta_ejemplos.
+# de Metadatos), consulta_ejemplos y consulta_detalle.
 #
 # Bloques de la familia poblacion:
 #   estructura  cada edicion, base y tabla, con la entidad de archivo mas chico:
@@ -4984,6 +4984,51 @@ fidelidad_consulta_ejemplos <- function() {
   ejemplos_de("consulta_ejemplos", c("catalogo_inegi", "bases_importinegi"), c("^## Catalogo de proyectos estadisticos", "^## Bases de datos disponibles"), cache = "cache_consulta")
 }
 
+# consulta_detalle mira de cerca lo que dejo abierto la familia consulta:
+#   d1  busquedas por siglas y por nombre de los proyectos del paquete
+#   d2  el servicio JSON con ps=1 (tamano, tiempo y total), como comprobacion de
+#       que el catalogo llego completo
+#   d3  espacios en authoring_entity y en title
+#   d4  proyectos del catalogo que corresponden a las funciones de poblacion
+fidelidad_consulta_detalle <- function() {
+  emitir("inicio", "consulta_detalle", R.version.string)
+  catalogo <- tryCatch(suppressMessages(catalogo_inegi()), error = function(e) e)
+  if (inherits(catalogo, "error")) {
+    emitir("ERROR", recortar(conditionMessage(catalogo), 300))
+    return(invisible(NULL))
+  }
+  for (termino in c("etoe", "telefonica", "geoestadistico", "marco geo", "caminos", "red nacional", "intercensal", "conteo", "censo general", "censo de poblacion", "nueva serie",
+                    "nueva construccion", "ingresos y gastos", "1990", "1995", "2025 intercensal", "cngmd", "cndhf", "cpv")) {
+    r <- tryCatch(suppressMessages(catalogo_inegi(buscar = termino)), error = function(e) NULL)
+    emitir("d1", termino, paste0("proyectos=", if (is.null(r)) NA else nrow(r)),
+           paste0("ejemplos=", if (is.null(r) || nrow(r) == 0) "" else recortar(paste(utils::head(sprintf("%s (id %d, %d-%d)", r$title, r$id, r$year_start, r$year_end), 3), collapse = " ;; "), 420)))
+  }
+  for (ruta in c("/rnm/index.php/api/catalog/search?ps=1", "/rnm/index.php/api/catalog/search?ps=1&page=1", "/rnm/index.php/api/catalog/search?ps=0")) {
+    r <- consulta_pedir(ruta)
+    texto <- if (length(r$cuerpo) > 0) consulta_texto(r$cuerpo) else ""
+    contenido <- tryCatch(jsonlite::fromJSON(texto), error = function(e) NULL)
+    emitir("d2", ruta, paste0("estado=", r$estado), paste0("bytes=", length(r$cuerpo)), paste0("segundos=", sprintf("%.2f", r$segundos)),
+           paste0("found=", contenido$result$found), paste0("total=", contenido$result$total), paste0("filas=", if (is.data.frame(contenido$result$rows)) nrow(contenido$result$rows) else NA),
+           paste0("tipo=", paste(r$cabeceras[["Content-Type"]], collapse = ",")))
+  }
+  autor <- catalogo$authoring_entity
+  emitir("d3", "authoring_entity", paste0("con_espacio_al_inicio=", sum(grepl("^\\s", autor))), paste0("con_espacio_al_final=", sum(grepl("\\s$", autor))),
+         paste0("distintos=", length(unique(autor))), paste0("distintos_sin_los_espacios=", length(unique(trimws(autor)))),
+         paste0("distintos_sin_espacios_dobles=", length(unique(gsub("\\s+", " ", trimws(autor))))),
+         paste0("ejemplo=[", recortar(autor[grepl("^\\s|\\s$", autor)][1], 200), "]"))
+  emitir("d3", "title", paste0("con_dos_espacios=", sum(grepl("  ", catalogo$title, fixed = TRUE))),
+         paste0("ejemplos=", paste(sprintf("[%s]", recortar(utils::head(catalogo$title[grepl("  ", catalogo$title, fixed = TRUE)], 2), 150)), collapse = " ;; ")))
+  for (termino in c("censo de poblacion y vivienda", "conteo de poblacion", "intercensal", "censo general de poblacion")) {
+    r <- tryCatch(suppressMessages(catalogo_inegi(buscar = termino)), error = function(e) NULL)
+    if (!is.null(r) && nrow(r) > 0) {
+      for (i in seq_len(min(nrow(r), 8))) emitir("d4", termino, r$id[i], r$title[i], paste0(r$year_start[i], "-", r$year_end[i]), r$idno[i])
+    }
+  }
+  r <- tryCatch(suppressMessages(catalogo_inegi(buscar = "censo de poblacion y vivienda", year = 2017)), error = function(e) NULL)
+  emitir("d4", "censo de poblacion y vivienda, year = 2017", paste0("proyectos=", if (is.null(r)) NA else nrow(r)), if (!is.null(r) && nrow(r) > 0) paste(r$title, collapse = " ;; ") else "")
+  emitir("fin", "consulta_detalle")
+}
+
 # Ejecucion -----------------------------------------------------------------------
 
 familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_poblacion_detalle,
@@ -5003,7 +5048,8 @@ familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_
                  ocupacion_detalle = fidelidad_ocupacion_detalle,
                  mapas = fidelidad_mapas, mapas_ejemplos = fidelidad_mapas_ejemplos,
                  mapas_detalle = fidelidad_mapas_detalle,
-                 consulta = fidelidad_consulta, consulta_ejemplos = fidelidad_consulta_ejemplos)
+                 consulta = fidelidad_consulta, consulta_ejemplos = fidelidad_consulta_ejemplos,
+                 consulta_detalle = fidelidad_consulta_detalle)
 if (!familia %in% names(familias)) {
   stop("Familia desconocida: ", familia, ". Familias: ", paste(names(familias), collapse = ", "), ".")
 }
