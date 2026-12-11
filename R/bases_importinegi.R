@@ -82,9 +82,8 @@ bases_importinegi <- function(proyecto = NULL, year = NULL) {
   pedidos <- if (is.null(proyecto)) NULL else bases_validar_proyecto(proyecto, proyectos)
   years <- if (is.null(year)) NULL else validar_years(year)
 
-  completa <- bases_tabla()
-  completa <- completa[order(match(completa$proyecto, proyectos)), , drop = FALSE]
-  tabla <- completa
+  tabla <- bases_tabla(pedidos, years)
+  tabla <- tabla[order(match(tabla$proyecto, proyectos)), , drop = FALSE]
   if (!is.null(pedidos)) {
     tabla <- tabla[tabla$proyecto %in% pedidos, , drop = FALSE]
   }
@@ -92,7 +91,8 @@ bases_importinegi <- function(proyecto = NULL, year = NULL) {
     tabla <- tabla[tabla$year %in% years, , drop = FALSE]
   }
   if (nrow(tabla) == 0) {
-    message(bases_sin_resultados(completa, pedidos))
+    # Los años de cada proyecto salen de la tabla completa, que solo se arma aqui
+    message(bases_sin_resultados(bases_tabla(), pedidos))
   }
   rownames(tabla) <- NULL
   attr(tabla, "registro") <- registro_generado()
@@ -169,11 +169,21 @@ bases_sin_resultados <- function(completa, pedidos) {
   paste0(inicio, " A\u00f1os disponibles en ", paste(partes, collapse = "; "), ".")
 }
 
-# Todas las filas de la tabla, sin ordenar ni filtrar.
-bases_tabla <- function() {
+# Filas de la tabla, sin ordenar. Las de Poblacion son las que mas tardan en
+# armarse (hay que sumar los archivos de cada base de datos): cuando se piden
+# proyectos o años, solo se arman las que les corresponden. Las demas se
+# devuelven todas y las filtra bases_importinegi().
+bases_tabla <- function(pedidos = NULL, years = NULL) {
   bases <- poblacion_bases()
   # El proyecto se llama como la funcion que lo descarga
   programas <- poblacion_programas()
+  bases$proyecto <- vapply(bases$programa, function(programa) programas[[programa]]$funcion, character(1))
+  if (!is.null(pedidos)) {
+    bases <- bases[bases$proyecto %in% pedidos, , drop = FALSE]
+  }
+  if (!is.null(years)) {
+    bases <- bases[bases$year %in% years, , drop = FALSE]
+  }
   poblacion <- lapply(seq_len(nrow(bases)), function(i) {
     archivos <- poblacion_archivos(bases$programa[i], bases$year[i], bases$base[i])
     if (nrow(archivos) == 0) {
@@ -183,7 +193,7 @@ bases_tabla <- function() {
     bytes <- sumar_bytes(if (any(nacional)) archivos$bytes[nacional] else archivos$bytes)
     tablas <- names(poblacion_tablas(bases$programa[i], bases$year[i], bases$base[i]))
     data.frame(
-      proyecto = programas[[bases$programa[i]]]$funcion,
+      proyecto = bases$proyecto[i],
       year = bases$year[i],
       modulo = NA_character_,
       base = bases$base[i],
