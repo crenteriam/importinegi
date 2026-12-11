@@ -964,7 +964,8 @@ marcogeo_via_p <- function(edicion, mapa, claves) {
   datos
 }
 
-# Motor de sig_mg(). Devuelve siempre una sola capa: un objeto de clase sf. Al
+# Motor de sig_mg(). Devuelve siempre una sola capa: un objeto de clase sf, con
+# la columna de geometria llamada GEOMETRY (ver nombrar_geometria()). Al
 # terminar describe en un mensaje la proyeccion cartografica de la capa (ver
 # utils-crs.R), tambien cuando el archivo ya estaba descargado.
 marcogeo_obtener <- function(year, capa, estado = NULL, version = NULL) {
@@ -982,7 +983,7 @@ marcogeo_obtener <- function(year, capa, estado = NULL, version = NULL) {
     "El INEGI no publica el archivo de proyecci\u00f3n de esta capa: se devuelve sin proyecci\u00f3n ",
     "cartogr\u00e1fica. La secci\u00f3n \"Proyeccion cartografica\" de ?sig_mg explica c\u00f3mo asignarla."
   ))
-  datos
+  nombrar_geometria(datos)
 }
 
 # Consulta -----------------------------------------------------------------------------

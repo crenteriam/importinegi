@@ -102,6 +102,10 @@ revisar_mapa <- function(etiqueta, resultado, proyeccion, clave = NULL, aviso = 
   expect_false(any(quedan), info = paste(etiqueta, "marcas en:", paste(texto[quedan], collapse = ", ")))
   # Un solo tipo de geometria, tambien cuando se combinan entidades
   expect_false(inherits(sf::st_geometry(mapa), "sfc_GEOMETRY"), info = paste(etiqueta, "geometria mezclada"))
+  # Regla C-2: la columna de geometria se llama GEOMETRY y las demas columnas
+  # van en mayusculas, como las publica el INEGI
+  expect_identical(attr(mapa, "sf_column"), "GEOMETRY", info = etiqueta)
+  expect_identical(names(mapa), toupper(names(mapa)), info = paste(etiqueta, "columnas que no estan en mayusculas"))
   con_acento <- unique(unlist(lapply(datos[texto], function(x) utils::head(grep("[^ -~]", x, value = TRUE), 2))))
 
   crs <- sf::st_crs(mapa)
@@ -205,6 +209,9 @@ test_that("EN VIVO: descarga por capa, varias entidades en un solo mapa", {
   skip_if_not_installed("sf")
   dos <- mapa_en_vivo(2025, "municipios", estado = c("Colima", "Aguascalientes"))
   revisar_mapa("2025 municipios Aguascalientes y Colima", dos, "ccl")
+  # Regla C-2: la columna de geometria se llama GEOMETRY
+  expect_identical(attr(dos$mapa, "sf_column"), "GEOMETRY")
+  expect_identical(utils::tail(names(dos$mapa), 1), "GEOMETRY")
   # 11 municipios de Aguascalientes y 10 de Colima
   expect_identical(as.vector(table(substr(dos$mapa$CVEGEO, 1, 2))), c(11L, 10L))
   expect_length(attr(dos$mapa, "fuente"), 2L)

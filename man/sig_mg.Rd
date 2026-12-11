@@ -16,7 +16,7 @@ sig_mg(year, capa, estado = NULL, version = NULL)
 \item{version}{Version de la edicion en formato alfanumerico, solo para los años que tienen varias. Las opciones son: en 2010, \code{"4.3"}, \code{"5.0"}, \code{"5.0.A"} y \code{"5.0.A 1:20 000"}; en 2017, \code{"junio"} y \code{"diciembre"}; en 2018, \code{"febrero"}, \code{"junio"} y \code{"diciembre"}; en 2023, \code{"censo agropecuario 2022"} y \code{"diciembre"}. Si falta en uno de esos años, la funcion se detiene y lista sus versiones.}
 }
 \value{
-Un objeto de clase \code{sf}: un data.frame con una fila por elemento, las columnas que publica el INEGI y una columna con la geometria. El atributo \code{"fuente"} contiene la direccion de los archivos descargados.
+Un objeto de clase \code{sf}: un data.frame con una fila por elemento, las columnas que publica el INEGI y la columna \code{GEOMETRY}, con la geometria. El atributo \code{"fuente"} contiene la direccion de los archivos descargados.
 }
 \description{
 Descarga las capas del Marco Geoestadistico del INEGI, de 1995 a 2026, y devuelve cada una como un objeto de clase \code{sf}.

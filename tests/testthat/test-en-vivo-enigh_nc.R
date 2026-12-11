@@ -49,7 +49,7 @@ test_that("EN VIVO: enigh_nc() lee las tablas de las cuatro ediciones", {
     nombres <- strsplit(ediciones$tablas[i], ", ", fixed = TRUE)[[1]]
     expect_identical(nombres, esperadas$tabla[esperadas$year == year], info = year)
     inicio <- Sys.time()
-    tablas <- suppressMessages(enigh_nc(year, nombres))
+    tablas <- suppressMessages(enigh_nc(year, tabla = nombres))
     segundos <- round(as.numeric(difftime(Sys.time(), inicio, units = "secs")))
     expect_named(tablas, nombres)
     archivos <- enigh_archivos("enigh_nc", year)
@@ -142,8 +142,8 @@ test_that("EN VIVO: enigh_nc() lee las tablas de las cuatro ediciones", {
 
 test_that("EN VIVO: los negocios no agropecuarios de 2010 se leen del CSV porque el DBF es otra tabla", {
   en_vivo()
-  noagro <- suppressMessages(enigh_nc(2010, "noagro"))
-  agro <- suppressMessages(enigh_nc(2010, "agro"))
+  noagro <- suppressMessages(enigh_nc(2010, tabla = "noagro"))
+  agro <- suppressMessages(enigh_nc(2010, tabla = "agro"))
   expect_match(attr(noagro, "fuente"), "NCV_Noagropecuario_2010_concil_2010_csv[.]zip$")
   expect_identical(dim(noagro), c(7600L, 97L))
   expect_identical(dim(agro), c(4067L, 47L))
@@ -168,7 +168,7 @@ test_that("EN VIVO: los negocios no agropecuarios de 2010 se leen del CSV porque
   describir_tabla("ENIGH Nueva construccion 2010 noagro", noagro)
 
   # Las columnas son las de la edicion 2012, salvo el numero del trabajo y MES
-  noagro12 <- suppressMessages(enigh_nc(2012, "noagro"))
+  noagro12 <- suppressMessages(enigh_nc(2012, tabla = "noagro"))
   expect_identical(setdiff(names(noagro), names(noagro12)), c("NUMTRAB", "MES"))
   expect_identical(setdiff(names(noagro12), names(noagro)), "ID_TRABAJO")
   comunes <- intersect(names(noagro), names(noagro12))
@@ -199,23 +199,23 @@ test_that("EN VIVO: los casos revisados en el INEGI siguen iguales", {
   en_vivo()
   # Viviendas de 2012: campos numericos con asteriscos, que se leen como NA, y
   # nombres recortados a 10 caracteres
-  viviendas <- suppressMessages(enigh_nc(2012, "viviendas"))
+  viviendas <- suppressMessages(enigh_nc(2012, tabla = "viviendas"))
   expect_true(is.numeric(viviendas$RENTA) && anyNA(viviendas$RENTA))
   expect_true(all(c("COMBUSTIBL", "MEDIDOR_LU", "FACTOR_VIV") %in% names(viviendas)))
-  hogares <- suppressMessages(enigh_nc(2014, "hogares"))
+  hogares <- suppressMessages(enigh_nc(2014, tabla = "hogares"))
   expect_true(all(c("ANIO_PICKU", "ANIO_CARRE") %in% names(hogares)))
   expect_true(all(nchar(c(names(viviendas), names(hogares))) <= 10))
 
   # Ingresos de 2008: campos de tipo F con decimales
-  ingresos <- suppressMessages(enigh_nc(2008, "ingresos"))
+  ingresos <- suppressMessages(enigh_nc(2008, tabla = "ingresos"))
   expect_type(ingresos$ING_TRI, "double")
   expect_true(any(ingresos$ING_TRI != round(ingresos$ING_TRI), na.rm = TRUE))
 
   # Las tablas que no cambian con la construccion son las de la serie
   # tradicional: misma forma y mismas columnas
   for (nombre in c("poblacion", "hogares", "gastotarjetas")) {
-    nueva <- suppressMessages(enigh_nc(2014, nombre))
-    tradicional <- suppressMessages(enigh_tradicional(2014, nombre))
+    nueva <- suppressMessages(enigh_nc(2014, tabla = nombre))
+    tradicional <- suppressMessages(enigh_tradicional(2014, tabla = nombre))
     expect_identical(dim(nueva), dim(tradicional), info = nombre)
     expect_identical(names(nueva), names(tradicional), info = nombre)
     cat("[en vivo] ENIGH 2014 ", nombre, ": la tabla de la Nueva construccion ",
@@ -223,9 +223,24 @@ test_that("EN VIVO: los casos revisados en el INEGI siguen iguales", {
         " la de la serie tradicional\n", sep = "")
   }
   # El concentrado si cambia: mismos hogares, otras columnas
-  nuevo <- suppressMessages(enigh_nc(2014, "concentrado"))
-  tradicional <- suppressMessages(enigh_tradicional(2014, "concentrado"))
+  nuevo <- suppressMessages(enigh_nc(2014, tabla = "concentrado"))
+  tradicional <- suppressMessages(enigh_tradicional(2014, tabla = "concentrado"))
   expect_identical(nrow(nuevo), nrow(tradicional))
   expect_true("INGTRAB" %in% names(nuevo) && !"INGTRAB" %in% names(tradicional))
   expect_true("ING_TOTAL" %in% names(tradicional) && !"ING_TOTAL" %in% names(nuevo))
+})
+
+test_that("EN VIVO: `estado` conserva las filas de la entidad en la Nueva construccion", {
+  en_vivo()
+  completas <- suppressMessages(enigh_nc(2014, tabla = c("concentrado", "poblacion")))
+  entidad <- stats::setNames(substr(completas$concentrado$UBICA_GEO, 1, 2), completas$concentrado$FOLIOVIV)
+  jalisco <- suppressMessages(enigh_nc(2014, estado = "Jalisco", tabla = c("concentrado", "poblacion")))
+  expect_named(jalisco, c("concentrado", "poblacion"))
+  expect_identical(unique(substr(jalisco$concentrado$UBICA_GEO, 1, 2)), "14")
+  expect_identical(nrow(jalisco$concentrado), sum(entidad == "14"))
+  expect_identical(nrow(jalisco$poblacion), sum(entidad[completas$poblacion$FOLIOVIV] %in% "14"))
+  cat("[en vivo] NC 2014, Jalisco: ", nrow(jalisco$concentrado), " hogares y ", nrow(jalisco$poblacion), " personas\n", sep = "")
+  # La tabla que se lee del CSV tambien se filtra
+  noagro <- suppressMessages(enigh_nc(2010, estado = c("Colima", "Nayarit"), tabla = "noagro"))
+  expect_setequal(unique(substr(noagro$FOLIOVIV, 1, 2)), c("06", "18"))
 })

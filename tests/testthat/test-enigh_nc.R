@@ -114,30 +114,30 @@ test_that("enigh_nc() valida el a\u00f1o", {
 
 test_that("enigh_nc() valida la tabla y orienta a quien usaba enigh_nuevaconstruccion()", {
   withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
-  expect_error(enigh_nc(2010, NULL), "`tabla` debe ser el nombre de una o varias tablas")
-  expect_error(enigh_nc(2010, 3), "`tabla` debe ser el nombre de una o varias tablas")
-  expect_error(enigh_nc(2014, "personas"), "`tabla = \"personas\"` no es una tabla de la Nueva construcci\u00f3n de la ENIGH")
+  expect_error(enigh_nc(2010, tabla = NULL), "`tabla` debe ser el nombre de una o varias tablas")
+  expect_error(enigh_nc(2010, tabla = 3), "`tabla` debe ser el nombre de una o varias tablas")
+  expect_error(enigh_nc(2014, tabla = "personas"), "`tabla = \"personas\"` no es una tabla de la Nueva construcci\u00f3n de la ENIGH")
   expect_error(
-    enigh_nc(2014, "personas"),
+    enigh_nc(2014, tabla = "personas"),
     "Tablas de enigh_nc\\(2014\\): \"concentrado\", \"viviendas\", \"hogares\", \"poblacion\", \"trabajos\", \"ingresos\", \"gastohogar\", \"gastopersona\", \"gastotarjetas\", \"erogaciones\", \"agro\", \"noagro\""
   )
   # La funcion anterior devolvia los hogares cuando se pedian las viviendas de 2008 y 2010
   expect_error(
-    enigh_nc(2008, "viviendas"),
+    enigh_nc(2008, tabla = "viviendas"),
     "La tabla \"viviendas\" no existe en la edici\u00f3n 2008: existe en 2012 y 2014\\. Hasta 2010 las caracter\u00edsticas de la vivienda est\u00e1n en la tabla \"hogares\"\\."
   )
   # ... y la tabla de gastos cuando se pedia "gastohogar"
   expect_error(
-    enigh_nc(2010, "gastohogar"),
+    enigh_nc(2010, tabla = "gastohogar"),
     "La tabla \"gastohogar\" no existe en la edici\u00f3n 2010: existe en 2012 y 2014\\. Hasta 2010 los gastos est\u00e1n en la tabla \"gastos\"\\."
   )
-  expect_error(enigh_nc(2008, "gastopersona"), "Hasta 2010 los gastos est\u00e1n en la tabla \"gastos\"")
+  expect_error(enigh_nc(2008, tabla = "gastopersona"), "Hasta 2010 los gastos est\u00e1n en la tabla \"gastos\"")
   expect_error(
-    enigh_nc(2012, "gastos"),
+    enigh_nc(2012, tabla = "gastos"),
     "existe en 2008 y 2010\\. Desde 2012 los gastos est\u00e1n en las tablas \"gastohogar\" y \"gastopersona\"\\."
   )
   # Una tabla sin pista
-  mensaje <- tryCatch(enigh_nc(2012, "nomonetario"), error = conditionMessage)
+  mensaje <- tryCatch(enigh_nc(2012, tabla = "nomonetario"), error = conditionMessage)
   expect_match(mensaje, "La tabla \"nomonetario\" no existe en la edici\u00f3n 2012: existe en 2008 y 2010\\. Tablas de")
 })
 
@@ -162,7 +162,7 @@ test_that("enigh_nc() descarga el concentrado por omision y avisa", {
   expect_null(attr(concentrado, "data_types"))
 
   # Si se escribe la tabla, no hay aviso; el resultado es el mismo
-  mensajes <- testthat::capture_messages(escrita <- enigh_nc("2014", "Concentrado"))
+  mensajes <- testthat::capture_messages(escrita <- enigh_nc("2014", tabla = "Concentrado"))
   expect_false(any(grepl("No indicaste", mensajes)))
   expect_identical(escrita, concentrado)
   mensajes <- testthat::capture_messages(enigh_nc(2014, tabla = c("hogares", "poblacion")))
@@ -175,14 +175,14 @@ test_that("enigh_tradicional() tambien avisa de la tabla por omision", {
     enigh_tradicional(1984),
     "No indicaste `tabla`: se descarga \"concentrado\", la tabla con una fila por hogar\\. Otras tablas de enigh_tradicional\\(1984\\): \"hogares\", \"poblacion\", \"ingresos\", \"gastos\", \"nomonetario\"\\."
   )
-  mensajes <- testthat::capture_messages(enigh_tradicional(1984, "concentrado"))
+  mensajes <- testthat::capture_messages(enigh_tradicional(1984, tabla = "concentrado"))
   expect_false(any(grepl("No indicaste", mensajes)))
 })
 
 test_that("los nombres quedan en mayusculas y las columnas conservan el tipo del INEGI", {
   censo_local()
   # 2008: nombres en mayusculas, codigos numericos y un codigo negativo
-  tablas <- enigh_nc(2008, c("concentrado", "hogares", "ingresos"))
+  tablas <- enigh_nc(2008, tabla = c("concentrado", "hogares", "ingresos"))
   expect_named(tablas, c("concentrado", "hogares", "ingresos"))
   expect_identical(
     vapply(tablas$concentrado, typeof, character(1)),
@@ -198,7 +198,7 @@ test_that("los nombres quedan en mayusculas y las columnas conservan el tipo del
   expect_identical(tablas$ingresos$NUMREN, c("01", "02", "01"))
 
   # 2010: el INEGI publica los nombres en minusculas
-  concentrado <- enigh_nc(2010, "concentrado")
+  concentrado <- enigh_nc(2010, tabla = "concentrado")
   expect_identical(names(concentrado), c("FOLIOVIV", "FOLIOHOG", "FACTOR", "TAM_LOC", "UBICA_GEO", "INGCOR", "EST_DIS", "UPM"))
   expect_identical(concentrado$FOLIOHOG, c("0", "0", "1"))
 
@@ -210,7 +210,7 @@ test_that("los nombres quedan en mayusculas y las columnas conservan el tipo del
 
 test_that("los negocios no agropecuarios de 2010 se leen del CSV, con los tipos del INEGI", {
   servidor <- censo_local()
-  noagro <- enigh_nc(2010, "noagro")
+  noagro <- enigh_nc(2010, tabla = "noagro")
   # Una sola descarga: el DBF, que es una copia de la tabla agropecuaria, no se pide
   expect_identical(descargas_enigh(servidor), 1L)
   expect_match(attr(noagro, "fuente"), "/2010/microdatos/NCV_Noagropecuario_2010_concil_2010_csv[.]zip$")
@@ -246,7 +246,7 @@ test_that("los negocios no agropecuarios de 2010 se leen del CSV, con los tipos 
   expect_identical(noagro$AUTO_TRI, c(0.831765, 0, 0))
 
   # La tabla agropecuaria si se lee del DBF, y es otra tabla
-  agro <- enigh_nc(2010, "agro")
+  agro <- enigh_nc(2010, tabla = "agro")
   expect_match(attr(agro, "fuente"), "/2010/microdatos/NCV_Agropecuario_2010_concil_2010_dbf[.]zip$")
   expect_identical(names(agro), c("FOLIOVIV", "FOLIOHOG", "NUMREN", "NUMTRAB", "TIPOACT", "T_EMP", "REG_NOT", "VENTAS", "ING_TRI"))
   expect_false(identical(names(agro), names(noagro)))
@@ -283,7 +283,7 @@ test_that("enigh_leer_csv() no pierde datos cuando una columna no es como se esp
 
 test_that("los asteriscos son NA y los nombres recortados se conservan como en el DBF", {
   censo_local()
-  viviendas <- enigh_nc(2012, "viviendas")
+  viviendas <- enigh_nc(2012, tabla = "viviendas")
   expect_identical(
     names(viviendas),
     c("FOLIOVIV", "TIPO_VIV", "ANTIGUEDAD", "RENTA", "ESTIM_PAGO", "COMBUSTIBL", "MEDIDOR_LU", "UBICA_GEO",
@@ -294,7 +294,7 @@ test_that("los asteriscos son NA y los nombres recortados se conservan como en e
   expect_identical(viviendas$ESTIM_PAGO, c(NA, NA, 1500L))
   expect_identical(viviendas$UPM, c("0000110", "0000160", "0320450"))
   # La tabla de hogares de la misma edicion viene en minusculas
-  hogares <- enigh_nc(2012, "hogares")
+  hogares <- enigh_nc(2012, tabla = "hogares")
   expect_identical(names(hogares), c("FOLIOVIV", "FOLIOHOG", "HUESPEDES", "NUM_PICKUP", "ANIO_PICKU", "FACTOR_HOG"))
   expect_identical(hogares$ANIO_PICKU, c(NA, "98", NA))
   expect_identical(nrow(merge(hogares, viviendas[, c("FOLIOVIV", "FACTOR_VIV")], by = "FOLIOVIV")), 3L)
@@ -302,7 +302,7 @@ test_that("los asteriscos son NA y los nombres recortados se conservan como en e
 
 test_that("varias tablas se devuelven en una lista, con una descarga por tabla", {
   servidor <- censo_local()
-  tablas <- enigh_nc(2014, c("poblacion", "hogares", "poblacion"))
+  tablas <- enigh_nc(2014, tabla = c("poblacion", "hogares", "poblacion"))
   expect_type(tablas, "list")
   expect_false(is.data.frame(tablas))
   expect_named(tablas, c("poblacion", "hogares"))
@@ -318,17 +318,17 @@ test_that("varias tablas se devuelven en una lista, con una descarga por tabla",
 test_that("enigh_nc() explica cuando el archivo no trae la tabla o no existe", {
   censo_local()
   expect_error(
-    enigh_nc(2014, "erogaciones"),
+    enigh_nc(2014, tabla = "erogaciones"),
     "El archivo NCV_Erogaciones_2014_concil_2010_dbf.zip no contiene la tabla \"erogaciones\" con el nombre que se esperaba\\. Tablas que contiene: \"otra_tabla.dbf\""
   )
   # El servidor local no tiene los ingresos de 2014
-  expect_error(enigh_nc(2014, "ingresos"), "El INEGI no tiene publicado el archivo")
+  expect_error(enigh_nc(2014, tabla = "ingresos"), "El INEGI no tiene publicado el archivo")
   # Si falla una tabla de varias, las ya descargadas se conservan para repetir la llamada
   expect_error(
-    suppressMessages(enigh_nc(2014, c("hogares", "ingresos"))),
+    suppressMessages(enigh_nc(2014, tabla = c("hogares", "ingresos"))),
     "El INEGI no tiene publicado el archivo .*El archivo que ya se descarg\u00f3 se conserva"
   )
-  mensajes <- testthat::capture_messages(dos <- enigh_nc(2014, c("hogares", "poblacion")))
+  mensajes <- testthat::capture_messages(dos <- enigh_nc(2014, tabla = c("hogares", "poblacion")))
   expect_true(any(grepl("Usando la copia local de NCV_Hogares_2014_concil_2010_dbf.zip", mensajes, fixed = TRUE)))
   expect_named(dos, c("hogares", "poblacion"))
 })
@@ -345,7 +345,51 @@ test_that("una tabla cuyo archivo falta en el registro deja de ofrecerse", {
   archivos <- enigh_archivos("enigh_nc", 2010)
   expect_false("noagro" %in% archivos$tabla)
   expect_identical(nrow(archivos), 14L)
-  expect_error(enigh_nc(2010, "noagro"), "La tabla \"noagro\" no existe en la edici\u00f3n 2010: existe en 2008, 2012 y 2014")
+  expect_error(enigh_nc(2010, tabla = "noagro"), "La tabla \"noagro\" no existe en la edici\u00f3n 2010: existe en 2008, 2012 y 2014")
+})
+
+# Entidades federativas (regla E-6) ---------------------------------------------------
+
+test_that("enigh_nc() acepta `estado` y lo valida antes de descargar", {
+  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
+  expect_error(enigh_nc(2014, estado = "Jalisko"), "Jalisco")
+  expect_error(enigh_nc(2014, estado = c("nacional", "Jalisco")), "ya incluye a todas las entidades y no se combina con otras")
+  # Quien usaba enigh_nc(2014, "hogares") recibe una pista: el segundo argumento es `estado`
+  expect_error(
+    enigh_nc(2014, "hogares"),
+    "`estado = \"hogares\"` no es una entidad. \"hogares\" es una tabla: escr\u00edbela con `tabla = \"hogares\"`.",
+    fixed = TRUE
+  )
+  expect_error(enigh_nc(2010, "noagro"), "escr\u00edbela con `tabla = \"noagro\"`", fixed = TRUE)
+})
+
+test_that("`estado` conserva las filas de la entidad en la Nueva construccion", {
+  servidor <- censo_local()
+  mensajes <- testthat::capture_messages(
+    yucatan <- enigh_nc(2014, estado = "Yucat\u00e1n", tabla = c("hogares", "poblacion"))
+  )
+  expect_true(any(grepl(
+    "El INEGI publica estas tablas solo en archivos nacionales: se descargan esos archivos \\([0-9.]+ [KM]B en total\\) y se conservan las filas de Yucat\u00e1n\\.",
+    mensajes
+  )))
+  # La entidad sale del folio de la vivienda: no hace falta el concentrado
+  expect_false(any(grepl("Hasta 2006", mensajes)))
+  expect_identical(descargas_enigh(servidor), 2L)
+  expect_named(yucatan, c("hogares", "poblacion"))
+  expect_identical(yucatan$hogares$FOLIOVIV, "3160511012")
+  expect_identical(yucatan$poblacion$FOLIOVIV, "3160511012")
+  # Folio de 6 caracteres en 2008; sin `tabla`, el concentrado
+  expect_message(veracruz <- enigh_nc(2008, estado = 30), "No indicaste `tabla`: se descarga \"concentrado\"")
+  expect_identical(veracruz$FOLIOVIV, "301477")
+  expect_identical(veracruz$UBICA_GEO, "30087")
+  # La tabla que se lee del CSV tambien se filtra
+  noagro <- suppressMessages(enigh_nc(2010, estado = c("Campeche", "Oaxaca"), tabla = "noagro"))
+  expect_identical(noagro$FOLIOVIV, c("046001", "200933"))
+  # "nacional" es todo el pais
+  expect_identical(
+    suppressMessages(enigh_nc(2014, estado = "nacional", tabla = "hogares")),
+    suppressMessages(enigh_nc(2014, tabla = "hogares"))
+  )
 })
 
 test_that("bases_importinegi() lista las ediciones de la Nueva construccion de la ENIGH", {

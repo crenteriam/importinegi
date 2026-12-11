@@ -110,11 +110,38 @@ test_that("cpv_conteo() descarga Aguascalientes por omision en la muestra y lo a
   expect_false(any(grepl("No indicaste", mensajes)))
 })
 
+test_that("cpv_conteo() devuelve varias tablas de la muestra en una lista, con una descarga por entidad", {
+  servidor <- censo_local()
+  withr::local_options(importinegi.registro = registro_reducido("conteo", 1995L, "muestra", c("01", "06")))
+  mensajes <- testthat::capture_messages(
+    tablas <- cpv_conteo(1995, "muestra", estado = c("ags", "Colima"), tabla = c("migrantes", "personas"))
+  )
+  # Dos entidades y dos tablas: dos descargas
+  expect_identical(descargas_censo(servidor), 2L)
+  expect_identical(sum(grepl("^Descargando ", mensajes)), 2L)
+  expect_false(any(grepl("Usando la copia local", mensajes)))
+  expect_true(any(grepl("Tabla \"personas\": se lee de los archivos ya descargados\\.", mensajes)))
+  expect_false(any(grepl("No indicaste `tabla`", mensajes)))
+  expect_type(tablas, "list")
+  expect_false(is.data.frame(tablas))
+  # En el orden en que se pidieron
+  expect_named(tablas, c("migrantes", "personas"))
+  expect_identical(tablas$personas, suppressMessages(cpv_conteo(1995, "muestra", estado = c("ags", "Colima"))),
+                   ignore_attr = FALSE)
+  expect_identical(tablas$migrantes, suppressMessages(cpv_conteo(1995, "muestra", estado = c("ags", "Colima"), tabla = "migrantes")))
+  expect_length(attr(tablas, "fuente"), 2L)
+  expect_identical(attr(tablas$personas, "fuente"), attr(tablas, "fuente"))
+  # Los archivos no se quedan en la carpeta temporal de la sesion
+  expect_false(any(file.exists(ruta_reintento(attr(tablas, "fuente")))))
+})
+
 test_that("cpv_conteo() combina las entidades de la muestra con estado = \"nacional\"", {
   servidor <- censo_local()
   withr::local_options(importinegi.registro = registro_reducido("conteo", 1995L, "muestra", c("01", "06")))
   mensajes <- testthat::capture_messages(nacional <- cpv_conteo(1995, "muestra", estado = "nacional"))
-  expect_match(mensajes[1], "Se descargar\u00e1n 2 archivos del INEGI")
+  # Sin `tabla`, primero el aviso de la tabla que se descarga
+  expect_match(mensajes[1], "No indicaste `tabla`: se descarga \"personas\"\\. Otras tablas de la base \"muestra\" de 1995: \"migrantes\"\\.")
+  expect_match(mensajes[2], "Se descargar\u00e1n 2 archivos del INEGI")
   expect_identical(descargas_censo(servidor), 2L)
   expect_identical(nacional$ENT, c("01", "01", "06", "06", "06"))
   expect_identical(nacional$P1_5, c(45L, 12L, 34L, 8L, 61L))

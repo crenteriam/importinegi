@@ -1455,7 +1455,23 @@ fidelidad_gobierno <- function() {
           paste0("diccionario=", if (inherits(diccionario, "error")) paste0("E:", recortar(conditionMessage(diccionario), 40)) else
             paste0(NROW(diccionario), "x", NCOL(diccionario))),
           paste0("avisos=", length(todas$avisos), if (length(todas$avisos) > 0) paste0(":", recortar(todas$avisos[1], 120))),
-          paste0("mensajes=", recortar(paste(todas$mensajes[!grepl("^Descargando|^Usando", todas$mensajes)], collapse = " // "), 160))
+          paste0("mensajes=", recortar(paste(todas$mensajes[!grepl("^Descargando|^Usando", todas$mensajes)], collapse = " // "), 160)),
+          # Regla C-2: nombres en mayusculas en los catalogos, el indice y el diccionario
+          paste0("nombres=indice:", if (is.data.frame(indice)) paste(names(indice), collapse = ",") else "no",
+                 " cat_columnas:", if (is.list(catalogos) && !inherits(catalogos, "error")) sum(vapply(catalogos, ncol, numeric(1))) else 0,
+                 " cat_minusculas:", if (is.list(catalogos) && !inherits(catalogos, "error")) sum(vapply(catalogos, function(x) sum(names(x) != toupper(names(x))), numeric(1))) else 0,
+                 " cat_nombre_minusculas:", if (is.list(catalogos) && !inherits(catalogos, "error")) sum(names(catalogos) == tolower(names(catalogos))) else 0,
+                 " cat_sin_su_columna:", if (is.list(catalogos) && !inherits(catalogos, "error")) sum(!toupper(names(catalogos)) %in% unlist(lapply(catalogos, names))) else 0,
+                 if (is.data.frame(diccionario)) {
+                   en_tabla <- vapply(seq_len(nrow(diccionario)), function(k) {
+                     propia <- tablas[[diccionario$TABLA[k]]]
+                     !is.null(propia) && diccionario$COLUMNA[k] %in% names(propia)
+                   }, logical(1))
+                   paste0(" dic_nombres:", paste(utils::head(names(diccionario), 3), collapse = ","), " dic_filas:", nrow(diccionario),
+                          " dic_minusculas:", sum(diccionario$COLUMNA != toupper(diccionario$COLUMNA), na.rm = TRUE),
+                          " dic_en_su_tabla:", sum(en_tabla),
+                          " dic_fuera_ej:", paste(utils::head(unique(paste(diccionario$TABLA, diccionario$COLUMNA, sep = "$")[!en_tabla]), 3), collapse = ","))
+                 })
         )
         # El filtro por entidad, con Colima
         if (programa == "cngmd") {
@@ -2918,6 +2934,9 @@ fidelidad_enigh_ejemplos <- function() {
 #   d5  memoria de la tabla de gastos del hogar (filtro "memoria")
 #   d6  clave de la entidad en cada tabla de la serie tradicional y de la Nueva
 #       construccion (filtro "entidad"; regla E-6)
+#   d7  `estado` en enigh_tradicional() y enigh_nc(): las filas que devuelve la
+#       funcion contra las que se eligen a mano con UBICA_GEO del concentrado
+#       (filtro "estado" o "estado-<serie>-<año>-<año>")
 fidelidad_enigh_detalle <- function() {
   emitir("inicio", "enigh_detalle", R.version.string)
   options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_enigh"))
@@ -2925,7 +2944,7 @@ fidelidad_enigh_detalle <- function() {
   resumen <- function(x) paste(sprintf("%.4f", stats::quantile(x, c(0, 0.01, 0.25, 0.5, 0.75, 0.99, 1), na.rm = TRUE)), collapse = "/")
   solo_memoria <- !is.na(filtro)
   if (!solo_memoria) tryCatch({
-    t <- callado(enigh_tradicional(2000, c("concentrado", "hogares", "ingresos", "erogaciones")))
+    t <- callado(enigh_tradicional(2000, tabla = c("concentrado", "hogares", "ingresos", "erogaciones")))
     h <- stats::setNames(t$hogares$FACTOR, t$hogares$FOLIO)
     emitir("d1", "hogares", paste0("clase=", class(t$hogares$FACTOR)[1]), paste0("suma=", sprintf("%.2f", sum(h))),
            paste0("enteros=", all(h == round(h))), paste0("concentrado HOG igual=", isTRUE(all.equal(unname(h[t$concentrado$FOLIO]), t$concentrado$HOG))),
@@ -2945,14 +2964,14 @@ fidelidad_enigh_detalle <- function() {
     }
     # Columnas de ingresos y erogaciones de 2000 frente a las de 1998 y 2002
     for (y in c(1998, 2002)) {
-      o <- callado(enigh_tradicional(y, c("ingresos", "erogaciones")))
+      o <- callado(enigh_tradicional(y, tabla = c("ingresos", "erogaciones")))
       emitir("d1", paste0("columnas ", y), paste0("ingresos=", paste(names(o$ingresos), collapse = ",")), paste0("erogaciones=", paste(names(o$erogaciones), collapse = ",")))
     }
     emitir("d1", "columnas 2000", paste0("ingresos=", paste(names(t$ingresos), collapse = ",")), paste0("erogaciones=", paste(names(t$erogaciones), collapse = ",")))
   }, error = function(e) emitir("d1", "ERROR", recortar(conditionMessage(e), 300)))
 
   if (!solo_memoria) tryCatch({
-    t <- callado(enigh_tradicional(1992, c("concentrado", "hogares", "poblacion", "ingresos", "gastos", "nomonetario")))
+    t <- callado(enigh_tradicional(1992, tabla = c("concentrado", "hogares", "poblacion", "ingresos", "gastos", "nomonetario")))
     ajenos <- setdiff(unique(t$ingresos$FOLIO), t$concentrado$FOLIO)
     emitir("d2", "1992", paste0("folios de ingresos fuera del concentrado=", paste(ajenos, collapse = ",")),
            paste0("filas=", sum(t$ingresos$FOLIO %in% ajenos)),
@@ -2966,7 +2985,7 @@ fidelidad_enigh_detalle <- function() {
 
   for (caso in if (solo_memoria) list() else list(list("enigh_nc", 2008), list("enigh_tradicional", 2008), list("enigh_nc", 2010), list("enigh_tradicional", 2010))) {
     tryCatch({
-      t <- callado(interno(caso[[1]])(caso[[2]], c("concentrado", "hogares")))
+      t <- callado(interno(caso[[1]])(caso[[2]], tabla = c("concentrado", "hogares")))
       llave <- function(d) paste(d$FOLIOVIV, d$FOLIOHOG)
       orden <- match(llave(t$concentrado), llave(t$hogares))
       campos <- character()
@@ -3054,7 +3073,7 @@ fidelidad_enigh_detalle <- function() {
           # impide ver las demas
           t <- list()
           for (tabla in tablas) {
-            leida <- tryCatch(callado(interno(programa)(y, tabla)), error = function(e) e)
+            leida <- tryCatch(callado(interno(programa)(y, tabla = tabla)), error = function(e) e)
             if (inherits(leida, "error")) {
               emitir("d6", paste(programa, y, tabla, sep = "/"), "ERROR", recortar(conditionMessage(leida), 120))
             } else {
@@ -3132,6 +3151,104 @@ fidelidad_enigh_detalle <- function() {
           rm(t)
           invisible(gc())
         }, error = function(e) emitir("d6", paste(programa, y, sep = "/"), "ERROR", recortar(conditionMessage(e), 300)))
+      }
+    }
+  }
+  # d7: `estado` contra UBICA_GEO del concentrado. En cada edicion se leen todas
+  # las tablas completas y se pide `estado` con tres entidades, una por una, y
+  # con las 32 juntas. Cada tabla devuelta debe ser igual a las filas de la
+  # tabla completa cuyo hogar (o vivienda) es de esa entidad segun el
+  # concentrado.
+  if (!is.na(filtro) && grepl("^estado", filtro)) {
+    partes <- strsplit(filtro, "-", fixed = TRUE)[[1]]
+    series <- if (length(partes) >= 2) partes[2] else c("enigh_tradicional", "enigh_nc")
+    rango <- if (length(partes) >= 4) as.integer(partes[3:4]) else c(1900L, 2100L)
+    todas_las_entidades <- sprintf("%02d", 1:32)
+    llave_de <- function(d) {
+      if ("FOLIOVIV" %in% names(d)) as.character(d$FOLIOVIV) else if ("FOLIO" %in% names(d)) as.character(d$FOLIO) else NULL
+    }
+    sin_atributos <- function(d) {
+      attr(d, "fuente") <- NULL
+      attr(d, "descriptor") <- NULL
+      rownames(d) <- NULL
+      d
+    }
+    for (programa in series) {
+      archivos <- interno("enigh_archivos")(programa)
+      for (y in sort(unique(archivos$year))) {
+        if (y < rango[1] || y > rango[2]) {
+          next
+        }
+        tryCatch({
+          tablas <- archivos$tabla[archivos$year == y]
+          if (en_local) {
+            tablas <- intersect(tablas, c("concentrado", "poblacion", "hogares"))
+          }
+          completas <- list()
+          for (tabla in tablas) {
+            leida <- tryCatch(callado(interno(programa)(y, tabla = tabla)), error = function(e) e)
+            if (!inherits(leida, "error")) {
+              completas[[tabla]] <- leida
+            }
+          }
+          if (is.null(completas$concentrado)) {
+            stop("sin concentrado")
+          }
+          entidad <- substr(as.character(completas$concentrado$UBICA_GEO), 1, 2)
+          names(entidad) <- llave_de(completas$concentrado)
+          entidad <- entidad[!duplicated(names(entidad))]
+          de_la_fila <- lapply(completas, function(d) unname(entidad[llave_de(d)]))
+          huerfanas <- sum(vapply(de_la_fila, function(x) sum(is.na(x)), numeric(1)))
+          emitir("d7", paste(programa, y, sep = "/"), paste0("tablas=", length(completas)), paste0("filas=", sum(vapply(completas, nrow, numeric(1)))),
+                 paste0("filas_sin_hogar_en_el_concentrado=", huerfanas), paste0("viviendas=", length(entidad)))
+          pedidos <- list("01", "15", "31", c("09", "20"), todas_las_entidades)
+          if (en_local) {
+            pedidos <- list("01", todas_las_entidades)
+          }
+          for (pedido in pedidos) {
+            r <- llamar(interno(programa), list(y, estado = pedido, tabla = names(completas)))
+            etiqueta <- paste0(programa, "/", y, "/estado=", if (length(pedido) > 2) "las 32" else paste(pedido, collapse = "+"))
+            if (inherits(r$valor, "error")) {
+              emitir("d7", etiqueta, "ERROR", recortar(conditionMessage(r$valor), 300))
+              next
+            }
+            devueltas <- if (is.data.frame(r$valor)) stats::setNames(list(r$valor), names(completas)) else r$valor
+            iguales <- 0
+            distintas <- character()
+            filas <- 0
+            for (tabla in names(completas)) {
+              esperada <- completas[[tabla]][!is.na(de_la_fila[[tabla]]) & de_la_fila[[tabla]] %in% pedido, , drop = FALSE]
+              filas <- filas + nrow(devueltas[[tabla]])
+              if (identical(sin_atributos(devueltas[[tabla]]), sin_atributos(esperada))) {
+                iguales <- iguales + 1
+              } else {
+                distintas <- c(distintas, sprintf("%s:%d/%d", tabla, nrow(devueltas[[tabla]]), nrow(esperada)))
+              }
+            }
+            emitir("d7", etiqueta, paste0("tablas_iguales=", iguales, " de ", length(completas)), paste0("filas=", filas),
+                   paste0("orden=", identical(names(devueltas), names(completas))),
+                   paste0("distintas=", paste(distintas, collapse = " ")),
+                   paste0("avisa_concentrado=", sum(grepl("Hasta 2006", r$mensajes))), paste0("avisa_nacional=", sum(grepl("se conservan las filas", r$mensajes))),
+                   paste0("segundos=", round(r$segundos)))
+          }
+          # Una tabla sola, sin el concentrado: en las ediciones hasta 2006 se
+          # descarga tambien el concentrado y no se devuelve
+          otra <- setdiff(names(completas), "concentrado")[1]
+          if (!is.na(otra)) {
+            r <- llamar(interno(programa), list(y, estado = "15", tabla = otra))
+            if (inherits(r$valor, "error")) {
+              emitir("d7", paste0(programa, "/", y, "/", otra, " sola"), "ERROR", recortar(conditionMessage(r$valor), 300))
+            } else {
+              esperada <- completas[[otra]][!is.na(de_la_fila[[otra]]) & de_la_fila[[otra]] %in% "15", , drop = FALSE]
+              emitir("d7", paste0(programa, "/", y, "/", otra, " sola"), paste0("es_tabla=", is.data.frame(r$valor)),
+                     paste0("igual=", is.data.frame(r$valor) && identical(sin_atributos(r$valor), sin_atributos(esperada))),
+                     paste0("filas=", NROW(r$valor)), paste0("avisa_concentrado=", sum(grepl("Hasta 2006", r$mensajes))),
+                     paste0("mensajes=", recortar(paste(r$mensajes[!grepl("^Descargando|^Usando", r$mensajes)], collapse = " // "), 400)))
+            }
+          }
+          rm(completas)
+          invisible(gc())
+        }, error = function(e) emitir("d7", paste(programa, y, sep = "/"), "ERROR", recortar(conditionMessage(e), 300)))
       }
     }
   }

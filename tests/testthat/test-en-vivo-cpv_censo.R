@@ -310,3 +310,28 @@ test_that("EN VIVO (medicion): la muestra del Censo 2020 de todo el pais se arma
   # Viviendas particulares habitadas del Censo 2020: 35.2 millones
   expect_true(abs(sum(viviendas$FACTOR) - 35219141) / 35219141 < 0.01)
 })
+
+test_that("EN VIVO: cpv_censo() devuelve varias tablas de la muestra y del entorno con una sola descarga", {
+  en_vivo()
+  clave <- entidad_menor("censo", 2020L, "muestra")
+  mensajes <- testthat::capture_messages(
+    tablas <- cpv_censo(2020, "muestra", estado = clave, tabla = c("viviendas", "personas", "migrantes"))
+  )
+  expect_identical(sum(grepl("^Descargando |Usando la copia local", mensajes)), 1L)
+  expect_named(tablas, c("viviendas", "personas", "migrantes"))
+  for (nombre in names(tablas)) {
+    sola <- suppressMessages(cpv_censo(2020, "muestra", estado = clave, tabla = nombre))
+    expect_identical(tablas[[nombre]], sola, info = nombre)
+  }
+  expect_true(all(tablas$personas$ID_VIV %in% tablas$viviendas$ID_VIV))
+  cat("[en vivo] 2020 muestra ", clave, ", tres tablas en una llamada: ",
+      paste(names(tablas), vapply(tablas, nrow, integer(1)), sep = "=", collapse = ", "), "\n", sep = "")
+  # Sin `tabla`, el aviso de la tabla por omision
+  expect_message(
+    cpv_censo(2010, "muestra", estado = entidad_menor("censo", 2010L, "muestra")),
+    "No indicaste `tabla`: se descarga \"personas\""
+  )
+  entorno <- suppressMessages(cpv_censo(2020, "entorno", estado = "Colima", tabla = c("manzanas", "vialidades")))
+  expect_named(entorno, c("manzanas", "vialidades"))
+  expect_gt(nrow(entorno$vialidades), nrow(entorno$manzanas))
+})

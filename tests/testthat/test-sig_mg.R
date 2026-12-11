@@ -571,7 +571,8 @@ test_that("descarga por capa: el archivo de todo el pais", {
     "Descargando 2025_1_00_MUN[.]zip \\(42 MB\\)"
   )
   esperar_un_mapa(municipios)
-  expect_identical(names(municipios), c("CVEGEO", "CVE_ENT", "CVE_MUN", "NOMGEO", "geometry"))
+  expect_identical(names(municipios), c("CVEGEO", "CVE_ENT", "CVE_MUN", "NOMGEO", "GEOMETRY"))
+  expect_identical(attr(municipios, "sf_column"), "GEOMETRY")
   expect_identical(nrow(municipios), 5L)
   # Las claves conservan sus ceros y el texto, sus acentos
   expect_identical(municipios$CVEGEO, c("01001", "01002", "06001", "06002", "18001"))
@@ -677,7 +678,7 @@ test_that("producto completo: capas en zip internos, sin codificacion declarada"
     "Descargando 702825292836_s[.]zip \\(35 MB\\)"
   )
   esperar_un_mapa(municipios)
-  expect_identical(names(municipios), c("CVE_ENT", "CVE_MUN", "NOM_MUN", "geometry"))
+  expect_identical(names(municipios), c("CVE_ENT", "CVE_MUN", "NOM_MUN", "GEOMETRY"))
   expect_identical(municipios$CVE_MUN, c("001", "001", "007", "053"))
   # El archivo no declara su codificacion: se lee como Latin-1
   expect_identical(municipios$NOM_MUN, c("Aguascalientes", "Armer\u00eda", "Manzanillo", "Morelia"))
@@ -711,7 +712,7 @@ test_that("producto completo: 2005 no trae proyeccion en entidades ni en municip
   esperar_un_mapa(municipios)
   expect_true(is.na(sf::st_crs(municipios)))
   # Los nombres de las columnas son los de esa edicion
-  expect_identical(names(municipios), c("CVE_EDO", "CVE_MUN", "NOMBRE_MUN", "CVE_CONCA", "geometry"))
+  expect_identical(names(municipios), c("CVE_EDO", "CVE_MUN", "NOMBRE_MUN", "CVE_CONCA", "GEOMETRY"))
   expect_identical(municipios$NOMBRE_MUN, c("Armer\u00eda", "Manzanillo"))
   # Las AGEB urbanas si traen proyeccion, y solo la clave concatenada
   mensajes <- testthat::capture_messages(ageb <- sig_mg(2005, "ageb_urbana", estado = "Aguascalientes"))

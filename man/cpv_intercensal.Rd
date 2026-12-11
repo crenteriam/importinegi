@@ -19,12 +19,12 @@ cpv_intercensal(
 
 \item{estado}{Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de Mexico"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayusculas ni acentos, y varias entidades a la vez. \code{"nacional"} devuelve la base de todo el pais. Por omision, \code{"Aguascalientes"} en la muestra y \code{"nacional"} en \code{"resultados"}.}
 
-\item{tabla}{Solo para \code{base = "muestra"}. En 2015: \code{"personas"} (por omision) o \code{"viviendas"}. En 2025: \code{"personas"} (por omision), \code{"viviendas"} o \code{"migrantes"}.}
+\item{tabla}{Tabla o tablas de la muestra que se devuelven: \code{"personas"} (por omision, con un aviso), \code{"viviendas"} y, en 2025, \code{"migrantes"}.}
 
 \item{nivel}{Solo para \code{base = "resultados"}: \code{"nacional"}, \code{"entidad"}, \code{"municipio"} y \code{"localidad"}. Acepta varios niveles, o \code{"todos"} para conservar todas las filas. Por omision, el nivel de mayor detalle (\code{"localidad"}).}
 }
 \value{
-Data.frame con la base de datos solicitada. El atributo \code{"fuente"} contiene la direccion de los archivos descargados.
+Un data.frame o, con varias tablas, una lista con un data.frame por tabla. El atributo \code{"fuente"} contiene la direccion de los archivos descargados.
 }
 \description{
 Descarga las bases de datos de las Encuestas Intercensales del INEGI (2015 y 2025) y las devuelve como data.frame.

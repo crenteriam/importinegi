@@ -174,7 +174,8 @@ test_that("descarga solo los archivos de la capa pedida", {
   expect_identical(despues$bytes - antes$bytes, 3000 + sum(capa$fin - capa$posicion))
   expect_lt(despues$bytes - antes$bytes, file.size(producto))
   # La capa, como la publica el INEGI
-  expect_identical(names(puentes), c("ID_PUENTE", "NOMBRE", "TIPO", "geometry"))
+  expect_identical(names(puentes), c("ID_PUENTE", "NOMBRE", "TIPO", "GEOMETRY"))
+  expect_identical(attr(puentes, "sf_column"), "GEOMETRY")
   expect_identical(puentes$NOMBRE, c("R\u00edo Lerma", "El Zapote", "Ca\u00f1ada"))
   expect_identical(Encoding(puentes$NOMBRE[1]), "UTF-8")
   expect_s3_class(sf::st_geometry(puentes), "sfc_POINT")
@@ -269,7 +270,7 @@ test_that("\"N/A\" y \"NULL\" se devuelven como NA y \"N/D\" se conserva", {
   expect_s3_class(sf::st_geometry(vial), "sfc_LINESTRING")
   expect_identical(
     names(vial),
-    c("ID_RED", "TIPO_VIAL", "NOMBRE", "ADMINISTRA", "JURISDI", "UNION_INI", "UNION_FIN", "LONGITUD", "geometry")
+    c("ID_RED", "TIPO_VIAL", "NOMBRE", "ADMINISTRA", "JURISDI", "UNION_INI", "UNION_FIN", "LONGITUD", "GEOMETRY")
   )
   # "N/A" en la administracion y la jurisdiccion de las calles, tambien con
   # minusculas y espacios
@@ -376,7 +377,7 @@ test_that("2014: capas en dos carpetas, con el nombre en la pagina de codigos de
   expect_message(vial <- sig_rnc(2014, "red_vial"), "pesa 132 MB \\(486 MB sin comprimir\\)")
   esperar_un_mapa(vial)
   # En 2014, la red vial tiene ademas la columna DESC_SUP
-  expect_identical(utils::tail(names(vial), 2), c("DESC_SUP", "geometry"))
+  expect_identical(utils::tail(names(vial), 2), c("DESC_SUP", "GEOMETRY"))
   expect_identical(vial$NOMBRE[1:2], c("M\u00e9xico - Quer\u00e9taro", "Ni\u00f1os H\u00e9roes"))
   # Los archivos se guardan con el nombre de la capa, en minusculas
   copia <- file.path(tempdir(), "importinegi", "rnc", "rnc_2014_red_vial.zip")
@@ -403,7 +404,7 @@ test_that("2016: capas en un zip guardado sin comprimir dentro del producto", {
   despues <- descargas_sig(servidor)
   esperar_un_mapa(localidades)
   # La clave de la localidad se llama CVE_GEO de 2014 a 2024 y conserva sus ceros
-  expect_identical(names(localidades), c("ID_LOC", "NOMBRE", "CVE_GEO", "geometry"))
+  expect_identical(names(localidades), c("ID_LOC", "NOMBRE", "CVE_GEO", "GEOMETRY"))
   expect_identical(localidades$CVE_GEO, c("090150001", "110200001"))
   expect_identical(localidades$NOMBRE, c("Ciudad de M\u00e9xico", "Le\u00f3n de los Aldama"))
   # Cuatro solicitudes parciales: el indice del producto, el encabezado del
@@ -581,8 +582,10 @@ test_that("2025: todas las capas estan en un GeoPackage, que se descarga una vez
   expect_identical(despues$solicitudes - antes$solicitudes, 1)
   expect_identical(despues$bytes - antes$bytes, file.size(producto))
   # La capa "union" es la que el INEGI llama union_p; la geometria se llama geom
-  expect_identical(names(uniones), c("ID_UNION", "CALIREPR", "geom"))
-  expect_identical(attr(uniones, "sf_column"), "geom")
+  # sf llama "geom" a la geometria del GeoPackage; la funcion la devuelve como
+  # en las demas ediciones
+  expect_identical(names(uniones), c("ID_UNION", "CALIREPR", "GEOMETRY"))
+  expect_identical(attr(uniones, "sf_column"), "GEOMETRY")
   expect_identical(uniones$ID_UNION, 1:5)
   expect_s3_class(sf::st_geometry(uniones), "sfc_POINT")
   expect_match(attr(uniones, "fuente"), "/geografia/caminos/2025/794551163030_gpk[.]zip$")
@@ -596,7 +599,7 @@ test_that("2025: todas las capas estan en un GeoPackage, que se descarga una vez
   expect_match(mensajes[1], "Usando la copia local del GeoPackage de 2025")
   esperar_un_mapa(localidades)
   # La clave de la localidad se llama CVEGEO en 2025
-  expect_identical(names(localidades), c("ID_LOC", "NOMBRE", "CVEGEO", "geom"))
+  expect_identical(names(localidades), c("ID_LOC", "NOMBRE", "CVEGEO", "GEOMETRY"))
   expect_identical(localidades$CVEGEO, c("090150001", "110200001"))
   vial <- suppressMessages(sig_rnc(2025, "red_vial"))
   esperar_un_mapa(vial)

@@ -212,14 +212,14 @@ test_that("el diccionario se reconoce aunque sus encabezados lleven acentos", {
                         "cvegeo,Clave geoestad\u00edstica concatenada,Presentaci\u00f3n,Car\u00e1cter,5,01001 al 32058")),
              archivo, useBytes = TRUE)
   diccionario <- gobierno_diccionario(archivo, c("m1s1p1", "m1s1p3"))
-  expect_named(diccionario, c("tabla", "COLUMNA", "DESCRIPCION", "ORIGEN", "TIPO_DATO", "LONGITUD", "CODIGO_VALIDO"))
-  expect_identical(diccionario$tabla, "m1s1p3")
+  expect_named(diccionario, c("TABLA", "COLUMNA", "DESCRIPCION", "ORIGEN", "TIPO_DATO", "LONGITUD", "CODIGO_VALIDO"))
+  expect_identical(diccionario$TABLA, "m1s1p3")
   expect_identical(diccionario$TIPO_DATO, "Car\u00e1cter")
   # Encabezado con los acentos mal codificados, como en algunos temas de 2025
   writeLines(enc2utf8(c("COLUMNA,DESCRIPCI\u00c3\u201cN,ORIGEN,TIPO_DATO,LONGITUD,C\u00c3\u201cDIGO V\u00c3\u0081LIDO",
                         "cvegeo,Clave,Presentaci\u00f3n,Texto,5,01001 al 32058")), archivo, useBytes = TRUE)
   expect_named(gobierno_diccionario(archivo, "m1s1p3"),
-               c("tabla", "COLUMNA", "DESCRIPCION", "ORIGEN", "TIPO_DATO", "LONGITUD", "CODIGO_VALIDO"))
+               c("TABLA", "COLUMNA", "DESCRIPCION", "ORIGEN", "TIPO_DATO", "LONGITUD", "CODIGO_VALIDO"))
 })
 
 test_that("un DBF que declara mas registros de los que contiene se lee sin filas vacias", {
@@ -238,7 +238,7 @@ test_that("un DBF que declara mas registros de los que contiene se lee sin filas
   expect_false(identical(reparado, inflado))
   tabla <- gobierno_leer_tabla(inflado, "dbf", "cngmd", "agua")
   expect_identical(tabla, gobierno_leer_tabla(original, "dbf", "cngmd", "agua"))
-  expect_identical(tabla$foliomn_ap, c("01001", "06002", "14039"))
+  expect_identical(tabla$FOLIOMN_AP, c("01001", "06002", "14039"))
 })
 
 test_that("en agua y residuos, la clave del municipio se reconoce por sus otros nombres", {
@@ -329,25 +329,26 @@ test_that("sin `tabla`, cngmd() devuelve una lista con todas las tablas del tema
   expect_true(all(vapply(tablas, is.data.frame, logical(1))))
   expect_match(attr(tablas, "fuente"), "/cngmd/2025/datosabiertos/conjunto_de_datos_ayuntamientos_cngmd2025_csv[.]zip$")
   indice <- attr(tablas, "indice")
-  expect_identical(indice$tabla, names(tablas))
-  expect_match(indice$contenido[2], "^Personas s\u00edndicas que integraban el Ayuntamiento")
+  expect_identical(indice$TABLA, names(tablas))
+  expect_match(indice$CONTENIDO[2], "^Personas s\u00edndicas que integraban el Ayuntamiento")
 
   sindicas <- tablas$m1s1p3
-  expect_identical(names(sindicas), c("cvegeo", "cve_ent", "cve_mun", "numeral", "nombre1", "sexo_i",
-                                      "edades", "totalca1", "ingreso"))
+  # Los nombres de las columnas son los del INEGI, en mayusculas
+  expect_identical(names(sindicas), c("CVEGEO", "CVE_ENT", "CVE_MUN", "NUMERAL", "NOMBRE1", "SEXO_I",
+                                      "EDADES", "TOTALCA1", "INGRESO"))
   # La clave del municipio conserva el nombre del INEGI y es texto de 5 digitos
-  expect_identical(sindicas$cvegeo, c("01001", "06002", "06002", "14039", "14120"))
-  expect_identical(sindicas$cve_ent, c("01", "06", "06", "14", "14"))
-  expect_identical(sindicas$cve_mun, c("001", "002", "002", "039", "120"))
+  expect_identical(sindicas$CVEGEO, c("01001", "06002", "06002", "14039", "14120"))
+  expect_identical(sindicas$CVE_ENT, c("01", "06", "06", "14", "14"))
+  expect_identical(sindicas$CVE_MUN, c("001", "002", "002", "039", "120"))
   # Los codigos y las cantidades son numeros
-  expect_identical(sindicas$numeral, c(1L, 1L, 2L, 1L, 1L))
-  expect_identical(sindicas$sexo_i, c(2L, 1L, 2L, 9L, 1L))
-  expect_equal(sindicas$ingreso, c(35000.5, NA, 28000, 0, 41250.75))
+  expect_identical(sindicas$NUMERAL, c(1L, 1L, 2L, 1L, 1L))
+  expect_identical(sindicas$SEXO_I, c(2L, 1L, 2L, 9L, 1L))
+  expect_equal(sindicas$INGRESO, c(35000.5, NA, 28000, 0, 41250.75))
   # Solo "NA" pasa a ser NA; NSS, ND y NP se conservan y la columna queda como texto
-  expect_identical(sindicas$edades, c("45", "NSS", "38", NA, "52"))
-  expect_identical(sindicas$totalca1, c("2", "NP", "ND", NA, "1"))
-  expect_identical(sindicas$nombre1, c("Mar\u00eda", "Jos\u00e9", "Luc\u00eda", "NP", "\u00c1ngel"))
-  expect_equal(tablas$m1s1p12a$presupue, c(1234567.5, NA, 0, 250000))
+  expect_identical(sindicas$EDADES, c("45", "NSS", "38", NA, "52"))
+  expect_identical(sindicas$TOTALCA1, c("2", "NP", "ND", NA, "1"))
+  expect_identical(sindicas$NOMBRE1, c("Mar\u00eda", "Jos\u00e9", "Luc\u00eda", "NP", "\u00c1ngel"))
+  expect_equal(tablas$m1s1p12a$PRESUPUE, c(1234567.5, NA, 0, 250000))
 })
 
 test_that("`tabla` elige una o varias tablas", {
@@ -359,7 +360,7 @@ test_that("`tabla` elige una o varias tablas", {
   expect_identical(ayuntamientos_2025(tabla = "M1S1P3_cngmd2025"), una)
   varias <- ayuntamientos_2025(tabla = c("m1s1p12a", "m1s1p1"))
   expect_named(varias, c("m1s1p12a", "m1s1p1"))
-  expect_identical(attr(varias, "indice")$tabla, c("m1s1p12a", "m1s1p1"))
+  expect_identical(attr(varias, "indice")$TABLA, c("m1s1p12a", "m1s1p1"))
   expect_error(
     ayuntamientos_2025(tabla = "m1s1p99"),
     "`tabla = \"m1s1p99\"` no es una tabla del tema \"Ayuntamientos\" \\(2025\\). Tablas: \"m1s1p1\", \"m1s1p3\", \"m1s1p12a\""
@@ -369,32 +370,34 @@ test_that("`tabla` elige una o varias tablas", {
 test_that("`tabla` da acceso al indice, a los catalogos y al diccionario", {
   censo_local()
   indice <- ayuntamientos_2025(tabla = "indice")
-  expect_named(indice, c("tabla", "contenido"))
-  expect_identical(indice$tabla, c("m1s1p1", "m1s1p3", "m1s1p12a"))
-  expect_match(indice$contenido[3], "^Presupuesto ejercido")
+  expect_named(indice, c("TABLA", "CONTENIDO"))
+  expect_identical(indice$TABLA, c("m1s1p1", "m1s1p3", "m1s1p12a"))
+  expect_match(indice$CONTENIDO[3], "^Presupuesto ejercido")
   expect_match(attr(indice, "fuente"), "ayuntamientos_cngmd2025_csv[.]zip$")
 
   catalogos <- ayuntamientos_2025(tabla = "catalogos")
   expect_named(catalogos, c("cvegeo", "recono_i", "sexo_i"))
-  expect_identical(catalogos$sexo_i, data.frame(sexo_i = c(1L, 2L, 9L),
-                                                descrip = c("Hombre", "Mujer", "No identificado")))
+  # Los catalogos conservan su nombre en minusculas; sus columnas van en mayusculas
+  expect_identical(catalogos$sexo_i, data.frame(SEXO_I = c(1L, 2L, 9L),
+                                                DESCRIP = c("Hombre", "Mujer", "No identificado")))
   # El catalogo usa la misma clave que las tablas, asi que se pueden unir
-  expect_identical(catalogos$cvegeo$cvegeo, c("01001", "06002", "14039", "14120"))
-  unida <- merge(ayuntamientos_2025(tabla = "m1s1p1"), catalogos$cvegeo, by = "cvegeo")
-  expect_identical(unida$descrip, c("Aguascalientes", "Colima", "Guadalajara", "Zapopan"))
+  expect_identical(catalogos$cvegeo$CVEGEO, c("01001", "06002", "14039", "14120"))
+  unida <- merge(ayuntamientos_2025(tabla = "m1s1p1"), catalogos$cvegeo, by = "CVEGEO")
+  expect_identical(unida$DESCRIP, c("Aguascalientes", "Colima", "Guadalajara", "Zapopan"))
 
   diccionario <- ayuntamientos_2025(tabla = "Diccionario")
-  expect_identical(names(diccionario)[1:3], c("tabla", "COLUMNA", "DESCRIPCION"))
-  expect_identical(diccionario$tabla, rep(c("m1s1p1", "m1s1p3"), c(2, 3)))
-  expect_identical(diccionario$COLUMNA[3:5], c("cvegeo", "sexo_i", "edades"))
+  expect_identical(names(diccionario)[1:3], c("TABLA", "COLUMNA", "DESCRIPCION"))
+  expect_identical(diccionario$TABLA, rep(c("m1s1p1", "m1s1p3"), c(2, 3)))
+  # Los nombres de las variables van en mayusculas, como las columnas de las tablas
+  expect_identical(diccionario$COLUMNA[3:5], c("CVEGEO", "SEXO_I", "EDADES"))
 })
 
 test_that("`estado` conserva las filas de las entidades pedidas", {
   censo_local()
   jalisco <- ayuntamientos_2025(tabla = "m1s1p3", estado = "Jalisco")
-  expect_identical(jalisco$cvegeo, c("14039", "14120"))
+  expect_identical(jalisco$CVEGEO, c("14039", "14120"))
   expect_identical(rownames(jalisco), c("1", "2"))
-  expect_identical(ayuntamientos_2025(tabla = "m1s1p3", estado = c("col", 1))$cvegeo, c("01001", "06002", "06002"))
+  expect_identical(ayuntamientos_2025(tabla = "m1s1p3", estado = c("col", 1))$CVEGEO, c("01001", "06002", "06002"))
   expect_identical(nrow(ayuntamientos_2025(tabla = "m1s1p3", estado = "nacional")), 5L)
   expect_identical(nrow(ayuntamientos_2025(tabla = "m1s1p3", estado = "Yucat\u00e1n")), 0L)
   todas <- ayuntamientos_2025(estado = "ags")
@@ -420,9 +423,9 @@ test_that("se leen los zip con \"\\\" como separador y la clave numerica de 2021
   censo_local()
   alcaldias <- suppressMessages(cngmd(2021, "ayuntamiento", "alcaldias"))
   expect_named(alcaldias, c("m1s2p1", "m1s2p9"))
-  expect_identical(alcaldias$m1s2p1$ubicageo_c, c("09002", "09003", "09017"))
-  expect_identical(alcaldias$m1s2p1$total, c(1L, NA, 3L))
-  expect_match(attr(alcaldias, "indice")$contenido[1], "^Personas titulares de las alcald\u00edas")
+  expect_identical(alcaldias$m1s2p1$UBICAGEO_C, c("09002", "09003", "09017"))
+  expect_identical(alcaldias$m1s2p1$TOTAL, c(1L, NA, 3L))
+  expect_match(attr(alcaldias, "indice")$CONTENIDO[1], "^Personas titulares de las alcald\u00edas")
   expect_named(suppressMessages(cngmd(2021, "ayuntamiento", "alcaldias", tabla = "catalogos")), "sexo_i")
   # Sin diccionario en forma de tabla
   expect_error(
@@ -444,21 +447,21 @@ test_that("se leen las carpetas con otros nombres (2015 y 2019)", {
   censo_local()
   actividad <- suppressMessages(cngmd(2019, "ayuntamiento", "actividades"))
   expect_named(actividad, c("cabildos", "iniciati"))
-  expect_identical(actividad$cabildos$sesiones, c(24L, 18L))
+  expect_identical(actividad$cabildos$SESIONES, c(24L, 18L))
   # Antes de 2021 no hay indice: el contenido queda vacio
-  expect_identical(attr(actividad, "indice"), data.frame(tabla = c("cabildos", "iniciati"),
-                                                         contenido = NA_character_))
+  expect_identical(attr(actividad, "indice"), data.frame(TABLA = c("cabildos", "iniciati"),
+                                                         CONTENIDO = NA_character_))
   expect_error(
     suppressMessages(cngmd(2019, "ayuntamiento", "actividades", tabla = "catalogos")),
     "no incluye cat\u00e1logos"
   )
   estructura <- suppressMessages(cngmd(2015, "ayuntamiento", "estructura"))
   expect_named(estructura, "ayuntami")
-  expect_identical(estructura$ayuntami$ubic_geo, c("01001", "06002", "14039"))
-  expect_identical(estructura$ayuntami$entidad, c("01", "06", "14"))
-  expect_identical(estructura$ayuntami$regidor, c(14L, 11L, 19L))
+  expect_identical(estructura$ayuntami$UBIC_GEO, c("01001", "06002", "14039"))
+  expect_identical(estructura$ayuntami$ENTIDAD, c("01", "06", "14"))
+  expect_identical(estructura$ayuntami$REGIDOR, c(14L, 11L, 19L))
   expect_identical(
-    suppressMessages(cngmd(2015, "ayuntamiento", "estructura", tabla = "catalogos"))$entidad$entidad,
+    suppressMessages(cngmd(2015, "ayuntamiento", "estructura", tabla = "catalogos"))$entidad$ENTIDAD,
     c("01", "06", "14")
   )
   expect_error(
@@ -472,18 +475,18 @@ test_that("se leen los temas de 2011 en CSV y en DBF", {
   comision <- suppressMessages(cngmd(year = 2011, modulo = "ayuntamiento", tema = "comision"))
   expect_named(comision, c("act_ayun", "com_ayun", "com_tasu", "in_teasu", "ini_ayun"))
   expect_identical(comision[[1]], comision$act_ayun)
-  expect_identical(comision$act_ayun$ubic_geo, c("01001", "06002", "14039"))
-  expect_identical(comision$act_ayun$ses_cab, c(3L, 5L, 8L))
+  expect_identical(comision$act_ayun$UBIC_GEO, c("01001", "06002", "14039"))
+  expect_identical(comision$act_ayun$SES_CAB, c(3L, 5L, 8L))
   catalogos <- suppressMessages(cngmd(2011, "ayuntamiento", "comision", tabla = "catalogos"))
-  expect_identical(catalogos$ubi_geo$ubic_geo, c("01001", "06002", "14039"))
+  expect_identical(catalogos$ubi_geo$UBIC_GEO, c("01001", "06002", "14039"))
 
   # Agua potable de 2011 solo se publica en DBF; es el unico tema de su modulo
   agua <- suppressMessages(cngmd(2011, "agua"))
   expect_named(agua, c("secc_i_td_m5_2011_admn_aps", "secc_i_tr_m5_2011", "secc_iii_td_m5_2011_agua_bloq"))
   expect_match(attr(agua, "fuente"), "/cngmd/2011/microdatos/agua_cngmd2011_dbf[.]zip$")
-  expect_identical(names(agua$secc_i_tr_m5_2011), c("foliomn_ap", "mun_aguaes", "tom_unihab", "presta_mun"))
-  expect_identical(agua$secc_i_tr_m5_2011$foliomn_ap, c("01001", "06002", "14039"))
-  expect_equal(agua$secc_i_tr_m5_2011$tom_unihab, c(250000, 48000, 510000))
+  expect_identical(names(agua$secc_i_tr_m5_2011), c("FOLIOMN_AP", "MUN_AGUAES", "TOM_UNIHAB", "PRESTA_MUN"))
+  expect_identical(agua$secc_i_tr_m5_2011$FOLIOMN_AP, c("01001", "06002", "14039"))
+  expect_equal(agua$secc_i_tr_m5_2011$TOM_UNIHAB, c(250000, 48000, 510000))
   expect_named(suppressMessages(cngmd(2011, "agua", tabla = "catalogos")), "cat_prest")
 })
 
@@ -491,66 +494,66 @@ test_that("en el agua de 2011, la clave se llama folio y los acentos se reparan"
   censo_local()
   agua <- suppressMessages(cngmd(2011, "agua"))
   # La clave guardada como numero queda como texto de 5 digitos
-  expect_identical(agua$secc_iii_td_m5_2011_agua_bloq$folioagblo, c("01001", "14039"))
-  expect_identical(agua$secc_i_td_m5_2011_admn_aps$folio_pres, c("01001", "01001", "06002", "14039", "14039", "14120"))
+  expect_identical(agua$secc_iii_td_m5_2011_agua_bloq$FOLIOAGBLO, c("01001", "14039"))
+  expect_identical(agua$secc_i_td_m5_2011_admn_aps$FOLIO_PRES, c("01001", "01001", "06002", "14039", "14039", "14120"))
   expect_identical(
-    agua$secc_i_td_m5_2011_admn_aps$pre_nombre,
+    agua$secc_i_td_m5_2011_admn_aps$PRE_NOMBRE,
     c("COMISI\u00d3N DE AGUA POTABLE", "R\u00cdO L\u00c1ZARO C\u00c1RDENAS", "SISTEMA DE AGUA DE LA CA\u00d1ADA",
       "POZO VI\u00d1EDOS 21\u00b024\u00b410\u00b4\u00b4", "BOCA DEL T\u00daNEL", "CONCIENTIZACI\u00d3N")
   )
   # Sin otra palabra danada en su columna, una minuscula con acento no se toca
-  expect_identical(agua$secc_i_td_m5_2011_admn_aps$pre_razsoc[1], "COMIT\u00e9 DE AGUA")
+  expect_identical(agua$secc_i_td_m5_2011_admn_aps$PRE_RAZSOC[1], "COMIT\u00e9 DE AGUA")
   # `estado` filtra las tres tablas, sin mensaje de tablas sin clave
   expect_no_message(
     jalisco <- cngmd(2011, "agua", estado = "Jalisco"),
     message = "Sin clave"
   )
   expect_identical(vapply(jalisco, nrow, integer(1), USE.NAMES = FALSE), c(3L, 1L, 1L))
-  expect_identical(jalisco$secc_i_td_m5_2011_admn_aps$folio_pres, c("14039", "14039", "14120"))
+  expect_identical(jalisco$secc_i_td_m5_2011_admn_aps$FOLIO_PRES, c("14039", "14039", "14120"))
 })
 
 test_that("en el agua de 2021 y de 2023, `estado` filtra y la clave queda como texto", {
   censo_local()
   agua <- suppressMessages(cngmd(2021, "agua", "administracion_cngmd2021"))
   expect_named(agua, c("admncion", "admnlocs", "cuotafij"))
-  expect_identical(agua$admncion$folio, c("01001", "01002", "14039", "14120"))
-  expect_identical(agua$cuotafij$folio, c("29058", "29058", "14039"))
+  expect_identical(agua$admncion$FOLIO, c("01001", "01002", "14039", "14120"))
+  expect_identical(agua$cuotafij$FOLIO, c("29058", "29058", "14039"))
   # Marcas de no aplica, celda de solo espacios y numeros sin parte entera
-  expect_identical(agua$admncion$tom_mun, c(5L, 1350L, NA, NA))
-  expect_identical(agua$admncion$con_ex_p, c(306.26, 0.5, 2468.87, 1176000))
-  expect_identical(agua$admncion$c_fija_e, c(NA, NA, "CUOTA UNICA", NA))
-  expect_identical(agua$admncion$totl_tom, c("329552", "14473", "NSS", "510000"))
+  expect_identical(agua$admncion$TOM_MUN, c(5L, 1350L, NA, NA))
+  expect_identical(agua$admncion$CON_EX_P, c(306.26, 0.5, 2468.87, 1176000))
+  expect_identical(agua$admncion$C_FIJA_E, c(NA, NA, "CUOTA UNICA", NA))
+  expect_identical(agua$admncion$TOTL_TOM, c("329552", "14473", "NSS", "510000"))
   # La tabla sin clave se devuelve completa, y el mensaje solo la nombra a ella
   expect_message(
     jalisco <- cngmd(2021, "agua", "administracion_cngmd2021", estado = "Jalisco"),
     "Sin clave geogr\u00e1fica, se devuelve completa: \"admnlocs\"[.] `estado`"
   )
   expect_identical(vapply(jalisco, nrow, integer(1), USE.NAMES = FALSE), c(2L, 2L, 1L))
-  expect_identical(jalisco$admncion$folio, c("14039", "14120"))
+  expect_identical(jalisco$admncion$FOLIO, c("14039", "14120"))
 
   expect_no_message(
     dos <- cngmd(2023, "agua", "administracion_cngmd2023", estado = c("Aguascalientes", "Chihuahua")),
     message = "Sin clave"
   )
-  expect_identical(dos$admncion$mnpio, c("01001", "01002"))
-  expect_identical(dos$cuotafij$mnpio, "08011")
+  expect_identical(dos$admncion$MNPIO, c("01001", "01002"))
+  expect_identical(dos$cuotafij$MNPIO, "08011")
 })
 
 test_that("las tablas de residuos de 2019 con coma decimal se leen como numeros", {
   censo_local()
   sitios <- suppressMessages(cngmd(2019, "residuos", "disp_final_rsu_cngmd2019", tabla = "secc_iii_td_m6_2019_sdfn_rsur"))
-  expect_identical(sitios$latitud, c(21.85, 19.05, 20.69639))
-  expect_identical(sitios$longitud, c(-102.29, -104.31, -103.35))
-  expect_identical(sitios$ctrl_kwh, c(0, 225236.74, 24000))
-  expect_identical(sitios$vida_uti, c(25, 3.5, 30))
+  expect_identical(sitios$LATITUD, c(21.85, 19.05, 20.69639))
+  expect_identical(sitios$LONGITUD, c(-102.29, -104.31, -103.35))
+  expect_identical(sitios$CTRL_KWH, c(0, 225236.74, 24000))
+  expect_identical(sitios$VIDA_UTI, c(25, 3.5, 30))
   # Una columna de texto con un valor con coma no cambia
-  expect_identical(sitios$sd_n_in, c("SN", "29,800", "S/N"))
-  expect_identical(sitios$folio, c("01001", "06002", "14039"))
+  expect_identical(sitios$SD_N_IN, c("SN", "29,800", "S/N"))
+  expect_identical(sitios$FOLIO, c("01001", "06002", "14039"))
   # En la tabla del origen de los residuos, `estado` elige por el municipio
   # que informa (folio), no por la entidad de origen (cve_ent)
   origen <- suppressMessages(cngmd(2019, "residuos", "disp_final_rsu_cngmd2019", tabla = "secc_iii_td_m6_2019_orgn_rsur", estado = "01"))
-  expect_identical(origen$folio, c("01001", "01001"))
-  expect_identical(origen$cve_ent, c("01", "32"))
+  expect_identical(origen$FOLIO, c("01001", "01001"))
+  expect_identical(origen$CVE_ENT, c("01", "32"))
 })
 
 test_that("un tema que el servidor no tiene se reporta como archivo no publicado", {

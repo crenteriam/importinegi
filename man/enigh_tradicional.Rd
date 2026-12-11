@@ -4,12 +4,14 @@
 \alias{enigh_tradicional}
 \title{Encuesta Nacional de Ingresos y Gastos de los Hogares, serie tradicional}
 \usage{
-enigh_tradicional(year, tabla = "concentrado")
+enigh_tradicional(year, estado = NULL, tabla = "concentrado")
 }
 \arguments{
 \item{year}{Año del levantamiento de la encuesta en formato numerico. Es obligatorio. Los años disponibles son 1984, 1989, 1992, 1994, 1996, 1998, 2000, 2002, 2004, 2005, 2006, 2008, 2010, 2012 y 2014.}
 
-\item{tabla}{Tabla o tablas que se devuelven, en formato alfanumerico. Por omision, \code{"concentrado"}; en ese caso la funcion avisa que tabla descarga y cuales son las demas tablas de la edicion. Las opciones son: \code{"concentrado"}, \code{"viviendas"}, \code{"hogares"}, \code{"poblacion"}, \code{"trabajos"}, \code{"ingresos"}, \code{"gastos"}, \code{"gastohogar"}, \code{"gastopersona"}, \code{"gastodiario"}, \code{"gastoeducacion"}, \code{"gastorecibo"}, \code{"gastocosto"}, \code{"gastotarjetas"}, \code{"erogaciones"}, \code{"nomonetario"}, \code{"agro"} y \code{"noagro"}. No todas las tablas existen en todas las ediciones (ver Detalles).}
+\item{estado}{Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de Mexico"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayusculas ni acentos, y varias entidades a la vez. La funcion descarga los archivos nacionales y conserva las filas de las entidades indicadas. Por omision, todo el pais.}
+
+\item{tabla}{Tabla o tablas que se devuelven. Por omision, \code{"concentrado"}, con un aviso. Las opciones son las tablas de Detalles; no todas existen en todas las ediciones.}
 }
 \value{
 Si se indica una sola tabla, un data.frame. Si se indican varias, una lista con un data.frame por tabla, cada uno con el nombre de su tabla. El atributo \code{"fuente"} contiene la direccion de los archivos descargados y el atributo \code{"descriptor"}, la direccion del descriptor de archivos de la edicion.
@@ -40,8 +42,13 @@ Cada edicion se publica en varias tablas, que cambian con el tiempo. El argument
 
 \code{\link{bases_importinegi}} lista las tablas de cada edicion sin descargar nada: \code{bases_importinegi("enigh_tradicional")}.
 
-La funcion toma la direccion de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga los archivos en una carpeta temporal y lee las tablas en formato DBF, el unico en el que el INEGI publica las 15 ediciones. Todos los archivos son nacionales: el INEGI no publica esta serie por entidad federativa. Una edicion completa pesa entre 3 y 25 MB. El INEGI no publica un archivo por tabla: varias tablas vienen juntas en un mismo archivo (por ejemplo, las erogaciones con los gastos), que la funcion descarga una sola vez aunque se pidan varias de sus tablas. Requiere conexion a internet.
+La funcion toma la direccion de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga los archivos en una carpeta temporal y lee las tablas en formato DBF, el unico en el que el INEGI publica las 15 ediciones. Una edicion completa pesa entre 3 y 25 MB. El INEGI no publica un archivo por tabla: varias tablas vienen juntas en un mismo archivo (por ejemplo, las erogaciones con los gastos), que la funcion descarga una sola vez aunque se pidan varias de sus tablas. Requiere conexion a internet.
 }
+\section{Entidades federativas}{
+
+El INEGI no publica esta serie por entidad, y su muestra da resultados nacionales, no de cada entidad. Hasta 2006, la entidad de cada hogar se toma de \code{UBICA_GEO} del concentrado, que la funcion tambien descarga; desde 2008, de los dos primeros digitos de \code{FOLIOVIV}.
+}
+
 \section{Como unir las tablas}{
 
 Las tablas de una edicion se unen con el identificador del hogar. De 1984 a 2006 es la variable \code{FOLIO}; desde 2008 son dos variables, \code{FOLIOVIV} (la vivienda) y \code{FOLIOHOG} (el hogar dentro de la vivienda). Las tablas con una fila por persona traen ademas el numero de renglon de la persona: \code{NUM_REN} hasta 2006 (\code{NUMREN} en 1992) y \code{NUMREN} desde 2008.
@@ -58,7 +65,7 @@ En la edicion de 2000, las tablas de ingresos y de erogaciones traen ademas una 
 
 \section{Contenido de las tablas}{
 
-Los nombres de las columnas son los del INEGI, en mayusculas. El INEGI los publica en mayusculas en unas tablas y en minusculas en otras, a veces dentro de la misma edicion; la funcion los deja todos en mayusculas para que las tablas se puedan unir.
+Los nombres de las columnas son los del INEGI, en mayusculas: el INEGI mezcla mayusculas y minusculas, y la funcion los unifica para que las tablas se puedan unir.
 
 Las columnas conservan el tipo que les da el INEGI en cada edicion: las que el INEGI declara como texto se devuelven como texto, con sus ceros a la izquierda (los folios, las claves y la mayoria de los codigos), y las que declara como numero, como numero. La funcion no convierte los codigos a numero, porque algunas columnas guardan varios codigos seguidos en un solo texto. Una misma variable puede ser texto en una edicion y numero en otra.
 

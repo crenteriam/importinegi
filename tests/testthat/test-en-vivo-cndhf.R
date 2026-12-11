@@ -104,25 +104,25 @@ test_that("EN VIVO: cndhf() lee el tema mas pequeno de cada modulo y edicion", {
     expect_false(any(toupper(trimws(texto)) %in% c("N/A", "NO APLICA")), info = paste(etiqueta, "queda una marca de no aplica"))
 
     indice <- attr(tablas, "indice")
-    expect_identical(indice$tabla, names(tablas), info = etiqueta)
+    expect_identical(indice$TABLA, names(tablas), info = etiqueta)
     if (tema$year >= 2020) {
-      expect_false(all(is.na(indice$contenido)), info = paste(etiqueta, "indice sin contenido"))
-      if (anyNA(indice$contenido)) {
+      expect_false(all(is.na(indice$CONTENIDO)), info = paste(etiqueta, "indice sin contenido"))
+      if (anyNA(indice$CONTENIDO)) {
         cat("[en vivo] ", etiqueta, " tablas que el indice no describe: ",
-            paste(indice$tabla[is.na(indice$contenido)], collapse = ", "), "\n", sep = "")
+            paste(indice$TABLA[is.na(indice$CONTENIDO)], collapse = ", "), "\n", sep = "")
       }
       diccionario <- tryCatch(suppressMessages(cndhf(tema$year, tema$modulo, tema$base, tabla = "diccionario")),
                               error = function(e) e)
       expect_false(inherits(diccionario, "error"),
                    info = paste(etiqueta, "diccionario:", if (inherits(diccionario, "error")) substr(conditionMessage(diccionario), 1, 300)))
       if (!inherits(diccionario, "error")) {
-        expect_identical(setdiff(unique(diccionario$tabla), names(tablas)), character(), info = paste(etiqueta, "diccionario sin tabla"))
-        expect_identical(setdiff(names(tablas), unique(diccionario$tabla)), character(), info = paste(etiqueta, "tabla sin diccionario"))
+        expect_identical(setdiff(unique(diccionario$TABLA), names(tablas)), character(), info = paste(etiqueta, "diccionario sin tabla"))
+        expect_identical(setdiff(names(tablas), unique(diccionario$TABLA)), character(), info = paste(etiqueta, "tabla sin diccionario"))
         cat("[en vivo] ", etiqueta, " diccionario: ", nrow(diccionario), " variables de ",
-            length(unique(diccionario$tabla)), " tablas; columnas: ", paste(names(diccionario), collapse = ", "), "\n", sep = "")
+            length(unique(diccionario$TABLA)), " tablas; columnas: ", paste(names(diccionario), collapse = ", "), "\n", sep = "")
       }
     } else {
-      expect_true(all(is.na(indice$contenido)), info = paste(etiqueta, "indice con contenido antes de 2020"))
+      expect_true(all(is.na(indice$CONTENIDO)), info = paste(etiqueta, "indice con contenido antes de 2020"))
       expect_error(suppressWarnings(suppressMessages(cndhf(tema$year, tema$modulo, tema$base, tabla = "diccionario"))),
                    "no es una tabla", info = etiqueta)
     }
@@ -174,7 +174,7 @@ test_that("EN VIVO: los temas de los ejemplos tienen la forma documentada", {
   describir_tabla("2025 consejo consultivo m1s1p2", consejo$m1s1p2)
   expect_true(all(c("numeral", "nombre1") %in% tolower(names(consejo$m1s1p2))))
   indice <- attr(consejo, "indice")
-  expect_match(indice$contenido[indice$tabla == "m1s1p2"], "^Personas consejeras")
+  expect_match(indice$CONTENIDO[indice$TABLA == "m1s1p2"], "^Personas consejeras")
 
   # Expedientes calificados, 2025: 29 tablas; hechos por tipo de hecho
   hechos <- suppressMessages(cndhf(2025, "proteccion", "expedientes calificados", tabla = "m2s5p24"))
@@ -199,6 +199,11 @@ test_that("EN VIVO: los temas de los ejemplos tienen la forma documentada", {
 
 test_that("EN VIVO: las claves geograficas tienen el formato documentado", {
   en_vivo()
+  # Regla C-2: los nombres de las columnas, en mayusculas
+  consejo <- suppressMessages(cndhf(2025, "estructura", "consejo consultivo"))
+  de_consejo <- unlist(lapply(consejo, names), use.names = FALSE)
+  expect_identical(de_consejo, toupper(de_consejo))
+  expect_named(attr(consejo, "indice"), c("TABLA", "CONTENIDO"))
   # 2025: entidad y municipio en columnas separadas (2 y 3 digitos) y entidad con catalogo
   seleccionados <- suppressMessages(cndhf(2025, "proteccion", "hechos violatorios"))
   municipal <- seleccionados$m2s9p2cp4
@@ -206,8 +211,8 @@ test_that("EN VIVO: las claves geograficas tienen el formato documentado", {
   describir_tabla("2025 hechos violatorios m2s9p2cp4", municipal)
   expect_true(all(c("enticve1", "municve1") %in% names(municipal)))
   revisar_claves(municipal, "2025 hechos violatorios m2s9p2cp4")
-  expect_true(any(grepl("^[0-9]{2}$", municipal$enticve1)))
-  expect_true(any(grepl("^[0-9]{3}$", municipal$municve1)))
+  expect_true(any(grepl("^[0-9]{2}$", municipal$ENTICVE1)))
+  expect_true(any(grepl("^[0-9]{3}$", municipal$MUNICVE1)))
   con_entidad <- names(seleccionados)[vapply(seleccionados, function(tabla) any(grepl("^entfede_", names(tabla))), logical(1))]
   cat("[en vivo] 2025 hechos violatorios, tablas con entfede_*: ", paste(con_entidad, collapse = ", "), "\n", sep = "")
 
@@ -215,7 +220,7 @@ test_that("EN VIVO: las claves geograficas tienen el formato documentado", {
   # digitos del municipio en todas las filas de la tabla
   una <- suppressMessages(cndhf(2025, modulo = "proteccion", tema = "hechos violatorios", tabla = "m2s9p2cp4"))
   expect_identical(dim(una), dim(municipal))
-  cvegeo <- paste0(una$enticve1, una$municve1)
+  cvegeo <- paste0(una$ENTICVE1, una$MUNICVE1)
   validas <- grepl("^[0-9]{5}$", cvegeo)
   cat("[en vivo] 2025 hechos violatorios m2s9p2cp4: ", sum(validas), " de ", length(cvegeo),
       " filas con clave de 5 digitos; ", length(unique(cvegeo[validas])), " municipios distintos; otras: ",

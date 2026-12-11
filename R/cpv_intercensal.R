@@ -45,7 +45,7 @@
 #' @param year Año de la encuesta en formato numerico. Es obligatorio. Los años disponibles son 2015 y 2025.
 #' @param base Base de datos que se descarga: \code{"muestra"} (por omision) o \code{"resultados"} (solo 2025).
 #' @param estado Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de Mexico"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayusculas ni acentos, y varias entidades a la vez. \code{"nacional"} devuelve la base de todo el pais. Por omision, \code{"Aguascalientes"} en la muestra y \code{"nacional"} en \code{"resultados"}.
-#' @param tabla Solo para \code{base = "muestra"}. En 2015: \code{"personas"} (por omision) o \code{"viviendas"}. En 2025: \code{"personas"} (por omision), \code{"viviendas"} o \code{"migrantes"}.
+#' @param tabla Tabla o tablas de la muestra que se devuelven: \code{"personas"} (por omision, con un aviso), \code{"viviendas"} y, en 2025, \code{"migrantes"}.
 #' @param nivel Solo para \code{base = "resultados"}: \code{"nacional"}, \code{"entidad"}, \code{"municipio"} y \code{"localidad"}. Acepta varios niveles, o \code{"todos"} para conservar todas las filas. Por omision, el nivel de mayor detalle (\code{"localidad"}).
 #'
 #' @examples
@@ -74,7 +74,7 @@
 #' # Direccion de los archivos que se descargaron.
 #' \dontrun{attr(personas, "fuente")}
 #'
-#' @return Data.frame con la base de datos solicitada. El atributo \code{"fuente"} contiene la direccion de los archivos descargados.
+#' @return Un data.frame o, con varias tablas, una lista con un data.frame por tabla. El atributo \code{"fuente"} contiene la direccion de los archivos descargados.
 #' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, que bases existen para cada encuesta y cuanto pesan. \code{\link{cpv_censo}} y \code{\link{cpv_conteo}} para los Censos y los Conteos de Poblacion y Vivienda. \code{\link{catalogo_inegi}} para consultar su documentacion en la Red Nacional de Metadatos. La viñeta del paquete, \code{vignette("importinegi")}, explica la funcion y como se levantaron las encuestas.
 #' @export
 

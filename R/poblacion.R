@@ -292,7 +292,9 @@ poblacion_validar_base <- function(programa, year, base) {
   base
 }
 
-# Devuelve el nombre de la tabla de la muestra (NA si la muestra tiene una sola).
+# Devuelve los nombres de las tablas pedidas, sin repetir y en el orden en que
+# se pidieron (NA si la base tiene una sola tabla). Sin `tabla`, la primera de
+# la base.
 poblacion_validar_tabla <- function(programa, year, base, tabla) {
   tablas <- poblacion_tablas(programa, year, base)
   if (is.null(tablas)) {
@@ -310,10 +312,23 @@ poblacion_validar_tabla <- function(programa, year, base, tabla) {
   if (is.null(tabla)) {
     return(names(tablas)[1])
   }
-  if (!is.character(tabla) || length(tabla) != 1 || is.na(tabla)) {
-    detener("`tabla` debe ser una sola de estas opciones: ", enumerar(names(tablas)), ".")
+  if (!is.character(tabla) || length(tabla) == 0 || anyNA(tabla)) {
+    detener("`tabla` debe ser una o varias de estas opciones: ", enumerar(names(tablas)), ".")
   }
-  validar_opcion(tolower(trimws(tabla)), names(tablas), "tabla")
+  pedidas <- vapply(tolower(trimws(tabla)), function(valor) {
+    validar_opcion(valor, names(tablas), "tabla")
+  }, character(1), USE.NAMES = FALSE)
+  unique(pedidas)
+}
+
+# Aviso de la tabla que se descarga cuando no se indica `tabla` en una base
+# que se publica en varias.
+poblacion_avisar_tabla <- function(programa, year, base, tabla) {
+  otras <- setdiff(names(poblacion_tablas(programa, year, base)), tabla)
+  message(
+    "No indicaste `tabla`: se descarga ", comillas(tabla), ". Otras tablas de la base ", comillas(base),
+    " de ", year, ": ", enumerar(otras), "."
+  )
 }
 
 # Lista entre comillas unida con "y": "a", "b" y "c".
@@ -547,14 +562,16 @@ poblacion_elegir_tabla <- function(carpeta, formato, patron = NULL, tabla = NA_c
 # Descarga un archivo del registro y devuelve su tabla, sin limpiar. Con
 # `destino`, el archivo se guarda en esa ruta y se reutiliza si ya existe (ver
 # poblacion_leer_entidades()). Los zip se descomprimen y se busca la tabla
-# dentro; los XLSX se leen directamente.
+# dentro; los XLSX se leen directamente. `silencioso` omite el mensaje de la
+# descarga: se usa al leer la segunda tabla y las siguientes de un archivo que
+# ya se descargo en la misma llamada.
 poblacion_leer <- function(url, formato, tamano = NULL, patron = NULL, tabla = NA_character_,
-                           destino = NA_character_) {
+                           destino = NA_character_, silencioso = FALSE) {
   if (is.na(destino)) {
-    archivo <- inegi_descargar(url, tamano = tamano)
+    archivo <- inegi_descargar(url, tamano = tamano, silencioso = silencioso)
     conservar <- isTRUE(getOption("importinegi.cache", FALSE))
   } else {
-    archivo <- inegi_descargar(url, destino = destino, tamano = tamano, cache = TRUE)
+    archivo <- inegi_descargar(url, destino = destino, tamano = tamano, silencioso = silencioso, cache = TRUE)
     conservar <- TRUE
   }
   if (!conservar) {
@@ -664,15 +681,21 @@ aviso_reintento <- function(guardados) {
 # al repetir la llamada solo se descarguen los que faltan; si todos se leen
 # bien, se borran. Con la copia local activada (importinegi.cache) se usa esa
 # copia.
-poblacion_leer_entidades <- function(seleccion, patron, tabla) {
-  varios <- nrow(seleccion) > 1 && !isTRUE(getOption("importinegi.cache", FALSE))
+#
+# Cuando la llamada pide varias tablas, esta funcion se usa una vez por tabla
+# con los mismos archivos: `guardar` los conserva en la carpeta temporal de la
+# sesion entre una tabla y la siguiente, para descargar cada archivo una sola
+# vez; `primera` indica que es la primera tabla (en las demas no se repiten los
+# mensajes de descarga) y `ultima`, que al terminar se borran los archivos.
+poblacion_leer_entidades <- function(seleccion, patron, tabla, guardar = FALSE, primera = TRUE, ultima = TRUE) {
+  varios <- (nrow(seleccion) > 1 || guardar) && !isTRUE(getOption("importinegi.cache", FALSE))
   destinos <- if (varios) ruta_reintento(seleccion$url) else rep(NA_character_, nrow(seleccion))
   tablas <- vector("list", nrow(seleccion))
   for (i in seq_len(nrow(seleccion))) {
     tablas[[i]] <- tryCatch(
       poblacion_leer(
         seleccion$url[i], seleccion$formato[i], tamano = seleccion$tamano[i],
-        patron = patron, tabla = tabla, destino = destinos[i]
+        patron = patron, tabla = tabla, destino = destinos[i], silencioso = !primera
       ),
       error = function(e) {
         guardados <- if (varios) sum(file.exists(destinos)) else 0L
@@ -683,7 +706,7 @@ poblacion_leer_entidades <- function(seleccion, patron, tabla) {
       }
     )
   }
-  if (varios) {
+  if (varios && ultima) {
     unlink(destinos)
   }
   tablas
@@ -1007,7 +1030,7 @@ poblacion_obtener <- function(programa, year, base, estado, tabla, nivel) {
   nombre_programa <- poblacion_programas()[[programa]]$nombre
   year <- poblacion_validar_year(programa, year)
   base <- poblacion_validar_base(programa, year, base)
-  tabla <- poblacion_validar_tabla(programa, year, base, tabla)
+  tablas <- poblacion_validar_tabla(programa, year, base, tabla)
   nivel_explicito <- !is.null(nivel)
   nivel <- poblacion_validar_nivel(programa, base, nivel)
   descripcion <- paste0(poblacion_nombre_base(base), " de ", year)
@@ -1020,15 +1043,21 @@ poblacion_obtener <- function(programa, year, base, estado, tabla, nivel) {
       "Actualiza importinegi o rep\u00f3rtalo en https://github.com/crenteriam/importinegi/issues"
     )
   }
-  if (is.null(estado)) {
+  estado_omitido <- is.null(estado)
+  if (estado_omitido) {
     estado <- poblacion_estado_omision(base, archivos)
-    if (estado != "00") {
-      poblacion_avisar_omision(base, archivos)
-    }
   }
   claves <- poblacion_claves(estado, archivos, descripcion)
   if ("nacional" %in% nivel && !identical(claves, "00")) {
     detener("`nivel = \"nacional\"` solo est\u00e1 en el archivo nacional: usa estado = \"nacional\".")
+  }
+  # Los avisos de los valores por omision salen cuando todos los argumentos
+  # ya se validaron, en el orden de los argumentos
+  if (estado_omitido && estado != "00") {
+    poblacion_avisar_omision(base, archivos)
+  }
+  if (is.null(tabla) && !anyNA(tablas)) {
+    poblacion_avisar_tabla(programa, year, base, tablas)
   }
   # Si la base solo tiene archivo nacional, se descarga ese archivo y despues
   # se conservan las filas de las entidades pedidas.
@@ -1068,33 +1097,59 @@ poblacion_obtener <- function(programa, year, base, estado, tabla, nivel) {
   }
   poblacion_avisar_iter1995(programa, year, base, claves)
 
-  patron <- if (is.na(tabla)) NULL else poblacion_tablas(programa, year, base)[[tabla]]
-  leer <- function() poblacion_preparar(function() poblacion_leer_entidades(seleccion, patron, tabla), base)
-  datos <- tryCatch(leer(), importinegi_metodo_zip = function(e) {
-    # El archivo nacional usa un metodo de compresion que R no abre: se arma
-    # el pais con los archivos por entidad, si la base los tiene.
-    por_entidad <- archivos[archivos$clave != "00", ]
-    if (!identical(claves, "00") || !is.null(entidades) || nrow(por_entidad) == 0) {
-      detener(conditionMessage(e), " Puedes descomprimir el archivo con otro programa y leer la tabla con R.")
+  # Con varias tablas, cada archivo se descarga una sola vez: se conserva en la
+  # carpeta temporal de la sesion mientras se leen sus tablas, una tras otra.
+  # Asi cada tabla se lee, se convierte y se une antes de empezar la siguiente,
+  # y no estan en memoria las tablas sin convertir de todas a la vez.
+  varias <- length(tablas) > 1
+  obtener_tabla <- function(tabla, primera, ultima) {
+    patron <- if (is.na(tabla)) NULL else poblacion_tablas(programa, year, base)[[tabla]]
+    if (!primera) {
+      message("Tabla ", comillas(tabla), ": se lee de los archivos ya descargados.")
     }
-    message(
-      conditionMessage(e), " En su lugar se descargan los ", nrow(por_entidad), " archivos por entidad (",
-      tamano_texto(por_entidad$bytes), " en total), que traen los mismos datos."
-    )
-    seleccion <<- por_entidad
-    leer()
-  })
-  if (!is.null(entidades)) {
-    datos <- poblacion_filtrar_entidades(datos, entidades)
+    leer <- function() {
+      poblacion_preparar(function() {
+        poblacion_leer_entidades(seleccion, patron, tabla, guardar = varias, primera = primera, ultima = ultima)
+      }, base)
+    }
+    datos <- tryCatch(leer(), importinegi_metodo_zip = function(e) {
+      # El archivo nacional usa un metodo de compresion que R no abre: se arma
+      # el pais con los archivos por entidad, si la base los tiene.
+      por_entidad <- archivos[archivos$clave != "00", ]
+      if (!identical(claves, "00") || !is.null(entidades) || nrow(por_entidad) == 0) {
+        detener(conditionMessage(e), " Puedes descomprimir el archivo con otro programa y leer la tabla con R.")
+      }
+      message(
+        conditionMessage(e), " En su lugar se descargan los ", nrow(por_entidad), " archivos por entidad (",
+        tamano_texto(por_entidad$bytes), " en total), que traen los mismos datos."
+      )
+      # El archivo nacional que se guardo para leer varias tablas ya no sirve
+      unlink(ruta_reintento(seleccion$url))
+      seleccion <<- por_entidad
+      leer()
+    })
+    if (!is.null(entidades)) {
+      datos <- poblacion_filtrar_entidades(datos, entidades)
+    }
+    if (!is.null(nivel)) {
+      datos <- poblacion_filtrar_nivel(datos, base, nivel, nivel_explicito)
+    }
+    if (poblacion_convierte_al_final(base)) {
+      datos <- poblacion_convertir(datos, base)
+    }
+    datos <- poblacion_altitud(datos)
+    rownames(datos) <- NULL
+    attr(datos, "fuente") <- seleccion$url
+    datos
   }
-  if (!is.null(nivel)) {
-    datos <- poblacion_filtrar_nivel(datos, base, nivel, nivel_explicito)
+  resultado <- vector("list", length(tablas))
+  for (i in seq_along(tablas)) {
+    resultado[[i]] <- obtener_tabla(tablas[i], primera = i == 1, ultima = i == length(tablas))
   }
-  if (poblacion_convierte_al_final(base)) {
-    datos <- poblacion_convertir(datos, base)
+  if (!varias) {
+    return(resultado[[1]])
   }
-  datos <- poblacion_altitud(datos)
-  rownames(datos) <- NULL
-  attr(datos, "fuente") <- seleccion$url
-  datos
+  names(resultado) <- tablas
+  attr(resultado, "fuente") <- seleccion$url
+  resultado
 }

@@ -82,13 +82,15 @@ test_that("enigh_nuevaconstruccion() ya no se exporta y enigh_nc() la sustituye"
   expect_false("enigh_nuevaconstruccion" %in% getNamespaceExports("importinegi"))
   expect_true("enigh_nc" %in% getNamespaceExports("importinegi"))
   argumentos <- formals(enigh_nc)
-  expect_identical(names(argumentos), c("year", "tabla"))
+  expect_identical(names(argumentos), c("year", "estado", "tabla"))
   expect_identical(argumentos$tabla, "concentrado")
-  # Las dos funciones de la ENIGH tienen los mismos argumentos
+  expect_null(argumentos$estado)
+  # Las tres funciones de la ENIGH tienen los mismos argumentos (regla E-6)
   expect_identical(formals(enigh_nc), formals(enigh_tradicional))
+  expect_identical(formals(enigh_nc), formals(enigh_ns))
 })
 
-test_that("enigh_ns() tiene los argumentos de las otras funciones de la ENIGH y agrega `estado`", {
+test_that("enigh_ns() tiene los argumentos de las otras funciones de la ENIGH", {
   expect_true("enigh_ns" %in% getNamespaceExports("importinegi"))
   argumentos <- formals(enigh_ns)
   expect_identical(names(argumentos), c("year", "estado", "tabla"))
@@ -99,11 +101,12 @@ test_that("enigh_ns() tiene los argumentos de las otras funciones de la ENIGH y 
   expect_identical(argumentos["estado"], formals(enoe)["estado"])
 })
 
-test_that("enigh_tradicional() se exporta con sus dos argumentos", {
+test_that("enigh_tradicional() se exporta con sus tres argumentos", {
   expect_true("enigh_tradicional" %in% getNamespaceExports("importinegi"))
   argumentos <- formals(enigh_tradicional)
-  expect_identical(names(argumentos), c("year", "tabla"))
+  expect_identical(names(argumentos), c("year", "estado", "tabla"))
   expect_identical(argumentos$tabla, "concentrado")
+  expect_null(argumentos$estado)
 })
 
 test_that("sig_marcogeo() ya no se exporta y sig_mg() la sustituye", {
@@ -147,6 +150,6 @@ test_that("`estado` va antes de `tabla` en todas las funciones que tienen los do
   }
   expect_setequal(
     con_los_dos,
-    c("cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_ns", "enoe", "etoe", "cngmd")
+    c("cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_tradicional", "enigh_nc", "enigh_ns", "enoe", "etoe", "cngmd")
   )
 })

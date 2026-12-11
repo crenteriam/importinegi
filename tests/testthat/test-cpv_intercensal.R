@@ -68,7 +68,9 @@ test_that("cpv_intercensal() descarga Aguascalientes por omision en 2015 y lo av
 test_that("cpv_intercensal() lee la muestra de 2015 de otra entidad, con acentos", {
   censo_local()
   mensajes <- testthat::capture_messages(colima <- cpv_intercensal(2015, estado = "Colima"))
-  expect_false(any(grepl("No indicaste", mensajes)))
+  # Con `estado` no hay aviso de Aguascalientes; sin `tabla`, si el de la tabla
+  expect_false(any(grepl("No indicaste `estado`", mensajes)))
+  expect_true(any(grepl("No indicaste `tabla`: se descarga \"personas\"\\. Otras tablas de la base \"muestra\" de 2015: \"viviendas\"\\.", mensajes)))
   expect_identical(colima$NOM_MUN, rep("Villa de \u00c1lvarez", 2))
   expect_identical(colima$EDAD, c(41L, 39L))
   expect_identical(suppressMessages(cpv_intercensal(2015, estado = 6)), colima)
@@ -138,6 +140,34 @@ test_that("cpv_intercensal() descarga las tres tablas de la muestra de 2025", {
   expect_identical(migrantes$MEDAD, 27L)
   expect_identical(migrantes$MPAIDES_C, 221L)
   expect_identical(migrantes$UPM, "00120")
+})
+
+test_that("cpv_intercensal() devuelve las tres tablas de la muestra de 2025 con una sola descarga", {
+  servidor <- censo_local()
+  mensajes <- testthat::capture_messages(
+    tablas <- cpv_intercensal(2025, estado = "Colima", tabla = c("personas", "viviendas", "migrantes"))
+  )
+  expect_identical(descargas_censo(servidor), 1L)
+  expect_identical(sum(grepl("^Descargando ", mensajes)), 1L)
+  expect_identical(sum(grepl("se lee de los archivos ya descargados", mensajes)), 2L)
+  expect_named(tablas, c("personas", "viviendas", "migrantes"))
+  expect_true(all(vapply(tablas, is.data.frame, logical(1))))
+  expect_identical(tablas$migrantes, suppressMessages(cpv_intercensal(2025, estado = "Colima", tabla = "migrantes")))
+  expect_identical(tablas$viviendas, suppressMessages(cpv_intercensal(2025, estado = "Colima", tabla = "viviendas")))
+  expect_identical(tablas$personas, suppressMessages(cpv_intercensal(2025, estado = "Colima")))
+  expect_match(attr(tablas, "fuente"), "eic2025")
+  expect_false(any(file.exists(ruta_reintento(attr(tablas, "fuente")))))
+  # Una tabla repetida cuenta una vez: con una sola, un data.frame
+  expect_s3_class(suppressMessages(cpv_intercensal(2025, estado = "Colima", tabla = c("migrantes", "Migrantes"))), "data.frame")
+  # Con la copia local activada tampoco se repite la descarga ni su mensaje
+  withr::local_options(importinegi.cache = TRUE, importinegi.cache_dir = withr::local_tempdir())
+  mensajes <- testthat::capture_messages(
+    dos <- cpv_intercensal(2025, estado = "Colima", tabla = c("viviendas", "migrantes"))
+  )
+  # Cinco descargas en las llamadas anteriores y una en esta
+  expect_identical(descargas_censo(servidor), 6L)
+  expect_identical(sum(grepl("^Descargando |Usando la copia local", mensajes)), 1L)
+  expect_identical(dos$migrantes, tablas$migrantes)
 })
 
 test_that("cpv_intercensal() descarga el archivo nacional de la muestra de 2025 con estado = 'nacional'", {

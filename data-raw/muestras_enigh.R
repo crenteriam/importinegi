@@ -15,6 +15,11 @@
 #               El zip de gastos no trae la tabla que se espera.
 #   trad1994_*  Dos tablas en el zip de gastos (gastos94.dbf y eroga94.dbf) y
 #               una nota en el del concentrado.
+#   trad1998_*  El folio no dice la entidad del hogar: en uno de los hogares,
+#               los digitos quinto y sexto del folio no son su entidad (en los
+#               archivos del INEGI pasa en 7 % de los registros de 1996 y en
+#               8 % de los de 1998). La entidad esta en UBICA_GEO del
+#               concentrado.
 #   trad2000_*  Los ingresos traen una columna FACTOR que no es el factor de la
 #               tabla de hogares (asi vienen los archivos del INEGI de 2000).
 #   trad2006_*  Tablas dentro de una carpeta, concentrado con los nombres de las
@@ -196,6 +201,25 @@ zip_enigh("trad1994_poblacion.zip", list(
     tabla(FOLIO = folios94[c(1, 1, 2, 3)], NUM_REN = c("01", "02", "01", "01"), PARENTESCO = c("1", "2", "1", "1"),
           SEXO = c("1", "2", "2", "1"), EDAD = c(30, 28, 61, 8), PRESTACIO1 = c("010203", NA, "000000", NA)),
     c(FOLIO = "C11", NUM_REN = "C2", PARENTESCO = "C1", SEXO = "C1", EDAD = "N2", PRESTACIO1 = "C6")
+  )
+))
+
+# Edicion 1998 ------------------------------------------------------------------------
+# El segundo hogar es del Estado de Mexico (15) y su folio lleva "58" en el
+# lugar que en otras ediciones ocupa la entidad
+folios98 <- c("19980110010", "19985810020", "19980910030")
+zip_enigh("trad1998_concen.zip", list(
+  "concen.dbf" = escribir_dbf(
+    tabla(FOLIO = folios98, UBICA_GEO = c("01001", "15033", "09015"), ESTRATO = c("1", "1", "1"),
+          HOG = c(320, 1480.5, 890), INGCOR = c(21500.4, 9800, 30210.75), TAM_HOG = c(4, 6, 2)),
+    c(FOLIO = "C11", UBICA_GEO = "C5", ESTRATO = "C1", HOG = "N11.2", INGCOR = "N11.2", TAM_HOG = "N2")
+  )
+))
+zip_enigh("trad1998_ingresos.zip", list(
+  "ingresos.dbf" = escribir_dbf(
+    tabla(FOLIO = folios98[c(1, 2, 2, 3)], NUM_REN = c("01", "01", "03", "01"), CLAVE = c("P001", "P001", "P023", "P032"),
+          ING_TRI = c(21500.4, 8200, 1600, 30210.75)),
+    c(FOLIO = "C11", NUM_REN = "C2", CLAVE = "C4", ING_TRI = "N12.2")
   )
 ))
 

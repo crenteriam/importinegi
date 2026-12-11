@@ -362,7 +362,8 @@ rnc_leer_gpkg <- function(edicion, capa) {
 }
 
 # Motor de sig_rnc(). Devuelve siempre una sola capa: un objeto de clase sf en
-# las capas con geometria y un data.frame en las tablas sin ella. Al terminar
+# las capas con geometria, con esa columna llamada GEOMETRY (ver
+# nombrar_geometria()), y un data.frame en las tablas sin ella. Al terminar
 # describe en un mensaje las coordenadas de la capa (ver utils-crs.R).
 rnc_obtener <- function(year, capa) {
   edicion <- rnc_edicion(year)
@@ -378,7 +379,7 @@ rnc_obtener <- function(year, capa) {
       "La secci\u00f3n \"Proyeccion cartografica\" de ?sig_rnc indica las que usa la Red Nacional de Caminos."
     ))
   }
-  datos
+  nombrar_geometria(datos)
 }
 
 # Consulta -----------------------------------------------------------------------------

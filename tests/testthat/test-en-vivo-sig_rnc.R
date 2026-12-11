@@ -107,7 +107,7 @@ revisar_capa <- function(year, mapa, resultado) {
       caja[["xmin"]] > -119.5 && caja[["xmax"]] < -86 && caja[["ymin"]] > 14 && caja[["ymax"]] < 33.5,
       info = paste(etiqueta, paste(round(caja, 2), collapse = " "))
     )
-    expect_identical(attr(capa, "sf_column"), if (year >= 2025) "geom" else "geometry", info = etiqueta)
+    expect_identical(attr(capa, "sf_column"), "GEOMETRY", info = etiqueta)
     datos <- sf::st_drop_geometry(capa)
     geometria <- paste0(
       paste(unique(as.character(sf::st_geometry_type(capa))), collapse = "/"),

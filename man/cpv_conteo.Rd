@@ -13,12 +13,12 @@ cpv_conteo(year, base = "iter", estado = NULL, tabla = NULL, nivel = NULL)
 
 \item{estado}{Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Distrito Federal"}), la abreviatura (\code{"jal"}, \code{"df"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayusculas ni acentos, y varias entidades a la vez. \code{"nacional"} devuelve la base de todo el pais. Por omision, \code{"nacional"} en \code{"iter"} y \code{"viviendas"}, y \code{"Aguascalientes"} en \code{"muestra"}.}
 
-\item{tabla}{Solo para \code{base = "muestra"}. En 1995: \code{"personas"} (por omision) o \code{"migrantes"}. En 2005: \code{"personas"} (por omision), \code{"viviendas"} o \code{"hogares"}.}
+\item{tabla}{Tabla o tablas de \code{base = "muestra"} que se devuelven. Por omision, \code{"personas"}, con un aviso. Las opciones son: en 1995, \code{"personas"} y \code{"migrantes"}; en 2005, \code{"personas"}, \code{"viviendas"} y \code{"hogares"}.}
 
 \item{nivel}{Solo para las bases \code{"iter"} y \code{"viviendas"}: \code{"nacional"}, \code{"entidad"}, \code{"municipio"} y \code{"localidad"}. Acepta varios niveles, o \code{"todos"} para conservar todas las filas. Por omision, el nivel de mayor detalle.}
 }
 \value{
-Data.frame con la base de datos solicitada. El atributo \code{"fuente"} contiene la direccion de los archivos descargados.
+Un data.frame o, con varias tablas, una lista con un data.frame por tabla. El atributo \code{"fuente"} contiene la direccion de los archivos descargados.
 }
 \description{
 Descarga las bases de datos de los Conteos de Poblacion y Vivienda del INEGI (1995 y 2005) y las devuelve como data.frame.

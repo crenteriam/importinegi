@@ -41,7 +41,7 @@
 #' @param year Año del censo en formato numerico. Es obligatorio. Los años disponibles son 1990, 2000, 2010 y 2020.
 #' @param base Base de datos que se descarga: \code{"iter"} (por omision), \code{"ageb"}, \code{"muestra"}, \code{"localidades"} o \code{"entorno"}. No todas las bases existen para todos los censos (ver Detalles).
 #' @param estado Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de Mexico"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayusculas ni acentos, y varias entidades a la vez. \code{"nacional"} devuelve la base de todo el pais. Por omision, \code{"nacional"} en las bases con archivo nacional y \code{"Aguascalientes"} en la muestra, en el entorno urbano y en las bases que se publican solo por entidad.
-#' @param tabla Solo para las bases que se publican en varias tablas. En \code{base = "muestra"}: \code{"personas"} (por omision), \code{"viviendas"} o \code{"migrantes"}; la muestra de 1990 se publica en una sola tabla y no usa este argumento. En \code{base = "entorno"} del Censo 2020: \code{"manzanas"} (por omision) o \code{"vialidades"}.
+#' @param tabla Tabla o tablas que se devuelven, en las bases que tienen varias. Por omision, la primera, con un aviso. Las opciones son: en \code{"muestra"}, salvo la de 1990, \code{"personas"}, \code{"viviendas"} y \code{"migrantes"}; en \code{"entorno"} de 2020, \code{"manzanas"} y \code{"vialidades"}.
 #' @param nivel Solo para las bases \code{"iter"} y \code{"ageb"}: niveles de agregacion que se conservan. En \code{"iter"}: \code{"nacional"}, \code{"entidad"}, \code{"municipio"} y \code{"localidad"}; en \code{"ageb"}: \code{"entidad"}, \code{"municipio"}, \code{"localidad"}, \code{"ageb"} y \code{"manzana"}. Acepta varios niveles, o \code{"todos"} para conservar todas las filas. Por omision, el nivel de mayor detalle.
 #'
 #' @examples
@@ -76,7 +76,7 @@
 #' # Direccion de los archivos que se descargaron.
 #' \dontrun{attr(iter, "fuente")}
 #'
-#' @return Data.frame con la base de datos solicitada. El atributo \code{"fuente"} contiene la direccion de los archivos descargados.
+#' @return Un data.frame o, con varias tablas, una lista con un data.frame por tabla. El atributo \code{"fuente"} contiene la direccion de los archivos descargados.
 #' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, que bases existen para cada censo y cuanto pesan. \code{\link{cpv_conteo}} e \code{\link{cpv_intercensal}} para los Conteos de Poblacion y Vivienda y las Encuestas Intercensales. \code{\link{catalogo_inegi}} para consultar la documentacion de cada censo en la Red Nacional de Metadatos (por ejemplo, \code{catalogo_inegi(buscar = "censo de poblacion")}). La viñeta del paquete, \code{vignette("importinegi")}, explica la funcion con mas ejemplos.
 #' @export
 

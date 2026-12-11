@@ -46,7 +46,7 @@
 #' @param year Año del conteo en formato numerico. Es obligatorio. Los años disponibles son 1995 y 2005.
 #' @param base Base de datos que se descarga: \code{"iter"} (por omision), \code{"muestra"} o \code{"viviendas"} (solo 2005).
 #' @param estado Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Distrito Federal"}), la abreviatura (\code{"jal"}, \code{"df"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayusculas ni acentos, y varias entidades a la vez. \code{"nacional"} devuelve la base de todo el pais. Por omision, \code{"nacional"} en \code{"iter"} y \code{"viviendas"}, y \code{"Aguascalientes"} en \code{"muestra"}.
-#' @param tabla Solo para \code{base = "muestra"}. En 1995: \code{"personas"} (por omision) o \code{"migrantes"}. En 2005: \code{"personas"} (por omision), \code{"viviendas"} o \code{"hogares"}.
+#' @param tabla Tabla o tablas de \code{base = "muestra"} que se devuelven. Por omision, \code{"personas"}, con un aviso. Las opciones son: en 1995, \code{"personas"} y \code{"migrantes"}; en 2005, \code{"personas"}, \code{"viviendas"} y \code{"hogares"}.
 #' @param nivel Solo para las bases \code{"iter"} y \code{"viviendas"}: \code{"nacional"}, \code{"entidad"}, \code{"municipio"} y \code{"localidad"}. Acepta varios niveles, o \code{"todos"} para conservar todas las filas. Por omision, el nivel de mayor detalle.
 #'
 #' @examples
@@ -69,7 +69,7 @@
 #' # Direccion de los archivos que se descargaron.
 #' \dontrun{attr(iter, "fuente")}
 #'
-#' @return Data.frame con la base de datos solicitada. El atributo \code{"fuente"} contiene la direccion de los archivos descargados.
+#' @return Un data.frame o, con varias tablas, una lista con un data.frame por tabla. El atributo \code{"fuente"} contiene la direccion de los archivos descargados.
 #' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, que bases existen para cada conteo y cuanto pesan. \code{\link{cpv_censo}} e \code{\link{cpv_intercensal}} para los Censos de Poblacion y Vivienda y las Encuestas Intercensales. \code{\link{catalogo_inegi}} para consultar su documentacion en la Red Nacional de Metadatos. La viñeta del paquete, \code{vignette("importinegi")}, explica la funcion y como se levantaron los conteos.
 #' @export
 

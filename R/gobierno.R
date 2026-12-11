@@ -541,9 +541,9 @@ gobierno_coma_decimal <- function(datos, excepto = NULL) {
 
 # Prepara una tabla recien leida: las marcas de "no aplica" y las celdas de
 # solo espacios pasan a ser NA (ver gobierno_no_aplica()); las claves
-# geograficas quedan como texto con ceros a la izquierda, con el nombre que les
-# da el INEGI, y las columnas que solo contienen numeros se convierten a
-# numero. Las siglas "NSS", "ND" y "NS" se conservan, asi que las columnas que
+# geograficas quedan como texto con ceros a la izquierda, y las columnas que
+# solo contienen numeros se convierten a numero. Los nombres de las columnas
+# se pasan a mayusculas despues, en gobierno_leer_tabla(). Las siglas "NSS", "ND" y "NS" se conservan, asi que las columnas que
 # las contienen quedan como texto. El texto "NULL" ya llega convertido en NA
 # desde la lectura (ver nulos_a_na()). `coma` indica que la tabla escribe los
 # decimales con coma.
@@ -614,6 +614,14 @@ comillas_sin_cerrar <- function(archivo) {
 # nombre del archivo: algunos zip guardan sus carpetas con nombres que no son
 # texto valido en UTF-8. `acentos` indica que el texto trae letras con acento
 # danadas y hay que repararlas (ver reparar_acentos()).
+#
+# Los nombres de las columnas se devuelven en mayusculas, como en todas las
+# funciones de descarga del paquete. El INEGI publica en minusculas casi todas
+# las columnas de los dos censos (51,950 de 52,820 en los 683 temas; barrido
+# del 4 de diciembre de 2026); las que vienen en mayusculas son de los temas
+# de 2011 a 2015 del censo municipal. Ninguna tabla tiene dos columnas que
+# solo se distingan por las mayusculas. Vale para las tablas y para los
+# catalogos, que se leen con esta funcion.
 gobierno_leer_tabla <- function(archivo, formato, programa = "cngmd", modulo = NULL, tabla = NULL,
                                 coma = FALSE, acentos = FALSE) {
   datos <- if (identical(formato, "dbf")) {
@@ -630,7 +638,7 @@ gobierno_leer_tabla <- function(archivo, formato, programa = "cngmd", modulo = N
       datos[[columna]] <- reparar_acentos(datos[[columna]])
     }
   }
-  gobierno_preparar(datos, programa, modulo, coma = coma)
+  nombres_mayusculas(gobierno_preparar(datos, programa, modulo, coma = coma))
 }
 
 # Algunos DBF del censo municipal de 2011 declaran en su encabezado mas
@@ -692,8 +700,10 @@ gobierno_filtrar_entidades <- function(datos, entidades, programa = "cngmd", mod
 # Indice de las tablas de un tema: el nombre de cada tabla y su contenido. El
 # INEGI incluye el indice en los zip desde la edicion 2021 (2020 en el censo de
 # derechos humanos federal); en las anteriores, el contenido queda como NA.
+# Sus columnas se llaman TABLA y CONTENIDO, en mayusculas como las de las
+# tablas; los nombres de las tablas van en minusculas, como se piden en `tabla`.
 gobierno_indice <- function(tablas, archivo = NA_character_, programa = "cngmd") {
-  indice <- data.frame(tabla = tablas, contenido = rep(NA_character_, length(tablas)),
+  indice <- data.frame(TABLA = tablas, CONTENIDO = rep(NA_character_, length(tablas)),
                        stringsAsFactors = FALSE)
   if (is.na(archivo)) {
     return(indice)
@@ -704,7 +714,7 @@ gobierno_indice <- function(tablas, archivo = NA_character_, programa = "cngmd")
     return(indice)
   }
   descritas <- gobierno_nombre_tabla(crudo[[match("archivo", nombres)]], programa)
-  indice$contenido <- crudo[[match("contenido", nombres)]][match(indice$tabla, descritas)]
+  indice$CONTENIDO <- crudo[[match("contenido", nombres)]][match(indice$TABLA, descritas)]
   indice
 }
 
@@ -723,7 +733,9 @@ gobierno_tabla_diccionario <- function(archivo, tablas, programa = "cngmd") {
 
 # Diccionario de datos de un tema en una sola tabla. Desde la edicion 2021 el
 # INEGI publica un CSV por tabla, con una fila por variable; antes, el
-# diccionario era un documento.
+# diccionario era un documento. La columna COLUMNA, con el nombre de cada
+# variable, se devuelve en mayusculas, para que coincida con los nombres de
+# las columnas de las tablas.
 gobierno_diccionario <- function(archivos, tablas, programa = "cngmd") {
   partes <- lapply(archivos, function(archivo) {
     crudo <- tryCatch(leer_csv(archivo), error = function(e) NULL)
@@ -741,7 +753,8 @@ gobierno_diccionario <- function(archivos, tablas, programa = "cngmd") {
     if (!all(c("COLUMNA", "DESCRIPCION") %in% names(crudo))) {
       return(NULL)
     }
-    data.frame(tabla = gobierno_tabla_diccionario(basename(gobierno_ruta(archivo)), tablas, programa), crudo,
+    crudo$COLUMNA <- toupper(crudo$COLUMNA)
+    data.frame(TABLA = gobierno_tabla_diccionario(basename(gobierno_ruta(archivo)), tablas, programa), crudo,
                stringsAsFactors = FALSE, check.names = FALSE)
   })
   partes <- partes[!vapply(partes, is.null, logical(1))]

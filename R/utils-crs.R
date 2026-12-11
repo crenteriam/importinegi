@@ -127,3 +127,30 @@ crs_mensaje <- function(datos) {
     if (!is.na(descripcion$epsg)) paste0(" Equivale a EPSG:", descripcion$epsg, ".")
   )
 }
+
+# Nombre de la columna de geometria ---------------------------------------------------
+
+# Deja la columna de geometria de una capa con el nombre "GEOMETRY", en
+# mayusculas como las demas columnas, que el INEGI publica asi en todas las
+# capas del Marco Geoestadistico y de la Red Nacional de Caminos. El INEGI no
+# le da nombre a esa columna: se lo pone sf al leer el archivo ("geometry" en
+# los shapefile y "geom" en el GeoPackage de la Red Nacional de Caminos de
+# 2025). Solo cambia el nombre: las geometrias y las demas columnas quedan
+# igual. Si la capa ya tiene otra columna con ese nombre, no se renombra. Un
+# objeto que no es de clase sf se devuelve como llega.
+nombrar_geometria <- function(datos, nombre = "GEOMETRY") {
+  if (!inherits(datos, "sf")) {
+    return(datos)
+  }
+  actual <- attr(datos, "sf_column")
+  if (is.null(actual) || identical(actual, nombre) || nombre %in% names(datos)) {
+    return(datos)
+  }
+  # Se cambian juntos el nombre de la columna y el atributo que dice cual es
+  # la geometria, sin pasar por los metodos de sf, que cambian con su version
+  atributos <- attributes(datos)
+  atributos$names[atributos$names == actual] <- nombre
+  atributos$sf_column <- nombre
+  attributes(datos) <- atributos
+  datos
+}

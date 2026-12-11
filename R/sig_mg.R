@@ -62,7 +62,7 @@
 #' # Consulta la direccion del archivo descargado
 #' \dontrun{attr(municipios, "fuente")}
 #'
-#' @return Un objeto de clase \code{sf}: un data.frame con una fila por elemento, las columnas que publica el INEGI y una columna con la geometria. El atributo \code{"fuente"} contiene la direccion de los archivos descargados.
+#' @return Un objeto de clase \code{sf}: un data.frame con una fila por elemento, las columnas que publica el INEGI y la columna \code{GEOMETRY}, con la geometria. El atributo \code{"fuente"} contiene la direccion de los archivos descargados.
 #' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, las ediciones y las capas disponibles. \code{\link{sig_rnc}} para la Red Nacional de Caminos. La viñeta del paquete, \code{vignette("importinegi")}, explica la funcion con ejemplos.
 #' @export
 sig_mg <- function(year, capa, estado = NULL, version = NULL) {

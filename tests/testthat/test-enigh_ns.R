@@ -170,10 +170,10 @@ test_that("los nombres del INEGI no se aceptan: el error dice como se llama la t
   expect_identical(descargas_enigh(servidor), 0L)
   # En las otras series, donde el INEGI no usa esos nombres, el error es el de siempre
   expect_error(
-    enigh_nc(2014, "concentradohogar"),
+    enigh_nc(2014, tabla = "concentradohogar"),
     "`tabla = \"concentradohogar\"` no es una tabla de la Nueva construcci\u00f3n de la ENIGH\\."
   )
-  expect_error(enigh_tradicional(2014, "gastoshogar"), "no es una tabla de la serie tradicional de la ENIGH")
+  expect_error(enigh_tradicional(2014, tabla = "gastoshogar"), "no es una tabla de la serie tradicional de la ENIGH")
 })
 
 test_that("enigh_ns() valida `estado` antes de descargar y antes de avisar", {
@@ -194,7 +194,7 @@ test_that("enigh_ns() valida `estado` antes de descargar y antes de avisar", {
 
 test_that("enigh_ns() dice que el valor de `estado` es una tabla", {
   servidor <- censo_local()
-  # En enigh_tradicional() y enigh_nc() el segundo argumento es `tabla`; aqui, `estado`
+  # El segundo argumento es `estado`, como en enigh_tradicional() y enigh_nc()
   expect_error(
     enigh_ns(2024, "poblacion"),
     "`estado = \"poblacion\"` no es una entidad. \"poblacion\" es una tabla: escr\u00edbela con `tabla = \"poblacion\"`.",
@@ -467,9 +467,15 @@ test_that("enigh_filtrar_entidades() usa los dos primeros digitos del folio y ex
   expect_identical(enigh_filtrar_entidades(datos, c("01", "14"))$X, c(1L, 2L, 4L, 5L))
   expect_identical(nrow(enigh_filtrar_entidades(datos, "32")), 0L)
   expect_identical(rownames(enigh_filtrar_entidades(datos, "14")), c("1", "2"))
+  # Sin FOLIOVIV, la entidad no se toma del folio del hogar: hace falta la
+  # entidad de cada hogar (ver las pruebas de enigh_tradicional())
   expect_error(
     enigh_filtrar_entidades(data.frame(FOLIO = "1400456702"), "14"),
-    "La tabla no tiene el folio de la vivienda \\(FOLIOVIV\\), as\u00ed que `estado` no puede elegir sus filas"
+    "La tabla no tiene el folio de la vivienda \\(FOLIOVIV\\) ni el del hogar \\(FOLIO\\), as\u00ed que `estado` no puede elegir sus filas"
+  )
+  expect_error(
+    enigh_filtrar_entidades(data.frame(X = 1), "14", referencia = c("19980110010" = "01")),
+    "no puede elegir sus filas. Columnas: \"X\""
   )
 })
 

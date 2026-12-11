@@ -178,6 +178,100 @@ test_that("cpv_censo() descarga cada tabla de la muestra de 2010", {
   expect_identical(dos$ENT, c("06", "06", "18"))
 })
 
+test_that("cpv_censo() devuelve varias tablas de la muestra en una lista, con una descarga por entidad", {
+  servidor <- censo_local()
+  mensajes <- testthat::capture_messages(
+    tablas <- cpv_censo(2010, "muestra", estado = "Colima", tabla = c("viviendas", "personas", "migrantes"))
+  )
+  expect_identical(descargas_censo(servidor), 1L)
+  expect_identical(sum(grepl("^Descargando ", mensajes)), 1L)
+  expect_false(any(grepl("Usando la copia local", mensajes)))
+  expect_type(tablas, "list")
+  expect_false(is.data.frame(tablas))
+  expect_named(tablas, c("viviendas", "personas", "migrantes"))
+  # Cada tabla es la misma que al pedirla sola
+  for (nombre in names(tablas)) {
+    sola <- suppressMessages(cpv_censo(2010, "muestra", estado = "Colima", tabla = nombre))
+    expect_identical(tablas[[nombre]], sola, info = nombre)
+  }
+  expect_match(attr(tablas, "fuente"), "/ccpv/2010/microdatos/")
+  expect_identical(attr(tablas$personas, "fuente"), attr(tablas, "fuente"))
+  expect_false(any(file.exists(ruta_reintento(attr(tablas, "fuente")))))
+  # Las tablas se unen con el identificador de la vivienda
+  expect_true(all(tablas$viviendas$ID_VIV %in% tablas$personas$ID_VIV))
+
+  # Varias entidades y varias tablas: una descarga por entidad
+  antes <- descargas_censo(servidor)
+  dos <- suppressMessages(cpv_censo(2010, "muestra", estado = c("Colima", "Nayarit"), tabla = c("viviendas", "personas")))
+  expect_identical(descargas_censo(servidor) - antes, 2L)
+  expect_identical(dos$viviendas$ENT, c("06", "06", "18"))
+  expect_identical(unique(dos$personas$ENT), c("06", "18"))
+  expect_length(attr(dos, "fuente"), 2L)
+})
+
+test_that("sin `tabla`, cpv_censo() descarga la primera tabla y avisa cuales son las demas", {
+  censo_local()
+  expect_message(
+    personas <- cpv_censo(2010, "muestra", estado = "Colima"),
+    "No indicaste `tabla`: se descarga \"personas\". Otras tablas de la base \"muestra\" de 2010: \"viviendas\", \"migrantes\".",
+    fixed = TRUE
+  )
+  expect_s3_class(personas, "data.frame")
+  expect_message(
+    cpv_censo(2020, "entorno", estado = "Colima"),
+    "No indicaste `tabla`: se descarga \"manzanas\". Otras tablas de la base \"entorno\" de 2020: \"vialidades\".",
+    fixed = TRUE
+  )
+  # Con `tabla`, y en las bases de una sola tabla, no hay aviso
+  mensajes <- testthat::capture_messages(cpv_censo(2010, "muestra", estado = "Colima", tabla = "personas"))
+  expect_false(any(grepl("No indicaste", mensajes)))
+  mensajes <- testthat::capture_messages(cpv_censo(1990, "muestra", estado = "Colima"))
+  expect_false(any(grepl("No indicaste", mensajes)))
+  mensajes <- testthat::capture_messages(cpv_censo(2010, "entorno", estado = "Colima"))
+  expect_false(any(grepl("No indicaste", mensajes)))
+  # Sin `estado` ni `tabla`: primero el aviso de la entidad y despues el de la tabla
+  withr::local_options(importinegi.registro = registro_reducido("censo", 2010L, "muestra", c("01", "06")))
+  mensajes <- testthat::capture_messages(try(cpv_censo(2010, "muestra"), silent = TRUE))
+  expect_match(mensajes[1], "No indicaste `estado`: se descarga la muestra de Aguascalientes")
+  expect_match(mensajes[2], "No indicaste `tabla`: se descarga \"personas\"")
+})
+
+test_that("cpv_censo() devuelve las dos tablas del entorno urbano 2020 en una lista", {
+  servidor <- censo_local()
+  entorno <- suppressMessages(cpv_censo(2020, "entorno", estado = "Colima", tabla = c("manzanas", "vialidades")))
+  expect_identical(descargas_censo(servidor), 1L)
+  expect_named(entorno, c("manzanas", "vialidades"))
+  expect_identical(entorno$manzanas$MZA, c("001", "002"))
+  expect_identical(entorno$vialidades$CVEVIAL, c("00012", "00013", "00099"))
+})
+
+test_that("si falla una tabla de varias, el archivo descargado se conserva para repetir la llamada", {
+  servidor <- censo_local()
+  local_mocked_bindings(poblacion_elegir_tabla = function(carpeta, formato, patron = NULL, tabla = NA_character_, archivo = NULL) {
+    if (identical(tabla, "migrantes")) {
+      detener("No se encontr\u00f3 la tabla \"migrantes\" en el archivo descargado.")
+    }
+    encontrados <- buscar_archivos(carpeta, extension = formato, exigir = TRUE)
+    encontrados[grepl(patron, basename(encontrados), ignore.case = TRUE)][1]
+  })
+  error <- tryCatch(
+    suppressMessages(cpv_censo(2010, "muestra", estado = "Colima", tabla = c("personas", "migrantes"))),
+    error = conditionMessage
+  )
+  expect_match(error, "No se encontr\u00f3 la tabla \"migrantes\"")
+  expect_match(error, "El archivo que ya se descarg\u00f3 se conserva durante esta sesi\u00f3n de R")
+  expect_identical(descargas_censo(servidor), 1L)
+  archivos <- poblacion_archivos("censo", 2010L, "muestra")
+  guardado <- ruta_reintento(archivos$url[archivos$clave == "06"])
+  expect_true(file.exists(guardado))
+  # Al repetir, no se descarga de nuevo y el archivo se borra al terminar bien
+  mensajes <- testthat::capture_messages(dos <- cpv_censo(2010, "muestra", estado = "Colima", tabla = c("personas", "viviendas")))
+  expect_identical(descargas_censo(servidor), 1L)
+  expect_true(any(grepl("Usando la copia local", mensajes)))
+  expect_named(dos, c("personas", "viviendas"))
+  expect_false(file.exists(guardado))
+})
+
 test_that("cpv_censo() reconoce las tablas de la muestra de 2000 y la tabla unica de 1990", {
   censo_local()
   personas <- suppressMessages(cpv_censo(2000, "muestra", estado = "Colima"))
@@ -201,8 +295,16 @@ test_that("cpv_censo() valida los argumentos de la muestra", {
   censo_local()
   expect_error(cpv_censo(2010, "muestra", estado = "Colima", tabla = "hogares"),
                "`tabla = \"hogares\"` no es una opci\u00f3n v\u00e1lida.*\"personas\", \"viviendas\", \"migrantes\"")
-  expect_error(cpv_censo(2010, "muestra", estado = "Colima", tabla = c("personas", "viviendas")),
-               "`tabla` debe ser una sola")
+  expect_error(cpv_censo(2010, "muestra", estado = "Colima", tabla = c("personas", "hogares")),
+               "`tabla = \"hogares\"` no es una opci\u00f3n v\u00e1lida.*\"personas\", \"viviendas\", \"migrantes\"")
+  expect_error(cpv_censo(2010, "muestra", estado = "Colima", tabla = character()),
+               "`tabla` debe ser una o varias de estas opciones: \"personas\", \"viviendas\", \"migrantes\"")
+  expect_error(cpv_censo(2010, "muestra", estado = "Colima", tabla = c("personas", NA)),
+               "`tabla` debe ser una o varias de estas opciones")
+  expect_error(cpv_censo(2010, "muestra", estado = "Colima", tabla = 2), "`tabla` debe ser una o varias de estas opciones")
+  # En una base de una sola tabla, tampoco se aceptan varias
+  expect_error(cpv_censo(2010, "iter", estado = "Colima", tabla = c("personas", "viviendas")),
+               "`tabla` solo se usa con las bases \"muestra\" y \"entorno\"")
   expect_error(cpv_censo(2010, "muestra", estado = "Colima", nivel = "municipio"),
                "`nivel` solo se usa con las bases \"iter\" y \"ageb\"")
   expect_error(cpv_censo(2010, "iter", estado = "Colima", tabla = "personas"),
@@ -433,7 +535,7 @@ test_that("cpv_censo() lee archivos CSV de datos abiertos cuando el registro los
 
 test_that("cpv_censo() descarga Aguascalientes por omision en el entorno urbano de 2020", {
   pedidos <- NULL
-  local_mocked_bindings(poblacion_leer_entidades = function(seleccion, patron, tabla) {
+  local_mocked_bindings(poblacion_leer_entidades = function(seleccion, patron, tabla, ...) {
     pedidos <<- seleccion
     lapply(seleccion$clave, function(clave) data.frame(ENT = clave, MUN = "001", stringsAsFactors = FALSE))
   })
@@ -474,7 +576,7 @@ test_that("la muestra nacional del Censo 2020 se arma con los archivos de las 32
   expect_true("00" %in% poblacion_archivos("intercensal", 2025L, "muestra")$clave)
 
   pedidos <- NULL
-  local_mocked_bindings(poblacion_leer_entidades = function(seleccion, patron, tabla) {
+  local_mocked_bindings(poblacion_leer_entidades = function(seleccion, patron, tabla, ...) {
     pedidos <<- seleccion
     lapply(seleccion$clave, function(clave) data.frame(ENT = clave, FACTOR = "5", stringsAsFactors = FALSE))
   })
@@ -514,7 +616,7 @@ test_that("si el archivo nacional no se puede descomprimir, se leen los archivos
     ))
   }
   pedidos <- list()
-  local_mocked_bindings(poblacion_leer_entidades = function(seleccion, patron, tabla) {
+  local_mocked_bindings(poblacion_leer_entidades = function(seleccion, patron, tabla, ...) {
     pedidos[[length(pedidos) + 1]] <<- seleccion$clave
     if ("00" %in% seleccion$clave) {
       metodo()
@@ -537,6 +639,6 @@ test_that("si el archivo nacional no se puede descomprimir, se leen los archivos
     "comprimi\u00f3 con Deflate64, un m\u00e9todo que utils::unzip\\(\\) no maneja\\. Puedes descomprimir el archivo con otro programa"
   )
   # Con una entidad, el error es del archivo de esa entidad
-  local_mocked_bindings(poblacion_leer_entidades = function(seleccion, patron, tabla) metodo())
+  local_mocked_bindings(poblacion_leer_entidades = function(seleccion, patron, tabla, ...) metodo())
   expect_error(suppressMessages(cpv_censo(2020, "muestra", estado = "Colima")), "Puedes descomprimir el archivo con otro programa")
 })

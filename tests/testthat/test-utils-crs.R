@@ -166,3 +166,36 @@ test_that("un sistema ajeno al INEGI se describe con lo que declara el archivo",
   expect_null(crs_mensaje(sf::st_crs(NA)))
   expect_null(crs_mensaje(sf::st_sf(a = 1L, geometry = sf::st_sfc(sf::st_point(c(0, 0))))))
 })
+
+# Nombre de la columna de geometria (regla C-2) ---------------------------------------
+
+test_that("nombrar_geometria() llama GEOMETRY a la columna de geometria y no cambia nada mas", {
+  testthat::skip_if_not_installed("sf")
+  puntos <- sf::st_sfc(sf::st_point(c(-102, 20)), sf::st_point(c(-99, 19)), crs = 6365)
+  capa <- sf::st_sf(CVE_ENT = c("01", "09"), NOMGEO = c("a", "b"), geometry = puntos, stringsAsFactors = FALSE)
+  attr(capa, "fuente") <- "https://ejemplo/capa.zip"
+  nombrada <- nombrar_geometria(capa)
+  expect_s3_class(nombrada, "sf")
+  expect_identical(names(nombrada), c("CVE_ENT", "NOMGEO", "GEOMETRY"))
+  expect_identical(attr(nombrada, "sf_column"), "GEOMETRY")
+  # Las geometrias, la proyeccion, los atributos y la fuente quedan igual
+  expect_identical(sf::st_geometry(nombrada), sf::st_geometry(capa))
+  expect_identical(sf::st_crs(nombrada), sf::st_crs(capa))
+  expect_identical(sf::st_drop_geometry(nombrada), sf::st_drop_geometry(capa))
+  expect_identical(attr(nombrada, "fuente"), "https://ejemplo/capa.zip")
+  # La capa sigue sirviendo con sf: se transforma, se filtra y se une
+  expect_identical(attr(sf::st_transform(nombrada, 4326), "sf_column"), "GEOMETRY")
+  expect_identical(nrow(nombrada[nombrada$CVE_ENT == "09", ]), 1L)
+  expect_identical(names(rbind(nombrada, nombrada)), names(nombrada))
+  expect_identical(nrow(rbind(nombrada, nombrada)), 4L)
+  # La geometria del GeoPackage, que sf llama "geom", queda con el mismo nombre
+  gpkg <- sf::st_sf(ID = 1:2, geom = puntos)
+  expect_identical(names(nombrar_geometria(gpkg)), c("ID", "GEOMETRY"))
+  # Ya nombrada, o si otra columna ya se llama asi, no cambia
+  expect_identical(nombrar_geometria(nombrada), nombrada)
+  ocupada <- sf::st_sf(GEOMETRY = c("x", "y"), geometry = puntos, stringsAsFactors = FALSE)
+  expect_identical(nombrar_geometria(ocupada), ocupada)
+  # Una tabla sin geometria se devuelve como llega
+  tabla <- data.frame(ID_PLAZA = 1:2)
+  expect_identical(nombrar_geometria(tabla), tabla)
+})
