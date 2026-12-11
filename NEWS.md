@@ -62,6 +62,7 @@
     * `nivel` sustituye a los argumentos `totalestado`, `totalmunicipio`, `localidades`, `totallocalidad`, `totalageb` y `manzana`.
     * Las direcciones salen del registro de archivos del INEGI. Con las funciones anteriores, la direccion del ITER 2010 se armaba mal para 6 entidades.
     * Las claves geograficas se devuelven como texto con ceros a la izquierda y los indicadores, como numero (antes eran texto). En la muestra, las respuestas codificadas, la edad y el factor de expansion tambien son numericos.
+    * En las bases `"iter"`, `"ageb"` y `"localidades"`, los datos que el INEGI reserva por confidencialidad (`"*"`) o no puede calcular (`"N/A"`) se convierten en `NA`. La marca `"N/D"` (no disponible) se conserva como texto, como en el resto del paquete: una columna que la trae se devuelve como texto, no como numero. Les ocurre a casi todos los indicadores del ITER de 2000, 2010 y 2020, de `"localidades"` de 2010 y de `"ageb"`, segun la entidad.
     * Los agregados de localidades de una y dos viviendas del ITER (claves 9998 y 9999) ya no se devuelven mezclados con las localidades.
     * La muestra funciona en cualquier sistema operativo (antes solo en Windows).
     * Mensajes de error que indican que años, bases y tablas existen.
