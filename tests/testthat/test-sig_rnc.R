@@ -148,7 +148,7 @@ test_that("bases_importinegi() lista las ediciones de la Red Nacional de Caminos
   expect_identical(bases_importinegi("sig_rnc", 2024)$tablas, rnc$tablas[11])
   # Va despues del Marco Geoestadistico
   proyectos <- unique(bases_importinegi()$proyecto)
-  expect_identical(utils::tail(proyectos, 2), c("sig_mg", "sig_rnc"))
+  expect_identical(proyectos[match("sig_mg", proyectos) + 0:1], c("sig_mg", "sig_rnc"))
   expect_error(bases_importinegi("sig_caminos"), "Proyectos disponibles: .*\"sig_mg\", \"sig_rnc\"")
 })
 

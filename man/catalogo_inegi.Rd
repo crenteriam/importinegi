@@ -4,17 +4,17 @@
 \alias{catalogo_inegi}
 \title{Catalogo de proyectos estadisticos del INEGI}
 \usage{
-catalogo_inegi(id = NA, buscar = NULL, year = NULL)
+catalogo_inegi(id = NULL, buscar = NULL, year = NULL)
 }
 \arguments{
-\item{id}{Para acceder al diccionario de datos de una base de datos de la Red Nacional de Metadatos del INEGI, utiliza el numero de identificacion unico (valor numerico). El identificador unico se puede consultar en el catalogo de proyectos estadisticos del INEGI (ver ejemplo).}
+\item{id}{Numero de identificacion de un proyecto en la Red Nacional de Metadatos, en formato numerico (por ejemplo, \code{489}). Si se indica, la funcion abre la ficha del proyecto en el navegador y devuelve su direccion; si el numero no esta en el catalogo, se detiene y lo indica. Por omision, la funcion devuelve el catalogo. Los numeros se consultan en la columna \code{id} del catalogo (ver ejemplos).}
 
-\item{buscar}{Texto para buscar proyectos por su nombre o por su clave, sin distinguir mayusculas ni acentos (por ejemplo, \code{"empleo"}). Si se escriben varias palabras, se devuelven los proyectos que las contienen todas.}
+\item{buscar}{Texto para buscar proyectos por su nombre o por su clave, sin distinguir mayusculas ni acentos (por ejemplo, \code{"empleo"}). Si se escriben varias palabras, se devuelven los proyectos que las contienen todas. Cada palabra se busca como fragmento (\code{"censo"} encuentra tambien "Censos") y la eñe se respeta cuando se escribe (\code{"año"} no encuentra "Humanos"). Por omision, no se filtra por nombre.}
 
-\item{year}{Año, o vector de años, para conservar solo los proyectos cuyo periodo incluye alguno de ellos (por ejemplo, \code{2020}).}
+\item{year}{Año, o vector de años, en formato numerico, para conservar solo los proyectos cuyo periodo incluye alguno de ellos (por ejemplo, \code{2020}). Por omision, todos los años.}
 }
 \value{
-Data.frame con el catalogo de proyectos. Si se usa \code{id}, la funcion abre la ficha del proyecto en el navegador y devuelve su direccion.
+\code{data.frame} con el catalogo de proyectos. Si se usa \code{id}, la funcion no devuelve el catalogo: abre la ficha del proyecto en el navegador y devuelve su direccion (fuera de una sesion interactiva, solo la muestra).
 
 El catalogo tiene una fila por proyecto y las siguientes columnas:
 \describe{
@@ -23,35 +23,36 @@ El catalogo tiene una fila por proyecto y las siguientes columnas:
 \item{\code{title}}{Nombre del proyecto.}
 \item{\code{nation}}{Pais.}
 \item{\code{authoring_entity}}{Institucion y area responsables del proyecto.}
-\item{\code{year_start}, \code{year_end}}{Años en que comenzo y finalizo el levantamiento de los datos.}
+\item{\code{year_start}, \code{year_end}}{Años de inicio y de fin del periodo que la Red Nacional de Metadatos registra para el proyecto. Puede ser mas amplio que el levantamiento de los datos: el Censo de Poblacion y Vivienda 2020 aparece de 2017 a 2021.}
 \item{\code{created}, \code{changed}}{Fecha de creacion de los metadatos y fecha de su ultima actualizacion (clase \code{Date}).}
 \item{\code{url}}{Direccion de la ficha del proyecto en la Red Nacional de Metadatos.}
 }
 }
 \description{
-Consulta el catalogo de la Red Nacional de Metadatos del INEGI o los metadatos de un proyecto estadistico en particular.
+Consulta el catalogo de la Red Nacional de Metadatos del INEGI, completo o filtrado por nombre y por año, o abre la ficha de un proyecto estadistico, con su documentacion.
 }
 \details{
-La funcion \code{catalogo_inegi} provee una lista de bases de datos con un identificador unico (\code{id}). Si conoces el \code{id} de la base de datos, utilizalo en el parametro para acceder al libro de codigos y los metadatos de la base de datos. Si no conoces el \code{id} de la base de datos a consultar, teclea la funcion \code{catalogo_inegi} sin parametros para descargar la lista de bases de datos (Ver ejemplo).
+La Red Nacional de Metadatos es la plataforma de difusion y consulta de los metadatos de los proyectos estadisticos del INEGI. \code{catalogo_inegi()} sin argumentos devuelve la lista de proyectos, cada uno con un numero de identificacion unico (\code{id}). Si conoces el \code{id} de un proyecto, utilizalo en el argumento \code{id} para abrir su ficha, con el libro de codigos y los metadatos del proyecto. Si no lo conoces, busca el proyecto en el catalogo con \code{buscar} y \code{year} (ver ejemplos).
 
-El catalogo se descarga una sola vez por sesion de R: las consultas siguientes, con o sin \code{buscar} y \code{year}, usan la copia que queda en memoria. El parametro \code{id} abre la ficha de un proyecto y no se combina con \code{buscar} ni con \code{year}. La funcion requiere conexion a internet.
+El catalogo tiene mas de 800 proyectos, ordenados por el año en que comenzaron, del mas reciente al mas antiguo. No todo lo que descarga este paquete esta ahi: la Red Nacional de Metadatos no documenta la Encuesta Telefonica de Ocupacion y Empleo, el Marco Geoestadistico ni la Red Nacional de Caminos, ni algunas ediciones de los demas proyectos (por ejemplo, el Censo de 1990). Lo que descarga el paquete se consulta con \code{\link{bases_importinegi}}.
+
+El catalogo se descarga una sola vez por sesion de R: las consultas siguientes, con o sin \code{buscar} y \code{year}, usan la copia que queda en memoria. El argumento \code{id} no se combina con \code{buscar} ni con \code{year}. La funcion requiere conexion a internet.
 }
 \examples{
 
-# Accede al repositorio de la Red Nacional de Metadatos
-# > de INEGI y almacenalo como una base de datos.
-\dontrun{dt.catalogo <- catalogo_inegi()}
+# Descarga el catalogo de proyectos de la Red Nacional de Metadatos
+\dontrun{catalogo <- catalogo_inegi()}
 
-# Consulta metadatos de una base de datos.
-\dontrun{catalogo_inegi(id = 489)}
-
-# Busca proyectos por nombre y por año.
+# Busca proyectos por nombre y por año
 \dontrun{catalogo_inegi(buscar = "ocupacion y empleo", year = 2020)}
 
-# Busca proyectos por sus siglas.
+# Busca proyectos por sus siglas
 \dontrun{catalogo_inegi(buscar = "enigh")}
 
-# Busca un proyecto y consulta los metadatos de uno de los encontrados.
+# Abre la ficha de un proyecto con su numero de identificacion
+\dontrun{catalogo_inegi(id = 489)}
+
+# Busca un proyecto y abre la ficha de uno de los encontrados
 \dontrun{
 ciberacoso <- catalogo_inegi(buscar = "ciberacoso")
 catalogo_inegi(id = ciberacoso$id[1])
@@ -59,5 +60,5 @@ catalogo_inegi(id = ciberacoso$id[1])
 
 }
 \seealso{
-Consulta el \href{https://www.inegi.org.mx/rnm/index.php/catalog/}{repositorio de la Red Nacional de Metadatos del INEGI.}
+\code{\link{bases_importinegi}} para consultar, sin conexion a internet, las bases de datos que descarga el paquete. La viñeta del paquete, \code{vignette("importinegi")}, explica la funcion con ejemplos. El catalogo tambien se puede consultar en el \href{https://www.inegi.org.mx/rnm/index.php/catalog/}{sitio de la Red Nacional de Metadatos del INEGI}.
 }

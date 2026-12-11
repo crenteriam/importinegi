@@ -55,6 +55,42 @@ validar_year <- function(year, propios, funcion, nota = "") {
   numero
 }
 
+# Valida `year` en las funciones de consulta, que admiten uno o varios años, y
+# lo devuelve como enteros. Acepta numeros o texto, como las funciones de
+# descarga, y no acepta decimales ni valores que no sean un año de cuatro
+# digitos.
+validar_years <- function(year) {
+  forma <- "`year` debe ser uno o varios a\u00f1os de cuatro d\u00edgitos, por ejemplo `year = 2020`."
+  if (is.logical(year) && !all(is.na(year))) {
+    detener("`year = ", enumerar(year), "` no es un a\u00f1o. ", forma)
+  }
+  valores <- if (is.list(year)) unlist(year, use.names = FALSE) else year
+  texto <- trimws(as.character(valores))
+  if (length(texto) == 0 || anyNA(texto)) {
+    detener(forma)
+  }
+  ajenos <- !grepl("^[0-9]{4}$", texto)
+  if (any(ajenos)) {
+    mostrados <- if (is.character(valores) || is.factor(valores)) as.character(valores)[ajenos] else texto[ajenos]
+    if (!is.character(valores) && !is.factor(valores)) {
+      mostrados <- paste(mostrados, collapse = ", ")
+    } else {
+      mostrados <- enumerar(mostrados)
+    }
+    detener("`year = ", mostrados, "` no es un a\u00f1o. ", forma)
+  }
+  as.integer(texto)
+}
+
+# Dice si un valor parece un año (un solo numero entero de 1900 a 2100).
+parece_year <- function(valor) {
+  if (length(valor) != 1 || is.na(valor) || !(is.numeric(valor) || is.character(valor))) {
+    return(FALSE)
+  }
+  texto <- trimws(as.character(valor))
+  grepl("^[0-9]{4}$", texto) && as.integer(texto) >= 1900L && as.integer(texto) <= 2100L
+}
+
 # Verifica que el argumento sea una de las opciones disponibles.
 validar_opcion <- function(valor, opciones, argumento) {
   validar_escalar(valor, argumento)

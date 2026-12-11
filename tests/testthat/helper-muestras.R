@@ -63,6 +63,11 @@ servidor_prueba <- function(entorno = parent.frame()) {
     res$set_header("Content-Disposition", "attachment;filename=search.csv")
     res$send_file("catalogo_rnm.csv", root = locales$carpeta)
   })
+  # Servicio JSON del catalogo: declara cuantos proyectos tiene (los 8 de la
+  # muestra). catalogo_inegi() lo usa para comprobar que el catalogo llego completo.
+  app$get("/rnm/index.php/api/catalog/search", function(req, res) {
+    res$send_json(text = "{\"result\":{\"found\":8,\"total\":8,\"limit\":1,\"offset\":0,\"rows\":[]}}")
+  })
   app$get("/datos/codificacion_invalida.csv", function(req, res) {
     res$set_header("Content-Encoding", "UTF-8")
     res$send_file("utf8_bom.csv", root = req$app$locals$carpeta)

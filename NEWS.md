@@ -67,7 +67,11 @@
     * Mensajes de error que indican que años, bases y tablas existen.
 * Nueva funcion `cpv_conteo()`, con las bases de datos de los Conteos de Poblacion y Vivienda de 1995 y 2005: ITER, muestra y, en 2005, viviendas habitadas y deshabitadas por localidad. Tiene los mismos argumentos que `cpv_censo()`; en la muestra, `tabla` elige entre personas y migrantes (1995) o entre personas, viviendas y hogares (2005).
 * Nueva funcion `cpv_intercensal()`, que descarga las Encuestas Intercensales de 2015 y 2025 con los mismos argumentos que `cpv_censo()` y `cpv_conteo()`: la muestra (personas, viviendas y, en 2025, migrantes) y, en 2025, los principales resultados por localidad de 50 000 y mas habitantes.
-* Nueva funcion `bases_importinegi()`, que muestra las bases de datos que se pueden descargar con el paquete, por proyecto y año: tablas, cobertura (nacional o por entidad), formato y tamaño de la descarga. No descarga nada ni requiere conexion a internet. Usa el mismo registro de archivos que las funciones de descarga, de modo que no puede anunciar bases o años que no existan. Por ahora incluye el Censo y el Conteo de Poblacion y Vivienda, la Encuesta Intercensal, el Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de Mexico, el Censo Nacional de Derechos Humanos Federal, las tres series de la ENIGH, la Encuesta Nacional de Ocupacion y Empleo (una fila por trimestre, con su edicion y su cuestionario) y la Encuesta Telefonica de Ocupacion y Empleo (una fila por mes, con las versiones de sus ponderadores); los demas proyectos se agregaran conforme se actualicen sus funciones.
+* Nueva funcion `bases_importinegi()`, que muestra las bases de datos que se pueden descargar con el paquete, por proyecto y año: tablas, cobertura (nacional o por entidad), formato y tamaño de la descarga. No descarga nada ni requiere conexion a internet. Usa el mismo registro de archivos que las funciones de descarga, de modo que no puede anunciar bases o años que no existan. Incluye todas las funciones de descarga del paquete: el Censo y el Conteo de Poblacion y Vivienda, la Encuesta Intercensal, las tres series de la ENIGH (una fila por edicion), la Encuesta Nacional de Ocupacion y Empleo (una fila por trimestre, con su edicion y su cuestionario), la Encuesta Telefonica de Ocupacion y Empleo (una fila por mes, con las versiones de sus ponderadores), el Marco Geoestadistico y la Red Nacional de Caminos (una fila por edicion, con sus capas), el Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de Mexico y el Censo Nacional de Derechos Humanos Federal (una fila por tema).
+    * Las filas van por programa de informacion del INEGI, en el orden de su sitio, y dentro de cada programa, por proyecto en orden alfabetico.
+    * `proyecto` acepta el nombre de la funcion o una de sus partes (`"enigh"` devuelve las tres series; `"censo"` o `"rnc"`, el suyo), y varios proyectos a la vez. `year` acepta uno o varios años, como numero o como texto.
+    * Una consulta sin resultados dice los años que tiene el proyecto. Cuando un año cae en `proyecto`, el error indica que va en `year`.
+    * En las bases de una sola tabla, la columna `tablas` vale `NA`.
 * Nueva funcion `cngmd()`, que descarga el Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de Mexico (CNGMD) de 2011 a 2025, por modulo y tema. Es la primera de las tres funciones de los censos nacionales de gobierno (municipal, estatal y federal).
 * **Cambio incompatible:** se elimino `censo_municipal()`. `cngmd()` la sustituye: el argumento `fuente` pasa a ser `modulo` y el argumento `datos` pasa a ser `tema`.
     * `censo_municipal(2011, "ayuntamiento", "estructura")` pasa a ser `cngmd(2011, "ayuntamiento", "estructura")`.
@@ -167,12 +171,15 @@
     * Mensajes de error que indican que meses existen. Con otro año o con otro mes, el mensaje remite a `enoe()`. Cuando `estado` o `integrar` reciben el nombre de una tabla o el de una entidad, el mensaje indica con que argumento se escribe, como en `enoe()`.
 * `catalogo_inegi()`:
     * Devuelve el catalogo completo de la Red Nacional de Metadatos. Antes solo devolvia los 500 proyectos mas recientes (de 825 en noviembre de 2026).
-    * Nuevos argumentos `buscar` (texto en el nombre o la clave del proyecto, sin distinguir mayusculas ni acentos) y `year` (proyectos cuyo periodo incluye ese año).
+    * Nuevos argumentos `buscar` (texto en el nombre o la clave del proyecto, sin distinguir mayusculas ni acentos) y `year` (proyectos cuyo periodo incluye ese año, como numero o como texto). Cada palabra de `buscar` se busca como fragmento, y la eñe se respeta cuando se escribe (`"año"` no encuentra "Humanos"). Los dos se validan antes de descargar el catalogo.
     * El catalogo incluye la columna `url`, con la direccion de la ficha de cada proyecto.
     * Las columnas `created` y `changed` son ahora fechas (antes eran texto, como `Aug-20-25`).
-    * Con `id` funciona en cualquier sistema operativo (antes solo en Windows) y devuelve la direccion de la ficha.
+    * Con `id` funciona en cualquier sistema operativo (antes solo en Windows) y devuelve la direccion de la ficha. Antes de abrirla comprueba que el proyecto este en el catalogo: si no esta, se detiene y dice como buscarlo, en lugar de abrir una pagina de "no encontrado". Cuando un nombre o un año caen en `id`, el error indica en que argumento van.
+    * `id` es `NULL` por omision, como los demas argumentos opcionales del paquete; `NA` se sigue aceptando.
     * El catalogo se descarga una sola vez por sesion de R.
     * Avisa con un mensaje claro cuando el INEGI no devuelve el catalogo, en lugar de devolver una tabla vacia.
+    * Comprueba que el catalogo llego completo: que el archivo termine en una fila completa y que tenga los proyectos que declara el servicio del INEGI. Un catalogo incompleto no se devuelve ni se conserva en la sesion.
+    * Quita los espacios con que el INEGI termina algunos textos (el area responsable de 69 proyectos).
 * Nueva funcion `sig_mg()`, que descarga las capas del Marco Geoestadistico del INEGI de 1995 a 2026: las 26 ediciones publicadas, por edicion, capa y entidad.
     * `sig_mg(year, capa, estado, version)`: `year` y `capa` son obligatorios. `year` es el año de edicion que el INEGI asigna a cada producto.
     * `version` distingue las ediciones de un mismo año como las distingue el INEGI: `"4.3"`, `"5.0"`, `"5.0.A"` y `"5.0.A 1:20 000"` en 2010; `"junio"` y `"diciembre"` en 2017; `"febrero"`, `"junio"` y `"diciembre"` en 2018; `"censo agropecuario 2022"` y `"diciembre"` en 2023. Si el año tiene varias ediciones y no se indica `version`, la funcion se detiene y las lista. La version se escribe completa o con su inicio, si identifica una sola edicion (`"dic"`, `"censo"`).
@@ -204,7 +211,7 @@
 
 ## Documentacion
 
-* Ayuda de `catalogo_inegi()`: describe las columnas del catalogo y agrega ejemplos de busqueda.
+* Ayuda de `catalogo_inegi()`: describe las columnas del catalogo y agrega ejemplos de busqueda. Dice que el catalogo no documenta todo lo que descarga el paquete (no incluye la ETOE, el Marco Geoestadistico ni la Red Nacional de Caminos) y que el periodo de un proyecto puede ser mas amplio que el levantamiento de los datos.
 * Ayuda de `cpv_censo()` y seccion del Censo de Poblacion y Vivienda de la viñeta, reescrita para `cpv_censo()`: bases disponibles por año, entidades, niveles de agregacion y tablas. La documentacion ya no menciona las funciones `censo_poblacion_*()`.
 * Ayuda de `bases_importinegi()` y nueva seccion de la viñeta, "Bases de datos disponibles".
 * Ayuda de `cpv_conteo()` y nueva seccion de la viñeta, "Conteo de Poblacion y Vivienda", que explica como se levantaron los conteos de 1995 y 2005.

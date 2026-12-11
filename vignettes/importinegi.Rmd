@@ -48,6 +48,8 @@ Existe una función especial, `catalogo_inegi()`, que permite explorar el catál
 catalogo_inegi(id = 443)
 ```
 
+El catálogo no documenta todos los proyectos que descarga este paquete: no incluye la ETOE, el Marco Geoestadístico ni la Red Nacional de Caminos.
+
 Tecleando la función `catalogo_inegi()` (sin incluir nada en el paréntesis) se puede descargar y almacenar en un objeto de R una base de datos con el catálogo de proyectos del INEGI. Dicha base de datos provee el número de proyecto estadístico (`id`), la clave del proyecto (`idno`), el nombre del proyecto, los años en que se comenzó y finalizó el levantamiento de los datos, la fecha de creación de los metadatos en la RNM, la fecha de última actualización de los metadatos y la dirección de su ficha (`url`). El siguiente bloque de código ilustra la descarga de la base de datos del catálogo de proyectos del INEGI y su almacenamiento en un objeto de R.
 
 ```{r, eval = FALSE}
@@ -105,7 +107,7 @@ bases.censo = bases_importinegi(proyecto = "cpv_censo")
 bases.censo2020 = bases_importinegi(proyecto = "cpv_censo", year = 2020)
 ```
 
-La información proviene del registro de archivos del INEGI que se distribuye con el paquete, que es el mismo que utilizan las funciones de descarga. Por lo tanto, la función muestra los archivos que existían cuando se generó el registro; los archivos que el INEGI publique posteriormente aparecerán al actualizar el paquete. En esta versión, la función incluye las bases de datos del Censo y del Conteo de Población y Vivienda, de la Encuesta Intercensal, del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México, del Censo Nacional de Derechos Humanos Federal, de la ENIGH (serie tradicional, Nueva Construcción y Nueva Serie), de la ENOE y de la ETOE, así como las ediciones del Marco Geoestadístico Nacional y de la Red Nacional de Caminos. Los demás proyectos estadísticos del paquete se incorporarán conforme se actualicen sus funciones; mientras tanto, los años y las bases de datos disponibles se consultan en la documentación de cada función.
+La información proviene del registro de archivos del INEGI que se distribuye con el paquete, que es el mismo que utilizan las funciones de descarga. Por lo tanto, la función muestra los archivos que existían cuando se generó el registro; los archivos que el INEGI publique posteriormente aparecerán al actualizar el paquete. En esta versión, la función incluye las bases de datos del Censo y del Conteo de Población y Vivienda, de la Encuesta Intercensal, del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México, del Censo Nacional de Derechos Humanos Federal, de la ENIGH (serie tradicional, Nueva Construcción y Nueva Serie), de la ENOE y de la ETOE, así como las ediciones del Marco Geoestadístico Nacional y de la Red Nacional de Caminos.
 
 ## Censo Nacional de Poblacion y Vivienda
 

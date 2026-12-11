@@ -445,5 +445,8 @@ test_that("bases_importinegi() lista las ediciones de la serie tradicional de la
   expect_true(all(ediciones$tamano_mb > 3 & ediciones$tamano_mb < 26))
   expect_identical(bases_importinegi("enigh_tradicional", year = c(1994, 2014))$year, c(1994L, 2014L))
   expect_true("enigh_tradicional" %in% bases_importinegi()$proyecto)
-  expect_error(bases_importinegi("enigh"), "Proyectos disponibles: .*\"enigh_tradicional\"")
+  # Una parte del nombre elige todos los proyectos que la llevan
+  expect_identical(unique(bases_importinegi("enigh")$proyecto), c("enigh_nc", "enigh_ns", "enigh_tradicional"))
+  expect_identical(unique(bases_importinegi("tradicional")$proyecto), "enigh_tradicional")
+  expect_error(bases_importinegi("enig"), "Proyectos disponibles: .*\"enigh_tradicional\"")
 })

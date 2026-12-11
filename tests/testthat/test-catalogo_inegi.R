@@ -44,6 +44,9 @@ test_that("catalogo_inegi() devuelve el catalogo completo como tabla", {
   expect_identical(catalogo$changed[8], as.Date("2022-10-05"))
   expect_identical(catalogo$id[order(catalogo$created)][1], 296L)
   expect_false(anyNA(catalogo))
+  # Los espacios con que el INEGI termina algunos textos se quitan (H-83)
+  texto <- names(catalogo)[vapply(catalogo, is.character, logical(1))]
+  expect_false(any(vapply(catalogo[texto], function(x) any(grepl("^\\s|\\s$", x)), logical(1))))
   expect_identical(
     catalogo$url[3],
     paste0(getOption("importinegi.base"), "/rnm/index.php/catalog/489")
@@ -56,6 +59,8 @@ test_that("id = NA e id = NULL equivalen a pedir el catalogo", {
   catalogo_local()
   expect_identical(nrow(suppressMessages(catalogo_inegi(id = NA))), 8L)
   expect_identical(nrow(catalogo_inegi(id = NULL)), 8L)
+  # El valor por omision es NULL, como en los demas argumentos opcionales (I-8)
+  expect_null(formals(catalogo_inegi)$id)
 })
 
 test_that("el catalogo se descarga una sola vez por sesion", {
@@ -134,33 +139,113 @@ test_that("buscar y year invalidos se rechazan con un mensaje claro", {
   expect_error(catalogo_inegi(buscar = 2020), "`buscar` debe ser un texto")
   expect_error(catalogo_inegi(buscar = ""), "`buscar` debe ser un texto")
   expect_error(catalogo_inegi(buscar = NA_character_), "`buscar` debe ser un texto")
-  expect_error(catalogo_inegi(year = "2020"), "`year` debe ser un a\u00f1o")
-  expect_error(catalogo_inegi(year = 2020.5), "`year` debe ser un a\u00f1o")
-  expect_error(catalogo_inegi(year = NA_real_), "`year` debe ser un a\u00f1o")
+  expect_error(catalogo_inegi(year = 2020.5), "`year = 2020.5` no es un a\u00f1o. `year` debe ser uno o varios a\u00f1os")
+  expect_error(catalogo_inegi(year = "dos mil"), "`year = \"dos mil\"` no es un a\u00f1o")
+  expect_error(catalogo_inegi(year = 20), "`year = 20` no es un a\u00f1o")
+  expect_error(catalogo_inegi(year = c(2020, Inf)), "`year = Inf` no es un a\u00f1o")
+  expect_error(catalogo_inegi(year = TRUE), "`year = TRUE` no es un a\u00f1o")
+  expect_error(catalogo_inegi(year = NA_real_), "`year` debe ser uno o varios a\u00f1os")
+  expect_error(catalogo_inegi(year = numeric(0)), "`year` debe ser uno o varios a\u00f1os")
+  # El año como texto se acepta, como en las demas funciones (H-79)
+  expect_identical(catalogo_inegi(year = "2020"), catalogo_inegi(year = 2020))
+  expect_identical(catalogo_inegi(year = c("2019", " 2020 ")), catalogo_inegi(year = 2019:2020))
+})
+
+test_that("buscar y year se validan antes de descargar el catalogo", {
+  memoria_borrar("catalogo_rnm")
+  withr::defer(memoria_borrar("catalogo_rnm"))
+  local_mocked_bindings(inegi_descargar = function(...) stop("no debe descargar"))
+  expect_error(catalogo_inegi(buscar = ""), "`buscar` debe ser un texto")
+  expect_error(catalogo_inegi(buscar = 5), "`buscar` debe ser un texto")
+  expect_error(catalogo_inegi(year = "zzz"), "no es un a\u00f1o")
+  expect_error(catalogo_inegi(buscar = "censo", year = 2020.5), "no es un a\u00f1o")
+})
+
+test_that("una palabra escrita con e\u00f1e solo coincide con una e\u00f1e", {
+  catalogo <- data.frame(
+    id = 1:4, idno = c("MEX-A", "MEX-B", "MEX-C", "MEX-D"),
+    title = c("Censo Nacional de Derechos Humanos 2020", "Cifras del a\u00f1o 2020", "Encuesta de Ni\u00f1as y Ni\u00f1os", "Transporte Urbano"),
+    stringsAsFactors = FALSE
+  )
+  encontrados <- function(buscar) catalogo_buscar(catalogo, catalogo_terminos(buscar))$id
+  expect_identical(encontrados("a\u00f1o"), 2L)
+  expect_identical(encontrados("A\u00d1O"), 2L)
+  # Sin eñe se buscan las dos letras, por fragmento
+  expect_identical(encontrados("ano"), c(1L, 2L, 4L))
+  expect_identical(encontrados("ni\u00f1os"), 3L)
+  expect_identical(encontrados("ninos"), 3L)
+  expect_identical(encontrados("ni\u00f1as ni\u00f1os"), 3L)
+  expect_identical(encontrados("humanos"), 1L)
+  expect_identical(encontrados("huma\u00f1os"), integer(0))
+  expect_identical(catalogo_normalizar(" A\u00f1o  2020, \u00d1and\u00fa~X "), "a~o 2020 ~andu x")
 })
 
 test_that("con id se obtiene la direccion de la ficha, en cualquier sistema operativo", {
   skip_if(interactive(), "Solo aplica a sesiones no interactivas")
+  catalogo_local()
+  base <- getOption("importinegi.base")
+  suppressMessages(catalogo_inegi())
   expect_message(
     url <- catalogo_inegi(id = 489),
-    "Consulta la informaci\u00f3n en: https://www.inegi.org.mx/rnm/index.php/catalog/489"
+    paste0("Consulta la informaci\u00f3n en: ", base, "/rnm/index.php/catalog/489"), fixed = TRUE
   )
-  expect_identical(url, "https://www.inegi.org.mx/rnm/index.php/catalog/489")
+  expect_identical(url, paste0(base, "/rnm/index.php/catalog/489"))
   expect_invisible(suppressMessages(catalogo_inegi(id = 489)))
-  expect_identical(
-    suppressMessages(catalogo_inegi(id = "443")),
-    "https://www.inegi.org.mx/rnm/index.php/catalog/443"
+  expect_identical(suppressMessages(catalogo_inegi(id = "632")), paste0(base, "/rnm/index.php/catalog/632"))
+  expect_identical(suppressMessages(catalogo_inegi(id = " 334 ")), paste0(base, "/rnm/index.php/catalog/334"))
+  expect_identical(suppressMessages(catalogo_inegi(id = 1121L)), paste0(base, "/rnm/index.php/catalog/1121"))
+})
+
+test_that("un id que no esta en el catalogo se rechaza en lugar de abrir una pagina 404", {
+  catalogo_local()
+  suppressMessages(catalogo_inegi())
+  abierta <- FALSE
+  local_mocked_bindings(abrir_pagina = function(url) {
+    abierta <<- TRUE
+    invisible(url)
+  })
+  expect_error(catalogo_inegi(id = 700), "`id = 700` no est\u00e1 en el cat\u00e1logo de la Red Nacional de Metadatos")
+  expect_error(
+    catalogo_inegi(2020),
+    "`id = 2020` no est\u00e1 en el cat\u00e1logo.*Si 2020 es un a\u00f1o, escr\u00edbelo en `year`: catalogo_inegi\\(year = 2020\\)"
   )
-  expect_identical(
-    suppressMessages(catalogo_inegi(id = 864L)),
-    "https://www.inegi.org.mx/rnm/index.php/catalog/864"
+  expect_false(abierta)
+  # Sin el catalogo en la memoria, se descarga para comprobarlo
+  memoria_borrar("catalogo_rnm")
+  expect_message(expect_error(catalogo_inegi(id = 99999), "no est\u00e1 en el cat\u00e1logo"), "Descargando")
+  expect_false(abierta)
+  suppressMessages(catalogo_inegi(id = 489))
+  expect_true(abierta)
+})
+
+test_that("un nombre o un a\u00f1o en el lugar de id da una pista", {
+  expect_error(
+    catalogo_inegi("enoe"),
+    "`id = \"enoe\"` no es el n\u00famero de identificaci\u00f3n de un proyecto. Para buscar proyectos por su nombre usa `buscar`: catalogo_inegi(buscar = \"enoe\").",
+    fixed = TRUE
   )
+  expect_error(
+    catalogo_inegi("ocupacion y empleo", 2020),
+    "usa `buscar`: catalogo_inegi(buscar = \"ocupacion y empleo\", year = 2020).", fixed = TRUE
+  )
+  expect_error(
+    catalogo_inegi(buscar = "enoe", 2020),
+    "no se combina con `buscar` ni con `year`. Usa `id` solo, o busca sin `id`. Si 2020 es un a\u00f1o, escr\u00edbelo en `year`: catalogo_inegi(buscar = \"enoe\", year = 2020).",
+    fixed = TRUE
+  )
+  # Sin pista cuando el numero no parece un año o `year` ya se indico
+  sin_pista <- tryCatch(catalogo_inegi(489, "enoe"), error = conditionMessage)
+  expect_false(grepl("es un a\u00f1o", sin_pista))
+  con_year <- tryCatch(catalogo_inegi(2020, year = 2021), error = conditionMessage)
+  expect_false(grepl("es un a\u00f1o", con_year))
 })
 
 test_that("un id invalido se rechaza con un mensaje claro", {
   mensaje <- "`id` debe ser el n\u00famero de identificaci\u00f3n de un proyecto"
   expect_error(catalogo_inegi(id = c(489, 864)), mensaje)
-  expect_error(catalogo_inegi(id = "enoe"), mensaje)
+  expect_error(catalogo_inegi(id = Inf), mensaje)
+  expect_error(catalogo_inegi(id = "4e2"), mensaje)
+  expect_error(catalogo_inegi(id = "https://www.inegi.org.mx/rnm/index.php/catalog/489"), mensaje)
   expect_error(catalogo_inegi(id = 48.9), mensaje)
   expect_error(catalogo_inegi(id = -3), mensaje)
   expect_error(catalogo_inegi(id = 0), mensaje)
@@ -258,7 +343,87 @@ test_that("si el INEGI cambia el formato de las fechas, el catalogo las conserva
                  "1,MEX-A,Proyecto A,2020,2021,2021-03-07,Mar-07-22"), destino)
     invisible(destino)
   })
+  local_mocked_bindings(catalogo_declarados = function() NA_integer_)
   catalogo <- suppressMessages(catalogo_inegi())
   expect_identical(catalogo$created, "2021-03-07")
   expect_identical(catalogo$changed, as.Date("2022-03-07"))
+})
+
+# Catalogo incompleto (H-19) ------------------------------------------------------
+
+test_that("un catalogo recortado no se devuelve ni se guarda", {
+  memoria_borrar("catalogo_rnm")
+  withr::defer(memoria_borrar("catalogo_rnm"))
+  completo <- readBin(muestra("catalogo_rnm.csv"), "raw", file.size(muestra("catalogo_rnm.csv")))
+  leer_con <- function(bytes, declarados) {
+    with_mocked_bindings(
+      suppressMessages(catalogo_inegi()),
+      inegi_descargar = function(url, destino, ...) {
+        writeBin(bytes, destino)
+        invisible(destino)
+      },
+      catalogo_declarados = function() declarados
+    )
+  }
+  # Cortado a media fila
+  expect_error(
+    leer_con(completo[seq_len(floor(length(completo) * 0.9))], NA_integer_),
+    "El cat\u00e1logo de la Red Nacional de Metadatos lleg\u00f3 incompleto \\(el archivo termina a la mitad de una fila\\). Vuelve a ejecutar"
+  )
+  expect_null(memoria_obtener("catalogo_rnm"))
+  # Sin el salto de linea final
+  expect_error(leer_con(completo[-length(completo)], NA_integer_), "lleg\u00f3 incompleto")
+  # Cortado en un fin de linea: solo lo delata el numero de proyectos que declara el servicio
+  saltos <- which(completo == as.raw(0x0a))
+  mitad <- completo[seq_len(saltos[5])]
+  expect_error(leer_con(mitad, 8L), "lleg\u00f3 incompleto \\(4 de 8 proyectos\\)")
+  expect_null(memoria_obtener("catalogo_rnm"))
+  # Si el servicio no responde, esa comparacion se omite
+  expect_identical(nrow(leer_con(mitad, NA_integer_)), 4L)
+  memoria_borrar("catalogo_rnm")
+  # Completo: se devuelve y se guarda. Tener mas proyectos que los declarados no es un error
+  expect_identical(nrow(leer_con(completo, 8L)), 8L)
+  expect_identical(nrow(memoria_obtener("catalogo_rnm")), 8L)
+  memoria_borrar("catalogo_rnm")
+  expect_identical(nrow(leer_con(completo, 7L)), 8L)
+})
+
+test_that("catalogo_archivo_completo() revisa el final del archivo", {
+  archivo <- withr::local_tempfile(fileext = ".csv")
+  escribir <- function(texto) writeBin(charToRaw(texto), archivo)
+  escribir("id,idno,title\n1,A,\"Uno, con coma\"\n2,B,Dos # no es comentario\n")
+  expect_true(catalogo_archivo_completo(archivo))
+  escribir("id,idno,title\n1,A,Uno\n2,B,Dos")
+  expect_false(catalogo_archivo_completo(archivo))
+  escribir("id,idno,title\n1,A,Uno\n2,B\n")
+  expect_false(catalogo_archivo_completo(archivo))
+  escribir("id,idno,title\n1,A,\"Uno\n")
+  expect_false(catalogo_archivo_completo(archivo))
+  escribir("")
+  expect_false(catalogo_archivo_completo(archivo))
+})
+
+test_that("catalogo_declarados() lee el numero de proyectos del servicio y tolera sus fallas", {
+  catalogo_local()
+  expect_identical(catalogo_declarados(), 8L)
+  # No cambia el numero de intentos de la sesion
+  withr::local_options(importinegi.intentos = 3)
+  catalogo_declarados()
+  expect_identical(getOption("importinegi.intentos"), 3)
+  local_mocked_bindings(inegi_texto = function(url) "{\"result\":{\"rows\":[]}}")
+  expect_identical(catalogo_declarados(), NA_integer_)
+  local_mocked_bindings(inegi_texto = function(url) "<html>no es JSON</html>")
+  expect_identical(catalogo_declarados(), NA_integer_)
+  local_mocked_bindings(inegi_texto = function(url) stop("sin conexion"))
+  expect_identical(catalogo_declarados(), NA_integer_)
+})
+
+test_that("el catalogo se compara con el numero de proyectos que declara el servicio", {
+  catalogo_local()
+  # El servidor de pruebas declara los 8 proyectos de la muestra
+  expect_identical(nrow(suppressMessages(catalogo_inegi())), 8L)
+  memoria_borrar("catalogo_rnm")
+  local_mocked_bindings(catalogo_declarados = function() 9L)
+  expect_error(suppressMessages(catalogo_inegi()), "lleg\u00f3 incompleto \\(8 de 9 proyectos\\)")
+  expect_null(memoria_obtener("catalogo_rnm"))
 })
