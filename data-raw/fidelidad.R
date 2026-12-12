@@ -5400,6 +5400,57 @@ fidelidad_poblacion_nd <- function() {
   emitir("fin", "poblacion_nd")
 }
 
+# Forma de los archivos de Poblacion ----------------------------------------------
+# Para escribir las muestras de las pruebas sin red (data-raw/muestras_censo.R) con
+# la forma real: entradas del zip, codificacion, fin de linea, encabezado y dos
+# filas de cada tabla. Filtro: "<programa>-<año>-<base>-<clave>", separados por comas.
+
+fidelidad_poblacion_forma <- function() {
+  emitir("inicio", "poblacion_forma", R.version.string, paste0("filtro=", filtro))
+  options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_forma"))
+  pedidos <- if (is.na(filtro)) "censo-2020-ageb-06,censo-2020-muestra-06,censo-2020-localidades-06,censo-2020-localidades-00" else filtro
+  for (pedido in strsplit(pedidos, ",", fixed = TRUE)[[1]]) {
+    partes <- strsplit(pedido, "-", fixed = TRUE)[[1]]
+    r <- tryCatch({
+      archivos <- interno("poblacion_archivos")(partes[1], as.integer(partes[2]), partes[3])
+      fila <- archivos[archivos$clave == partes[4], ]
+      emitir("forma_zip", pedido, basename(fila$url), fila$formato, paste0("bytes=", fila$bytes))
+      zip <- suppressMessages(interno("inegi_descargar")(fila$url))
+      entradas <- utils::unzip(zip, list = TRUE)
+      emitir("forma_entradas", pedido, paste0("n=", nrow(entradas)), paste(sprintf("%s (%s)", entradas$Name, entradas$Length), collapse = " ; "))
+      carpeta <- tempfile("forma")
+      dir.create(carpeta)
+      tablas <- entradas$Name[grepl("[.](csv|txt)$", entradas$Name, ignore.case = TRUE)]
+      for (nombre in utils::head(tablas, 8)) {
+        utils::unzip(zip, files = nombre, exdir = carpeta, junkpaths = TRUE)
+        archivo <- file.path(carpeta, basename(nombre))
+        crudo <- readBin(archivo, "raw", n = 200000)
+        bom <- length(crudo) >= 3 && identical(crudo[1:3], as.raw(c(0xef, 0xbb, 0xbf)))
+        texto <- rawToChar(crudo[crudo != as.raw(0)])
+        lineas <- strsplit(texto, "\n", fixed = TRUE)[[1]]
+        crlf <- grepl("\r$", lineas[1])
+        lineas <- sub("\r$", "", lineas)
+        alto <- sum(crudo >= as.raw(0x80))
+        emitir("forma_tabla", pedido, nombre, paste0("bom=", bom), paste0("crlf=", crlf), paste0("utf8_valido=", validUTF8(texto)),
+               paste0("bytes_altos=", alto), paste0("campos=", length(strsplit(lineas[1], ",", fixed = TRUE)[[1]])),
+               paste0("comillas_en_encabezado=", grepl("\"", lineas[1], fixed = TRUE)), paste0("lineas_leidas=", length(lineas)))
+        encabezado <- lineas[1]
+        for (inicio in seq(1, nchar(encabezado), by = 2400)) {
+          emitir("forma_encabezado", pedido, basename(nombre), inicio, substr(encabezado, inicio, inicio + 2399))
+        }
+        for (k in 2:4) {
+          if (k <= length(lineas)) emitir("forma_fila", pedido, basename(nombre), k - 1, substr(lineas[k], 1, 2400))
+        }
+        con_acento <- grep("[^\x01-\x7f]", lineas, useBytes = TRUE, value = TRUE)
+        if (length(con_acento) > 0) emitir("forma_acento", pedido, basename(nombre), substr(con_acento[1], 1, 300))
+        unlink(archivo)
+      }
+      NULL
+    }, error = function(e) emitir("forma_error", pedido, recortar(conditionMessage(e), 400)))
+  }
+  emitir("fin", "poblacion_forma")
+}
+
 # Ejecucion -----------------------------------------------------------------------
 
 familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_poblacion_detalle,
@@ -5420,7 +5471,8 @@ familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_
                  mapas = fidelidad_mapas, mapas_ejemplos = fidelidad_mapas_ejemplos,
                  mapas_detalle = fidelidad_mapas_detalle,
                  consulta = fidelidad_consulta, consulta_ejemplos = fidelidad_consulta_ejemplos,
-                 consulta_detalle = fidelidad_consulta_detalle, poblacion_nd = fidelidad_poblacion_nd)
+                 consulta_detalle = fidelidad_consulta_detalle, poblacion_nd = fidelidad_poblacion_nd,
+                 poblacion_forma = fidelidad_poblacion_forma)
 if (!familia %in% names(familias)) {
   stop("Familia desconocida: ", familia, ". Familias: ", paste(names(familias), collapse = ", "), ".")
 }
