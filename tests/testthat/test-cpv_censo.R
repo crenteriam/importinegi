@@ -491,6 +491,84 @@ test_that("cpv_censo() descarga las dos tablas del entorno urbano 2020", {
                "`tabla = \"personas\"` no es una opci\u00f3n v\u00e1lida.*\"manzanas\", \"vialidades\"")
 })
 
+# Bases de 2020 con la forma real de sus archivos (H-43): las muestras imitan
+# lo que imprimio data-raw/fidelidad.R (familia poblacion_forma) con los
+# archivos del INEGI.
+
+test_that("cpv_censo() lee el AGEB de 2020: CSV con marca de UTF-8 y fin de linea de Windows", {
+  censo_local()
+  manzanas <- suppressMessages(cpv_censo(2020, "ageb", estado = "Colima"))
+  expect_match(attr(manzanas, "fuente"), "/ccpv/2020/microdatos/ageb_manzana/RESAGEBURB_06_2020_csv\\.zip$")
+  # La marca de UTF-8 no queda en el primer nombre ni el fin de linea en la ultima columna
+  expect_named(manzanas, c("ENTIDAD", "NOM_ENT", "MUN", "NOM_MUN", "LOC", "NOM_LOC", "AGEB", "MZA",
+                           "POBTOT", "POBFEM", "POBMAS", "REL_H_M", "PROM_HNV", "VIVTOT"))
+  expect_identical(manzanas$VIVTOT, c(57L, 12L, 1L))
+  # Por omision, solo las manzanas; las claves, como texto
+  expect_identical(manzanas$MZA, c("001", "002", "003"))
+  expect_identical(unique(manzanas$AGEB), "0123")
+  expect_identical(unique(manzanas$ENTIDAD), "06")
+  expect_identical(manzanas$NOM_LOC[1], "Ciudad de Armer\u00eda")
+  # Datos reservados (*), no disponibles (N/D) y no aplicables (N/A): NA, y la columna es numero
+  expect_identical(manzanas$POBFEM, c(101L, 20L, NA))
+  expect_identical(manzanas$REL_H_M, c(98.02, 100, NA))
+  expect_identical(manzanas$PROM_HNV, c(2.25, NA, NA))
+  todos <- suppressMessages(cpv_censo(2020, "ageb", estado = "Colima", nivel = "todos"))
+  expect_identical(nrow(todos), 7L)
+  expect_identical(todos$POBTOT[1], 650L)
+  ageb <- suppressMessages(cpv_censo(2020, "ageb", estado = "Colima", nivel = "ageb"))
+  expect_identical(ageb$AGEB, "0123")
+  expect_identical(ageb$MZA, "000")
+  expect_identical(ageb$POBTOT, 242L)
+})
+
+test_that("cpv_censo() lee las tres tablas de la muestra de 2020", {
+  servidor <- censo_local()
+  mensajes <- testthat::capture_messages(personas <- cpv_censo(2020, "muestra", estado = "Colima"))
+  expect_match(mensajes[1], "No indicaste `tabla`: se descarga \"personas\". Otras tablas de la base \"muestra\" de 2020: \"viviendas\", \"migrantes\".",
+               fixed = TRUE)
+  expect_match(attr(personas, "fuente"), "/ccpv/2020/microdatos/Censo2020_CA_col_csv\\.zip$")
+  expect_identical(nrow(personas), 4L)
+  # Los identificadores y las claves conservan sus ceros; el factor es numero
+  expect_identical(personas$ID_VIV, c("060010000001", "060010000001", "060010000002", "060010000002"))
+  expect_identical(personas$ID_PERSONA[1:2], c("06001000000100001", "06001000000100002"))
+  expect_identical(unique(personas$ENT), "06")
+  expect_identical(unique(personas$LOC50K), "0000")
+  expect_identical(unique(personas$ESTRATO), "06-001-0000-06")
+  expect_identical(unique(personas$UPM), "00001")
+  expect_identical(personas$FACTOR, 3:6)
+  expect_identical(personas$DIS_VER, c(1L, NA, NA, NA))
+  # Las tres tablas de dos entidades, con una descarga por entidad
+  antes <- descargas_censo(servidor)
+  tablas <- suppressMessages(cpv_censo(2020, "muestra", estado = c("Colima", "Nayarit"),
+                                       tabla = c("viviendas", "personas", "migrantes")))
+  expect_equal(descargas_censo(servidor) - antes, 2)
+  expect_named(tablas, c("viviendas", "personas", "migrantes"))
+  expect_identical(vapply(tablas, nrow, integer(1)), c(viviendas = 3L, personas = 6L, migrantes = 2L))
+  expect_identical(unique(tablas$personas$ENT), c("06", "18"))
+  expect_true(all(tablas$personas$ID_VIV %in% tablas$viviendas$ID_VIV))
+  expect_identical(tablas$migrantes$ID_MII, c("06001000000101", "18001000000101"))
+  expect_true(all(is.na(tablas$migrantes$MFECRETA)))
+  expect_length(attr(tablas, "fuente"), 2L)
+})
+
+test_that("cpv_censo() lee las localidades de 2020, de una entidad y de todo el pais", {
+  censo_local()
+  colima <- suppressMessages(cpv_censo(2020, "localidades", estado = "Colima"))
+  expect_match(attr(colima, "fuente"), "/ccpv/2020/microdatos/cl/Censo2020_CL_col_csv\\.zip$")
+  expect_named(colima, c("ENT", "MUN", "LOC", "TIPOLOC", "OTROTIPO_C", "DIS_TRANS", "AUTO", "ABASTECIM", "DRENAJE", "INTERNET"))
+  expect_identical(colima$ENT, rep("06", 3))
+  expect_identical(colima$MUN, rep("001", 3))
+  expect_identical(colima$LOC, c("0003", "0005", "0015"))
+  expect_identical(colima$TIPOLOC, c(99L, 1L, 1L))
+  expect_identical(colima$AUTO, c(NA, 1L, 1L))
+  expect_true(all(is.na(colima$OTROTIPO_C)))
+  # Sin `estado`, el archivo nacional
+  pais <- suppressMessages(cpv_censo(2020, "localidades"))
+  expect_match(attr(pais, "fuente"), "/ccpv/2020/microdatos/cl/Censo2020_CL_eum_csv\\.zip$")
+  expect_identical(pais$ENT, c("06", "06", "06", "18", "18"))
+  expect_identical(pais$LOC, c("0003", "0005", "0015", "0002", "0007"))
+})
+
 test_that("cpv_censo() explica cuando el registro no incluye una base", {
   registro <- registro_archivos[!(registro_archivos$proyecto == "ccpv" & registro_archivos$edicion %in% 2020L), ]
   attr(registro, "generado") <- "2026-11-11"

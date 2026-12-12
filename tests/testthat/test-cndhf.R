@@ -136,15 +136,12 @@ test_that("se reconocen las tablas, los catalogos y el diccionario de cada forma
 })
 
 test_that("las bitacoras de cambios tampoco se leen como tablas en el censo municipal", {
-  carpeta <- withr::local_tempdir()
-  dir.create(file.path(carpeta, "conjunto_de_datos"))
-  for (nombre in c("m1s1p1_cngmd2021.csv", "m1s1p1_cngmd2021_bitacora_de_cambios.csv")) {
-    writeLines(c("cvegeo,dato", "01001,1"), file.path(carpeta, "conjunto_de_datos", nombre))
-  }
-  zip <- file.path(carpeta, "tema.zip")
-  withr::with_dir(carpeta, utils::zip(zip, list.files(".", recursive = TRUE), flags = "-r9Xq"))
-  contenido <- gobierno_contenido(zip, "csv")
+  # Muestra guardada, con una tabla y su bitacora (data-raw/muestras_gobierno.R)
+  contenido <- gobierno_contenido(muestra("gobierno/cngmd2021_bitacora.zip"), "csv")
+  expect_identical(nrow(contenido), 2L)
   expect_identical(contenido$tabla[contenido$tipo == "datos"], "m1s1p1")
+  expect_identical(sum(grepl("bitacora", contenido$ruta)), 1L)
+  expect_identical(contenido$tipo[grepl("bitacora", contenido$ruta)], "otro")
 })
 
 test_that("gobierno_ruta() deja en ASCII los nombres que no son UTF-8 valido", {

@@ -21,6 +21,12 @@
 # cada zip sus ultimos 66 000 bytes y, si el indice no cabe ahi, el tramo que
 # lo contiene. No cambia nada del paquete: escribe un CSV con una fila por zip
 # y un resumen en la salida.
+#
+# Al final da un juicio (censo_juzgar(), mas abajo): termina con error si un
+# zip de un formato que el paquete lee usa un metodo de compresion que R no
+# abre, y avisa de los rasgos que podrian fallar en algun motor de extraccion.
+# Los casos quedan en <salida>_juicio.csv. La tarea registro-inegi lo corre
+# cada ano.
 
 source(file.path("data-raw", "barrido_registro.R"))
 
@@ -28,11 +34,12 @@ censo_direcciones <- function() {
   registro <- ns("registro_archivos")
   todas <- rbind(
     data.frame(origen = registro$proyecto, edicion = as.character(registro$edicion),
-               url = ns("registro_url")(registro), stringsAsFactors = FALSE),
+               formato = registro$formato, url = ns("registro_url")(registro), stringsAsFactors = FALSE),
     data.frame(origen = "marco geoestadistico", edicion = as.character(ns("mg_productos")$edicion),
-               url = ns("inegi_url")(ns("mg_productos")$ruta), stringsAsFactors = FALSE),
+               formato = "shp", url = ns("inegi_url")(ns("mg_productos")$ruta), stringsAsFactors = FALSE),
     data.frame(origen = "red de caminos", edicion = as.character(ns("rnc_productos")$edicion),
-               url = ns("inegi_url")(ns("rnc_productos")$ruta), stringsAsFactors = FALSE)
+               formato = ns("rnc_productos")$formato, url = ns("inegi_url")(ns("rnc_productos")$ruta),
+               stringsAsFactors = FALSE)
   )
   todas$url <- ns("inegi_url")(todas$url)
   todas <- todas[grepl("\\.zip$", todas$url, ignore.case = TRUE), ]
@@ -307,6 +314,106 @@ resumir_censo <- function(censo) {
   invisible(leidos)
 }
 
+# Juicio del censo ------------------------------------------------------------
+#
+# Regla P-6 del catalogo de reglas: la tarea anual falla si un zip de un
+# formato que el paquete lee usa un metodo de compresion que R no abre. No
+# cuentan los zip que el paquete ya sabe que no puede abrir y trata aparte
+# (poblacion_zip_ilegibles()).
+#
+# Hallazgo H-32: los motores de extraccion de cpv_*(), enoe() y etoe(),
+# sig_mg() y sig_rnc() usan el nombre que trae el zip. Hoy ningun zip suyo los
+# pone en aprietos. Se avisa, sin fallar, si alguno empieza a traer nombres
+# que no son ASCII, "\" como separador o nombres que solo cambian en las
+# mayusculas; y, en cualquier zip, si una ruta interna llega a 256 bytes, el
+# limite a partir del cual fallan cuatro de los cinco motores.
+
+# Formatos del registro que lee el paquete en cada proyecto (del Marco
+# Geoestadistico y de la Red Nacional de Caminos lee todos los productos).
+censo_formatos_leidos <- list(
+  ccpv = c("csv", "dbf", "xlsx"), eic = c("csv", "dbf", "xlsx"),
+  cngmd = c("csv", "dbf"), cndhf = c("csv", "dbf"),
+  enigh_trad = c("csv", "dbf"), enigh_nc = c("csv", "dbf"), enigh_ns = c("csv", "dbf"),
+  enoe = "dbf", etoe = "dbf"
+)
+censo_mapas <- c("marco geoestadistico", "red de caminos")
+censo_por_nombre <- c("ccpv", "eic", "enoe", "etoe", censo_mapas)
+censo_largo_limite <- 256
+
+# Casos revisados, que no se avisan: zip con nombres que no son ASCII en
+# archivos que el paquete no extrae (se leen igual en Linux, macOS y Windows;
+# claude/portabilidad-fase3.md, seccion 5.1). Se anotan con el nombre del zip.
+censo_conocidos <- list(
+  no_ascii = character()
+)
+
+censo_juzgar <- function(censo) {
+  leidos <- censo[censo$leido, ]
+  archivo <- basename(leidos$url)
+  propio <- leidos$origen %in% censo_mapas |
+    mapply(function(origen, formato) formato %in% censo_formatos_leidos[[origen]], leidos$origen, leidos$formato)
+  previstos <- ns("poblacion_zip_ilegibles")()
+  caso <- function(tipo, rasgo, cuales, detalle = "") {
+    if (!any(cuales)) {
+      return(NULL)
+    }
+    data.frame(tipo = tipo, rasgo = rasgo, origen = leidos$origen[cuales], edicion = leidos$edicion[cuales],
+               url = leidos$url[cuales], detalle = if (length(detalle) == 1) detalle else detalle[cuales],
+               stringsAsFactors = FALSE)
+  }
+  por_nombre <- leidos$origen %in% censo_por_nombre & propio
+  casos <- rbind(
+    caso("falla", "metodo de compresion que R no abre", propio & leidos$otros_metodos > 0 & !archivo %in% previstos,
+         paste("metodos", leidos$metodos)),
+    caso("aviso", "nombres que no son ASCII",
+         por_nombre & leidos$no_ascii > 0 & !archivo %in% censo_conocidos$no_ascii, leidos$ejemplo),
+    caso("aviso", "\"\\\" como separador", por_nombre & leidos$barra > 0, leidos$ejemplo),
+    caso("aviso", "nombres que solo cambian en las mayusculas", por_nombre & leidos$colisiones > 0),
+    caso("aviso", paste("ruta interna de", censo_largo_limite, "bytes o mas"),
+         propio & leidos$largo_maximo >= censo_largo_limite, paste(leidos$largo_maximo, "bytes")),
+    # El zip previsto ya se puede abrir: la funcion puede volver a leerlo
+    caso("aviso", "previsto como ilegible y ya no lo es", archivo %in% previstos & leidos$otros_metodos == 0)
+  )
+  sin_leer <- censo[!censo$leido, ]
+  if (nrow(sin_leer) > 0) {
+    casos <- rbind(casos, data.frame(tipo = "aviso", rasgo = "indice sin leer", origen = sin_leer$origen,
+                                     edicion = sin_leer$edicion, url = sin_leer$url,
+                                     detalle = as.character(sin_leer$nota), stringsAsFactors = FALSE))
+  }
+  ausentes <- setdiff(previstos, basename(censo$url))
+  if (length(ausentes) > 0) {
+    casos <- rbind(casos, data.frame(tipo = "aviso", rasgo = "previsto como ilegible y ya no esta en el registro",
+                                     origen = NA_character_, edicion = NA_character_, url = ausentes, detalle = "",
+                                     stringsAsFactors = FALSE))
+  }
+  if (is.null(casos)) {
+    casos <- data.frame(tipo = character(), rasgo = character(), origen = character(), edicion = character(),
+                        url = character(), detalle = character(), stringsAsFactors = FALSE)
+  }
+  rownames(casos) <- NULL
+  casos
+}
+
+# Escribe el juicio. En GitHub, cada caso queda ademas como anotacion de la
+# ejecucion (::error:: o ::warning::), que se ve sin abrir el registro.
+censo_anunciar <- function(casos, total) {
+  fallas <- sum(casos$tipo == "falla")
+  avisos <- sum(casos$tipo == "aviso")
+  cat("\nJuicio del censo (regla P-6):", total, "zip |", fallas, "fallas |", avisos, "avisos\n")
+  en_github <- identical(Sys.getenv("GITHUB_ACTIONS"), "true")
+  for (i in seq_len(nrow(casos))) {
+    linea <- paste0(casos$rasgo[i], ": ", casos$url[i],
+                    if (!is.na(casos$origen[i])) paste0(" (", casos$origen[i], " ", casos$edicion[i], ")"),
+                    if (nzchar(casos$detalle[i] %||% "")) paste0(" | ", casos$detalle[i]))
+    cat("@@|censo|", casos$tipo[i], "|", linea, "\n", sep = "")
+    if (en_github) {
+      cat("::", if (casos$tipo[i] == "falla") "error" else "warning", " title=Censo de los zip::", linea, "\n", sep = "")
+    }
+  }
+  cat("@@|censo|resumen|zip=", total, "|fallas=", fallas, "|avisos=", avisos, "\n", sep = "")
+  invisible(fallas == 0)
+}
+
 if (!interactive() && sys.nframe() == 0L) {
   argumentos <- commandArgs(trailingOnly = TRUE)
   salida <- if (length(argumentos) >= 1) argumentos[1] else "censo_zip.csv"
@@ -321,4 +428,10 @@ if (!interactive() && sys.nframe() == 0L) {
   utils::write.csv(censo, salida, row.names = FALSE, fileEncoding = "UTF-8")
   cat("Tiempo:", round(as.numeric(difftime(Sys.time(), inicio, units = "mins")), 1), "min\n")
   resumir_censo(censo)
+  casos <- censo_juzgar(censo)
+  utils::write.csv(casos, sub("[.]csv$", "_juicio.csv", salida), row.names = FALSE, fileEncoding = "UTF-8")
+  if (!censo_anunciar(casos, nrow(censo))) {
+    message("El censo de los zip encontro archivos que el paquete no podria abrir (regla P-6).")
+    quit(status = 1)
+  }
 }

@@ -196,5 +196,87 @@ escribir_zip(
          rbind(iter_nacional_totales[1, ], iter_csv))
 )
 
+# Censo 2020: AGEB, muestra y localidades ----------------------------------------
+#
+# Forma comprobada con los archivos reales (data-raw/fidelidad.R, familia
+# poblacion_forma, 11 de diciembre de 2026): un CSV por tabla en la raiz del
+# zip, con el encabezado sin comillas. El del AGEB trae la marca de UTF-8 y
+# fin de linea de Windows; los de la muestra y de las localidades no traen la
+# marca, terminan las lineas con "\n" y solo tienen ASCII. Las columnas son un
+# subconjunto de las reales (230 en el AGEB, 91, 83 y 26 en la muestra y 162
+# en las localidades).
+
+# Escribe un CSV sin comillas en un archivo temporal y devuelve su ruta.
+csv_crudo <- function(datos, bom = FALSE, crlf = FALSE) {
+  datos[is.na(datos)] <- ""
+  lineas <- c(paste(names(datos), collapse = ","), do.call(paste, c(unname(as.list(datos)), sep = ",")))
+  fin <- if (crlf) "\r\n" else "\n"
+  archivo <- tempfile(fileext = ".csv")
+  conexion <- file(archivo, open = "wb")
+  if (bom) writeBin(as.raw(c(0xef, 0xbb, 0xbf)), conexion)
+  writeBin(charToRaw(enc2utf8(paste0(paste(lineas, collapse = fin), fin))), conexion)
+  close(conexion)
+  archivo
+}
+
+ageb2020_colima <- tabla(
+  ENTIDAD = "06",
+  NOM_ENT = "Colima",
+  MUN     = c("000", "001", "001", "001", "001", "001", "001"),
+  NOM_MUN = c("Total de la entidad Colima", rep("Armería", 6)),
+  LOC     = c("0000", "0000", "0001", "0001", "0001", "0001", "0001"),
+  NOM_LOC = c("Total de la entidad", "Total del municipio", "Total de la localidad urbana", "Total AGEB urbana",
+              rep("Ciudad de Armería", 3)),
+  AGEB    = c("0000", "0000", "0000", "0123", "0123", "0123", "0123"),
+  MZA     = c("000", "000", "000", "000", "001", "002", "003"),
+  POBTOT  = c("650", "250", "242", "242", "200", "40", "2"),
+  POBFEM  = c("330", "125", "122", "122", "101", "20", "*"),
+  POBMAS  = c("320", "125", "120", "120", "99", "20", "*"),
+  REL_H_M = c("96.97", "100", "98.36", "98.36", "98.02", "100", "N/A"),
+  PROM_HNV = c("2.1", "2.3", "2.31", "2.31", "2.25", "N/D", "N/A"),
+  VIVTOT  = c("180", "72", "70", "70", "57", "12", "1")
+)
+escribir_zip("ageb2020_06.zip", list(),
+             binarios = c("RESAGEBURB_06CSV20.csv" = csv_crudo(ageb2020_colima, bom = TRUE, crlf = TRUE)))
+
+personas2020 <- function(ent, n) {
+  vivienda <- sprintf("%s001%07d", ent, rep(seq_len(ceiling(n / 2)), each = 2)[seq_len(n)])
+  tabla(ENT = ent, MUN = "001", LOC50K = "0000", ID_VIV = vivienda,
+        ID_PERSONA = sprintf("%s%05d", vivienda, stats::ave(seq_len(n), vivienda, FUN = seq_along)),
+        COBERTURA = "2", ESTRATO = paste0(ent, "-001-0000-", ent), UPM = "00001", FACTOR = as.character(2 + seq_len(n)),
+        CLAVIVP = "01", NUMPER = sprintf("%02d", stats::ave(seq_len(n), vivienda, FUN = seq_along)),
+        SEXO = rep(c("3", "1"), length.out = n), EDAD = as.character(20 + seq_len(n)), DIS_VER = c("1", rep("", n - 1)))
+}
+viviendas2020 <- function(ent, n) {
+  tabla(ENT = ent, MUN = "001", LOC50K = "0000", ID_VIV = sprintf("%s001%07d", ent, seq_len(n)),
+        COBERTURA = "2", ESTRATO = paste0(ent, "-001-0000-", ent), UPM = "00001", FACTOR = as.character(2 + seq_len(n)),
+        CLAVIVP = "01", PAREDES = "8", TECHOS = c("10", rep("04", n - 1)), TOTCUART = as.character(seq_len(n)),
+        NUMPERS = "2")
+}
+migrantes2020 <- function(ent) {
+  tabla(ENT = ent, MUN = "001", LOC50K = "0000", ID_VIV = sprintf("%s001%07d", ent, 1L), COBERTURA = "2",
+        ESTRATO = paste0(ent, "-001-0000-", ent), UPM = "00001", FACTOR = "3", CLAVIVP = "01",
+        ID_MII = sprintf("%s001%07d01", ent, 1L), MPER = "01", MSEXO = "3", MEDAD = "16", MFECRETA = "")
+}
+for (ent in c("06", "18")) {
+  n <- if (ent == "06") 4 else 2
+  escribir_zip(paste0("muestra2020_", ent, ".zip"), list(), binarios = stats::setNames(
+    c(csv_crudo(migrantes2020(ent)), csv_crudo(personas2020(ent, n)), csv_crudo(viviendas2020(ent, n / 2))),
+    paste0(c("Migrantes", "Personas", "Viviendas"), ent, ".CSV")
+  ))
+}
+
+localidades2020 <- function(ent, localidades) {
+  tabla(ENT = ent, MUN = "001", LOC = localidades, TIPOLOC = c("99", rep("1", length(localidades) - 1)), OTROTIPO_C = "",
+        DIS_TRANS = "9", AUTO = c("", rep("1", length(localidades) - 1)), ABASTECIM = "9", DRENAJE = "9",
+        INTERNET = rep(c("9", "2"), length.out = length(localidades)))
+}
+escribir_zip("localidades2020_06.zip", list(),
+             binarios = c("TR_LOCALIDAD_06.csv" = csv_crudo(localidades2020("06", c("0003", "0005", "0015")))))
+escribir_zip("localidades2020_00.zip", list(),
+             binarios = c("TR_LOCALIDAD_00.csv" = csv_crudo(rbind(localidades2020("06", c("0003", "0005", "0015")),
+                                                                 localidades2020("18", c("0002", "0007"))))))
+# Fin de las muestras del Censo 2020
+
 message("Muestras generadas en ", destino, ":")
 print(file.info(list.files(destino, full.names = TRUE))[, "size", drop = FALSE])

@@ -317,4 +317,16 @@ escribir_zip(
   )
 )
 
+# CNGMD 2021: una tabla con su bitacora de cambios, que no es una tabla del tema
+# (tests/testthat/test-cndhf.R). La prueba armaba este zip con utils::zip(), que
+# necesita el programa externo zip (H-36).
+escribir_zip(
+  "cngmd2021_bitacora.zip",
+  list(),
+  otros = list(
+    "conjunto_de_datos/m1s1p1_cngmd2021.csv" = c("cvegeo,dato", "01001,1"),
+    "conjunto_de_datos/m1s1p1_cngmd2021_bitacora_de_cambios.csv" = c("cvegeo,dato", "01001,1")
+  )
+)
+
 message("Muestras escritas en ", destino, ": ", paste(list.files(destino), collapse = ", "))

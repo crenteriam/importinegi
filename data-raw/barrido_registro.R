@@ -124,6 +124,25 @@ resumir_barrido <- function(barrido) {
     cat("Diferencia entre el tamano real y el del registro (proporcion): ")
     print(round(stats::quantile(abs(con_los_dos$diferencia), c(0.5, 0.9, 0.99, 1)), 4))
   }
+  # Observacion O-9: el registro guarda el tamano que publica el INEGI,
+  # redondeado. Cuantos tamanos anunciaria distinto el paquete (tamano_texto())
+  # si guardara el real.
+  if (nrow(con_los_dos)) {
+    anuncia <- function(bytes) vapply(bytes, ns("tamano_texto"), character(1))
+    con_los_dos$anuncia <- anuncia(con_los_dos$bytes)
+    con_los_dos$anunciaria <- anuncia(con_los_dos$real)
+    distinto <- con_los_dos$anuncia != con_los_dos$anunciaria
+    cat("@@|tamano|comparados=", nrow(con_los_dos), "|anuncio_distinto=", sum(distinto),
+        "|mas_de_5=", sum(abs(con_los_dos$diferencia) > 0.05), "|mas_de_20=", sum(abs(con_los_dos$diferencia) > 0.2),
+        "|mas_del_doble=", sum(con_los_dos$diferencia > 1 | con_los_dos$diferencia < -0.5), "\n", sep = "")
+    cat("@@|tamano|por_origen|", paste(names(table(con_los_dos$origen[distinto])),
+                                       as.integer(table(con_los_dos$origen[distinto])), sep = "=", collapse = ";"), "\n", sep = "")
+    mayores <- utils::head(con_los_dos[order(-abs(log(con_los_dos$real / con_los_dos$bytes))), ], 40)
+    for (i in seq_len(nrow(mayores))) {
+      cat("@@|tamano|mayor|", sub("^https?://[^/]+/", "", mayores$url[i]), "|", mayores$anuncia[i], "|",
+          mayores$anunciaria[i], "|", mayores$diferencia[i], "\n", sep = "")
+    }
+  }
   cat("Tipos de contenido:\n")
   print(utils::head(sort(table(barrido$tipo, useNA = "ifany"), decreasing = TRUE), 12))
   malas <- barrido[barrido$juicio != "bien", ]

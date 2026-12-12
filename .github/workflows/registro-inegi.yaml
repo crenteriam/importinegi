@@ -14,10 +14,14 @@
 #   indice de cada zip (data-raw/censo_zip.R; pide los ultimos 66 000 bytes de
 #   cada archivo) y anota lo que cambia de un sistema operativo a otro o lo que
 #   R no puede abrir: nombres que no son ASCII, "\" como separador, metodos de
-#   compresion, zip64, zip anidados y rutas largas.
-# - Anual (15 de enero): si lo generado difiere de lo que esta en el
-#   repositorio, la ejecucion falla para avisar que el INEGI publico o cambio
-#   archivos.
+#   compresion, zip64, zip anidados y rutas largas. Falla si un zip de un
+#   formato que el paquete lee usa un metodo de compresion que R no abre, y
+#   deja como avisos de la ejecucion los rasgos que podrian fallar en algun
+#   motor de extraccion.
+# - Anual (15 de enero): genera el registro y corre tambien el censo de los
+#   zip. Si lo generado difiere de lo que esta en el repositorio, la ejecucion
+#   falla para avisar que el INEGI publico o cambio archivos; si el censo
+#   encuentra un zip que el paquete no podria abrir, tambien.
 # - En pull requests que tocan los scripts, la lista de proyectos o este
 #   archivo.
 on:
@@ -154,7 +158,7 @@ jobs:
           if-no-files-found: warn
 
   censo-zip:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.censo_zip }}
+    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.censo_zip) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -178,5 +182,7 @@ jobs:
         if: always()
         with:
           name: censo-zip
-          path: censo_zip.csv
+          path: |
+            censo_zip.csv
+            censo_zip_juicio.csv
           if-no-files-found: warn
