@@ -341,10 +341,16 @@ censo_por_nombre <- c("ccpv", "eic", "enoe", "etoe", censo_mapas)
 censo_largo_limite <- 256
 
 # Casos revisados, que no se avisan: zip con nombres que no son ASCII en
-# archivos que el paquete no extrae (se leen igual en Linux, macOS y Windows;
-# claude/portabilidad-fase3.md, seccion 5.1). Se anotan con el nombre del zip.
+# archivos que el paquete no extrae (el producto se lee igual en Linux, macOS
+# y Windows; claude/portabilidad-fase3.md, seccion 5.1). Se anotan con el
+# nombre del zip. En los tres, el archivo es un documento que acompana a las
+# capas, con el nombre en una pagina de codigos de DOS o de Windows.
 censo_conocidos <- list(
-  no_ascii = character()
+  no_ascii = c(
+    "702825296520_s.zip", # Marco Geoestadistico 2010, version 4.3: "LEEME MARCO GEOESTADISTICO 2010 VERSION 4.3.docx"
+    "889463084105_s.zip", # Marco Geoestadistico 2014, version 6.2: "LEEME MARCO GEOESTADISTICO 2014 VERSION 6 2.pdf"
+    "702825278724_s.zip"  # Red Nacional de Caminos 2014: "Documento_Tecnico_Descriptivo_Red_Nacional_de_Caminos..."
+  )
 )
 
 censo_juzgar <- function(censo) {
