@@ -1385,8 +1385,11 @@ fidelidad_gobierno <- function() {
           cuenta[["columnas"]] <- cuenta[["columnas"]] + ncol(d)
           cuenta[["sin_filas"]] <- cuenta[["sin_filas"]] + (nrow(d) == 0)
           cuenta[["minusculas"]] <- cuenta[["minusculas"]] + sum(names(d) != toupper(names(d)))
-          cuenta[["inventadas"]] <- cuenta[["inventadas"]] + sum(grepl("^(X|V)[.0-9]*$", names(d)))
-          ejemplo_inv <- c(ejemplo_inv, paste0(nombre, "$", grep("^(X|V)[.0-9]*$", names(d), value = TRUE))[grepl("^(X|V)[.0-9]*$", names(d))])
+          # Nombres que pone R cuando falta el encabezado (X, X.1, V1). Los codigos de pregunta
+          # del INEGI (V032040300 en agua de 2013) no cuentan.
+          inventados <- grep("^(X([.][0-9]+)?|V[0-9]{1,3})$", names(d), value = TRUE)
+          cuenta[["inventadas"]] <- cuenta[["inventadas"]] + length(inventados)
+          ejemplo_inv <- c(ejemplo_inv, if (length(inventados) > 0) paste0(nombre, "$", inventados))
           cuenta[["repetidas"]] <- cuenta[["repetidas"]] + sum(duplicated(toupper(names(d))))
           cuenta[["filas_de_texto"]] <- cuenta[["filas_de_texto"]] + (.row_names_info(d) > 0)
           cuenta[["todo_na"]] <- cuenta[["todo_na"]] + sum(vapply(d, function(x) nrow(d) > 0 && all(is.na(x)), logical(1)))
