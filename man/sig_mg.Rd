@@ -22,7 +22,7 @@ Un objeto de clase \code{sf}: un data.frame con una fila por elemento, las colum
 Descarga las capas del Marco Geoestadístico del INEGI, de 1995 a 2026, y devuelve cada una como un objeto de clase \code{sf}.
 }
 \details{
-El Marco Geoestadístico Nacional (MGN) es un proyecto geoestadístico que presenta información sobre la división política del territorio mexicano en sus diferentes niveles de gobierno (nacional, estatal y municipal), así como otras formas de clasificación del territorio nacional.
+El Marco Geoestadístico es un proyecto geoestadístico que presenta información sobre la división política del territorio mexicano en sus diferentes niveles de gobierno (nacional, estatal y municipal), así como otras formas de clasificación del territorio nacional.
 
 El INEGI ha publicado 26 ediciones. Cada una se identifica con su año de edición (\code{year}) y, en los cuatro años que tienen varias, con su versión (\code{version}). El año es el que el INEGI asigna a cada producto: el Marco Geoestadístico de la Encuesta Intercensal 2025 es \code{year = 2026}. Cada edición se compone de varias capas (\code{capa}):
 \describe{
