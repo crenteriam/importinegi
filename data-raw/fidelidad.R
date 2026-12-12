@@ -1378,6 +1378,7 @@ fidelidad_gobierno <- function() {
                     con_mun = 0, con_ent = 0, sin_clave = 0, mun_malas = 0, ent_malas = 0, ent_distinta = 0, filas_de_texto = 0)
         municipios <- 0
         ejemplo_mun <- character()
+        ejemplo_inv <- character()
         for (nombre in names(tablas)) {
           d <- tablas[[nombre]]
           cuenta[["filas"]] <- cuenta[["filas"]] + nrow(d)
@@ -1385,6 +1386,7 @@ fidelidad_gobierno <- function() {
           cuenta[["sin_filas"]] <- cuenta[["sin_filas"]] + (nrow(d) == 0)
           cuenta[["minusculas"]] <- cuenta[["minusculas"]] + sum(names(d) != toupper(names(d)))
           cuenta[["inventadas"]] <- cuenta[["inventadas"]] + sum(grepl("^(X|V)[.0-9]*$", names(d)))
+          ejemplo_inv <- c(ejemplo_inv, paste0(nombre, "$", grep("^(X|V)[.0-9]*$", names(d), value = TRUE))[grepl("^(X|V)[.0-9]*$", names(d))])
           cuenta[["repetidas"]] <- cuenta[["repetidas"]] + sum(duplicated(toupper(names(d))))
           cuenta[["filas_de_texto"]] <- cuenta[["filas_de_texto"]] + (.row_names_info(d) > 0)
           cuenta[["todo_na"]] <- cuenta[["todo_na"]] + sum(vapply(d, function(x) nrow(d) > 0 && all(is.na(x)), logical(1)))
@@ -1471,7 +1473,14 @@ fidelidad_gobierno <- function() {
                           " dic_minusculas:", sum(diccionario$COLUMNA != toupper(diccionario$COLUMNA), na.rm = TRUE),
                           " dic_en_su_tabla:", sum(en_tabla),
                           " dic_fuera_ej:", paste(utils::head(unique(paste(diccionario$TABLA, diccionario$COLUMNA, sep = "$")[!en_tabla]), 3), collapse = ","))
-                 })
+                 }),
+          paste0("inventadas_ej=", paste(utils::head(ejemplo_inv, 30), collapse = ",")),
+          paste0("cat_sin_ej=", if (is.list(catalogos) && !inherits(catalogos, "error")) {
+            sin <- names(catalogos)[!toupper(names(catalogos)) %in% unlist(lapply(catalogos, names))]
+            en_tablas <- toupper(sin) %in% unlist(lapply(tablas, names))
+            paste0("en_alguna_tabla:", sum(en_tablas), " de ", length(sin), " ",
+                   paste(utils::head(vapply(sin, function(n) paste0(n, "(", paste(names(catalogos[[n]]), collapse = "+"), ")"), character(1)), 3), collapse = " "))
+          } else "")
         )
         # El filtro por entidad, con Colima
         if (programa == "cngmd") {
@@ -2345,7 +2354,7 @@ fidelidad_gobierno_correcciones <- function() {
       for (nombre in grep("orgn", names(tablas), value = TRUE)) {
         d <- tablas[[nombre]]
         emitir("gc5", year, paste0(tema$archivo, "/", nombre), paste0("filas de Colima=", nrow(d)),
-               paste0("informante 06=", sum(substr(d$folio, 1, 2) == "06")), paste0("cve_ent distinta de 06=", sum(d$cve_ent != "06", na.rm = TRUE)),
+               paste0("informante 06=", sum(substr(d$FOLIO, 1, 2) == "06")), paste0("cve_ent distinta de 06=", sum(d$CVE_ENT != "06", na.rm = TRUE)),
                paste(names(d), collapse = ","))
       }
     }

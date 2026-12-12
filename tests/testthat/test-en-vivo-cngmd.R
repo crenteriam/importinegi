@@ -118,7 +118,7 @@ test_that("EN VIVO: los temas de los ejemplos tienen la forma documentada", {
   expect_identical(names(ayuntamientos)[24], "m1s1p19b")
   sindicas <- ayuntamientos$m1s1p3
   describir_tabla("2025 ayuntamientos m1s1p3", sindicas)
-  expect_true(all(c("cvegeo", "cve_ent", "cve_mun") %in% names(sindicas)))
+  expect_true(all(c("CVEGEO", "CVE_ENT", "CVE_MUN") %in% names(sindicas)))
   expect_true(all(grepl("^[0-9]{2}$", sindicas$CVE_ENT)) && all(grepl("^[0-9]{3}$", sindicas$CVE_MUN)))
   indice <- attr(ayuntamientos, "indice")
   expect_match(indice$CONTENIDO[indice$TABLA == "m1s1p3"], "^Personas s\u00edndicas")
@@ -133,11 +133,13 @@ test_that("EN VIVO: los temas de los ejemplos tienen la forma documentada", {
 
   catalogos <- suppressMessages(cngmd(2025, "ayuntamiento", "ayuntamientos", tabla = "catalogos"))
   expect_true("sexo_i" %in% names(catalogos))
-  codificadas <- intersect(names(sindicas), names(catalogos))
+  # Los catalogos se llaman como su columna, en minusculas; las columnas van en mayusculas
+  codificadas <- names(catalogos)[toupper(names(catalogos)) %in% names(sindicas)]
+  expect_gt(length(codificadas), 0)
   cat("[en vivo] 2025 ayuntamientos: ", length(catalogos), " catalogos (", paste(utils::head(names(catalogos), 8), collapse = ", "),
       ", ...); variables de m1s1p3 con catalogo: ", paste(codificadas, collapse = ", "), "\n", sep = "")
   for (variable in codificadas) {
-    expect_identical(class(sindicas[[variable]]), class(catalogos[[variable]][[1]]), info = variable)
+    expect_identical(class(sindicas[[toupper(variable)]]), class(catalogos[[variable]][[1]]), info = variable)
   }
 
   # El tema tambien se elige con el nombre de su archivo
@@ -159,11 +161,11 @@ test_that("EN VIVO: los temas de los ejemplos tienen la forma documentada", {
 
 test_that("EN VIVO: en agua y residuos, la clave del municipio se reconoce y `estado` filtra", {
   en_vivo()
-  # 2011 (DBF): la clave se llama folio...; una tabla la guarda como numero
+  # 2011 (DBF): la clave se llama FOLIO...; una tabla la guarda como numero
   agua <- suppressMessages(cngmd(2011, "agua"))
   claves <- vapply(agua, clave_municipio, character(1), modulo = "agua")
   expect_false(anyNA(claves))
-  expect_true(all(grepl("^folio", claves)))
+  expect_true(all(grepl("^FOLIO", claves)))
   for (nombre in names(agua)) {
     valores <- agua[[nombre]][[claves[[nombre]]]]
     expect_true(all(is.na(valores) | grepl("^[0-9]{5}$", valores)), info = nombre)
@@ -213,8 +215,8 @@ test_that("EN VIVO: las tablas de residuos de 2019 con coma decimal se leen como
     con_coma <- names(tabla)[vapply(tabla, function(x) is.character(x) && any(grepl("^-?[0-9]+,[0-9]+$", x)), logical(1))]
     cat("[en vivo] 2019 ", partes[4], ": ", nrow(tabla), " x ", ncol(tabla), "; columnas numericas = ", sum(numericas),
         "; de texto con algun numero con coma: ", paste(con_coma, collapse = ", "), "\n", sep = "")
-    expect_true(all(con_coma %in% "sd_n_in"), info = partes[4])
-    if ("latitud" %in% names(tabla)) {
+    expect_true(all(con_coma %in% "SD_N_IN"), info = partes[4])
+    if ("LATITUD" %in% names(tabla)) {
       expect_type(tabla$LATITUD, "double")
       cat("[en vivo] 2019 ", partes[4], ": latitud de ", min(tabla$LATITUD, na.rm = TRUE), " a ", max(tabla$LATITUD, na.rm = TRUE),
           "; longitud de ", min(tabla$LONGITUD, na.rm = TRUE), " a ", max(tabla$LONGITUD, na.rm = TRUE), "\n", sep = "")

@@ -172,23 +172,25 @@ test_that("EN VIVO: los temas de los ejemplos tienen la forma documentada", {
   consejo <- suppressMessages(cndhf(year = 2025, modulo = "estructura", tema = "consejo consultivo"))
   expect_true(all(c("m1s1p2", "m1s1p4") %in% names(consejo)))
   describir_tabla("2025 consejo consultivo m1s1p2", consejo$m1s1p2)
-  expect_true(all(c("numeral", "nombre1") %in% tolower(names(consejo$m1s1p2))))
+  expect_true(all(c("NUMERAL", "NOMBRE1") %in% names(consejo$m1s1p2)))
   indice <- attr(consejo, "indice")
   expect_match(indice$CONTENIDO[indice$TABLA == "m1s1p2"], "^Personas consejeras")
 
   # Expedientes calificados, 2025: 29 tablas; hechos por tipo de hecho
   hechos <- suppressMessages(cndhf(2025, "proteccion", "expedientes calificados", tabla = "m2s5p24"))
   describir_tabla("2025 expedientes calificados m2s5p24", hechos)
-  expect_true("hechovio_c" %in% tolower(names(hechos)))
+  expect_true("HECHOVIO_C" %in% names(hechos))
   calificados <- suppressMessages(cndhf(2025, "proteccion", "expedientes calificados", tabla = "indice"))
   expect_identical(nrow(calificados), 29L)
   catalogos <- suppressMessages(cndhf(2025, "proteccion", "expedientes calificados", tabla = "catalogos"))
   expect_true("hechovio_c" %in% names(catalogos))
-  codificadas <- intersect(names(hechos), names(catalogos))
+  # Los catalogos se llaman como su columna, en minusculas; las columnas van en mayusculas
+  codificadas <- names(catalogos)[toupper(names(catalogos)) %in% names(hechos)]
+  expect_gt(length(codificadas), 0)
   cat("[en vivo] 2025 expedientes calificados: ", length(catalogos), " catalogos (", paste(utils::head(names(catalogos), 8), collapse = ", "),
       ", ...); variables de m2s5p24 con catalogo: ", paste(codificadas, collapse = ", "), "\n", sep = "")
   for (variable in codificadas) {
-    expect_identical(class(hechos[[variable]]), class(catalogos[[variable]][[1]]), info = variable)
+    expect_identical(class(hechos[[toupper(variable)]]), class(catalogos[[variable]][[1]]), info = variable)
   }
 
   # El tema tambien se elige con el nombre de su archivo (2017)
@@ -209,11 +211,11 @@ test_that("EN VIVO: las claves geograficas tienen el formato documentado", {
   municipal <- seleccionados$m2s9p2cp4
   expect_false(is.null(municipal))
   describir_tabla("2025 hechos violatorios m2s9p2cp4", municipal)
-  expect_true(all(c("enticve1", "municve1") %in% names(municipal)))
+  expect_true(all(c("ENTICVE1", "MUNICVE1") %in% names(municipal)))
   revisar_claves(municipal, "2025 hechos violatorios m2s9p2cp4")
   expect_true(any(grepl("^[0-9]{2}$", municipal$ENTICVE1)))
   expect_true(any(grepl("^[0-9]{3}$", municipal$MUNICVE1)))
-  con_entidad <- names(seleccionados)[vapply(seleccionados, function(tabla) any(grepl("^entfede_", names(tabla))), logical(1))]
+  con_entidad <- names(seleccionados)[vapply(seleccionados, function(tabla) any(grepl("^ENTFEDE_", names(tabla))), logical(1))]
   cat("[en vivo] 2025 hechos violatorios, tablas con entfede_*: ", paste(con_entidad, collapse = ", "), "\n", sep = "")
 
   # Ejemplo de la vineta: al unir las dos columnas se obtiene la clave de 5
