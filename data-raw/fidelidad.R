@@ -2930,6 +2930,22 @@ ejemplos_de <- function(familia, paginas, titulos, cache = "cache_ejemplos") {
   emitir("fin", familia)
 }
 
+# Familias: poblacion_ejemplos y gobierno_ejemplos ----------------------------------------
+#
+# Los ejemplos de la ayuda y de la vineta de cpv_*() y de cngmd() y cndhf(), con
+# los archivos reales (lote E de la fase 6).
+fidelidad_poblacion_ejemplos <- function() {
+  ejemplos_de("poblacion_ejemplos", c("cpv_censo", "cpv_conteo", "cpv_intercensal"),
+              c("^## Censo de Poblacion y Vivienda", "^## Conteo de Poblacion y Vivienda", "^## Encuesta Intercensal"),
+              cache = "cache_poblacion")
+}
+
+fidelidad_gobierno_ejemplos <- function() {
+  ejemplos_de("gobierno_ejemplos", c("cngmd", "cndhf"),
+              c("^## Censo Nacional de Gobiernos Municipales", "^## Censo Nacional de Derechos Humanos Federal"),
+              cache = "cache_gobierno")
+}
+
 fidelidad_enigh_ejemplos <- function() {
   ejemplos_de("enigh_ejemplos", c("enigh_tradicional", "enigh_nc", "enigh_ns"),
               "^## Encuesta Nacional de Ingresos y Gastos de los Hogares", cache = "cache_enigh")
@@ -5453,7 +5469,8 @@ fidelidad_poblacion_forma <- function() {
 
 # Ejecucion -----------------------------------------------------------------------
 
-familias <- list(poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_poblacion_detalle,
+familias <- list(poblacion_ejemplos = fidelidad_poblacion_ejemplos, gobierno_ejemplos = fidelidad_gobierno_ejemplos,
+                 poblacion = fidelidad_poblacion, poblacion_detalle = fidelidad_poblacion_detalle,
                  poblacion_barrido = fidelidad_poblacion_barrido, poblacion_llaves = fidelidad_poblacion_llaves,
                  poblacion_detalle2 = fidelidad_poblacion_detalle2,
                  poblacion_correcciones = fidelidad_poblacion_correcciones,
