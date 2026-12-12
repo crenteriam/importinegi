@@ -64,7 +64,7 @@
 #' attr(mayo.conapo, "fuente")
 #' }
 #' @return Con \code{integrar = FALSE}, una lista con las cinco tablas en formato data.frame, con los nombres \code{coe1}, \code{coe2}, \code{hog}, \code{sdem} y \code{viv}. Si en \code{tabla} se indica una sola tabla, un data.frame; si se indican varias, una lista con esas tablas, en el orden indicado. Con \code{integrar = TRUE}, un data.frame. El resultado tiene los atributos \code{"fuente"} y \code{"llave"}.
-#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, los meses disponibles y cuánto pesan. \code{\link{enoe}} para la Encuesta Nacional de Ocupación y Empleo, con la que comparte tablas, llaves y reglas de integración. \code{\link{catalogo_inegi}} para la documentación de la encuesta en la Red Nacional de Metadatos. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
+#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, los meses disponibles y cuánto pesan. \code{\link{enoe}} para la Encuesta Nacional de Ocupación y Empleo, con la que comparte tablas, llaves y reglas de integración. \code{\link{catalogo_inegi}} para la documentación de la encuesta en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
 #' @export
 
 etoe <- function(year, mes, integrar = FALSE, estado = NULL, tabla = NULL, poblacion = "cpv2020") {

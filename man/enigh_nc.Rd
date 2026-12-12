@@ -88,7 +88,7 @@ ingresos = tablas$ingresos
 # Descarga los hogares de Jalisco
 jalisco = enigh_nc(2014, estado = "Jalisco", tabla = "hogares")
 
-# Une el factor de expansión de cada hogar a las personas de la ENIGH 2014
+# Une el factor de expansión de cada hogar a las personas
 tablas = enigh_nc(2014, tabla = c("hogares", "poblacion"))
 factores = tablas$hogares[, c("FOLIOVIV", "FOLIOHOG", "FACTOR_HOG")]
 personas = merge(tablas$poblacion, factores, by = c("FOLIOVIV", "FOLIOHOG"))
@@ -99,5 +99,5 @@ attr(concentrado, "descriptor")
 
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin descargar nada, las tablas de cada edición y cuánto pesan. \code{\link{enigh_tradicional}} para la serie tradicional de la ENIGH, de 1984 a 2014, y \code{\link{enigh_ns}} para la Nueva serie, de 2016 a 2024. \code{\link{catalogo_inegi}} para la documentación de la encuesta en la Red Nacional de Metadatos. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
+\code{\link{bases_importinegi}} para consultar, sin descargar nada, las tablas de cada edición y cuánto pesan. \code{\link{enigh_tradicional}} para la serie tradicional de la ENIGH, de 1984 a 2014, y \code{\link{enigh_ns}} para la Nueva serie, de 2016 a 2024. \code{\link{catalogo_inegi}} para la documentación de la encuesta en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
 }

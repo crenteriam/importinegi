@@ -96,5 +96,5 @@ attr(sdem, "fuente")
 }
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin descargar nada, los trimestres disponibles y cuánto pesan. \code{\link{etoe}} para la Encuesta Telefónica de Ocupación y Empleo, que sustituyó a la ENOE en abril, mayo y junio de 2020. \code{\link{catalogo_inegi}} para la documentación de la encuesta en la Red Nacional de Metadatos. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
+\code{\link{bases_importinegi}} para consultar, sin descargar nada, los trimestres disponibles y cuánto pesan. \code{\link{etoe}} para la Encuesta Telefónica de Ocupación y Empleo, que sustituyó a la ENOE en abril, mayo y junio de 2020. \code{\link{catalogo_inegi}} para la documentación de la encuesta en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
 }

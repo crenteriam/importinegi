@@ -88,5 +88,5 @@ attr(bases, "registro")
 
 }
 \seealso{
-\code{\link{catalogo_inegi}} para consultar en línea el catálogo de proyectos estadísticos del INEGI y la documentación de cada uno. Cada base de datos se descarga con la función de su proyecto, que es la que nombra la columna \code{proyecto}. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
+\code{\link{catalogo_inegi}} para consultar en línea el catálogo de proyectos estadísticos del INEGI y la documentación de cada uno. Cada base de datos se descarga con la función de su proyecto, que es la que nombra la columna \code{proyecto}. \code{\link{importinegi}} para las opciones de descarga de esas funciones. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
 }

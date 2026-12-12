@@ -87,5 +87,5 @@ attr(municipios, "fuente")
 
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin descargar nada, las ediciones y las capas disponibles. \code{\link{sig_rnc}} para la Red Nacional de Caminos. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
+\code{\link{bases_importinegi}} para consultar, sin descargar nada, las ediciones y las capas disponibles. \code{\link{sig_rnc}} para la Red Nacional de Caminos. \code{\link{importinegi}} para las opciones de descarga. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
 }

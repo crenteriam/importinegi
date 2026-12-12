@@ -73,7 +73,7 @@
 #' attr(sdem, "fuente")
 #' }
 #' @return Con \code{integrar = FALSE}, una lista con las cinco tablas en formato data.frame, con los nombres \code{coe1}, \code{coe2}, \code{hog}, \code{sdem} y \code{viv}. Si en \code{tabla} se indica una sola tabla, un data.frame; si se indican varias, una lista con esas tablas, en el orden indicado. Con \code{integrar = TRUE}, un data.frame. El resultado tiene los atributos \code{"fuente"}, \code{"llave"} y, cuando el INEGI publicó una nota sobre los archivos del trimestre, \code{"nota"}.
-#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, los trimestres disponibles y cuánto pesan. \code{\link{etoe}} para la Encuesta Telefónica de Ocupación y Empleo, que sustituyó a la ENOE en abril, mayo y junio de 2020. \code{\link{catalogo_inegi}} para la documentación de la encuesta en la Red Nacional de Metadatos. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
+#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, los trimestres disponibles y cuánto pesan. \code{\link{etoe}} para la Encuesta Telefónica de Ocupación y Empleo, que sustituyó a la ENOE en abril, mayo y junio de 2020. \code{\link{catalogo_inegi}} para la documentación de la encuesta en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
 #' @export
 
 enoe <- function(year, trimestre, integrar = FALSE, estado = NULL, tabla = NULL) {

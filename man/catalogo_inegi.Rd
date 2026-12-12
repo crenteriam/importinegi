@@ -60,5 +60,5 @@ catalogo_inegi(id = ciberacoso$id[1])
 
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin conexión a internet, las bases de datos que descarga el paquete. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos. El catálogo también se puede consultar en el \href{https://www.inegi.org.mx/rnm/index.php/catalog/}{sitio de la Red Nacional de Metadatos del INEGI}.
+\code{\link{bases_importinegi}} para consultar, sin conexión a internet, las bases de datos que descarga el paquete. \code{\link{importinegi}} para las opciones de descarga. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos. El catálogo también se puede consultar en el \href{https://www.inegi.org.mx/rnm/index.php/catalog/}{sitio de la Red Nacional de Metadatos del INEGI}.
 }

@@ -237,6 +237,9 @@ personas95 = cpv_conteo(1995, base = "muestra")
 # Hogares de la muestra del Conteo 2005 en Yucatán
 hogares05 = cpv_conteo(2005, base = "muestra", estado = "Yucatán", tabla = "hogares")
 
+# Personas y hogares de la muestra del Conteo 2005 en Yucatán, en una lista
+tablas05 = cpv_conteo(2005, base = "muestra", estado = "Yucatán", tabla = c("personas", "hogares"))
+
 # Muestra del Conteo 2005 de todo el país: descarga y combina las 32 entidades
 personas05 = cpv_conteo(2005, base = "muestra", estado = "nacional")
 ```
@@ -263,6 +266,9 @@ viviendas25 = cpv_intercensal(2025, estado = "Oaxaca", tabla = "viviendas")
 
 # Migrantes internacionales de la muestra de 2025 en Michoacán
 migrantes25 = cpv_intercensal(2025, estado = "Michoacán", tabla = "migrantes")
+
+# Personas y viviendas de la muestra de 2025 en Oaxaca, en una lista
+tablas25 = cpv_intercensal(2025, estado = "Oaxaca", tabla = c("personas", "viviendas"))
 
 # Resultados de todos los municipios del país en 2025
 municipios25 = cpv_intercensal(2025, base = "resultados", nivel = "municipio")
@@ -681,6 +687,9 @@ indice = cngmd(2025, modulo = "ayuntamiento", tema = "ayuntamientos", tabla = "i
 # Personas síndicas de los ayuntamientos de Jalisco en el CNGMD 2025
 sindicas = cngmd(2025, modulo = "ayuntamiento", tema = "ayuntamientos", tabla = "m1s1p3", estado = "Jalisco")
 
+# Dos bases de datos del tema, en una lista
+tablas = cngmd(2025, modulo = "ayuntamiento", tema = "ayuntamientos", tabla = c("m1s1p1", "m1s1p3"))
+
 # Catálogos del tema, para interpretar los códigos
 catalogos = cngmd(2025, modulo = "ayuntamiento", tema = "ayuntamientos", tabla = "catalogos")
 ```
@@ -720,6 +729,9 @@ summary(datos.consejo)
 
 # Extraer la base de datos de las personas consejeras con su nombre
 datos.consejeras = datos.consejo$m1s1p2
+
+# Descargar dos bases de datos del tema, en una lista
+tablas.consejo = cndhf(2025, modulo = "estructura", tema = "consejo consultivo", tabla = c("m1s1p2", "m1s1p3"))
 
 # Descargar una sola base de datos: hechos presuntamente violatorios, por tipo de hecho
 datos.hechos = cndhf(2025, modulo = "proteccion", tema = "expedientes calificados", tabla = "m2s5p24")

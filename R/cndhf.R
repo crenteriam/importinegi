@@ -59,7 +59,7 @@
 #' }
 #'
 #' @return Si no se indica \code{tabla}, o si se indican varias tablas, una lista con un data.frame por tabla, cada uno con el nombre de su tabla. Si se indica una sola tabla, un data.frame. Con \code{tabla = "indice"}, un data.frame con el nombre de cada tabla y, desde la edición 2020, su contenido. Con \code{tabla = "catalogos"}, una lista con los catálogos del tema. Con \code{tabla = "diccionario"}, un data.frame con la descripción de las variables de cada tabla (ediciones de 2020 en adelante; en las anteriores, el diccionario es un documento que viene dentro del archivo del tema). El atributo \code{"fuente"} contiene la dirección del archivo descargado y, en las listas de tablas, el atributo \code{"indice"} contiene el índice del tema.
-#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cngmd}} para el censo de los gobiernos municipales, que se usa de la misma manera. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
+#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cngmd}} para el censo de los gobiernos municipales, que se usa de la misma manera. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
 #' @export
 cndhf <- function(year, modulo, tema = NULL, tabla = NULL) {
   if (missing(year)) {

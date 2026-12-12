@@ -87,5 +87,5 @@ attr(puentes, "fuente")
 
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin descargar nada, las ediciones y las capas disponibles. \code{\link{sig_mg}} para las capas del Marco Geoestadístico. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
+\code{\link{bases_importinegi}} para consultar, sin descargar nada, las ediciones y las capas disponibles. \code{\link{sig_mg}} para las capas del Marco Geoestadístico. \code{\link{importinegi}} para las opciones de descarga. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
 }

@@ -97,5 +97,5 @@ attr(concentrado, "descriptor")
 
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin descargar nada, las tablas de cada edición y cuánto pesan. \code{\link{enigh_nc}} para la Nueva construcción de la ENIGH, de 2008 a 2014, y \code{\link{enigh_tradicional}} para la serie tradicional, de 1984 a 2014. \code{\link{catalogo_inegi}} para la documentación de la encuesta en la Red Nacional de Metadatos. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
+\code{\link{bases_importinegi}} para consultar, sin descargar nada, las tablas de cada edición y cuánto pesan. \code{\link{enigh_nc}} para la Nueva construcción de la ENIGH, de 2008 a 2014, y \code{\link{enigh_tradicional}} para la serie tradicional, de 1984 a 2014. \code{\link{catalogo_inegi}} para la documentación de la encuesta en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
 }

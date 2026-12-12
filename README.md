@@ -25,7 +25,7 @@ Todavía no hay funciones para los proyectos de este programa. Se incorporarán 
 
 ### Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano
 
-- Marco Geoestadístico Nacional (1995-2026), con la función `sig_mg()`
+- Marco Geoestadístico (1995-2026), con la función `sig_mg()`
 - Red Nacional de Caminos (RNC) (2014-2025), con la función `sig_rnc()`
 
 ### Información de Gobierno, Seguridad Pública e Impartición de Justicia

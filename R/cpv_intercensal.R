@@ -77,7 +77,7 @@
 #' }
 #'
 #' @return Un data.frame o, con varias tablas, una lista con un data.frame por tabla. El atributo \code{"fuente"} contiene la dirección de los archivos descargados.
-#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, qué bases existen para cada encuesta y cuánto pesan. \code{\link{cpv_censo}} y \code{\link{cpv_conteo}} para los Censos y los Conteos de Población y Vivienda. \code{\link{catalogo_inegi}} para consultar su documentación en la Red Nacional de Metadatos. La viñeta del paquete, \code{vignette("importinegi")}, explica la función y cómo se levantaron las encuestas.
+#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, qué bases existen para cada encuesta y cuánto pesan. \code{\link{cpv_censo}} y \code{\link{cpv_conteo}} para los Censos y los Conteos de Población y Vivienda. \code{\link{catalogo_inegi}} para consultar su documentación en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta del paquete, \code{vignette("importinegi")}, explica la función y cómo se levantaron las encuestas.
 #' @export
 
 cpv_intercensal <- function(year, base = "muestra", estado = NULL, tabla = NULL, nivel = NULL) {

@@ -75,7 +75,7 @@
 #' }
 #'
 #' @return Un data.frame o, con varias tablas, una lista con un data.frame por tabla. El atributo \code{"fuente"} contiene la dirección de los archivos descargados. Hasta 2010, cada tabla lleva además el atributo \code{"data_types"}, con el tipo de cada campo de su archivo DBF.
-#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, qué bases existen para cada censo y cuánto pesan. \code{\link{cpv_conteo}} e \code{\link{cpv_intercensal}} para los Conteos de Población y Vivienda y las Encuestas Intercensales. \code{\link{catalogo_inegi}} para consultar la documentación de cada censo en la Red Nacional de Metadatos (por ejemplo, \code{catalogo_inegi(buscar = "censo de poblacion")}). La viñeta del paquete, \code{vignette("importinegi")}, explica la función con más ejemplos.
+#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, qué bases existen para cada censo y cuánto pesan. \code{\link{cpv_conteo}} e \code{\link{cpv_intercensal}} para los Conteos y las Encuestas Intercensales. \code{\link{catalogo_inegi}} para consultar la documentación de cada censo en la Red Nacional de Metadatos (por ejemplo, \code{catalogo_inegi(buscar = "censo de poblacion")}). \code{\link{importinegi}} para las opciones de descarga. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con más ejemplos.
 #' @export
 
 cpv_censo <- function(year, base = "iter", estado = NULL, tabla = NULL, nivel = NULL) {

@@ -252,8 +252,9 @@
 * README: lista de los proyectos estadisticos cuyas funciones ya se actualizaron en la version 2.0.0, con sus años.
 * La ayuda se escribe con acentos y eñe, y sus ejemplos asignan con `=`. Los ejemplos que descargan datos van en un solo bloque `\dontrun{}` por pagina.
 * Ayuda: ejemplo con varias tablas en `cpv_censo()`, `cpv_conteo()`, `cpv_intercensal()`, `cngmd()` y `cndhf()`, y ejemplo con una entidad en `enigh_tradicional()` y `enigh_nc()`. La de `cpv_censo()` y `cpv_conteo()` dice que las tablas leidas de un archivo DBF llevan el atributo `"data_types"`.
-* `?importinegi` y la viñeta explican las opciones de descarga (`importinegi.intentos`, `importinegi.espera` e `importinegi.timeout`) y de copia local (`importinegi.cache` e `importinegi.cache_dir`).
+* `?importinegi` y la viñeta explican las opciones de descarga (`importinegi.intentos`, `importinegi.espera` e `importinegi.timeout`) y de copia local (`importinegi.cache` e `importinegi.cache_dir`). Cada pagina de ayuda remite a esas opciones.
 * Viñeta: organizada por programa de informacion del INEGI, como el README y `?importinegi`, con una seccion nueva, "Configuracion de la sesion"; dice "por omision" en lugar de "default".
+* Viñeta: ejemplo con varias tablas en las secciones del Conteo de Poblacion y Vivienda, la Encuesta Intercensal, el Censo Nacional de Gobiernos Municipales y el Censo Nacional de Derechos Humanos Federal.
 
 # importinegi 1.2.1
 

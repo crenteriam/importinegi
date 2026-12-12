@@ -95,5 +95,5 @@ attr(mayo.conapo, "fuente")
 }
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin descargar nada, los meses disponibles y cuánto pesan. \code{\link{enoe}} para la Encuesta Nacional de Ocupación y Empleo, con la que comparte tablas, llaves y reglas de integración. \code{\link{catalogo_inegi}} para la documentación de la encuesta en la Red Nacional de Metadatos. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
+\code{\link{bases_importinegi}} para consultar, sin descargar nada, los meses disponibles y cuánto pesan. \code{\link{enoe}} para la Encuesta Nacional de Ocupación y Empleo, con la que comparte tablas, llaves y reglas de integración. \code{\link{catalogo_inegi}} para la documentación de la encuesta en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
 }
