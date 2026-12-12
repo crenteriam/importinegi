@@ -34,6 +34,18 @@
 #'   \item \code{\link{cndhf}}: Censo Nacional de Derechos Humanos Federal, de 2017 a 2025, por módulo y tema.
 #' }
 #'
+#' @section Opciones de descarga:
+#'
+#' Las funciones de descarga comparten cinco opciones, que se cambian con \code{options()}:
+#' \itemize{
+#'   \item \code{importinegi.intentos}: número de intentos por descarga (por omisión, 3).
+#'   \item \code{importinegi.espera}: segundos de espera antes del segundo intento; la espera se duplica en cada intento siguiente (por omisión, 2).
+#'   \item \code{importinegi.timeout}: tiempo máximo de cada descarga, en segundos (por omisión, 7200).
+#'   \item \code{importinegi.cache}: con \code{TRUE}, las descargas se guardan en una carpeta y las siguientes llamadas, en esa sesión o en otra, usan esa copia (por omisión, \code{FALSE}).
+#'   \item \code{importinegi.cache_dir}: carpeta de la copia local (por omisión, \code{tools::R_user_dir("importinegi", which = "cache")}).
+#' }
+#' Por ejemplo, \code{options(importinegi.timeout = 14400)} amplía a cuatro horas el tiempo máximo de cada descarga. La copia local no se actualiza sola: para descargar de nuevo un archivo, se borra de esa carpeta. La viñeta lo explica en la sección de configuración de la sesión.
+#'
 #' @section Paquetes opcionales:
 #'
 #' Las funciones \code{\link{sig_mg}} y \code{\link{sig_rnc}} requieren el paquete \code{sf}, que no se instala junto con \code{importinegi}. Se instala con \code{install.packages("sf")}. La base \code{"resultados"} de \code{\link{cpv_intercensal}} requiere el paquete \code{readxl}, que se instala con \code{install.packages("readxl")}.

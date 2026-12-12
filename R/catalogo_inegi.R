@@ -1,51 +1,51 @@
-#' Catalogo de proyectos estadisticos del INEGI
+#' Catálogo de proyectos estadísticos del INEGI
 #'
-#' Consulta el catalogo de la Red Nacional de Metadatos del INEGI, completo o filtrado por nombre y por año, o abre la ficha de un proyecto estadistico, con su documentacion.
+#' Consulta el catálogo de la Red Nacional de Metadatos del INEGI, completo o filtrado por nombre y por año, o abre la ficha de un proyecto estadístico, con su documentación.
 #'
-#' La Red Nacional de Metadatos es la plataforma de difusion y consulta de los metadatos de los proyectos estadisticos del INEGI. \code{catalogo_inegi()} sin argumentos devuelve la lista de proyectos, cada uno con un numero de identificacion unico (\code{id}). Si conoces el \code{id} de un proyecto, utilizalo en el argumento \code{id} para abrir su ficha, con el libro de codigos y los metadatos del proyecto. Si no lo conoces, busca el proyecto en el catalogo con \code{buscar} y \code{year} (ver ejemplos).
+#' La Red Nacional de Metadatos es la plataforma de difusión y consulta de los metadatos de los proyectos estadísticos del INEGI. \code{catalogo_inegi()} sin argumentos devuelve la lista de proyectos, cada uno con un número de identificación único (\code{id}). Si conoces el \code{id} de un proyecto, utilízalo en el argumento \code{id} para abrir su ficha, con el libro de códigos y los metadatos del proyecto. Si no lo conoces, busca el proyecto en el catálogo con \code{buscar} y \code{year} (ver ejemplos).
 #'
-#' El catalogo tiene mas de 800 proyectos, ordenados por el año en que comenzaron, del mas reciente al mas antiguo. No todo lo que descarga este paquete esta ahi: la Red Nacional de Metadatos no documenta la Encuesta Telefonica de Ocupacion y Empleo, el Marco Geoestadistico ni la Red Nacional de Caminos, ni algunas ediciones de los demas proyectos (por ejemplo, el Censo de 1990). Lo que descarga el paquete se consulta con \code{\link{bases_importinegi}}.
+#' El catálogo tiene más de 800 proyectos, ordenados por el año en que comenzaron, del más reciente al más antiguo. No todo lo que descarga este paquete está ahí: la Red Nacional de Metadatos no documenta la Encuesta Telefónica de Ocupación y Empleo, el Marco Geoestadístico ni la Red Nacional de Caminos, ni algunas ediciones de los demás proyectos (por ejemplo, el Censo de 1990). Lo que descarga el paquete se consulta con \code{\link{bases_importinegi}}.
 #'
-#' El catalogo se descarga una sola vez por sesion de R: las consultas siguientes, con o sin \code{buscar} y \code{year}, usan la copia que queda en memoria. El argumento \code{id} no se combina con \code{buscar} ni con \code{year}. La funcion requiere conexion a internet.
+#' El catálogo se descarga una sola vez por sesión de R: las consultas siguientes, con o sin \code{buscar} y \code{year}, usan la copia que queda en memoria. El argumento \code{id} no se combina con \code{buscar} ni con \code{year}. La función requiere conexión a internet.
 #'
-#' @param id Numero de identificacion de un proyecto en la Red Nacional de Metadatos, en formato numerico (por ejemplo, \code{489}). Si se indica, la funcion abre la ficha del proyecto en el navegador y devuelve su direccion; si el numero no esta en el catalogo, se detiene y lo indica. Por omision, la funcion devuelve el catalogo. Los numeros se consultan en la columna \code{id} del catalogo (ver ejemplos).
-#' @param buscar Texto para buscar proyectos por su nombre o por su clave, sin distinguir mayusculas ni acentos (por ejemplo, \code{"empleo"}). Si se escriben varias palabras, se devuelven los proyectos que las contienen todas. Cada palabra se busca como fragmento (\code{"censo"} encuentra tambien "Censos") y la eñe se respeta cuando se escribe (\code{"año"} no encuentra "Humanos"). Por omision, no se filtra por nombre.
-#' @param year Año, o vector de años, en formato numerico, para conservar solo los proyectos cuyo periodo incluye alguno de ellos (por ejemplo, \code{2020}). Por omision, todos los años.
+#' @param id Número de identificación de un proyecto en la Red Nacional de Metadatos, en formato numérico (por ejemplo, \code{489}). Si se indica, la función abre la ficha del proyecto en el navegador y devuelve su dirección; si el número no está en el catálogo, se detiene y lo indica. Por omisión, la función devuelve el catálogo. Los números se consultan en la columna \code{id} del catálogo (ver ejemplos).
+#' @param buscar Texto para buscar proyectos por su nombre o por su clave, sin distinguir mayúsculas ni acentos (por ejemplo, \code{"empleo"}). Si se escriben varias palabras, se devuelven los proyectos que las contienen todas. Cada palabra se busca como fragmento (\code{"censo"} encuentra también "Censos") y la eñe se respeta cuando se escribe (\code{"año"} no encuentra "Humanos"). Por omisión, no se filtra por nombre.
+#' @param year Año, o vector de años, en formato numérico, para conservar solo los proyectos cuyo periodo incluye alguno de ellos (por ejemplo, \code{2020}). Por omisión, todos los años.
 #'
 #' @examples
 #'
-#' # Descarga el catalogo de proyectos de la Red Nacional de Metadatos
-#' \dontrun{catalogo <- catalogo_inegi()}
+#' \dontrun{
+#' # Descarga el catálogo de proyectos de la Red Nacional de Metadatos
+#' catalogo = catalogo_inegi()
 #'
 #' # Busca proyectos por nombre y por año
-#' \dontrun{catalogo_inegi(buscar = "ocupacion y empleo", year = 2020)}
+#' catalogo_inegi(buscar = "ocupacion y empleo", year = 2020)
 #'
 #' # Busca proyectos por sus siglas
-#' \dontrun{catalogo_inegi(buscar = "enigh")}
+#' catalogo_inegi(buscar = "enigh")
 #'
-#' # Abre la ficha de un proyecto con su numero de identificacion
-#' \dontrun{catalogo_inegi(id = 489)}
+#' # Abre la ficha de un proyecto con su número de identificación
+#' catalogo_inegi(id = 489)
 #'
 #' # Busca un proyecto y abre la ficha de uno de los encontrados
-#' \dontrun{
-#' ciberacoso <- catalogo_inegi(buscar = "ciberacoso")
+#' ciberacoso = catalogo_inegi(buscar = "ciberacoso")
 #' catalogo_inegi(id = ciberacoso$id[1])
 #' }
 #'
-#' @return \code{data.frame} con el catalogo de proyectos. Si se usa \code{id}, la funcion no devuelve el catalogo: abre la ficha del proyecto en el navegador y devuelve su direccion (fuera de una sesion interactiva, solo la muestra).
+#' @return \code{data.frame} con el catálogo de proyectos. Si se usa \code{id}, la función no devuelve el catálogo: abre la ficha del proyecto en el navegador y devuelve su dirección (fuera de una sesión interactiva, solo la muestra).
 #'
-#' El catalogo tiene una fila por proyecto y las siguientes columnas:
+#' El catálogo tiene una fila por proyecto y las siguientes columnas:
 #' \describe{
-#'   \item{\code{id}}{Numero de identificacion unico del proyecto en la Red Nacional de Metadatos.}
+#'   \item{\code{id}}{Número de identificación único del proyecto en la Red Nacional de Metadatos.}
 #'   \item{\code{idno}}{Clave del proyecto, que incluye sus siglas (por ejemplo, \code{MEX-INEGI.ESD3.03-ENOE-2025-II}).}
 #'   \item{\code{title}}{Nombre del proyecto.}
-#'   \item{\code{nation}}{Pais.}
-#'   \item{\code{authoring_entity}}{Institucion y area responsables del proyecto.}
-#'   \item{\code{year_start}, \code{year_end}}{Años de inicio y de fin del periodo que la Red Nacional de Metadatos registra para el proyecto. Puede ser mas amplio que el levantamiento de los datos: el Censo de Poblacion y Vivienda 2020 aparece de 2017 a 2021.}
-#'   \item{\code{created}, \code{changed}}{Fecha de creacion de los metadatos y fecha de su ultima actualizacion (clase \code{Date}).}
-#'   \item{\code{url}}{Direccion de la ficha del proyecto en la Red Nacional de Metadatos.}
+#'   \item{\code{nation}}{País.}
+#'   \item{\code{authoring_entity}}{Institución y área responsables del proyecto.}
+#'   \item{\code{year_start}, \code{year_end}}{Años de inicio y de fin del periodo que la Red Nacional de Metadatos registra para el proyecto. Puede ser más amplio que el levantamiento de los datos: el Censo de Población y Vivienda 2020 aparece de 2017 a 2021.}
+#'   \item{\code{created}, \code{changed}}{Fecha de creación de los metadatos y fecha de su última actualización (clase \code{Date}).}
+#'   \item{\code{url}}{Dirección de la ficha del proyecto en la Red Nacional de Metadatos.}
 #' }
-#' @seealso \code{\link{bases_importinegi}} para consultar, sin conexion a internet, las bases de datos que descarga el paquete. La viñeta del paquete, \code{vignette("importinegi")}, explica la funcion con ejemplos. El catalogo tambien se puede consultar en el \href{https://www.inegi.org.mx/rnm/index.php/catalog/}{sitio de la Red Nacional de Metadatos del INEGI}.
+#' @seealso \code{\link{bases_importinegi}} para consultar, sin conexión a internet, las bases de datos que descarga el paquete. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos. El catálogo también se puede consultar en el \href{https://www.inegi.org.mx/rnm/index.php/catalog/}{sitio de la Red Nacional de Metadatos del INEGI}.
 #' @export
 
 catalogo_inegi <- function(id = NULL, buscar = NULL, year = NULL) {
