@@ -4,9 +4,9 @@
 \name{importinegi-package}
 \alias{importinegi}
 \alias{importinegi-package}
-\title{importinegi: Download and Manage Open Data from INEGI}
+\title{importinegi: Descargar datos del INEGI (censos, encuestas y capas geográficas)}
 \description{
-Download and manage data sets of statistical projects and geographic data created by Instituto Nacional de Estadistica y Geografia (INEGI). See \url{https://www.inegi.org.mx/}.
+Facilita la búsqueda, la descarga y la gestión de los datos abiertos que publica el Instituto Nacional de Estadística y Geografía (INEGI) de México \url{https://www.inegi.org.mx/}: microdatos y resultados de censos y encuestas, y capas geográficas. Descarga los archivos del INEGI y los lee en R: las tablas, como data.frame, y las capas, como objetos de clase 'sf'. Incluye el Censo de Población y Vivienda, el Conteo de Población y Vivienda, la Encuesta Intercensal, la Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH) en sus tres series (tradicional, Nueva Construcción y Nueva Serie), la Encuesta Nacional de Ocupación y Empleo (ENOE), la Encuesta Telefónica de Ocupación y Empleo (ETOE), el Marco Geoestadístico, la Red Nacional de Caminos, el Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD) y el Censo Nacional de Derechos Humanos Federal (CNDHF). También muestra los años, las bases de datos y las tablas que se pueden descargar, y consulta el catálogo de proyectos estadísticos del INEGI y la documentación de cada proyecto.
 }
 \section{Funciones}{
 
