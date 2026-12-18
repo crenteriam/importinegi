@@ -2,7 +2,7 @@
 % Please edit documentation in R/cngmd.R
 \name{cngmd}
 \alias{cngmd}
-\title{Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México}
+\title{Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD)}
 \usage{
 cngmd(year, modulo, tema = NULL, estado = NULL, tabla = NULL)
 }

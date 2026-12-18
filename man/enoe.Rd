@@ -2,7 +2,7 @@
 % Please edit documentation in R/enoe.R
 \name{enoe}
 \alias{enoe}
-\title{Encuesta Nacional de Ocupación y Empleo}
+\title{Encuesta Nacional de Ocupación y Empleo (ENOE)}
 \usage{
 enoe(year, trimestre, integrar = FALSE, estado = NULL, tabla = NULL)
 }

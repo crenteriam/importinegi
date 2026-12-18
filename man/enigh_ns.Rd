@@ -2,7 +2,7 @@
 % Please edit documentation in R/enigh_ns.R
 \name{enigh_ns}
 \alias{enigh_ns}
-\title{Encuesta Nacional de Ingresos y Gastos de los Hogares, Nueva serie}
+\title{Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), Nueva serie}
 \usage{
 enigh_ns(year, estado = NULL, tabla = "concentrado")
 }

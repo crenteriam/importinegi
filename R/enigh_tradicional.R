@@ -1,4 +1,4 @@
-#' Encuesta Nacional de Ingresos y Gastos de los Hogares, serie tradicional
+#' Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), serie tradicional
 #'
 #' Descarga las tablas de la Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH) en su serie tradicional, de 1984 a 2014, y las devuelve como data.frame.
 #'

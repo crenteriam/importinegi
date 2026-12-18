@@ -1,4 +1,4 @@
-#' Encuesta Nacional de Ingresos y Gastos de los Hogares, Nueva serie
+#' Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), Nueva serie
 #'
 #' Descarga las tablas de la Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH) en su Nueva serie, de 2016 a 2024, de todo el país o de las entidades federativas que se indiquen, y las devuelve como data.frame.
 #'

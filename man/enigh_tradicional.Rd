@@ -2,7 +2,7 @@
 % Please edit documentation in R/enigh_tradicional.R
 \name{enigh_tradicional}
 \alias{enigh_tradicional}
-\title{Encuesta Nacional de Ingresos y Gastos de los Hogares, serie tradicional}
+\title{Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), serie tradicional}
 \usage{
 enigh_tradicional(year, estado = NULL, tabla = "concentrado")
 }

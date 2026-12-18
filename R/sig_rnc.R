@@ -1,4 +1,4 @@
-#' Red Nacional de Caminos
+#' Red Nacional de Caminos (RNC)
 #'
 #' Descarga las capas de la Red Nacional de Caminos (RNC) del INEGI, de 2014 a 2025, y devuelve cada una como un objeto de clase \code{sf} o, si no tiene geometría, como un data.frame.
 #'

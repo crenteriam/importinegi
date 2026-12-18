@@ -1,4 +1,4 @@
-#' Censo Nacional de Derechos Humanos Federal
+#' Censo Nacional de Derechos Humanos Federal (CNDHF)
 #'
 #' Descarga las bases de datos del Censo Nacional de Derechos Humanos Federal (CNDHF), de 2017 a 2025, y devuelve las tablas del tema que se indique.
 #'

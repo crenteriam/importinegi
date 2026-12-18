@@ -2,7 +2,7 @@
 % Please edit documentation in R/cndhf.R
 \name{cndhf}
 \alias{cndhf}
-\title{Censo Nacional de Derechos Humanos Federal}
+\title{Censo Nacional de Derechos Humanos Federal (CNDHF)}
 \usage{
 cndhf(year, modulo, tema = NULL, tabla = NULL)
 }

@@ -1,4 +1,4 @@
-#' Encuesta Telefónica de Ocupación y Empleo
+#' Encuesta Telefónica de Ocupación y Empleo (ETOE)
 #'
 #' Descarga las tablas de un mes de la Encuesta Telefónica de Ocupación y Empleo (ETOE), que el INEGI levantó en abril, mayo y junio de 2020, y las devuelve por separado o integradas en una sola.
 #'

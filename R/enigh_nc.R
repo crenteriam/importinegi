@@ -1,4 +1,4 @@
-#' Encuesta Nacional de Ingresos y Gastos de los Hogares, Nueva construcción
+#' Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), Nueva construcción
 #'
 #' Descarga las tablas de la Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH) en su Nueva construcción, de 2008 a 2014, y las devuelve como data.frame.
 #'
@@ -71,7 +71,7 @@
 #' factores = tablas$hogares[, c("FOLIOVIV", "FOLIOHOG", "FACTOR_HOG")]
 #' personas = merge(tablas$poblacion, factores, by = c("FOLIOVIV", "FOLIOHOG"))
 #'
-#' # Consulta la dirección del descriptor de archivos de la edición
+#' # Consulta la dirección del descriptor de archivos
 #' attr(concentrado, "descriptor")
 #' }
 #'

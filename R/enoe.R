@@ -1,4 +1,4 @@
-#' Encuesta Nacional de Ocupación y Empleo
+#' Encuesta Nacional de Ocupación y Empleo (ENOE)
 #'
 #' Descarga las tablas de un trimestre de la Encuesta Nacional de Ocupación y Empleo (ENOE), de 2005 a 2026, y las devuelve por separado o integradas en una sola.
 #'

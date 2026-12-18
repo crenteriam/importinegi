@@ -2,7 +2,7 @@
 % Please edit documentation in R/enigh_nc.R
 \name{enigh_nc}
 \alias{enigh_nc}
-\title{Encuesta Nacional de Ingresos y Gastos de los Hogares, Nueva construcción}
+\title{Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), Nueva construcción}
 \usage{
 enigh_nc(year, estado = NULL, tabla = "concentrado")
 }
@@ -93,7 +93,7 @@ tablas = enigh_nc(2014, tabla = c("hogares", "poblacion"))
 factores = tablas$hogares[, c("FOLIOVIV", "FOLIOHOG", "FACTOR_HOG")]
 personas = merge(tablas$poblacion, factores, by = c("FOLIOVIV", "FOLIOHOG"))
 
-# Consulta la dirección del descriptor de archivos de la edición
+# Consulta la dirección del descriptor de archivos
 attr(concentrado, "descriptor")
 }
 

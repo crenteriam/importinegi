@@ -2,7 +2,7 @@
 % Please edit documentation in R/etoe.R
 \name{etoe}
 \alias{etoe}
-\title{Encuesta Telefónica de Ocupación y Empleo}
+\title{Encuesta Telefónica de Ocupación y Empleo (ETOE)}
 \usage{
 etoe(
   year,

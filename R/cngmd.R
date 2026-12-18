@@ -1,4 +1,4 @@
-#' Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México
+#' Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD)
 #'
 #' Descarga las bases de datos del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD), de 2011 a 2025, y devuelve las tablas del tema que se indique.
 #'

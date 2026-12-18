@@ -2,7 +2,7 @@
 % Please edit documentation in R/sig_rnc.R
 \name{sig_rnc}
 \alias{sig_rnc}
-\title{Red Nacional de Caminos}
+\title{Red Nacional de Caminos (RNC)}
 \usage{
 sig_rnc(year, capa)
 }
