@@ -98,3 +98,110 @@ test_that("revisar_llamada() distingue las llamadas validas de las que no lo son
   expect_match(revisar_llamada(quote(cpv_censo(2020, base = "inexistente"))), "inexistente")
   expect_match(revisar_llamada(quote(enoe(2024, "trim9"))), "trim9")
 })
+
+# --- Las vinetas, el README, el sitio y la cita dicen lo mismo ---------------
+#
+# Desde la 2.0.0 hay una guia general (importinegi.Rmd) y una vineta por
+# familia de proyectos. Estas pruebas cuidan que cada vineta tenga su titulo y
+# su descripcion, que la guia general, el README y el indice del sitio las
+# enlacen todas, que la ayuda remita a vinetas que existen y que CITATION.cff
+# no se quede atras de DESCRIPTION.
+
+vinetas_fuente <- function(raiz) {
+  archivos <- list.files(file.path(raiz, "vignettes"), pattern = "[.]Rmd$", full.names = TRUE)
+  stats::setNames(lapply(archivos, leer_utf8), sub("[.]Rmd$", "", basename(archivos)))
+}
+
+test_that("cada vineta tiene titulo, entrada de indice y descripcion", {
+  skip_on_cran()
+  raiz <- raiz_fuente()
+  skip_if(is.null(raiz), "El codigo fuente del paquete no esta disponible")
+  vinetas <- vinetas_fuente(raiz)
+  expect_true("importinegi" %in% names(vinetas))
+  expect_gte(length(vinetas), 6)
+  titulos <- character()
+  for (nombre in names(vinetas)) {
+    lineas <- vinetas[[nombre]]
+    titulo <- sub('^title: "(.*)"$', "\\1", grep("^title: ", lineas, value = TRUE))
+    entrada <- sub("^ *%\\\\VignetteIndexEntry\\{(.*)\\}$", "\\1", grep("VignetteIndexEntry", lineas, value = TRUE))
+    expect_length(titulo, 1)
+    # R advierte al construir la vineta si el titulo y la entrada difieren
+    expect_identical(entrada, titulo, info = nombre)
+    expect_true(any(grepl("VignetteEngine\\{knitr::rmarkdown\\}", lineas)), info = nombre)
+    inicio <- grep("^description: ", lineas)
+    expect_length(inicio, 1)
+    resto <- lineas[-seq_len(inicio)]
+    descripcion <- paste(trimws(resto[seq_len(which(!grepl("^  ", resto))[1] - 1)]), collapse = " ")
+    # Los buscadores muestran unos 160 caracteres de la descripcion
+    expect_gt(nchar(descripcion), 50)
+    expect_lte(nchar(descripcion), 160)
+    titulos <- c(titulos, titulo)
+  }
+  expect_identical(anyDuplicated(titulos), 0L)
+})
+
+test_that("la guia general, el README y el sitio enlazan a todas las vinetas", {
+  skip_on_cran()
+  raiz <- raiz_fuente()
+  skip_if(is.null(raiz), "El codigo fuente del paquete no esta disponible")
+  vinetas <- vapply(vinetas_fuente(raiz), paste, character(1), collapse = "\n")
+  familias <- setdiff(names(vinetas), "importinegi")
+  for (nombre in familias) {
+    expect_match(vinetas[["importinegi"]], paste0("](", nombre, ".html)"), fixed = TRUE, info = nombre)
+    expect_match(vinetas[["importinegi"]], paste0('vignette("', nombre, '")'), fixed = TRUE, info = nombre)
+    # Cada vineta de familia remite a la guia general
+    expect_match(vinetas[[nombre]], "](importinegi.html)", fixed = TRUE, info = nombre)
+  }
+  readme <- file.path(raiz, "README.md")
+  if (file.exists(readme)) {
+    texto <- paste(leer_utf8(readme), collapse = "\n")
+    for (nombre in familias) {
+      expect_match(texto, paste0("/articles/", nombre, ".html"), fixed = TRUE, info = nombre)
+    }
+  }
+  # _pkgdown.yml no va en el paquete construido
+  sitio <- file.path(raiz, "_pkgdown.yml")
+  if (file.exists(sitio)) {
+    listadas <- trimws(sub("^ *- ", "", grep("^  - ", leer_utf8(sitio), value = TRUE)))
+    expect_identical(setdiff(names(vinetas), listadas), character())
+  }
+})
+
+test_that("la ayuda remite a vinetas que existen", {
+  skip_on_cran()
+  raiz <- raiz_fuente()
+  skip_if(is.null(raiz), "El codigo fuente del paquete no esta disponible")
+  vinetas <- names(vinetas_fuente(raiz))
+  paginas <- list.files(file.path(raiz, "man"), pattern = "[.]Rd$", full.names = TRUE)
+  expect_gte(length(paginas), 15)
+  for (pagina in paginas) {
+    texto <- paste(leer_utf8(pagina), collapse = "\n")
+    citadas <- regmatches(texto, gregexpr('vignette\\("[^"]+"\\)', texto))[[1]]
+    # Todas las paginas remiten al menos a una vineta
+    expect_gte(length(citadas), 1, label = basename(pagina))
+    nombres <- sub('^vignette\\("([^"]+)"\\)$', "\\1", citadas)
+    expect_identical(setdiff(nombres, vinetas), character(), info = basename(pagina))
+  }
+})
+
+test_that("CITATION.cff lleva la version, el titulo, el DOI y las palabras clave del paquete", {
+  skip_on_cran()
+  raiz <- raiz_fuente()
+  skip_if(is.null(raiz), "El codigo fuente del paquete no esta disponible")
+  archivo <- file.path(raiz, "CITATION.cff")
+  # CITATION.cff no va en el paquete construido
+  skip_if(!file.exists(archivo), "CITATION.cff no se incluye en esta copia del paquete")
+  campo <- function(lineas, nombre) {
+    valor <- sub(paste0("^", nombre, ": *"), "", grep(paste0("^", nombre, ": "), lineas, value = TRUE))
+    gsub('^"|"$', "", valor)
+  }
+  cff <- leer_utf8(archivo)
+  descripcion <- leer_utf8(file.path(raiz, "DESCRIPTION"))
+  expect_identical(campo(cff, "version"), campo(descripcion, "Version"))
+  expect_identical(campo(cff, "title"), paste0(campo(descripcion, "Package"), ": ", campo(descripcion, "Title")))
+  cita <- paste(leer_utf8(file.path(raiz, "inst", "CITATION")), collapse = "\n")
+  expect_match(cita, campo(cff, "doi"), fixed = TRUE)
+  claves_cff <- sub("^  - ", "", grep("^  - [a-z-]+$", cff, value = TRUE))
+  claves <- read.dcf(file.path(raiz, "DESCRIPTION"), fields = "X-schema.org-keywords")[1, 1]
+  expect_identical(claves_cff, trimws(strsplit(gsub("\n", " ", claves), ",")[[1]]))
+})

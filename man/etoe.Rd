@@ -30,7 +30,7 @@ etoe(
 Con \code{integrar = FALSE}, una lista con las cinco tablas en formato data.frame, con los nombres \code{coe1}, \code{coe2}, \code{hog}, \code{sdem} y \code{viv}. Si en \code{tabla} se indica una sola tabla, un data.frame; si se indican varias, una lista con esas tablas, en el orden indicado. Con \code{integrar = TRUE}, un data.frame. El resultado tiene los atributos \code{"fuente"} y \code{"llave"}.
 }
 \description{
-Descarga las tablas de un mes de la Encuesta Telefónica de Ocupación y Empleo (ETOE), que el INEGI levantó en abril, mayo y junio de 2020, y las devuelve por separado o integradas en una sola.
+Descarga los microdatos de un mes de la Encuesta Telefónica de Ocupación y Empleo (ETOE), que el INEGI levantó en abril, mayo y junio de 2020, y devuelve sus tablas por separado o integradas en una sola.
 }
 \details{
 La ETOE es un proyecto estadístico de encuestas en hogares especializado en información sobre el mercado laboral. El INEGI la levantó en abril, mayo y junio de 2020, cuando suspendió las entrevistas en las viviendas de la Encuesta Nacional de Ocupación y Empleo (ENOE) por la emergencia sanitaria de COVID-19. La ETOE provee información mensual sobre la fuerza laboral, la ocupación, subocupación y desocupación de los miembros del hogar encuestado, y cubre el segundo trimestre de 2020, que la ENOE no tiene (ver \code{\link{enoe}}).
@@ -67,7 +67,7 @@ Salvo por los ponderadores, las tablas de abril y mayo tienen las mismas columna
 
 Como en \code{\link{enoe}}, los nombres de las columnas son los del INEGI, en mayúsculas, las columnas conservan el tipo que les da el INEGI y los datos que deja en blanco se devuelven como \code{NA}.
 
-Ninguna columna indica el mes: \code{PER} vale \code{"220"} (segundo trimestre de 2020) en los tres meses. Para apilar varios meses hay que agregar antes una columna con el mes (la viñeta del paquete tiene un ejemplo); para apilar junio con abril o mayo hay que igualar además sus columnas, porque las de junio no son las mismas. La muestra es un panel: cuatro de cada cinco viviendas están en los tres meses, así que al apilar los meses, las mismas viviendas, hogares y residentes aparecen varias veces.
+Ninguna columna indica el mes: \code{PER} vale \code{"220"} (segundo trimestre de 2020) en los tres meses. Para apilar varios meses hay que agregar antes una columna con el mes (la viñeta \code{vignette("enoe-etoe")} tiene un ejemplo); para apilar junio con abril o mayo hay que igualar además sus columnas, porque las de junio no son las mismas. La muestra es un panel: cuatro de cada cinco viviendas están en los tres meses, así que al apilar los meses, las mismas viviendas, hogares y residentes aparecen varias veces.
 }
 
 \examples{
@@ -95,5 +95,5 @@ attr(mayo.conapo, "fuente")
 }
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin descargar nada, los meses disponibles y cuánto pesan. \code{\link{enoe}} para la Encuesta Nacional de Ocupación y Empleo, con la que comparte tablas, llaves y reglas de integración. \code{\link{catalogo_inegi}} para la documentación de la encuesta en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
+\code{\link{bases_importinegi}} para consultar, sin descargar nada, los meses disponibles y cuánto pesan. \code{\link{enoe}} para la Encuesta Nacional de Ocupación y Empleo, con la que comparte tablas, llaves y reglas de integración. \code{\link{catalogo_inegi}} para la documentación de la encuesta en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("enoe-etoe")} explica la función con ejemplos.
 }

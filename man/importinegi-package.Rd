@@ -57,7 +57,7 @@ Las funciones de descarga comparten cinco opciones, que se cambian con \code{opt
 \item \code{importinegi.cache}: con \code{TRUE}, las descargas se guardan en una carpeta y las siguientes llamadas, en esa sesión o en otra, usan esa copia (por omisión, \code{FALSE}).
 \item \code{importinegi.cache_dir}: carpeta de la copia local (por omisión, \code{tools::R_user_dir("importinegi", which = "cache")}).
 }
-Por ejemplo, \code{options(importinegi.timeout = 14400)} amplía a cuatro horas el tiempo máximo de cada descarga. La copia local no se actualiza sola: para descargar de nuevo un archivo, se borra de esa carpeta. La viñeta lo explica en la sección de configuración de la sesión.
+Por ejemplo, \code{options(importinegi.timeout = 14400)} amplía a cuatro horas el tiempo máximo de cada descarga. La copia local no se actualiza sola: para descargar de nuevo un archivo, se borra de esa carpeta. La guía general, \code{vignette("importinegi")}, lo explica en la sección de configuración de la sesión.
 }
 
 \section{Paquetes opcionales}{
@@ -69,7 +69,7 @@ Las funciones \code{\link{sig_mg}} y \code{\link{sig_rnc}} requieren el paquete 
 \section{Guía de uso}{
 
 
-La viñeta del paquete explica la sintaxis de las funciones con ejemplos: \code{vignette("importinegi")}.
+La guía general del paquete, \code{vignette("importinegi")}, explica la configuración de la sesión y la sintaxis de las funciones. Cada familia de proyectos tiene su propia viñeta, con ejemplos: \code{vignette("censo-poblacion-vivienda")}, \code{vignette("enigh")}, \code{vignette("enoe-etoe")}, \code{vignette("capas-geograficas")} y \code{vignette("censos-gobierno")}.
 }
 
 \seealso{

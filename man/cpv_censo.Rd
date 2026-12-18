@@ -102,5 +102,5 @@ attr(iter, "fuente")
 
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin descargar nada, qué bases existen para cada censo y cuánto pesan. \code{\link{cpv_conteo}} y \code{\link{cpv_intercensal}} para los Conteos y las Encuestas Intercensales. \code{\link{catalogo_inegi}} para consultar la documentación de cada censo en la Red Nacional de Metadatos (por ejemplo, \code{catalogo_inegi(buscar = "censo de poblacion")}). \code{\link{importinegi}} para las opciones de descarga. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con más ejemplos.
+\code{\link{bases_importinegi}} para consultar, sin descargar nada, qué bases existen para cada censo y cuánto pesan. \code{\link{cpv_conteo}} y \code{\link{cpv_intercensal}} para los Conteos y las Encuestas Intercensales. \code{\link{catalogo_inegi}} para consultar la documentación de cada censo en la Red Nacional de Metadatos (por ejemplo, \code{catalogo_inegi(buscar = "censo de poblacion")}). \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censo-poblacion-vivienda")} explica la función con más ejemplos.
 }

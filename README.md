@@ -6,7 +6,7 @@
  
 ## Introducción
 
-`importinegi` es un paquete de R para descargar y gestionar bases de datos abiertas del INEGI. El paquete facilita la búsqueda, descarga y gestión de los datos abiertos del INEGI.
+`importinegi` es un paquete de R para descargar y gestionar bases de datos abiertas del INEGI. El paquete facilita la búsqueda, descarga y gestión de los datos abiertos del INEGI: microdatos y resultados de censos y encuestas, y capas geográficas para hacer mapas.
 
 La versión `2.0.0`, la última versión estable en CRAN, descarga los datos de los siguientes proyectos estadísticos, ordenados según los programas de información del INEGI:
 
@@ -46,16 +46,28 @@ install.packages("importinegi")
 library(importinegi)
 ```
 
-Versión en desarrollo `2.1.0` (desde GitHub):
+Versión en desarrollo `2.1.0`, en binario para Windows, macOS y Linux (desde R-universe):
 ```
-install.packages("devtools")
-devtools::install_github("crenteriam/importinegi")
-library(importinegi)
+install.packages("importinegi", repos = c("https://crenteriam.r-universe.dev", "https://cloud.r-project.org"))
+```
+
+Versión en desarrollo `2.1.0`, desde el código fuente (GitHub):
+```
+install.packages("pak")
+pak::pak("crenteriam/importinegi")
 ```
 
 El paquete requiere R 4.1 o posterior. Las funciones de capas geográficas `sig_mg()` y `sig_rnc()` necesitan, además, el paquete `sf`, que se instala aparte con `install.packages("sf")`. La base de datos `"resultados"` de `cpv_intercensal()` necesita el paquete `readxl`, que se instala aparte con `install.packages("readxl")`.
 
-La sintaxis de las funciones, con ejemplos, se explica en `vignette("importinegi")`.
+## Documentación
+
+La guía general del paquete, `vignette("importinegi")`, explica la configuración de la sesión y la sintaxis de las funciones. Cada familia de proyectos tiene su propia viñeta, con ejemplos:
+
+- [Censo de Población y Vivienda, Conteo y Encuesta Intercensal](https://crenteriam.github.io/importinegi/articles/censo-poblacion-vivienda.html): `vignette("censo-poblacion-vivienda")`
+- [Microdatos de la ENIGH](https://crenteriam.github.io/importinegi/articles/enigh.html): `vignette("enigh")`
+- [Microdatos de la ENOE y la ETOE](https://crenteriam.github.io/importinegi/articles/enoe-etoe.html): `vignette("enoe-etoe")`
+- [Mapas de México con el Marco Geoestadístico y la Red Nacional de Caminos](https://crenteriam.github.io/importinegi/articles/capas-geograficas.html): `vignette("capas-geograficas")`
+- [Censos Nacionales de Gobierno](https://crenteriam.github.io/importinegi/articles/censos-gobierno.html): `vignette("censos-gobierno")`
 
 ## Cómo citar
 

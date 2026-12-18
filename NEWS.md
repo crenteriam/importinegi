@@ -94,7 +94,7 @@ En las funciones de descarga:
 
 ## Documentacion
 
-* La ayuda de cada funcion y la viñeta se reescribieron, en español. La viñeta se organiza por programa de informacion del INEGI y explica las opciones de descarga.
+* La ayuda de cada funcion y las viñetas se reescribieron, en español. La guia general, `vignette("importinegi")`, explica las opciones de descarga y la sintaxis de las funciones. Cada familia de proyectos tiene su propia viñeta, con ejemplos: `vignette("censo-poblacion-vivienda")`, `vignette("enigh")`, `vignette("enoe-etoe")`, `vignette("capas-geograficas")` y `vignette("censos-gobierno")`.
 * `?importinegi` lista las funciones del paquete y describe sus opciones.
 * El titulo y la descripcion del paquete estan en español.
 

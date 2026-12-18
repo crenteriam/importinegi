@@ -42,3 +42,22 @@ reference:
   contents:
   - cngmd
   - cndhf
+
+articles:
+- title: Guía general
+  contents:
+  - importinegi
+- title: Información Demográfica y Social
+  navbar: ~
+  contents:
+  - censo-poblacion-vivienda
+  - enigh
+  - enoe-etoe
+- title: Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano
+  navbar: ~
+  contents:
+  - capas-geograficas
+- title: Información de Gobierno, Seguridad Pública e Impartición de Justicia
+  navbar: ~
+  contents:
+  - censos-gobierno

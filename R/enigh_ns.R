@@ -1,6 +1,6 @@
 #' Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), Nueva serie
 #'
-#' Descarga las tablas de la Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH) en su Nueva serie, de 2016 a 2024, de todo el país o de las entidades federativas que se indiquen, y las devuelve como data.frame.
+#' Descarga los microdatos de la Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH) en su Nueva serie, de 2016 a 2024, de todo el país o de las entidades federativas que se indiquen, y los devuelve como data.frame.
 #'
 #' La ENIGH provee información estadística sobre los ingresos y los gastos de los hogares en cuanto a su monto, procedencia y distribución, y sobre las características sociodemográficas y ocupacionales de sus integrantes. El INEGI la publica en tres series. La Nueva serie comienza en 2016. Su diseño es distinto del de las ediciones anteriores: la muestra es mayor (de 70,000 a 91,000 hogares, según la edición) y su cobertura es nacional y por entidad federativa. El INEGI no la considera comparable con las ediciones de 2014 y anteriores.
 #'
@@ -74,7 +74,7 @@
 #' }
 #'
 #' @return Si se indica una sola tabla, un data.frame. Si se indican varias, una lista con un data.frame por tabla, cada uno con el nombre de su tabla. El atributo \code{"fuente"} contiene la dirección de los archivos descargados y el atributo \code{"descriptor"}, la dirección del descriptor de archivos de la edición.
-#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, las tablas de cada edición y cuánto pesan. \code{\link{enigh_nc}} para la Nueva construcción de la ENIGH, de 2008 a 2014, y \code{\link{enigh_tradicional}} para la serie tradicional, de 1984 a 2014. \code{\link{catalogo_inegi}} para la documentación de la encuesta en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
+#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, las tablas de cada edición y cuánto pesan. \code{\link{enigh_nc}} para la Nueva construcción de la ENIGH, de 2008 a 2014, y \code{\link{enigh_tradicional}} para la serie tradicional, de 1984 a 2014. \code{\link{catalogo_inegi}} para la documentación de la encuesta en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("enigh")} explica la función con ejemplos.
 #' @export
 
 enigh_ns <- function(year, estado = NULL, tabla = "concentrado") {
