@@ -32,7 +32,7 @@ Todavía no hay funciones para los proyectos de este programa. Se incorporarán 
 
 ### Información de Gobierno, Seguridad Pública e Impartición de Justicia
 
-- Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (2011-2025), con la función `cngmd()`
+- Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD) (2011-2025), con la función `cngmd()`
 - Censo Nacional de Derechos Humanos Federal (CNDHF) (2017-2025), con la función `cndhf()`
 
 La función `bases_importinegi()` muestra los años, las bases de datos y las tablas que se pueden descargar con estas funciones. La función `catalogo_inegi()` consulta el catálogo de proyectos estadísticos del INEGI y da acceso a la documentación de cada proyecto.
