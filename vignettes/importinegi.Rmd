@@ -9,7 +9,7 @@ output:
   rmarkdown::html_vignette:
     fig_caption: yes
 vignette: >
-  %\VignetteEngine{knitr::knitr}
+  %\VignetteEngine{knitr::rmarkdown}
   %\VignetteIndexEntry{importinegi: Descargar y gestionar bases de datos del INEGI}
   %\VignetteEncoding{UTF-8}
 ---
