@@ -1,8 +1,10 @@
+# importinegi: descargar datos del INEGI en R
+
 <!-- badges: start -->
 [![](https://www.r-pkg.org/badges/version-last-release/importinegi)](https://cran.r-project.org/package=importinegi) [![](https://cranlogs.r-pkg.org/badges/importinegi)](https://cran.r-project.org/package=importinegi) [![R-CMD-check](https://github.com/crenteriam/importinegi/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/crenteriam/importinegi/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
  
-## Introduccion
+## Introducción
 
 `importinegi` es un paquete de R para descargar y gestionar bases de datos abiertas del INEGI. El paquete facilita la búsqueda, descarga y gestión de los datos abiertos del INEGI.
 
@@ -37,7 +39,7 @@ La función `bases_importinegi()` muestra los años, las bases de datos y las ta
 
 La versión `2.1.0` está en desarrollo en este repositorio.
 
-## Instalacion
+## Instalación
 
 ```
 install.packages("importinegi")

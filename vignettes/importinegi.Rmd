@@ -1,5 +1,8 @@
 ---
 title: "importinegi: Descargar y gestionar bases de datos del INEGI"
+description: >-
+  Guía de importinegi: configuración de la sesión, sintaxis de las funciones y
+  ejemplos para descargar los censos, encuestas y capas geográficas del INEGI.
 author: "Cesar Renteria"
 date: "`r Sys.Date()`"
 output:
