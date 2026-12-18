@@ -5,6 +5,11 @@ on:
     branches: [main, master]
   pull_request:
   workflow_dispatch:
+    inputs:
+      como_cran:
+        description: 'Solo la comprobacion como la hace CRAN: R-devel, manual en PDF, sin NOT_CRAN, direcciones y sin paquetes sugeridos'
+        type: boolean
+        default: false
 
 name: R-CMD-check.yaml
 
@@ -12,6 +17,7 @@ permissions: read-all
 
 jobs:
   R-CMD-check:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.como_cran }}
     runs-on: ${{ matrix.config.os }}
 
     name: ${{ matrix.config.os }} (${{ matrix.config.r }})
@@ -54,3 +60,73 @@ jobs:
         with:
           upload-snapshots: true
           build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'
+
+  # Comprobacion como la hace CRAN al recibir un envio (fase 5 de la revision).
+  # La matriz de arriba no la cubre: corre con NOT_CRAN, sin el manual en PDF y
+  # sin las comprobaciones de envio (direcciones, DESCRIPTION). Se lanza a mano:
+  # gh workflow run R-CMD-check.yaml --ref <rama> -f como_cran=true
+  como-cran:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.como_cran }}
+    runs-on: ubuntu-latest
+    name: como CRAN (R-devel)
+    timeout-minutes: 60
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_KEEP_PKG_SOURCE: yes
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: 'devel'
+          http-user-agent: 'release'
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          needs: check
+
+      - name: LaTeX y herramientas para el manual
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended texlive-fonts-extra texinfo qpdf ghostscript tidy
+
+      - name: Construir el paquete
+        run: |
+          cd "$RUNNER_TEMP"
+          R CMD build "$GITHUB_WORKSPACE"
+          ls -l importinegi_*.tar.gz
+
+      # setup-r define NOT_CRAN=true para todo el trabajo: aqui se quita, para
+      # que las pruebas corran como en CRAN.
+      - name: R CMD check --as-cran, con el manual y las comprobaciones de envio
+        run: |
+          cd "$RUNNER_TEMP"
+          unset NOT_CRAN
+          export _R_CHECK_CRAN_INCOMING_=true _R_CHECK_CRAN_INCOMING_REMOTE_=true
+          R CMD check --as-cran --timings importinegi_*.tar.gz || true
+          mv importinegi.Rcheck como-cran.Rcheck
+          cat como-cran.Rcheck/00check.log
+          echo "@@ tiempos de los ejemplos"
+          cat como-cran.Rcheck/importinegi-Ex.timings
+          echo "@@ pruebas"
+          tail -n 6 como-cran.Rcheck/tests/testthat.Rout*
+
+      - name: R CMD check sin paquetes sugeridos
+        run: |
+          cd "$RUNNER_TEMP"
+          unset NOT_CRAN
+          _R_CHECK_DEPENDS_ONLY_=true R CMD check --no-manual importinegi_*.tar.gz || true
+          mv importinegi.Rcheck sin-sugeridos.Rcheck
+          cat sin-sugeridos.Rcheck/00check.log
+          echo "@@ pruebas"
+          tail -n 6 sin-sugeridos.Rcheck/tests/testthat.Rout*
+
+      - name: Resultado
+        run: |
+          cd "$RUNNER_TEMP"
+          grep -H "^Status" como-cran.Rcheck/00check.log sin-sugeridos.Rcheck/00check.log | tee estados.txt
+          if grep -q "ERROR\|WARNING" estados.txt; then exit 1; fi
