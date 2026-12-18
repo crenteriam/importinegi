@@ -16,8 +16,8 @@ La versión `2.0.0`, la última versión estable en CRAN, descarga los datos de 
 - Conteo de Población y Vivienda (1995 y 2005), con la función `cpv_conteo()`
 - Encuesta Intercensal (2015 y 2025), con la función `cpv_intercensal()`
 - Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), serie tradicional (1984-2014), con la función `enigh_tradicional()`
-- Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), Nueva Construcción (2008-2014), con la función `enigh_nc()`
-- Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), Nueva Serie (2016-2024), con la función `enigh_ns()`
+- Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), Nueva construcción (2008-2014), con la función `enigh_nc()`
+- Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), Nueva serie (2016-2024), con la función `enigh_ns()`
 - Encuesta Nacional de Ocupación y Empleo (ENOE), trimestral (2005-2026), con la función `enoe()`
 - Encuesta Telefónica de Ocupación y Empleo (ETOE), mensual (abril, mayo y junio de 2020), con la función `etoe()`
 

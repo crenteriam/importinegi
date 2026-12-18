@@ -20,7 +20,7 @@ Si se indica una sola tabla, un data.frame. Si se indican varias, una lista con 
 Descarga las tablas de la Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH) en su Nueva serie, de 2016 a 2024, de todo el país o de las entidades federativas que se indiquen, y las devuelve como data.frame.
 }
 \details{
-La ENIGH provee información estadística sobre los ingresos y los gastos de los hogares en cuanto a su monto, procedencia y distribución, y sobre las características sociodemográficas y ocupacionales de sus integrantes. El INEGI la publica en tres series. La Nueva serie comienza en 2016. Su diseño es distinto del de las ediciones anteriores: la muestra es mayor (de 70 000 a 91 000 hogares, según la edición) y su cobertura es nacional y por entidad federativa. El INEGI no la considera comparable con las ediciones de 2014 y anteriores.
+La ENIGH provee información estadística sobre los ingresos y los gastos de los hogares en cuanto a su monto, procedencia y distribución, y sobre las características sociodemográficas y ocupacionales de sus integrantes. El INEGI la publica en tres series. La Nueva serie comienza en 2016. Su diseño es distinto del de las ediciones anteriores: la muestra es mayor (de 70,000 a 91,000 hogares, según la edición) y su cobertura es nacional y por entidad federativa. El INEGI no la considera comparable con las ediciones de 2014 y anteriores.
 
 Las tablas continúan la estructura de la Nueva construcción de 2012 y 2014: las ediciones de 2016 y 2018 tienen las mismas doce tablas, con casi las mismas columnas, y desde 2020 hay cinco tablas más. El argumento \code{tabla} elige cuáles se descargan; las que no indican edición están en las cinco:
 \describe{
@@ -79,7 +79,7 @@ ediciones = bases_importinegi("enigh_ns")
 concentrado = enigh_ns(year = 2024)
 
 # Descarga el concentrado de los hogares de Jalisco
-jalisco = enigh_ns(year = 2024, tabla = "concentrado", estado = "Jalisco")
+jalisco = enigh_ns(year = 2024, estado = "Jalisco", tabla = "concentrado")
 
 # Descarga dos tablas de la ENIGH 2022 y extrae una
 tablas = enigh_ns(year = 2022, tabla = c("poblacion", "ingresos"))

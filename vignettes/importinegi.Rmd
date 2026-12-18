@@ -21,7 +21,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-El paquete de R `importinegi` fue creado para facilitar la descarga y uso de las bases de datos públicas del INEGI. Entre otras ventajas, este paquete permite integrar múltiples bases de  datos con un identificador único en común, consolidar los datos en diferentes niveles de agregación (p. ej. vivienda, localidad, municipio o entidad federativa), o automatizar la codificación de valores perdidos en el sistema de R `NA`).
+El paquete de R `importinegi` fue creado para facilitar la descarga y uso de las bases de datos públicas del INEGI. Entre otras ventajas, este paquete permite integrar múltiples bases de  datos con un identificador único en común, consolidar los datos en diferentes niveles de agregación (p. ej. vivienda, localidad, municipio o entidad federativa), o automatizar la codificación de valores perdidos en el sistema de R (`NA`).
 
 La versión `2.0.0` permite descargar y gestionar las bases de datos de los siguientes proyectos estadísticos del INEGI, ordenados según sus programas de información:
 
@@ -41,7 +41,7 @@ La versión `2.0.0` permite descargar y gestionar las bases de datos de los sigu
 
 La versión `2.0.0` requiere R 4.1 o posterior. Las funciones de información georreferenciada `sig_mg()` y `sig_rnc()` necesitan, además, el paquete `sf`, que no se instala junto con `importinegi`. Para instalarlo, se utiliza `install.packages("sf")`. De la misma forma, la base `resultados` de `cpv_intercensal()` necesita el paquete `readxl`, que se instala con `install.packages("readxl")`.
 
-# Configuracion de la sesion
+# Configuración de la sesión
 
 Las funciones de descarga comparten cinco opciones de R, que se cambian con `options()` y se aplican a todas las descargas de la sesión. No es necesario cambiarlas para utilizar el paquete.
 
@@ -68,15 +68,15 @@ Las opciones duran lo que dura la sesión de R; para aplicarlas en todas las ses
 
 # Sintaxis
 
-El nombre de cada función representa las palabras clave o siglas del proyecto INEGI (por ejemplo, `cngmd()` o `enoe()`). En ocasiones, esta nomenclatura es seguida por una característica específica del proyecto estadístico. Por ejemplo, la función `enigh_nc()` descarga la ENIGH de la serie Nueva Construcción. En otros casos, una sola función da acceso a todas las bases de datos del proyecto estadístico. Por ejemplo, el Censo de Población y Vivienda se puede acceder a través de varios tipos de bases de datos, siendo ITER una de ellas. Todas se descargan con la función `cpv_censo()`, que tiene un parámetro para elegir la base de datos.
+El nombre de cada función representa las palabras clave o siglas del proyecto INEGI (por ejemplo, `cngmd()` o `enoe()`). En ocasiones, esta nomenclatura es seguida por una característica específica del proyecto estadístico. Por ejemplo, la función `enigh_nc()` descarga la ENIGH de la serie Nueva construcción. En otros casos, una sola función da acceso a todas las bases de datos del proyecto estadístico. Por ejemplo, el Censo de Población y Vivienda se puede acceder a través de varios tipos de bases de datos, siendo ITER una de ellas. Todas se descargan con la función `cpv_censo()`, que tiene un parámetro para elegir la base de datos.
 
 En el caso de la información georreferenciada, el nombre de la función comienza con las siglas Sistema de Información Georreferenciada (SIG). Estas siglas son sucedidas por las siglas del proyecto geoestadístico. Por ejemplo, la función para acceder a los datos de la Red Nacional de Caminos es `sig_rnc()` y la del Marco Geoestadístico, `sig_mg()`.
 
 Las funciones de descarga devuelven los nombres de las columnas en mayúsculas, también cuando el INEGI los publica en minúsculas. La excepción son las dos funciones de consulta que se describen a continuación, `catalogo_inegi()` y `bases_importinegi()`, cuyas columnas van en minúsculas.
 
-## Catalogo de proyectos estadisticos
+## Catálogo de proyectos estadísticos
 
-Existe una función especial, `catalogo_inegi()`, que permite explorar el catálogo de proyectos estadísticos del INEGI, así como la documentación completa de cada base de datos y proyecto estadístico del INEGI. La función accede a la Red Nacional de Metadatos (RNM), que es una plataforma de difusión y consulta de los metadatos de cada proyecto estadístico del INEGI. La sintaxis de esta función es sencilla. La función tiene tres parámetros, todos opcionales. Con el número del proyecto estadístico (`id`) se consulta su documentación. En el siguiente bloque de código, se accede (a través del navegador por omisión del sistema operativo) a la documentación del proyecto estadístico "Censo Nacional de Derechos Humanos Estatal 2018" a través de su número de proyecto estadístico.
+Existe una función especial, `catalogo_inegi()`, que permite explorar el catálogo de proyectos estadísticos del INEGI, así como la documentación completa de cada base de datos y proyecto estadístico del INEGI. La función accede a la Red Nacional de Metadatos (RNM), que es una plataforma de difusión y consulta de los metadatos de cada proyecto estadístico del INEGI. La sintaxis de esta función es sencilla. La función tiene tres parámetros, todos opcionales. Con el número del proyecto estadístico (`id`) se consulta su documentación. En el siguiente bloque de código, se accede (a través del navegador predeterminado del sistema operativo) a la documentación del proyecto estadístico "Censo Nacional de Derechos Humanos Estatal 2018" a través de su número de proyecto estadístico.
 
 ```{r, eval = FALSE}
 # Accede a la documentación del Censo Nacional de Derechos Humanos Estatal 2018
@@ -142,11 +142,11 @@ bases.censo = bases_importinegi(proyecto = "cpv_censo")
 bases.censo2020 = bases_importinegi(proyecto = "cpv_censo", year = 2020)
 ```
 
-La información proviene del registro de archivos del INEGI que se distribuye con el paquete, que es el mismo que utilizan las funciones de descarga. Por lo tanto, la función muestra los archivos que existían cuando se generó el registro; los archivos que el INEGI publique posteriormente aparecerán al actualizar el paquete. En esta versión, la función incluye las bases de datos del Censo y del Conteo de Población y Vivienda, de la Encuesta Intercensal, del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México, del Censo Nacional de Derechos Humanos Federal, de la ENIGH (serie tradicional, Nueva Construcción y Nueva Serie), de la ENOE y de la ETOE, así como las ediciones del Marco Geoestadístico y de la Red Nacional de Caminos.
+La información proviene del registro de archivos del INEGI que se distribuye con el paquete, que es el mismo que utilizan las funciones de descarga. Por lo tanto, la función muestra los archivos que existían cuando se generó el registro; los archivos que el INEGI publique posteriormente aparecerán al actualizar el paquete. En esta versión, la función incluye las bases de datos del Censo y del Conteo de Población y Vivienda, de la Encuesta Intercensal, de la ENIGH (serie tradicional, Nueva construcción y Nueva serie), de la ENOE y de la ETOE; las ediciones del Marco Geoestadístico y de la Red Nacional de Caminos, y las bases de datos del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México y del Censo Nacional de Derechos Humanos Federal.
 
-# Informacion Demografica y Social
+# Información Demográfica y Social
 
-## Censo de Poblacion y Vivienda
+## Censo de Población y Vivienda
 
 La función `cpv_censo()` descarga todas las bases de datos de los Censos de Población y Vivienda de 1990, 2000, 2010 y 2020. La sintaxis de la función tiene cinco parámetros, de los cuales solo el primero es indispensable.
 
@@ -168,7 +168,7 @@ El INEGI no publica un archivo nacional de todas las bases de datos. Las bases `
 
 El quinto parámetro es el nivel de agregación (`nivel`) y se utiliza solamente en las bases `iter` y `ageb`. Estas bases contienen, además de los datos por localidad o por manzana, los resultados agregados (totales) a nivel entidad, municipio, localidad y AGEB. Por omisión, la función devuelve solamente los datos del nivel de mayor detalle: las localidades en la base `iter` y las manzanas en la base `ageb`. Los niveles disponibles son `nacional`, `entidad`, `municipio` y `localidad` en la base `iter`, y `entidad`, `municipio`, `localidad`, `ageb` y `manzana` en la base `ageb`. Se puede indicar uno o varios niveles, o bien `todos`, que conserva todos los datos del archivo.
 
-El objetivo de este parámetro es ofrecer flexibilidad al usuario en la descarga de los datos. Al manipular este parámetro, el usuario puede limitar la descarga de datos a sólo uno de los niveles de gobierno o cualquier combinación de múltiples niveles de gobierno. En el siguiente bloque de código se presentan cuatro ejemplos de descarga de datos entre diversos niveles de gobierno.
+El objetivo de este parámetro es ofrecer flexibilidad al usuario en la descarga de los datos. Al manipular este parámetro, el usuario puede limitar la descarga de datos a solo uno de los niveles de gobierno o cualquier combinación de múltiples niveles de gobierno. En el siguiente bloque de código se presentan cuatro ejemplos de descarga de datos entre diversos niveles de gobierno.
 
 ```{r, eval = FALSE}
 # Por omisión: a nivel localidad, pero sin datos a nivel estado ni municipio
@@ -217,9 +217,9 @@ La función devuelve una base de datos (data.frame), o una lista cuando se piden
 attr(censo.jalisco, "fuente")
 ```
 
-## Conteo de Poblacion y Vivienda
+## Conteo de Población y Vivienda
 
-Los Conteos de Población y Vivienda se levantaron a la mitad del periodo entre dos censos, en 1995 y en 2005. Al igual que un censo, enumeraron a toda la población. `cpv_conteo()` descarga sus bases con los mismos argumentos que `cpv_censo()`: `year` es obligatorio y `base` elige entre `"iter"` (por omisión), `"muestra"` y, en 2005, `"viviendas"`.
+Los Conteos de Población y Vivienda se levantaron a la mitad del periodo entre dos censos, en 1995 y en 2005. Al igual que un censo, enumeraron a toda la población. `cpv_conteo()` descarga sus bases con los mismos parámetros que `cpv_censo()`: `year` es obligatorio y `base` elige entre `"iter"` (por omisión), `"muestra"` y, en 2005, `"viviendas"`.
 
 Antes de usar las muestras conviene saber que se obtuvieron de forma distinta en cada conteo:
 
@@ -249,16 +249,16 @@ personas05 = cpv_conteo(2005, base = "muestra", estado = "nacional")
 
 ## Encuesta Intercensal
 
-La Encuesta Intercensal se levanta a la mitad del periodo entre dos censos, como los Conteos, pero no entrevista a toda la población: el INEGI visita una muestra de viviendas particulares habitadas. Por eso, sus resultados son estimaciones, y cada registro de la muestra trae un factor de expansión (`FACTOR`), que indica cuántas personas o viviendas representa. `cpv_intercensal()` descarga las encuestas de 2015 y 2025 con los mismos argumentos que `cpv_censo()` y `cpv_conteo()`. El parámetro `base` elige entre `"muestra"` (por omisión), con los microdatos de la encuesta, y `"resultados"`, con los principales resultados por localidad de 50 000 y más habitantes de 2025.
+La Encuesta Intercensal se levanta a la mitad del periodo entre dos censos, como los Conteos, pero no entrevista a toda la población: el INEGI visita una muestra de viviendas particulares habitadas. Por eso, sus resultados son estimaciones, y cada registro de la muestra trae un factor de expansión (`FACTOR`), que indica cuántas personas o viviendas representa. `cpv_intercensal()` descarga las encuestas de 2015 y 2025 con los mismos parámetros que `cpv_censo()` y `cpv_conteo()`. El parámetro `base` elige entre `"muestra"` (por omisión), con los microdatos de la encuesta, y `"resultados"`, con los principales resultados por localidad de 50,000 y más habitantes de 2025.
 
 - **2015.** La encuesta se levantó del 2 al 27 de marzo de 2015, con cifras referidas al 15 de marzo. Se visitaron 7.9 millones de viviendas, de las cuales 5.9 millones estaban habitadas, y en 814 de los 2,457 municipios se visitaron todas las viviendas. La muestra tiene dos tablas: `personas` (por omisión) y `viviendas`.
 - **2025.** La encuesta se levantó del 6 de octubre al 14 de noviembre de 2025, con cifras referidas al 15 de octubre. La muestra efectiva fue de 7.3 millones de viviendas, y se planeó visitar todas las viviendas de 753 municipios: los que tenían menos de 1,300 viviendas habitadas, los de rezago social muy alto con 10 mil viviendas o menos, y aquellos donde al menos 30 % de la población habla una lengua indígena y no habla español o se reconoce afrodescendiente. La muestra tiene tres tablas: `personas` (por omisión), `viviendas` y `migrantes`, con los migrantes internacionales de cada vivienda.
 
-Las dos encuestas producen estimaciones para el país, las entidades, los municipios y las localidades de 50 000 y más habitantes. Solo captan las viviendas particulares habitadas y a sus residentes: la población en viviendas colectivas, la del Servicio Exterior Mexicano y la que no tiene vivienda no está en los microdatos.
+Las dos encuestas producen estimaciones para el país, las entidades, los municipios y las localidades de 50,000 y más habitantes. Solo captan las viviendas particulares habitadas y a sus residentes: la población en viviendas colectivas, la del Servicio Exterior Mexicano y la que no tiene vivienda no está en los microdatos.
 
 El INEGI publica la muestra de 2015 solamente por entidad y la de 2025 también en un archivo nacional. Si no se indica `estado`, `cpv_intercensal()` descarga la muestra de Aguascalientes y avisa cuánto pesaría la de todo el país. Con `estado = "nacional"`, descarga las 32 entidades de 2015 (814 MB) y las combina, o el archivo nacional de 2025 (727 MB). Cada muestra nacional tiene más de 20 millones de registros de personas, así que leerla completa puede requerir más memoria de la que tiene la mayoría de las computadoras. Como en el Censo, se pueden pedir varias tablas a la vez; en ese caso, la función devuelve una lista de R con una base de datos por tabla y descarga una sola vez el archivo de cada entidad. Para trabajar con todo el país, conviene descargar y procesar una entidad a la vez, como en el último ejemplo del siguiente bloque de código.
 
-La base `resultados` contiene las estimaciones de 341 indicadores para el país, cada entidad, cada municipio y cada localidad de 50 000 y más habitantes, con su error estándar, su intervalo de confianza al 90 % y su coeficiente de variación. Cada dominio ocupa cinco filas, una por tipo de estimación, que se identifica en la columna `ESTIMADOR`. Como en el ITER, el parámetro `nivel` elige las filas: por omisión, las localidades; con `nivel = "municipio"`, los 2,478 municipios. Esta base se publica en formato XLSX y requiere el paquete `readxl`.
+La base `resultados` contiene las estimaciones de 341 indicadores para el país, cada entidad, cada municipio y cada localidad de 50,000 y más habitantes, con su error estándar, su intervalo de confianza al 90 % y su coeficiente de variación. Cada dominio ocupa cinco filas, una por tipo de estimación, que se identifica en la columna `ESTIMADOR`. Como en el ITER, el parámetro `nivel` elige las filas: por omisión, las localidades; con `nivel = "municipio"`, los 2,478 municipios. Esta base se publica en formato XLSX y requiere el paquete `readxl`.
 
 ```{r, eval = FALSE}
 # Personas de la muestra de 2015 en Aguascalientes (entidad por omisión)
@@ -282,7 +282,7 @@ poblacion15 = sapply(1:32, function(entidad) sum(cpv_intercensal(2015, estado = 
 
 ## Encuesta Nacional de Ingresos y Gastos de los Hogares
 
-El INEGI publica la ENIGH en tres series. La serie tradicional abarca los levantamientos de 1984 a 2014 y conserva la construcción original de las variables de ingreso y de gasto. La Nueva Construcción presenta los levantamientos de 2008 a 2014 con otra construcción de esas variables; son las mismas entrevistas que las de la serie tradicional de esos años. La Nueva Serie comienza en 2016, con un diseño distinto, y el INEGI no la considera comparable con las ediciones anteriores. En esta versión, la serie tradicional se descarga con la función `enigh_tradicional()`; la Nueva Construcción, con la función `enigh_nc()`, y la Nueva Serie, con la función `enigh_ns()`.
+El INEGI publica la ENIGH en tres series. La serie tradicional abarca los levantamientos de 1984 a 2014 y conserva la construcción original de las variables de ingreso y de gasto. La Nueva construcción presenta los levantamientos de 2008 a 2014 con otra construcción de esas variables; son las mismas entrevistas que las de la serie tradicional de esos años. La Nueva serie comienza en 2016, con un diseño distinto, y el INEGI no la considera comparable con las ediciones anteriores. En esta versión, la serie tradicional se descarga con la función `enigh_tradicional()`; la Nueva construcción, con la función `enigh_nc()`, y la Nueva serie, con la función `enigh_ns()`.
 
 ### Serie tradicional
 
@@ -351,15 +351,15 @@ attr(concentrado06, "descriptor")
 attr(concentrado06, "fuente")
 ```
 
-### Nueva Construccion
+### Nueva construcción
 
-La función `enigh_nc()` descarga las bases de datos de la Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH) Nueva Construcción (2008-2014). La ENIGH cuenta con diversas bases de datos en tres unidades de análisis (vivienda, hogar y personas). La ENIGH se compone de varias cadenas de bases de datos subordinadas. Por ejemplo la base de datos "trabajos" tiene dos bases de datos subordinadas ("agro" y "no agro") y la base de datos "hogares" tiene tres bases de datos subordinadas ("gasto hogar", "erogaciones" y "gasto tarjeta"). La función descarga cada una de las bases de datos que componen la ENIGH. La función tiene tres parámetros, de los cuales solo el primero es indispensable. El primero es el año del levantamiento de la ENIGH (`year`), que puede ser 2008, 2010, 2012 ó 2014. El segundo parámetro es la entidad federativa (`estado`); la selección por omisión descarga los datos de todo el país. Como en la serie tradicional, la muestra da resultados nacionales, no de cada entidad. El tercer parámetro es `tabla`, que define la base de datos a descargar. La selección por omisión es `concentrado`, que contiene una fila por hogar, con su factor de expansión y los principales agregados de ingreso y de gasto. Cuando no se indica la tabla, la función avisa con un mensaje que descarga el concentrado y enumera las demás tablas de la edición.
+La función `enigh_nc()` descarga las bases de datos de la Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH) Nueva construcción (2008-2014). La ENIGH cuenta con diversas bases de datos en tres unidades de análisis (vivienda, hogar y personas). La ENIGH se compone de varias cadenas de bases de datos subordinadas. Por ejemplo la base de datos "trabajos" tiene dos bases de datos subordinadas ("agro" y "no agro") y la base de datos "hogares" tiene tres bases de datos subordinadas ("gasto hogar", "erogaciones" y "gasto tarjeta"). La función descarga cada una de las bases de datos que componen la ENIGH. La función tiene tres parámetros, de los cuales solo el primero es indispensable. El primero es el año del levantamiento de la ENIGH (`year`), que puede ser 2008, 2010, 2012 o 2014. El segundo parámetro es la entidad federativa (`estado`); la selección por omisión descarga los datos de todo el país. Como en la serie tradicional, la muestra da resultados nacionales, no de cada entidad. El tercer parámetro es `tabla`, que define la base de datos a descargar. La selección por omisión es `concentrado`, que contiene una fila por hogar, con su factor de expansión y los principales agregados de ingreso y de gasto. Cuando no se indica la tabla, la función avisa con un mensaje que descarga el concentrado y enumera las demás tablas de la edición.
 
 Cada edición tiene las mismas tablas que la edición del mismo año de la serie tradicional, con los mismos nombres: trece en 2008, quince en 2010 y doce en 2012 y 2014 (ver la tabla de la subsección anterior). Hasta 2010, las características de la vivienda se encuentran en la tabla `hogares` y los gastos, en la tabla `gastos`; desde 2012, la vivienda tiene su propia tabla (`viviendas`) y los gastos se dividen en las tablas `gastohogar` y `gastopersona`. Esta información se puede consultar también con `bases_importinegi(proyecto = "enigh_nc")`.
 
-Las variables de ingreso y de gasto de la Nueva Construcción siguen las recomendaciones de la ONU (la 17.ª Conferencia Internacional de Estadísticos del Trabajo y el Grupo de Canberra). Es la construcción que utiliza el Módulo de Condiciones Socioeconómicas de la ENIGH, fuente de la medición de la pobreza del CONEVAL. Cinco tablas cambian respecto de la serie tradicional: el concentrado, los ingresos, las erogaciones y los negocios agropecuarios y no agropecuarios (`agro` y `noagro`). Las demás tablas tienen la misma estructura y el mismo número de filas en las dos series.
+Las variables de ingreso y de gasto de la Nueva construcción siguen las recomendaciones de la ONU (la 17.ª Conferencia Internacional de Estadísticos del Trabajo y el Grupo de Canberra). Es la construcción que utiliza el Módulo de Condiciones Socioeconómicas de la ENIGH, fuente de la medición de la pobreza del CONEVAL. Cinco tablas cambian respecto de la serie tradicional: el concentrado, los ingresos, las erogaciones y los negocios agropecuarios y no agropecuarios (`agro` y `noagro`). Las demás tablas tienen la misma estructura y el mismo número de filas en las dos series.
 
-El siguiente bloque de código provee varios ejemplos del uso de esta función para descargar datos de la ENIGH 2014, Nueva Construcción.
+El siguiente bloque de código provee varios ejemplos del uso de esta función para descargar datos de la ENIGH 2014, Nueva construcción.
 
 ```{r, eval = FALSE}
 # Por omisión: concentrado de hogares de la ENIGH 2014
@@ -397,11 +397,11 @@ La tabla `noagro` de 2010 es una excepción. El archivo DBF que el INEGI publica
 
 Como en la serie tradicional, los nombres de las variables cambian de una edición a otra. Por ejemplo, en el concentrado el INEGI cambió el nombre de unas 50 variables entre 2010 y 2012 (`INGCOR` pasó a ser `ING_COR`). La dirección del descriptor de archivos de cada edición queda almacenada en el atributo `descriptor` del objeto.
 
-### Nueva Serie
+### Nueva serie
 
-La función `enigh_ns()` descarga las bases de datos de la Nueva Serie de la ENIGH, que tiene cinco ediciones: 2016, 2018, 2020, 2022 y 2024. La Nueva Serie tiene una muestra mayor que la de las ediciones anteriores (de 70 000 a 91 000 hogares, según la edición) y su cobertura es nacional y por entidad federativa. La sintaxis de la función tiene tres parámetros, de los cuales solo el primero es indispensable. El primer parámetro es el año del levantamiento (`year`) en formato numérico. El segundo parámetro es la entidad federativa (`estado`); la selección por omisión descarga los datos de todo el país. El tercer parámetro es la tabla (`tabla`) en formato alfanumérico. La selección por omisión es `concentrado`, que contiene una fila por hogar, con su factor de expansión y los principales agregados de ingreso y de gasto. Cuando no se indica la tabla, la función avisa con un mensaje que descarga el concentrado y enumera las demás tablas de la edición.
+La función `enigh_ns()` descarga las bases de datos de la Nueva serie de la ENIGH, que tiene cinco ediciones: 2016, 2018, 2020, 2022 y 2024. La Nueva serie tiene una muestra mayor que la de las ediciones anteriores (de 70,000 a 91,000 hogares, según la edición) y su cobertura es nacional y por entidad federativa. La sintaxis de la función tiene tres parámetros, de los cuales solo el primero es indispensable. El primer parámetro es el año del levantamiento (`year`) en formato numérico. El segundo parámetro es la entidad federativa (`estado`); la selección por omisión descarga los datos de todo el país. El tercer parámetro es la tabla (`tabla`) en formato alfanumérico. La selección por omisión es `concentrado`, que contiene una fila por hogar, con su factor de expansión y los principales agregados de ingreso y de gasto. Cuando no se indica la tabla, la función avisa con un mensaje que descarga el concentrado y enumera las demás tablas de la edición.
 
-Las tablas continúan la estructura de la Nueva Construcción de 2012 y 2014: las ediciones de 2016 y 2018 tienen las mismas doce tablas, con casi las mismas variables, y desde 2020 hay cinco tablas más. Los nombres de las tablas son los mismos que en `enigh_tradicional()` y `enigh_nc()`. Tres de ellos difieren de los que el INEGI da a sus archivos en esta serie: la tabla `concentrado` corresponde al archivo `concentradohogar`; `gastohogar`, a `gastoshogar`, y `gastopersona`, a `gastospersona`. La función solo acepta los nombres del paquete. La siguiente tabla muestra las ediciones en las que existe cada tabla. Esta información se puede consultar también con `bases_importinegi(proyecto = "enigh_ns")`.
+Las tablas continúan la estructura de la Nueva construcción de 2012 y 2014: las ediciones de 2016 y 2018 tienen las mismas doce tablas, con casi las mismas variables, y desde 2020 hay cinco tablas más. Los nombres de las tablas son los mismos que en `enigh_tradicional()` y `enigh_nc()`. Tres de ellos difieren de los que el INEGI da a sus archivos en esta serie: la tabla `concentrado` corresponde al archivo `concentradohogar`; `gastohogar`, a `gastoshogar`, y `gastopersona`, a `gastospersona`. La función solo acepta los nombres del paquete. La siguiente tabla muestra las ediciones en las que existe cada tabla. Esta información se puede consultar también con `bases_importinegi(proyecto = "enigh_ns")`.
 
 | `tabla` | Contenido | Ediciones |
 |:--------|:----------|:----------|
@@ -465,60 +465,60 @@ La tabla `gastohogar` es mucho más grande que las demás: tiene de 4.2 a 5.3 mi
 
 Los nombres de las variables cambian poco de una edición a otra, pero las tablas de dos ediciones no se pueden combinar sin revisarlas. Por ejemplo, en 2024 el INEGI cambió el catálogo de claves de gasto y la variable `CLAVE` pasó de 4 a 6 caracteres. La dirección del descriptor de archivos de cada edición queda almacenada en el atributo `descriptor` del objeto.
 
-## Encuesta Nacional de Ocupacion y Empleo
+## Encuesta Nacional de Ocupación y Empleo
 
-La función `enoe()` descarga las bases de datos trimestrales de la Encuesta Nacional de Ocupación y Empleo (ENOE) desde 2005. La sintaxis de la función tiene cinco parámetros, de los cuales los dos primeros son indispensables. Primero, se debe especificar el año de levantamiento de los datos en formato numérico. Posteriormente se debe especificar el trimestre del año en formato alfanumérico, los cuales pueden ser `trim1`, `trim2`, `trim3`, o `trim4`; también se acepta el número del trimestre, de 1 a 4. La función descarga por separado las cinco bases de datos que componen la ENOE. Sin embargo, el tercer parámetro, `integrar`, que se describe más adelante en esta sub-sección, integra las cinco bases de datos en una sola matriz de datos. Los parámetros `tabla` y `estado`, que se describen al final, devuelven solamente algunas de las bases de datos o los datos de una o varias entidades federativas.
+La función `enoe()` descarga las tablas trimestrales de la Encuesta Nacional de Ocupación y Empleo (ENOE) desde 2005. La sintaxis de la función tiene cinco parámetros, de los cuales los dos primeros son indispensables. Primero, se debe especificar el año de levantamiento de los datos en formato numérico. Posteriormente se debe especificar el trimestre del año en formato alfanumérico, los cuales pueden ser `trim1`, `trim2`, `trim3`, o `trim4`; también se acepta el número del trimestre, de 1 a 4. La función descarga por separado las cinco tablas que componen la ENOE. Sin embargo, el tercer parámetro, `integrar`, que se describe más adelante en esta sub-sección, integra las cinco tablas en una sola matriz de datos. Los parámetros `tabla` y `estado`, que se describen al final, devuelven solamente algunas de las tablas o los datos de una o varias entidades federativas.
 
 La función descarga los trimestres del primero de 2005 al tercero de 2026, que se pueden consultar con `bases_importinegi("enoe")`. El segundo trimestre de 2020 no está disponible, porque en ese trimestre el INEGI no levantó la ENOE. En su lugar levantó la Encuesta Telefónica de Ocupación y Empleo (ETOE), que se descarga con la función `etoe()` y se explica en la siguiente sección.
 
-Cuando el parámetro `integrar` está (por omisión) en `FALSE`, la función descarga una lista de R con cinco bases de datos separadas: las dos partes del cuestionario de ocupación y empleo (`coe1` y `coe2`), hogares (`hog`), sociodemográfico (`sdem`) y vivienda (`viv`). La función `summary` provee un resumen de las cinco bases de datos (nombre, tamaño y tipo de objeto) y permite identificar la posición de cada base de datos en la lista. En el siguiente bloque de código, se extrae la base de datos del cuestionario de hogares de la ENOE 2005, Trimestre I.
+Cuando el parámetro `integrar` está (por omisión) en `FALSE`, la función descarga una lista de R con cinco tablas separadas: las dos partes del cuestionario de ocupación y empleo (`coe1` y `coe2`), hogares (`hog`), sociodemográfico (`sdem`) y vivienda (`viv`). La función `summary` provee un resumen de las cinco tablas (nombre, tamaño y tipo de objeto) y permite identificar la posición de cada tabla en la lista. En el siguiente bloque de código, se descargan las cinco tablas de la ENOE 2005, Trimestre I.
 
 ```{r, eval = FALSE}
-# Crear un objeto con las cinco bases de datos de la ENOE, separadas.
+# Crear un objeto con las cinco tablas de la ENOE, separadas.
 lista.enoe05 = enoe(year = 2005, trimestre = "trim1")
 ```
 
-Esta lista, sin embargo, no es útil para el análisis estadístico; cada base de datos debe extraerse de la lista y almacenarse en un objeto de R distinto. Esto se logra, primero, identificando la posición de la base de datos en la lista con la función `summary()`, como se muestra en el siguiente bloque de código.
+Esta lista, sin embargo, no es útil para el análisis estadístico; cada tabla debe extraerse de la lista y almacenarse en un objeto de R distinto. Esto se logra, primero, identificando la posición de la tabla en la lista con la función `summary()`, como se muestra en el siguiente bloque de código.
 
 ```{r, eval = FALSE}
-#  Resumen de las cinco bases de datos
+#  Resumen de las cinco tablas
 summary(lista.enoe05)
 ```
 
-Posteriormente, se debe extraer la base de datos, utilizando su posición dentro de la lista o su nombre. En el siguiente bloque de código, se ilustra la descarga de la base de datos hogares, que se encuentra en la tercera posición de la lista y se llama `hog`.
+Posteriormente, se debe extraer la tabla, utilizando su posición dentro de la lista o su nombre. En el siguiente bloque de código, se ilustra la descarga de la tabla hogares, que se encuentra en la tercera posición de la lista y se llama `hog`.
 
 ```{r, eval = FALSE}
-# Identificar y extraer base de datos del cuestionario hogares
+# Identificar y extraer tabla del cuestionario hogares
 dt.hog105 = lista.enoe05[[3]]
 
-# Extraer la misma base de datos con su nombre
+# Extraer la misma tabla con su nombre
 dt.hog105 = lista.enoe05$hog
 ```
 
-Como se explicó, el parámetro por omisión `integrar = FALSE`, descarga las bases de datos por separado. Sin embargo, estas bases de datos pueden integrarse directamente en una sola matriz de datos utilizando la opción `integrar = TRUE`. Esta opción conecta todas las bases de datos mediante el identificador único que tienen en común. El siguiente bloque de código ilustra la descarga e integración de las bases de datos de la ENOE Trimestre I.
+Como se explicó, el parámetro por omisión `integrar = FALSE`, descarga las tablas por separado. Sin embargo, estas tablas pueden integrarse directamente en una sola matriz de datos utilizando la opción `integrar = TRUE`. Esta opción conecta todas las tablas mediante el identificador único que tienen en común. El siguiente bloque de código ilustra la descarga e integración de las tablas de la ENOE Trimestre I.
 
 ```{r, eval = FALSE}
-# Descargar e integrar las bases de datos de la ENOE 2005, Trimestre I
+# Descargar e integrar las tablas de la ENOE 2005, Trimestre I
 dt.enoe105 = enoe(year = 2005, trimestre = "trim1", integrar = TRUE)
 ```
 
-La base de datos integrada tiene una fila por residente del hogar. Los residentes sin cuestionario de ocupación y empleo (principalmente, los menores de 12 años) tienen `NA` en las columnas de ese cuestionario. Los hogares sin residentes, que son hogares que no se entrevistaron, se conservan al final de la base de datos, con `NA` en las columnas de los residentes, y se identifican porque su número de renglón (`N_REN`) es `NA`. Los hogares con entrevista suspendida (`R_DEF` igual a `15`) sí tienen residentes y aparecen en las filas de sus residentes. Las preguntas de vivienda y de hogares llevan el sufijo de su base de datos (por ejemplo, `P1_VIV` y `P4_1_HOG`), porque se llaman igual que otras preguntas del cuestionario de ocupación y empleo.
+La tabla integrada tiene una fila por residente del hogar. Los residentes sin cuestionario de ocupación y empleo (principalmente, los menores de 12 años) tienen `NA` en las columnas de ese cuestionario. Los hogares sin residentes, que son hogares que no se entrevistaron, se conservan al final de la tabla, con `NA` en las columnas de los residentes, y se identifican porque su número de renglón (`N_REN`) es `NA`. Los hogares con entrevista suspendida (`R_DEF` igual a `15`) sí tienen residentes y aparecen en las filas de sus residentes. Las preguntas de vivienda y de hogares llevan el sufijo de su tabla (por ejemplo, `P1_VIV` y `P4_1_HOG`), porque se llaman igual que otras preguntas del cuestionario de ocupación y empleo.
 
-La base de datos integrada mantiene los ponderadores del residente, del hogar y de la vivienda, que no siempre coinciden. El ponderador del residente conserva su nombre (`FAC` hasta el primer trimestre de 2020; `FAC_TRI` y `FAC_MEN` desde el tercer trimestre de 2020). El ponderador del hogar y el de la vivienda llevan el sufijo de su base de datos (por ejemplo, `FAC_TRI_HOG` y `FAC_TRI_VIV`). Las estimaciones sobre personas utilizan el ponderador del residente; las estimaciones sobre hogares o viviendas, el de su base de datos. Como la base de datos integrada tiene una fila por residente, para estimar hogares o viviendas se debe conservar antes una sola fila por hogar o por vivienda, o bien descargar esas bases de datos con el parámetro `tabla`. Los hogares sin residentes tienen `NA` en el ponderador del residente.
+La tabla integrada mantiene los ponderadores del residente, del hogar y de la vivienda, que no siempre coinciden. El ponderador del residente conserva su nombre (`FAC` hasta el primer trimestre de 2020; `FAC_TRI` y `FAC_MEN` desde el tercer trimestre de 2020). El ponderador del hogar y el de la vivienda llevan el sufijo de su tabla (por ejemplo, `FAC_TRI_HOG` y `FAC_TRI_VIV`). Las estimaciones sobre personas utilizan el ponderador del residente; las estimaciones sobre hogares o viviendas, el de su tabla. Como la tabla integrada tiene una fila por residente, para estimar hogares o viviendas se debe conservar antes una sola fila por hogar o por vivienda, o bien descargar esas tablas con el parámetro `tabla`. Los hogares sin residentes tienen `NA` en el ponderador del residente.
 
-Las bases de datos de la ENOE son grandes: ya leídas, las cinco de un trimestre ocupan de 0.7 a 1.2 GB de memoria, y la base de datos integrada, de 0.8 a 1.4 GB; al integrarlas, R utiliza cerca de 2.5 GB.
+Las tablas de la ENOE son grandes: ya leídas, las cinco de un trimestre ocupan de 0.7 a 1.2 GB de memoria, y la tabla integrada, de 0.8 a 1.4 GB; al integrarlas, R utiliza cerca de 2.5 GB.
 
-El parámetro `tabla` devuelve solamente las bases de datos que se indiquen: `viv`, `hog`, `sdem`, `coe1` o `coe2`. Cuando se indica una sola, la función devuelve directamente la base de datos, en lugar de una lista. El parámetro `estado` conserva los datos de una o varias entidades federativas, que se pueden escribir con su nombre, su abreviatura o su clave del INEGI. El INEGI publica la ENOE en archivos nacionales, por lo que la función descarga el archivo completo del trimestre aunque se indique una entidad. Ambos parámetros se pueden combinar con `integrar`.
+El parámetro `tabla` devuelve solamente las tablas que se indiquen: `viv`, `hog`, `sdem`, `coe1` o `coe2`. Cuando se indica una sola, la función devuelve directamente la tabla, en lugar de una lista. El parámetro `estado` conserva los datos de una o varias entidades federativas, que se pueden escribir con su nombre, su abreviatura o su clave del INEGI. El INEGI publica la ENOE en archivos nacionales, por lo que la función descarga el archivo completo del trimestre aunque se indique una entidad. Ambos parámetros se pueden combinar con `integrar`.
 
 ```{r, eval = FALSE}
-# Descargar solamente la base de datos sociodemográfica de la ENOE 2024, Trimestre I
+# Descargar solamente la tabla sociodemográfica de la ENOE 2024, Trimestre I
 dt.sdem124 = enoe(year = 2024, trimestre = "trim1", tabla = "sdem")
 
-# Descargar e integrar las bases de datos de Jalisco de la ENOE 2024, Trimestre I
+# Descargar e integrar las tablas de Jalisco de la ENOE 2024, Trimestre I
 dt.enoe124.jal = enoe(year = 2024, trimestre = "trim1", integrar = TRUE, estado = "Jalisco")
 ```
 
-Las cifras que publica el INEGI se reproducen con el ponderador de la base de datos sociodemográfica y con los residentes que tienen entrevista completa (`R_DEF` igual a `00`), sin los ausentes definitivos (`C_RES` igual a `1` o `3`), de 15 a 98 años de edad (`EDA`). El siguiente bloque de código estima la población económicamente activa (`CLASE1` igual a `1`) del primer trimestre de 2024 con la base de datos sociodemográfica que se descargó en el bloque anterior. El resultado, 60,663,120 personas, es la cifra que publicó el INEGI.
+Las cifras que publica el INEGI se reproducen con el ponderador de la tabla sociodemográfica y con los residentes que tienen entrevista completa (`R_DEF` igual a `00`), sin los ausentes definitivos (se conservan `C_RES` igual a `1` o `3`), de 15 a 98 años de edad (`EDA`). El siguiente bloque de código estima la población económicamente activa (`CLASE1` igual a `1`) del primer trimestre de 2024 con la tabla sociodemográfica que se descargó en el bloque anterior. El resultado, 60,663,120 personas, es la cifra que publicó el INEGI.
 
 ```{r, eval = FALSE}
 # Residentes con entrevista completa, sin ausentes definitivos, de 15 a 98 años
@@ -529,36 +529,36 @@ validos = dt.sdem124$R_DEF %in% "00" & dt.sdem124$C_RES %in% c("1", "3") & edad 
 sum(dt.sdem124$FAC_TRI[validos & dt.sdem124$CLASE1 %in% 1])
 ```
 
-## Encuesta Telefonica de Ocupacion y Empleo
+## Encuesta Telefónica de Ocupación y Empleo
 
-La función `etoe()` descarga las bases de datos mensuales de la Encuesta Telefónica de Ocupación y Empleo (ETOE). El INEGI levantó esta encuesta en abril, mayo y junio de 2020, cuando suspendió las entrevistas en las viviendas de la ENOE por la emergencia sanitaria de COVID-19; por esa razón, la ENOE no tiene el segundo trimestre de 2020. La ETOE utiliza el mismo diseño conceptual y el mismo cuestionario básico de ocupación y empleo que la ENOE, pero el INEGI advierte que sus cifras no son estrictamente comparables con las de la ENOE.
+La función `etoe()` descarga las tablas mensuales de la Encuesta Telefónica de Ocupación y Empleo (ETOE). El INEGI levantó esta encuesta en abril, mayo y junio de 2020, cuando suspendió las entrevistas en las viviendas de la ENOE por la emergencia sanitaria de COVID-19; por esa razón, la ENOE no tiene el segundo trimestre de 2020. La ETOE utiliza el mismo diseño conceptual y el mismo cuestionario básico de ocupación y empleo que la ENOE, pero el INEGI advierte que sus cifras no son estrictamente comparables con las de la ENOE.
 
 La función se utiliza de la misma manera que `enoe()`. La sintaxis de la función tiene seis parámetros, de los cuales los dos primeros son indispensables. Primero, se debe especificar el año de levantamiento de los datos en formato numérico; el único año disponible es 2020. Posteriormente se debe especificar el mes en formato alfanumérico, el cual puede ser `abril`, `mayo` o `junio`; también se acepta el número del mes, de 4 a 6. Los meses disponibles se pueden consultar con `bases_importinegi("etoe")`.
 
-Los parámetros `integrar`, `tabla` y `estado` funcionan como en `enoe()`. Cuando el parámetro `integrar` está (por omisión) en `FALSE`, la función descarga una lista de R con las cinco bases de datos que componen la encuesta: las dos partes del cuestionario de ocupación y empleo (`coe1` y `coe2`), hogares (`hog`), sociodemográfico (`sdem`) y vivienda (`viv`). Con `integrar = TRUE`, la función integra las cinco bases de datos en una sola, con una fila por residente del hogar, y conserva al final los hogares sin residentes, que son hogares que no se entrevistaron.
+Los parámetros `integrar`, `tabla` y `estado` funcionan como en `enoe()`. Cuando el parámetro `integrar` está (por omisión) en `FALSE`, la función descarga una lista de R con las cinco tablas que componen la encuesta: las dos partes del cuestionario de ocupación y empleo (`coe1` y `coe2`), hogares (`hog`), sociodemográfico (`sdem`) y vivienda (`viv`). Con `integrar = TRUE`, la función integra las cinco tablas en una sola, con una fila por residente del hogar, y conserva al final los hogares sin residentes, que son hogares que no se entrevistaron.
 
 ```{r, eval = FALSE}
-# Crear un objeto con las cinco bases de datos de la ETOE de abril de 2020, separadas.
+# Crear un objeto con las cinco tablas de la ETOE de abril de 2020, separadas.
 lista.etoe.abril = etoe(year = 2020, mes = "abril")
 
-# Descargar e integrar las bases de datos de la ETOE de junio de 2020.
+# Descargar e integrar las tablas de la ETOE de junio de 2020.
 dt.etoe.junio = etoe(year = 2020, mes = "junio", integrar = TRUE)
 ```
 
 El sexto parámetro, `poblacion`, selecciona la versión de los ponderadores. El INEGI publica cada mes de la ETOE en dos versiones, que tienen las mismas filas y difieren en los ponderadores. La versión `cpv2020`, que es la selección por omisión, contiene los ponderadores calculados con la estimación de población del INEGI con base en el Censo de Población y Vivienda 2020; es la versión más reciente. La versión `conapo` contiene los ponderadores calculados con las proyecciones de población del CONAPO; es la versión que el INEGI publicó en 2020, por lo que reproduce las cifras de los boletines de ese año.
 
 ```{r, eval = FALSE}
-# Descargar la base de datos sociodemográfica de mayo de 2020,
+# Descargar la tabla sociodemográfica de mayo de 2020,
 # con los ponderadores de las proyecciones de población del CONAPO
 dt.sdem.mayo = etoe(year = 2020, mes = "mayo", tabla = "sdem", poblacion = "conapo")
 ```
 
-Cada base de datos tiene tres ponderadores. En la versión `cpv2020` se llaman `FAC_NP`, `FAC32_NP` y `FAC39_NP`; en la versión `conapo`, `FAC`, `FAC32` y `FAC39`. El primero se utiliza en las estimaciones nacionales; los otros dos, en las estimaciones del agregado de 32 y de 39 ciudades. Como en la ENOE, la base de datos integrada mantiene los ponderadores del residente, del hogar y de la vivienda: los del residente conservan su nombre y los del hogar y los de la vivienda llevan el sufijo de su base de datos (por ejemplo, `FAC_NP_HOG` y `FAC_NP_VIV`). En la ETOE, los ponderadores de cada residente son iguales a los de su hogar.
+Cada tabla tiene tres ponderadores. En la versión `cpv2020` se llaman `FAC_NP`, `FAC32_NP` y `FAC39_NP`; en la versión `conapo`, `FAC`, `FAC32` y `FAC39`. El primero se utiliza en las estimaciones nacionales; los otros dos, en las estimaciones del agregado de 32 y de 39 ciudades. Como en la ENOE, la tabla integrada mantiene los ponderadores del residente, del hogar y de la vivienda: los del residente conservan su nombre y los del hogar y los de la vivienda llevan el sufijo de su tabla (por ejemplo, `FAC_NP_HOG` y `FAC_NP_VIV`). En la ETOE, los ponderadores de cada residente son iguales a los de su hogar.
 
-Las bases de datos de la ETOE no tienen una columna que indique el mes: la columna `PER` vale `220` (segundo trimestre de 2020) en los tres meses. Por lo tanto, para unir las bases de datos de varios meses se debe agregar antes una columna con el mes, como se muestra en el siguiente bloque de código. Además, la muestra de la ETOE es un panel: cuatro de cada cinco viviendas están en la muestra de los tres meses, por lo que, al unir los meses, las mismas viviendas, hogares y residentes aparecen varias veces. Las bases de datos de junio tienen columnas que las de abril y mayo no tienen (`NUPM` y, en la versión `cpv2020`, `TIPO`), por lo que para unirlas con las de los otros meses se deben igualar antes sus columnas.
+Las tablas de la ETOE no tienen una columna que indique el mes: la columna `PER` vale `220` (segundo trimestre de 2020) en los tres meses. Por lo tanto, para unir las tablas de varios meses se debe agregar antes una columna con el mes, como se muestra en el siguiente bloque de código. Además, la muestra de la ETOE es un panel: cuatro de cada cinco viviendas están en la muestra de los tres meses, por lo que, al unir los meses, las mismas viviendas, hogares y residentes aparecen varias veces. Las tablas de junio tienen columnas que las de abril y mayo no tienen (`NUPM` y, en la versión `cpv2020`, `TIPO`), por lo que para unirlas con las de los otros meses se deben igualar antes sus columnas.
 
 ```{r, eval = FALSE}
-# Unir la base de datos sociodemográfica de abril y mayo de 2020,
+# Unir la tabla sociodemográfica de abril y mayo de 2020,
 # con una columna que indica el mes
 dt.sdem.abril = etoe(year = 2020, mes = "abril", tabla = "sdem")
 dt.sdem.mayo  = etoe(year = 2020, mes = "mayo", tabla = "sdem")
@@ -569,13 +569,13 @@ dt.sdem = rbind(dt.sdem.abril, dt.sdem.mayo)
 
 El INEGI presenta la ETOE con alcance nacional. El parámetro `estado` conserva los datos de una o varias entidades federativas, como en `enoe()`, pero la muestra es pequeña para hacer estimaciones por entidad (en algunas entidades tiene unas decenas de viviendas por mes), por lo que la función lo advierte con un mensaje.
 
-# Informacion Economica
+# Información Económica
 
 Todavía no hay funciones para los proyectos de este programa. Se incorporarán en la versión `2.1.0` del paquete.
 
-# Informacion Geografica, Medio Ambiente, Ordenamiento Territorial y Urbano
+# Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano
 
-## Marco Geoestadistico
+## Marco Geoestadístico
 
 La función `sig_mg()` descarga las capas del Marco Geoestadístico del INEGI, también conocido como Marco Geoestadístico Nacional (MGN), desde 1995 hasta 2026. Esta función utiliza el paquete `sf`, que se instala aparte, para descargar y gestionar archivos de información georreferenciada. El INEGI ha publicado 26 ediciones del MGN en ese periodo; las ediciones y las capas de cada una se pueden consultar con `bases_importinegi("sig_mg")`.
 
@@ -596,7 +596,7 @@ mapa.manzanas = sig_mg(year = 2020, capa = "manzanas", estado = "Colima")
 
 De diciembre de 2017 en adelante, el parámetro `capa` acepta también el código que el INEGI le da a cada capa: `ENT` (entidades), `MUN` (municipios), `AR` (AGEB rurales), `A` (AGEB urbanas), `L` (localidades amanzanadas), `LPR` (localidades rurales), `TI` (territorio insular), `M` (manzanas), `FM` (frentes de manzana), `E` (vialidades), `SIA`, `SIL` y `SIP` (servicios de área, de línea y de punto), `CD` (caserío disperso), `PE` (polígono externo) y `PEM` (polígono externo de manzana). Las versiones `4.3` y `5.0.A 1:20 000` de 2010 publican aparte las zonas en disputa entre entidades, que se piden con `zonas_entidades`, `zonas_municipios`, `zonas_ageb_rural` (solo en la versión `4.3`), `zonas_localidades_urbanas` y `zonas_localidades_rurales`.
 
-Casi todas las capas usan la proyección cartográfica Cónica Conforme de Lambert con los mismos parámetros: meridiano central a 102 grados oeste, latitud de origen a 12 grados norte, paralelos estándar a 17.5 y 29.5 grados norte, falso este de 2 500 000 metros, falso norte de 0 y elipsoide GRS80. Las coordenadas están en metros. El datum es ITRF92 de 1995 a 2013 e ITRF2008 de 2016 en adelante; las excepciones se describen en la documentación de la función.
+Casi todas las capas usan la proyección cartográfica Cónica Conforme de Lambert con los mismos parámetros: meridiano central a 102 grados oeste, latitud de origen a 12 grados norte, paralelos estándar a 17.5 y 29.5 grados norte, falso este de 2,500,000 metros, falso norte de 0 y elipsoide GRS80. Las coordenadas están en metros. El datum es ITRF92 de 1995 a 2013 e ITRF2008 de 2016 en adelante; las excepciones se describen en la documentación de la función.
 
 De diciembre de 2017 en adelante, el INEGI publica un archivo por edición, capa y entidad, y otro con todo el país; la función descarga solo el que se pide. De 1995 a junio de 2017, cada edición es un solo archivo con todo el país y todas sus capas, de 35 a 202 MB, que la función descarga completo. Las ediciones de febrero y junio de 2018 y la del Censo Agropecuario 2022 pesan de 2.4 a 2.9 GB y se publican por entidad: la función descarga solo la parte de la entidad indicada, de 29 a 203 MB, y con `estado = "nacional"` descarga y combina las partes de las 32 entidades, salvo en las cuatro capas de la edición del Censo Agropecuario 2022 que el INEGI publica también para todo el país (`entidades`, `municipios`, `localidades_amanzanadas` y `localidades_rurales`). Los archivos de las ediciones de 1995 a junio de 2017 y las partes por entidad de esas tres ediciones se conservan en una carpeta temporal durante la sesión de R: pedir otra capa de la misma edición, o de la misma entidad, no repite la descarga.
 
@@ -624,11 +624,11 @@ plot(sf::st_geometry(mapa.municipios))
 plot(sf::st_geometry(mapa.puentes), add = TRUE, col = "red", pch = 20)
 ```
 
-# Informacion de Gobierno, Seguridad Publica e Imparticion de Justicia
+# Información de Gobierno, Seguridad Pública e Impartición de Justicia
 
-## Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de Mexico
+## Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México
 
-La función `cngmd()` descarga las bases de datos del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD), antes llamado Censo Nacional de Gobiernos Municipales y Delegacionales, y tiene tres parámetros indispensables. Primero, se debe establecer en formato numérico el año del levantamiento del CNGMD (`year`), que puede ser 2011, 2013, 2015, 2017, 2019, 2021, 2023 ó 2025. En el parámetro `modulo`, se debe definir en formato alfanumérico el módulo del censo. Finalmente, en el parámetro `tema`, se debe definir en formato alfanumérico el tema del módulo, que es el conjunto de bases de datos requerido.
+La función `cngmd()` descarga las tablas del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD), antes llamado Censo Nacional de Gobiernos Municipales y Delegacionales, y tiene tres parámetros indispensables. Primero, se debe establecer en formato numérico el año del levantamiento del CNGMD (`year`), que puede ser 2011, 2013, 2015, 2017, 2019, 2021, 2023 o 2025. En el parámetro `modulo`, se debe definir en formato alfanumérico el módulo del censo. Finalmente, en el parámetro `tema`, se debe definir en formato alfanumérico el tema del módulo, que es el conjunto de tablas requerido.
 
 El CNGMD tiene nueve módulos. No todos los módulos están disponibles para todos los años de levantamiento, como se muestra en la siguiente tabla.
 
@@ -646,7 +646,7 @@ El CNGMD tiene nueve módulos. No todos los módulos están disponibles para tod
 
 El tema se indica con una parte del título que le da el INEGI o con una parte del nombre de su archivo, sin distinguir entre mayúsculas y minúsculas ni entre letras con y sin acento. Por ejemplo, el tema "Comisiones e iniciativas de los ayuntamientos" de 2011, cuyo archivo se llama `ayu_comisiones_cngmd2011`, se puede pedir con `tema = "comisiones"` o con `tema = "ayu_comisiones"`. Si el texto coincide con varios temas del módulo o con ninguno, la función se detiene y muestra los temas del módulo.
 
-La relación entre los módulos, los temas y las bases de datos puede ser complicada, especialmente a partir del CNGMD de 2015: el censo pasó de 17 temas en 2011 a 130 en 2025, y los nombres de los temas cambian de una edición a otra. Se recomienda consultar la disponibilidad de temas por cada módulo y año de levantamiento con la función `bases_importinegi()`, como se muestra en el siguiente bloque de código. En el resultado, la columna `modulo` indica el módulo; la columna `descripcion`, el título del tema, y la columna `base`, el nombre de su archivo.
+La relación entre los módulos, los temas y las tablas puede ser complicada, especialmente a partir del CNGMD de 2015: el censo pasó de 17 temas en 2011 a 130 en 2025, y los nombres de los temas cambian de una edición a otra. Se recomienda consultar la disponibilidad de temas por cada módulo y año de levantamiento con la función `bases_importinegi()`, como se muestra en el siguiente bloque de código. En el resultado, la columna `modulo` indica el módulo; la columna `descripcion`, el título del tema, y la columna `base`, el nombre de su archivo.
 
 ```{r, eval = FALSE}
 # Temas del CNGMD 2025, con su módulo y el tamaño de cada descarga
@@ -657,40 +657,40 @@ temas = bases_importinegi(proyecto = "cngmd")
 temas.seguridad = temas[temas$modulo == "seguridad", ]
 ```
 
-Al elegir un módulo y un tema específicos, la función descarga una lista de R con el conjunto de bases de datos correspondiente. En el siguiente bloque de código, se ilustra la descarga del tema `comision`, del módulo `ayuntamiento`. El resultado de la descarga es una lista de R con cinco bases de datos (act_ayun, com_ayun, com_tasu, in_teasu, ini_ayun).
+Al elegir un módulo y un tema específicos, la función descarga una lista de R con el conjunto de tablas correspondiente. En el siguiente bloque de código, se ilustra la descarga del tema `comision`, del módulo `ayuntamiento`. El resultado de la descarga es una lista de R con cinco tablas (act_ayun, com_ayun, com_tasu, in_teasu, ini_ayun).
 
 ```{r, eval = FALSE}
 # Descargar el tema "comision" del censo 2011
 datos.comision = cngmd(year = 2011, modulo = "ayuntamiento", tema = "comision")
 ```
 
-Esta lista, sin embargo, no es útil para el análisis estadístico; cada base de datos debe extraerse de la lista y almacenarse en un objeto de R distinto. Esto se logra, primero, identificando la posición y el nombre de la base de datos en la lista con la función `summary()`. Posteriormente, debe extraer la base de datos, utilizando su posición dentro de la lista o su nombre, como se ilustra en el siguiente bloque de código.
+Esta lista, sin embargo, no es útil para el análisis estadístico; cada tabla debe extraerse de la lista y almacenarse en un objeto de R distinto. Esto se logra, primero, identificando la posición y el nombre de la tabla en la lista con la función `summary()`. Posteriormente, se debe extraer la tabla, utilizando su posición dentro de la lista o su nombre, como se ilustra en el siguiente bloque de código.
 
 ```{r, eval = FALSE}
-# Explorar la posición de cada base de datos en la lista
+# Explorar la posición de cada tabla en la lista
 summary(datos.comision)
 
-# Extraer la base de datos act_ayun, en la posición 1
+# Extraer la tabla act_ayun, en la posición 1
 datos.actas = datos.comision[[1]]
 
-# Extraer la misma base de datos con su nombre
+# Extraer la misma tabla con su nombre
 datos.actas = datos.comision$act_ayun
 ```
 
-También se puede descargar una sola base de datos con el parámetro `tabla`; en ese caso, la función devuelve la base de datos y no una lista. Con varias bases de datos, por ejemplo `tabla = c("m1s1p1", "m1s1p3")`, devuelve una lista con solo esas bases de datos. Desde el CNGMD de 2021, el INEGI publica una base de datos por cada pregunta del cuestionario, y su nombre indica el módulo, la sección y la pregunta: `m1s1p3` es la pregunta 3 de la sección 1 del módulo 1. Desde esa edición, cada tema incluye también un índice que describe el contenido de cada base de datos, y que se obtiene con `tabla = "indice"`. Por su parte, el parámetro `estado` limita el resultado a una o varias entidades federativas; por omisión, la función devuelve los datos de todo el país.
+También se puede descargar una sola tabla con el parámetro `tabla`; en ese caso, la función devuelve la tabla y no una lista. Con varias tablas, por ejemplo `tabla = c("m1s1p1", "m1s1p3")`, devuelve una lista con solo esas tablas. Desde el CNGMD de 2021, el INEGI publica una tabla por cada pregunta del cuestionario, y su nombre indica el módulo, la sección y la pregunta: `m1s1p3` es la pregunta 3 de la sección 1 del módulo 1. Desde esa edición, cada tema incluye también un índice que describe el contenido de cada tabla, y que se obtiene con `tabla = "indice"`. Por su parte, el parámetro `estado` limita el resultado a una o varias entidades federativas; por omisión, la función devuelve los datos de todo el país.
 
 La mayoría de las variables del CNGMD están codificadas. La función devuelve los códigos y no los sustituye por su descripción. La descripción de cada código está en los catálogos del tema, que se obtienen con `tabla = "catalogos"`; uno de ellos contiene los nombres de los municipios. Los nombres de las columnas son los del INEGI, en mayúsculas. La clave del municipio también conserva su nombre, que cambia con la edición y con la tabla (por ejemplo, `UBIC_GEO` en 2011 y `CVEGEO` en 2025), y se devuelve siempre como texto de cinco dígitos.
 
-El INEGI escribe siglas en lugar de un dato: `NA` (no aplica), `NS`, `ND` (información no disponible) y, desde el CNGMD de 2017, `NSS` (el informante no cuenta con elementos para responder). Algunas bases de datos las escriben con palabras (`NO APLICA`, `NO SE SABE`). La función convierte en el valor perdido de R (`NA`) las que significan «no aplica» (`NA`, `N/A` y `NO APLICA`) y conserva las demás como las publica el INEGI. Por lo tanto, las columnas de cantidades que contienen `NSS`, `ND` o `NS` se devuelven como texto: para hacer cálculos con ellas, primero hay que decidir cómo tratar esas siglas y convertir la columna a número. El texto `NULL`, que algunos archivos traen en lugar de un dato, también se convierte en `NA`.
+El INEGI escribe siglas en lugar de un dato: `NA` (no aplica), `NS`, `ND` (información no disponible) y, desde el CNGMD de 2017, `NSS` (el informante no cuenta con elementos para responder). Algunas tablas las escriben con palabras (`NO APLICA`, `NO SE SABE`). La función convierte en el valor perdido de R (`NA`) las que significan «no aplica» (`NA`, `N/A` y `NO APLICA`) y conserva las demás como las publica el INEGI. Por lo tanto, las columnas de cantidades que contienen `NSS`, `ND` o `NS` se devuelven como texto: para hacer cálculos con ellas, primero hay que decidir cómo tratar esas siglas y convertir la columna a número. El texto `NULL`, que algunos archivos traen en lugar de un dato, también se convierte en `NA`.
 
 ```{r, eval = FALSE}
-# Índice de las bases de datos del tema "Ayuntamientos" del CNGMD 2025
+# Índice de las tablas del tema "Ayuntamientos" del CNGMD 2025
 indice = cngmd(2025, modulo = "ayuntamiento", tema = "ayuntamientos", tabla = "indice")
 
 # Personas síndicas de los ayuntamientos de Jalisco en el CNGMD 2025
 sindicas = cngmd(2025, modulo = "ayuntamiento", tema = "ayuntamientos", tabla = "m1s1p3", estado = "Jalisco")
 
-# Dos bases de datos del tema, en una lista
+# Dos tablas del tema, en una lista
 tablas = cngmd(2025, modulo = "ayuntamiento", tema = "ayuntamientos", tabla = c("m1s1p1", "m1s1p3"))
 
 # Catálogos del tema, para interpretar los códigos
@@ -699,7 +699,7 @@ catalogos = cngmd(2025, modulo = "ayuntamiento", tema = "ayuntamientos", tabla =
 
 ## Censo Nacional de Derechos Humanos Federal
 
-La función `cndhf()` descarga las bases de datos del Censo Nacional de Derechos Humanos Federal (CNDHF), un proyecto estadístico sobre la gestión y el desempeño de la Comisión Nacional de los Derechos Humanos (CNDH). El censo se levanta cada año y pregunta por el año anterior; por ejemplo, el CNDHF de 2025 informa de 2024. La función se utiliza de la misma manera que `cngmd()` y tiene tres parámetros indispensables. Primero, se debe establecer en formato numérico el año del levantamiento del CNDHF (`year`), que puede ser cualquiera de 2017 a 2025. En el parámetro `modulo`, se debe definir en formato alfanumérico el módulo del censo. Finalmente, en el parámetro `tema`, se debe definir en formato alfanumérico el tema del módulo, que es el conjunto de bases de datos requerido.
+La función `cndhf()` descarga las tablas del Censo Nacional de Derechos Humanos Federal (CNDHF), un proyecto estadístico sobre la gestión y el desempeño de la Comisión Nacional de los Derechos Humanos (CNDH). El censo se levanta cada año y pregunta por el año anterior; por ejemplo, el CNDHF de 2025 informa de 2024. La función se utiliza de la misma manera que `cngmd()` y tiene tres parámetros indispensables. Primero, se debe establecer en formato numérico el año del levantamiento del CNDHF (`year`), que puede ser cualquiera de 2017 a 2025. En el parámetro `modulo`, se debe definir en formato alfanumérico el módulo del censo. Finalmente, en el parámetro `tema`, se debe definir en formato alfanumérico el tema del módulo, que es el conjunto de tablas requerido.
 
 El CNDHF tiene dos módulos, disponibles en todos los años de levantamiento, como se muestra en la siguiente tabla.
 
@@ -721,33 +721,33 @@ temas.proteccion = temas[temas$modulo == "proteccion", ]
 
 Al igual que en el CNGMD, el tema se indica con una parte del título que le da el INEGI o con una parte del nombre de su archivo, sin distinguir entre mayúsculas y minúsculas ni entre letras con y sin acento. Por ejemplo, el tema "Expedientes calificados" de 2025, cuyo archivo aparece en `bases_importinegi()` como `exped_calificado`, se puede pedir con `tema = "expedientes calificados"` o con `tema = "exped_calificado"`. Si el texto coincide con varios temas del módulo o con ninguno, la función se detiene y muestra los temas del módulo.
 
-Al elegir un módulo y un tema específicos, la función descarga una lista de R con las bases de datos del tema. Cada base de datos se extrae de la lista con su posición o con su nombre, como en el CNGMD. También se puede descargar una sola base de datos con el parámetro `tabla`; en ese caso, la función devuelve la base de datos y no una lista. Con varias bases de datos, por ejemplo `tabla = c("m1s1p2", "m1s1p3")`, devuelve una lista con solo esas bases de datos. En el siguiente bloque de código, se descarga el tema "Consejo Consultivo" del módulo `estructura` y se extrae la base de datos de las personas consejeras; después, se descarga una sola base de datos del tema "Expedientes calificados" del módulo `proteccion`.
+Al elegir un módulo y un tema específicos, la función descarga una lista de R con las tablas del tema. Cada tabla se extrae de la lista con su posición o con su nombre, como en el CNGMD. También se puede descargar una sola tabla con el parámetro `tabla`; en ese caso, la función devuelve la tabla y no una lista. Con varias tablas, por ejemplo `tabla = c("m1s1p2", "m1s1p3")`, devuelve una lista con solo esas tablas. En el siguiente bloque de código, se descarga el tema "Consejo Consultivo" del módulo `estructura` y se extrae la tabla de las personas consejeras; después, se descarga una sola tabla del tema "Expedientes calificados" del módulo `proteccion`.
 
 ```{r, eval = FALSE}
 # Descargar el tema "Consejo Consultivo" del CNDHF 2025
 datos.consejo = cndhf(year = 2025, modulo = "estructura", tema = "consejo consultivo")
 
-# Explorar la posición de cada base de datos en la lista
+# Explorar la posición de cada tabla en la lista
 summary(datos.consejo)
 
-# Extraer la base de datos de las personas consejeras con su nombre
+# Extraer la tabla de las personas consejeras con su nombre
 datos.consejeras = datos.consejo$m1s1p2
 
-# Descargar dos bases de datos del tema, en una lista
+# Descargar dos tablas del tema, en una lista
 tablas.consejo = cndhf(2025, modulo = "estructura", tema = "consejo consultivo", tabla = c("m1s1p2", "m1s1p3"))
 
-# Descargar una sola base de datos: hechos presuntamente violatorios, por tipo de hecho
+# Descargar una sola tabla: hechos presuntamente violatorios, por tipo de hecho
 datos.hechos = cndhf(2025, modulo = "proteccion", tema = "expedientes calificados", tabla = "m2s5p24")
 ```
 
-El nombre de las bases de datos cambia con la edición. Hasta el CNDHF de 2019, tienen nombres cortos (por ejemplo, `partciud`). Desde el CNDHF de 2020, el INEGI publica una base de datos por cada pregunta del cuestionario: en 2020, su nombre indica el módulo y la pregunta (`m1p2`) y, desde 2021, el módulo, la sección y la pregunta (`m1s1p4` es la pregunta 4 de la sección 1 del módulo 1). Desde el CNDHF de 2020, cada tema incluye también un índice que describe el contenido de cada base de datos, y que se obtiene con `tabla = "indice"`.
+El nombre de las tablas cambia con la edición. Hasta el CNDHF de 2019, tienen nombres cortos (por ejemplo, `partciud`). Desde el CNDHF de 2020, el INEGI publica una tabla por cada pregunta del cuestionario: en 2020, su nombre indica el módulo y la pregunta (`m1p2`) y, desde 2021, el módulo, la sección y la pregunta (`m1s1p4` es la pregunta 4 de la sección 1 del módulo 1). Desde el CNDHF de 2020, cada tema incluye también un índice que describe el contenido de cada tabla, y que se obtiene con `tabla = "indice"`.
 
-El contenido de las bases de datos sigue las mismas reglas que en el CNGMD. Los nombres de las columnas son los del INEGI, en mayúsculas. La mayoría de las variables de clasificación están codificadas; la función devuelve los códigos, y su descripción está en los catálogos del tema, que se obtienen con `tabla = "catalogos"`. De las siglas que el INEGI escribe en lugar de un dato, la función convierte `NA` (no aplica), `N/A` y `NO APLICA` en el valor perdido de R (`NA`) y conserva `NSS` como la publica el INEGI. Por lo tanto, las columnas de cantidades que contienen alguna de estas tres siglas se devuelven como texto. El texto `NULL`, que algunos archivos traen en lugar de un dato, también se convierte en `NA`.
+El contenido de las tablas sigue las mismas reglas que en el CNGMD. Los nombres de las columnas son los del INEGI, en mayúsculas. La mayoría de las variables de clasificación están codificadas; la función devuelve los códigos, y su descripción está en los catálogos del tema, que se obtienen con `tabla = "catalogos"`. De las siglas que el INEGI escribe en lugar de un dato, la función convierte `NA` (no aplica), `N/A` y `NO APLICA` en el valor perdido de R (`NA`) y conserva `NSS` como la publica el INEGI. Por lo tanto, las columnas de cantidades que contienen `NSS` se devuelven como texto. El texto `NULL`, que algunos archivos traen en lugar de un dato, también se convierte en `NA`.
 
-A diferencia del CNGMD, el CNDHF tiene un solo informante, la CNDH; por lo tanto, la función `cndhf()` no tiene el parámetro `estado`. Sin embargo, desde el CNDHF de 2020, algunas bases de datos desglosan la información por entidad federativa o por municipio. De 2020 a 2022, la clave del municipio viene en una sola columna (`UBICAGEO_B` en 2020, `UBICAGEO_C` en 2021 y `UBICAGEO_E` en 2022), que se devuelve como texto de cinco dígitos, para que se pueda combinar con las bases de datos de otros proyectos. Desde 2022, la clave de la entidad federativa viene en la columna `ENTICVE1`, que se devuelve como texto de dos dígitos, y desde 2023, la clave del municipio viene en la columna `MUNICVE1`, que se devuelve como texto de tres dígitos. En estas últimas ediciones, la clave de cinco dígitos del municipio se obtiene al unir las dos columnas, como se muestra en el siguiente bloque de código.
+A diferencia del CNGMD, el CNDHF tiene un solo informante, la CNDH; por lo tanto, la función `cndhf()` no tiene el parámetro `estado`. Sin embargo, desde el CNDHF de 2020, algunas tablas desglosan la información por entidad federativa o por municipio. De 2020 a 2022, la clave del municipio viene en una sola columna (`UBICAGEO_B` en 2020, `UBICAGEO_C` en 2021 y `UBICAGEO_E` en 2022), que se devuelve como texto de cinco dígitos, para que se pueda combinar con las tablas de otros proyectos. Desde 2022, la clave de la entidad federativa viene en la columna `ENTICVE1`, que se devuelve como texto de dos dígitos, y desde 2023, la clave del municipio viene en la columna `MUNICVE1`, que se devuelve como texto de tres dígitos. En estas últimas ediciones, la clave de cinco dígitos del municipio se obtiene al unir las dos columnas, como se muestra en el siguiente bloque de código.
 
 ```{r, eval = FALSE}
-# Índice de las bases de datos del tema "Expedientes calificados" del CNDHF 2025
+# Índice de las tablas del tema "Expedientes calificados" del CNDHF 2025
 indice = cndhf(2025, modulo = "proteccion", tema = "expedientes calificados", tabla = "indice")
 
 # Catálogos del tema, para interpretar los códigos

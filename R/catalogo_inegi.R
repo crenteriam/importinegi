@@ -2,7 +2,7 @@
 #'
 #' Consulta el catálogo de la Red Nacional de Metadatos del INEGI, completo o filtrado por nombre y por año, o abre la ficha de un proyecto estadístico, con su documentación.
 #'
-#' La Red Nacional de Metadatos es la plataforma de difusión y consulta de los metadatos de los proyectos estadísticos del INEGI. \code{catalogo_inegi()} sin argumentos devuelve la lista de proyectos, cada uno con un número de identificación único (\code{id}). Si conoces el \code{id} de un proyecto, utilízalo en el argumento \code{id} para abrir su ficha, con el libro de códigos y los metadatos del proyecto. Si no lo conoces, busca el proyecto en el catálogo con \code{buscar} y \code{year} (ver ejemplos).
+#' La Red Nacional de Metadatos es la plataforma de difusión y consulta de los metadatos de los proyectos estadísticos del INEGI. \code{catalogo_inegi()} sin argumentos devuelve la lista de proyectos, cada uno con un número de identificación único (\code{id}). Con el \code{id} de un proyecto, el argumento \code{id} abre su ficha, con el libro de códigos y los metadatos del proyecto. Si no se conoce, el proyecto se busca en el catálogo con \code{buscar} y \code{year} (ver ejemplos).
 #'
 #' El catálogo tiene más de 800 proyectos, ordenados por el año en que comenzaron, del más reciente al más antiguo. No todo lo que descarga este paquete está ahí: la Red Nacional de Metadatos no documenta la Encuesta Telefónica de Ocupación y Empleo, el Marco Geoestadístico ni la Red Nacional de Caminos, ni algunas ediciones de los demás proyectos (por ejemplo, el Censo de 1990). Lo que descarga el paquete se consulta con \code{\link{bases_importinegi}}.
 #'

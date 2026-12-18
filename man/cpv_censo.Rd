@@ -72,31 +72,31 @@ En las bases \code{"iter"}, \code{"ageb"} y \code{"localidades"}, los datos que 
 
 \examples{
 
-# Bases de datos disponibles, con sus años y su tamaño.
+# Bases de datos disponibles, con sus años y su tamaño
 bases_importinegi("cpv_censo")
 
 \dontrun{
-# Principales resultados por localidad (ITER) del Censo 2010, todo el país.
+# Principales resultados por localidad (ITER) del Censo 2010, todo el país
 iter = cpv_censo(2010)
 
-# ITER de Colima: solo los totales de la entidad y de sus municipios.
+# ITER de Colima: solo los totales de la entidad y de sus municipios
 colima = cpv_censo(2010, estado = "Colima", nivel = c("entidad", "municipio"))
 
-# Resultados por manzana urbana de Jalisco.
+# Resultados por manzana urbana de Jalisco
 manzanas = cpv_censo(2010, base = "ageb", estado = "Jalisco")
 
-# Personas y viviendas de la muestra del Censo 2010 en dos entidades.
+# Personas y viviendas de la muestra del Censo 2010 en dos entidades
 muestra = cpv_censo(2010, base = "muestra", estado = c("Colima", "Nayarit"),
 tabla = c("personas", "viviendas"))
 
-# Resultados sobre las localidades pequeñas del Censo 2020, todo el país.
+# Resultados sobre las localidades pequeñas del Censo 2020, todo el país
 localidades = cpv_censo(2020, base = "localidades")
 
-# Estima la población de Colima con la muestra del Censo 2020.
+# Estima la población de Colima con la muestra del Censo 2020
 personas = cpv_censo(2020, base = "muestra", estado = "Colima")
 sum(personas$FACTOR)
 
-# Dirección de los archivos que se descargaron.
+# Dirección de los archivos que se descargaron
 attr(iter, "fuente")
 }
 

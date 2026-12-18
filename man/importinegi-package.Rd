@@ -6,7 +6,7 @@
 \alias{importinegi-package}
 \title{importinegi: Descargar datos del INEGI (censos, encuestas y capas geográficas)}
 \description{
-Facilita la búsqueda, la descarga y la gestión de los datos abiertos que publica el Instituto Nacional de Estadística y Geografía (INEGI) de México \url{https://www.inegi.org.mx/}: microdatos y resultados de censos y encuestas, y capas geográficas. Descarga los archivos del INEGI y los lee en R: las tablas, como data.frame, y las capas, como objetos de clase 'sf'. Incluye el Censo de Población y Vivienda, el Conteo de Población y Vivienda, la Encuesta Intercensal, la Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH) en sus tres series (tradicional, Nueva Construcción y Nueva Serie), la Encuesta Nacional de Ocupación y Empleo (ENOE), la Encuesta Telefónica de Ocupación y Empleo (ETOE), el Marco Geoestadístico, la Red Nacional de Caminos, el Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD) y el Censo Nacional de Derechos Humanos Federal (CNDHF). También muestra los años, las bases de datos y las tablas que se pueden descargar, y consulta el catálogo de proyectos estadísticos del INEGI y la documentación de cada proyecto.
+Facilita la búsqueda, la descarga y la gestión de los datos abiertos que publica el Instituto Nacional de Estadística y Geografía (INEGI) de México \url{https://www.inegi.org.mx/}: microdatos y resultados de censos y encuestas, y capas geográficas. Descarga los archivos del INEGI y los lee en R: las tablas, como data.frame, y las capas, como objetos de clase 'sf'. Incluye el Censo de Población y Vivienda, el Conteo de Población y Vivienda, la Encuesta Intercensal, la Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH) en sus tres series (tradicional, Nueva construcción y Nueva serie), la Encuesta Nacional de Ocupación y Empleo (ENOE), la Encuesta Telefónica de Ocupación y Empleo (ETOE), el Marco Geoestadístico, la Red Nacional de Caminos, el Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD) y el Censo Nacional de Derechos Humanos Federal (CNDHF). También muestra los años, las bases de datos y las tablas que se pueden descargar, y consulta el catálogo de proyectos estadísticos del INEGI y la documentación de cada proyecto.
 }
 \section{Funciones}{
 
@@ -21,7 +21,7 @@ Información Demográfica y Social:
 \itemize{
 \item \code{\link{cpv_censo}}: todas las bases de datos de los Censos de Población y Vivienda de 1990 a 2020 (ITER, AGEB y manzana, muestra, localidades y entorno urbano) en una sola función.
 \item \code{\link{cpv_conteo}}: bases de datos de los Conteos de Población y Vivienda de 1995 y 2005 (ITER, muestra y viviendas) en una sola función.
-\item \code{\link{cpv_intercensal}}: bases de datos de las Encuestas Intercensales de 2015 y 2025 (muestra y, en 2025, principales resultados por localidad de 50 000 y más habitantes) en una sola función.
+\item \code{\link{cpv_intercensal}}: bases de datos de las Encuestas Intercensales de 2015 y 2025 (muestra y, en 2025, principales resultados por localidad de 50,000 y más habitantes) en una sola función.
 \item \code{\link{enigh_tradicional}}: Encuesta Nacional de Ingresos y Gastos de los Hogares, serie tradicional, de 1984 a 2014, por tabla.
 \item \code{\link{enigh_nc}}: Encuesta Nacional de Ingresos y Gastos de los Hogares, Nueva construcción, de 2008 a 2014, por tabla.
 \item \code{\link{enigh_ns}}: Encuesta Nacional de Ingresos y Gastos de los Hogares, Nueva serie, de 2016 a 2024, por tabla y por entidad federativa.
@@ -75,6 +75,7 @@ La viñeta del paquete explica la sintaxis de las funciones con ejemplos: \code{
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://crenteriam.github.io/importinegi/}
   \item \url{https://github.com/crenteriam/importinegi}
   \item Report bugs at \url{https://github.com/crenteriam/importinegi/issues}
 }

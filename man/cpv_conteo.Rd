@@ -79,27 +79,27 @@ El Conteo de 2005 se levantó del 4 al 29 de octubre de 2005, con dos semanas ad
 
 \examples{
 
-# Bases de datos disponibles, con sus años y su tamaño.
+# Bases de datos disponibles, con sus años y su tamaño
 bases_importinegi("cpv_conteo")
 
 \dontrun{
-# ITER del Conteo 2005, todo el país.
+# ITER del Conteo 2005, todo el país
 iter = cpv_conteo(2005)
 
-# Personas de la muestra del Conteo 1995 en Aguascalientes (entidad por omisión).
+# Personas de la muestra del Conteo 1995 en Aguascalientes (entidad por omisión)
 personas = cpv_conteo(1995, base = "muestra")
 
-# Hogares de la muestra del Conteo 2005 en Yucatán.
+# Hogares de la muestra del Conteo 2005 en Yucatán
 hogares = cpv_conteo(2005, base = "muestra", estado = "Yucatán", tabla = "hogares")
 
-# Personas y hogares de la muestra del Conteo 2005 en Yucatán, en una lista.
+# Personas y hogares de la muestra del Conteo 2005 en Yucatán, en una lista
 muestra = cpv_conteo(2005, base = "muestra", estado = "Yucatán",
 tabla = c("personas", "hogares"))
 
-# Muestra del Conteo 2005 de todo el país: descarga y combina las 32 entidades.
+# Muestra del Conteo 2005 de todo el país: descarga y combina las 32 entidades
 nacional = cpv_conteo(2005, base = "muestra", estado = "nacional")
 
-# Dirección de los archivos que se descargaron.
+# Dirección de los archivos que se descargaron
 attr(iter, "fuente")
 }
 
