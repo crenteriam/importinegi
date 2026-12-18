@@ -56,3 +56,7 @@ library(importinegi)
 El paquete requiere R 4.1 o posterior. Las funciones de capas geográficas `sig_mg()` y `sig_rnc()` necesitan, además, el paquete `sf`, que se instala aparte con `install.packages("sf")`. La base de datos `"resultados"` de `cpv_intercensal()` necesita el paquete `readxl`, que se instala aparte con `install.packages("readxl")`.
 
 La sintaxis de las funciones, con ejemplos, se explica en `vignette("importinegi")`.
+
+## Cómo citar
+
+Para citar el paquete, ejecuta `citation("importinegi")` en R. DOI: 10.32614/CRAN.package.importinegi

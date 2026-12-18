@@ -1,0 +1,14 @@
+fecha <- meta[["Date/Publication"]]
+if (is.null(fecha)) fecha <- meta[["Packaged"]]
+if (is.null(fecha)) fecha <- format(Sys.Date())
+
+bibentry(
+  bibtype = "Manual",
+  header  = "Para citar importinegi en publicaciones, utilice:",
+  title   = paste0("importinegi: ", meta[["Title"]]),
+  author  = person("Cesar", "Renteria", comment = c(ORCID = "0000-0002-6125-5723")),
+  year    = substr(fecha, 1, 4),
+  note    = paste("Paquete de R, versión", meta[["Version"]]),
+  url     = "https://CRAN.R-project.org/package=importinegi",
+  doi     = "10.32614/CRAN.package.importinegi"
+)

@@ -82,7 +82,7 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Cesar Renteria \email{cesar.renteria@cide.edu}
+\strong{Maintainer}: Cesar Renteria \email{cesar.renteria@cide.edu} (\href{https://orcid.org/0000-0002-6125-5723}{ORCID})
 
 }
 \keyword{internal}
