@@ -14,7 +14,7 @@
 #'   \item{\code{"proteccion_civil"}}{Protección civil. Ediciones de 2023 y 2025; de 2015 a 2021 es un tema del módulo \code{"administracion"}.}
 #'   \item{\code{"justicia"}}{Justicia municipal y, desde 2021, justicia cívica. Todas las ediciones.}
 #'   \item{\code{"agua"}}{Agua potable y saneamiento. Todas las ediciones.}
-#'   \item{\code{"residuos"}}{Residuos solidos urbanos. Todas las ediciones.}
+#'   \item{\code{"residuos"}}{Residuos sólidos urbanos. Todas las ediciones.}
 #' }
 #'
 #' Los temas cambian de una edición a otra: el censo pasó de 17 temas en 2011 a 130 en 2025. \code{\link{bases_importinegi}} los lista sin descargar nada, por ejemplo con \code{bases_importinegi("cngmd", 2025)}. Si el texto de \code{tema} coincide con varios temas del módulo o con ninguno, la función se detiene y los muestra.
@@ -31,7 +31,7 @@
 #' @section Contenido de las tablas:
 #' Los nombres de las columnas son los del INEGI, en mayúsculas (el INEGI publica la mayoría en minúsculas). La mayoría de las variables están codificadas. La función devuelve los códigos y no los sustituye por su descripción. Casi todos los archivos incluyen un catálogo por cada variable codificada; la mayoría lleva el nombre de su columna, en minúsculas. \code{tabla = "catalogos"} los devuelve. Los nombres de los municipios no están en las tablas, sino en uno de los catálogos.
 #'
-#' El INEGI escribe siglas en lugar de un dato: \code{"NA"} (no aplica), \code{"NS"}, \code{"ND"} (información no disponible) y, desde la edición 2017, \code{"NSS"} (el informante no cuenta con elementos para responder). Algunas tablas las escriben con palabras (\code{"NO APLICA"}, \code{"NO SE SABE"}, \code{"NO IDENTIFICADO"}). La función convierte en \code{NA} las que significan "no aplica" (\code{"NA"}, \code{"N/A"} y \code{"NO APLICA"}) y conserva las demás. También convierte en \code{NA} el texto \code{"NULL"}, escrito con mayúsculas o con minúsculas, que los diccionarios de datos del INEGI listan entre los valores validos sin definirlo. Por eso, las columnas de cantidades que contienen \code{"NSS"}, \code{"ND"} o \code{"NS"} se devuelven como texto; las columnas que solo contienen números se devuelven como número.
+#' El INEGI escribe siglas en lugar de un dato: \code{"NA"} (no aplica), \code{"NS"}, \code{"ND"} (información no disponible) y, desde la edición 2017, \code{"NSS"} (el informante no cuenta con elementos para responder). Algunas tablas las escriben con palabras (\code{"NO APLICA"}, \code{"NO SE SABE"}, \code{"NO IDENTIFICADO"}). La función convierte en \code{NA} las que significan "no aplica" (\code{"NA"}, \code{"N/A"} y \code{"NO APLICA"}) y conserva las demás. También convierte en \code{NA} el texto \code{"NULL"}, escrito con mayúsculas o con minúsculas, que los diccionarios de datos del INEGI listan entre los valores válidos sin definirlo. Por eso, las columnas de cantidades que contienen \code{"NSS"}, \code{"ND"} o \code{"NS"} se devuelven como texto; las columnas que solo contienen números se devuelven como número.
 #'
 #' Algunos archivos del INEGI tienen defectos que la función no corrige. En el tema de actividades estadísticas y geográficas de 2015, la tabla \code{esta_geo} trae cada fila dos veces. En 2019, la tabla \code{fallpoed} termina con un registro incompleto: la función lo advierte y conserva esa fila.
 #'

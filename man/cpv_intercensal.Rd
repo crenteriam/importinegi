@@ -75,7 +75,7 @@ En la base \code{"resultados"}, el país, cada entidad, cada municipio y cada lo
 
 \section{Cómo se levantó}{
 
-La Encuesta Intercensal 2015 se levantó del 2 al 27 de marzo de 2015 y sus cifras se refieren al 15 de marzo. Se diseño para una muestra de alrededor de 6.1 millones de viviendas; se visitaron 7.9 millones, de las cuales 5.9 millones estaban habitadas. En 814 de los 2,457 municipios se visitaron todas las viviendas.
+La Encuesta Intercensal 2015 se levantó del 2 al 27 de marzo de 2015 y sus cifras se refieren al 15 de marzo. Se diseñó para una muestra de alrededor de 6.1 millones de viviendas; se visitaron 7.9 millones, de las cuales 5.9 millones estaban habitadas. En 814 de los 2,457 municipios se visitaron todas las viviendas.
 
 La Encuesta Intercensal 2025 se levantó del 6 de octubre al 14 de noviembre de 2025 y sus cifras se refieren al 15 de octubre. Su muestra efectiva fue de 7.3 millones de viviendas, y se planeó visitar todas las viviendas de 753 municipios. Además de las personas y las viviendas, captó a los migrantes internacionales (tabla \code{"migrantes"}).
 

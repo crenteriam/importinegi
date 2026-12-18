@@ -5,7 +5,7 @@
 #' Los Conteos de Población y Vivienda se levantaron a la mitad del periodo entre dos censos. Una sola función da acceso a todas sus bases de datos. El argumento \code{base} elige cuál:
 #' \describe{
 #'   \item{\code{"iter"}}{Principales resultados por localidad (ITER). Conteos de 1995 y 2005. Tiene archivo nacional.}
-#'   \item{\code{"muestra"}}{Microdatos de una muestra de viviendas y de sus ocupantes. Conteos de 1995 y 2005. Se publica por entidad. Las muestras de 1995 y de 2005 se obtuvieron de forma distinta (ver la sección "Como se levanto").}
+#'   \item{\code{"muestra"}}{Microdatos de una muestra de viviendas y de sus ocupantes. Conteos de 1995 y 2005. Se publica por entidad. Las muestras de 1995 y de 2005 se obtuvieron de forma distinta (ver la sección "Cómo se levantó").}
 #'   \item{\code{"viviendas"}}{Viviendas habitadas y deshabitadas por localidad. Conteo de 2005. Tiene archivo nacional.}
 #' }
 #'
@@ -76,7 +76,7 @@
 #' }
 #'
 #' @return Un data.frame o, con varias tablas, una lista con un data.frame por tabla. El atributo \code{"fuente"} contiene la dirección de los archivos descargados. Cada tabla lleva además el atributo \code{"data_types"}, con el tipo de cada campo de su archivo DBF.
-#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, qué bases existen para cada conteo y cuánto pesan. \code{\link{cpv_censo}} e \code{\link{cpv_intercensal}} para los Censos de Población y Vivienda y las Encuestas Intercensales. \code{\link{catalogo_inegi}} para consultar su documentación en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta del paquete, \code{vignette("importinegi")}, explica la función y cómo se levantaron los conteos.
+#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, qué bases existen para cada conteo y cuánto pesan. \code{\link{cpv_censo}} y \code{\link{cpv_intercensal}} para los Censos de Población y Vivienda y las Encuestas Intercensales. \code{\link{catalogo_inegi}} para consultar su documentación en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta del paquete, \code{vignette("importinegi")}, explica la función y cómo se levantaron los conteos.
 #' @export
 
 cpv_conteo <- function(year, base = "iter", estado = NULL, tabla = NULL, nivel = NULL) {

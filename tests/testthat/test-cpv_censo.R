@@ -711,11 +711,15 @@ test_that("si el archivo nacional no se puede descomprimir, se leen los archivos
     "comprimi\u00f3 con Deflate64, un m\u00e9todo que utils::unzip() no maneja. En su lugar se descargan los 32 archivos por entidad (727 MB en total), que traen los mismos datos.",
     mensajes, fixed = TRUE
   )))
-  # Sin archivos por entidad no hay con que sustituirlo: error que dice la causa
-  expect_error(
-    suppressMessages(cpv_intercensal(2025, "resultados")),
-    "comprimi\u00f3 con Deflate64, un m\u00e9todo que utils::unzip\\(\\) no maneja\\. Puedes descomprimir el archivo con otro programa"
-  )
+  # Sin archivos por entidad no hay con que sustituirlo: error que dice la causa.
+  # La base "resultados" se lee con readxl, un paquete opcional: sin el, la
+  # funcion se detiene antes, al pedirlo.
+  if (requireNamespace("readxl", quietly = TRUE)) {
+    expect_error(
+      suppressMessages(cpv_intercensal(2025, "resultados")),
+      "comprimi\u00f3 con Deflate64, un m\u00e9todo que utils::unzip\\(\\) no maneja\\. Puedes descomprimir el archivo con otro programa"
+    )
+  }
   # Con una entidad, el error es del archivo de esa entidad
   local_mocked_bindings(poblacion_leer_entidades = function(seleccion, patron, tabla, ...) metodo())
   expect_error(suppressMessages(cpv_censo(2020, "muestra", estado = "Colima")), "Puedes descomprimir el archivo con otro programa")
