@@ -20,7 +20,8 @@ Description: Facilita la búsqueda, la descarga y la gestión de los datos
     catálogo de proyectos estadísticos del INEGI y la documentación de cada
     proyecto.
 License: CC0
-URL: https://github.com/crenteriam/importinegi
+URL: https://crenteriam.github.io/importinegi/,
+    https://github.com/crenteriam/importinegi
 BugReports: https://github.com/crenteriam/importinegi/issues
 Depends:
     R (>= 4.1)

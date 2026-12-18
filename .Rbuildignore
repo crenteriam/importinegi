@@ -6,3 +6,6 @@
 ^\.github$
 ^data-raw$
 ^tests/testthat/testthat-problems\.rds$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
