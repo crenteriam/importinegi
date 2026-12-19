@@ -884,8 +884,9 @@ marcogeo_via_b <- function(edicion, mapa, claves) {
   datos
 }
 
-# Via P: producto de 2.4 a 2.9 GB con un zip por entidad guardado sin
-# comprimir. Se descarga solo el zip de cada entidad pedida (o el nacional).
+# Via P: producto de 2.4 a 2.9 GB con un zip por entidad, guardado sin
+# comprimir (comprimido en la edicion 2026). Se descarga solo el zip de cada
+# entidad pedida (o el nacional).
 marcogeo_via_p <- function(edicion, mapa, claves) {
   mapas <- marcogeo_mapas()
   sufijos <- strsplit(mapas$sufijo[mapas$mapa == mapa], "|", fixed = TRUE)[[1]]

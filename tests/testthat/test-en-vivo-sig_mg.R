@@ -256,6 +256,38 @@ test_that("EN VIVO: producto por entidad de febrero de 2018, con descarga parcia
   expect_match(islas$mensajes, "Usando la copia local de 06_colima[.]zip", all = FALSE)
 })
 
+test_that("EN VIVO: producto por entidad de 2026, con el zip de cada entidad comprimido dentro del producto", {
+  en_vivo()
+  skip_if_not_installed("sf")
+  # 2026 tiene dos ediciones: la funcion pide la version
+  expect_error(sig_mg(2026, "municipios", estado = "Colima"), "tiene 2 ediciones.*\"encuesta intercensal 2025\", \"2026\"")
+  municipios <- mapa_en_vivo(2026, "municipios", estado = "Colima", version = "2026")
+  revisar_mapa("2026 (2026) municipios Colima", municipios, "ccl", clave = "06", aviso = aviso_documentado(2026, "municipios"))
+  expect_identical(nrow(municipios$mapa), 10L)
+  expect_match(municipios$mensajes, "Descargando 06_colima[.]zip \\(.*es una parte de 794551207543_s[.]zip\\)", all = FALSE)
+  # Se descargo la parte de Colima, no el producto de 2.9 GB, y se conserva descomprimida
+  carpeta <- file.path(getOption("importinegi.cache_dir"), "marcogeo")
+  parte <- file.path(carpeta, "794551207543_06_colima.zip")
+  expect_true(file.exists(parte))
+  expect_false(file.exists(file.path(carpeta, "794551207543_s.zip")))
+  indice <- zip_remoto_indice(marcogeo_url_producto(marcogeo_edicion(2026, "2026")))
+  expect_identical(as.numeric(file.size(parte)), indice$tamano[indice$nombre == "06_colima.zip"])
+  cat("[en vivo] 2026 (2026): parte de Colima de ", tamano_texto(file.size(parte)), "; el producto contiene: ",
+      paste(indice$nombre, zip_metodo(indice$metodo), collapse = " | "), "\n", sep = "")
+  # Si el INEGI vuelve a publicar el producto sin comprimir, la descarga parcial sigue sirviendo
+  expect_true(all(indice$metodo %in% c(0, 8)))
+  expect_identical(substr(indice$nombre[grepl("^[0-9]{2}_", indice$nombre)], 1, 2), marcogeo_todas())
+  expect_identical(sum(grepl("integrad[^/]*[.]zip$", indice$nombre)), 1L)
+  islas <- mapa_en_vivo(2026, "territorio_insular", estado = "Colima", version = "2026")
+  revisar_mapa("2026 (2026) territorio_insular Colima", islas, "ccl", clave = "06")
+  expect_match(islas$mensajes, "Usando la copia local de 06_colima[.]zip", all = FALSE)
+  # La edicion de la Encuesta Intercensal 2025 es otra: se descarga por capa
+  intercensal <- mapa_en_vivo(2026, "municipios", estado = "Colima", version = "encuesta intercensal 2025")
+  revisar_mapa("2026 (encuesta intercensal 2025) municipios Colima", intercensal, "ccl", clave = "06")
+  expect_match(attr(intercensal$mapa, "fuente"), "/MGN2026/2026_1_06_MUN[.]zip$")
+  expect_identical(nrow(intercensal$mapa), 10L)
+})
+
 # Las 27 ediciones completas (opcion marcogeo_completo) -------------------------------
 
 test_that("EN VIVO: todos los mapas de los 13 productos completos, de 1995 a junio de 2017", {
@@ -327,7 +359,7 @@ test_that("EN VIVO: los municipios de las 32 entidades se combinan en un solo ma
   }
 })
 
-test_that("EN VIVO: todos los mapas de Colima en los 4 productos por entidad y el zip nacional de 2022", {
+test_that("EN VIVO: todos los mapas de Colima en los 4 productos por entidad y el zip nacional de 2022 y de 2026", {
   en_vivo()
   marcogeo_completo()
   skip_if_not_installed("sf")
@@ -338,7 +370,8 @@ test_that("EN VIVO: todos los mapas de Colima en los 4 productos por entidad y e
     cat("[en vivo] ", nombre, ": ", nrow(indice), " archivos en el producto; por entidad: ", nrow(por_entidad),
         "; metodos: ", paste(unique(zip_metodo(indice$metodo)), collapse = ", "), "\n", sep = "")
     expect_identical(substr(por_entidad$nombre, 1, 2), marcogeo_todas(), info = nombre)
-    expect_true(all(indice$metodo == 0), info = nombre)
+    # El zip de cada entidad esta guardado sin comprimir; en 2026, comprimido
+    expect_true(all(indice$metodo == if (edicion$year == 2026) 8 else 0), info = nombre)
     for (mapa in marcogeo_mapas_edicion(edicion)) {
       etiqueta <- paste(nombre, mapa, "Colima")
       resultado <- mapa_en_vivo(edicion$year, mapa, estado = "Colima", version = edicion$version)
@@ -348,15 +381,18 @@ test_that("EN VIVO: todos los mapas de Colima en los 4 productos por entidad y e
     carpeta <- file.path(getOption("importinegi.cache_dir"), "marcogeo")
     expect_false(file.exists(file.path(carpeta, basename(marcogeo_url_producto(edicion)))), info = nombre)
   }
-  # Censo Agropecuario 2022: cuatro mapas de todo el pais en un solo zip
-  for (mapa in marcogeo_mapas_nacional()) {
-    etiqueta <- paste("2023 (censo agropecuario 2022)", mapa, "nacional")
-    resultado <- mapa_en_vivo(2023, mapa, version = "censo agropecuario 2022")
-    revisar_mapa(etiqueta, resultado, "ccl")
-    if (mapa == "entidades") {
-      expect_identical(nrow(resultado$mapa), 32L)
+  # Censo Agropecuario 2022 y 2026: cuatro mapas de todo el pais en un solo zip
+  for (edicion in list(marcogeo_edicion(2023, "censo agropecuario 2022"), marcogeo_edicion(2026, "2026"))) {
+    for (mapa in marcogeo_mapas_nacional()) {
+      etiqueta <- paste(marcogeo_nombre_edicion(edicion), mapa, "nacional")
+      resultado <- mapa_en_vivo(edicion$year, mapa, version = edicion$version)
+      revisar_mapa(etiqueta, resultado, "ccl")
+      expect_match(resultado$mensajes, "integrado", all = FALSE, info = etiqueta)
+      if (mapa == "entidades") {
+        expect_identical(nrow(resultado$mapa), 32L)
+      }
+      rm(resultado)
+      gc()
     }
-    rm(resultado)
-    gc()
   }
 })

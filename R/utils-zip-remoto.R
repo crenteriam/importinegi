@@ -9,8 +9,10 @@
 #   * avisar con claridad cuando un archivo usa un metodo de compresion que R
 #     no puede abrir (unzip() solo dice "zip file is corrupt");
 #   * descargar una sola parte de un zip remoto. Varios productos del INEGI son
-#     un zip de 2 a 3 GB que contiene, sin comprimir, un zip por entidad: con
-#     el indice se sabe en que bytes esta cada uno y se pide solo ese tramo.
+#     un zip de 2 a 3 GB que contiene un zip por entidad: con el indice se
+#     sabe en que bytes esta cada uno y se pide solo ese tramo. Casi todos los
+#     guardan sin comprimir; el Marco Geoestadistico 2026 los comprime, y el
+#     tramo se descomprime despues de descargarlo.
 #     Tambien sirve con los archivos comprimidos: los productos de la Red
 #     Nacional de Caminos son un zip de 150 a 690 MB con todas sus capas, y de
 #     cada capa se descargan solo sus archivos (ver "Fuentes", al final).
@@ -380,15 +382,12 @@ zip_descargar_completo <- function(url, completo, tamano = NULL) {
   inegi_descargar(url, destino = completo, tamano = tamano, cache = FALSE)
 }
 
-# Copia a `destino` un archivo guardado sin comprimir dentro de un zip que ya
-# esta en disco (`entrada` es su fila en el indice). Es lo que hace
-# zip_remoto_entrada() cuando el producto se tuvo que descargar completo.
+# Copia a `destino` uno de los archivos de un zip que ya esta en disco
+# (`entrada` es su fila en el indice). Es lo que hace zip_remoto_entrada()
+# cuando el producto se tuvo que descargar completo.
 zip_local_entrada <- function(zip, entrada, destino) {
   if (entrada$metodo != 0) {
-    detener(
-      basename(entrada$nombre), " est\u00e1 comprimido dentro de ", nombre_inegi(zip),
-      " y no se puede copiar por separado."
-    )
+    return(zip_entrada_comprimida(zip_fuente_local(zip), entrada, destino))
   }
   inicio <- zip_fuente_datos(zip_fuente_local(zip), entrada)
   dir.create(dirname(destino), recursive = TRUE, showWarnings = FALSE)
@@ -430,15 +429,21 @@ zip_remoto_indice <- function(url) {
   memoria_guardar(clave, zip_indice_interpretar(cola, tamano, leer))
 }
 
-# Descarga uno de los archivos de un zip remoto, que debe estar guardado sin
-# comprimir. `entrada` es su fila en el indice. Devuelve la ruta local.
+# Descarga uno de los archivos de un zip remoto. `entrada` es su fila en el
+# indice. Devuelve la ruta local. Del zip se pide solo el tramo que ocupa el
+# archivo; si esta comprimido, se descomprime despues de descargarlo.
 zip_remoto_entrada <- function(url, entrada, destino, silencioso = FALSE) {
   url <- inegi_url(url)
   if (entrada$metodo != 0) {
-    detener(
-      basename(entrada$nombre), " est\u00e1 comprimido dentro de ", basename(url),
-      " y no se puede descargar por separado."
-    )
+    zip_exigir_metodos(entrada, basename(url))
+    if (!silencioso) {
+      message(
+        "Descargando ", basename(entrada$nombre), " (", tamano_texto(entrada$comprimido),
+        "; es una parte de ", basename(url), ") ..."
+      )
+    }
+    fuente <- list(tipo = "remota", nombre = basename(url), url = url)
+    return(zip_entrada_comprimida(fuente, entrada, destino, progreso = !silencioso))
   }
   encabezado <- httr2::resp_body_raw(zip_remoto_solicitar(
     url, paste0(zip_posicion(entrada$posicion), "-", zip_posicion(entrada$posicion + 29))
@@ -518,6 +523,37 @@ zip_extraer_completo <- function(zip, carpeta) {
     detener("No se pudo descomprimir ", basename(zip), ": su contenido no mide lo que indica su \u00edndice.")
   }
   invisible(carpeta)
+}
+
+# Copia a `destino` un archivo que esta comprimido dentro de un zip (`fuente`,
+# local o remota; `entrada` es su fila en el indice): sus datos se empacan en
+# un zip de un solo archivo, que se descomprime con utils::unzip(). De una
+# fuente remota se descarga solo el tramo que ocupa el archivo.
+zip_entrada_comprimida <- function(fuente, entrada, destino, progreso = FALSE) {
+  zip_exigir_metodos(entrada, fuente$nombre)
+  dir.create(dirname(destino), recursive = TRUE, showWarnings = FALSE)
+  carpeta <- tempfile("importinegi_", tmpdir = dirname(destino))
+  dir.create(carpeta, recursive = TRUE)
+  on.exit(unlink(carpeta, recursive = TRUE), add = TRUE)
+  paquete <- file.path(carpeta, "paquete.zip")
+  zip_fuente_empacar(fuente, entrada, "entrada", paquete, progreso = progreso)
+  extraido <- tryCatch(zip_extraer_completo(paquete, carpeta), error = function(e) e)
+  unlink(paquete)
+  if (inherits(extraido, "error")) {
+    if (identical(fuente$tipo, "local")) {
+      detener(
+        "No se pudo copiar ", basename(entrada$nombre), " de ", nombre_inegi(fuente$ruta),
+        ": el archivo est\u00e1 incompleto."
+      )
+    }
+    detener("La descarga de ", basename(entrada$nombre), " qued\u00f3 incompleta. Intenta de nuevo.")
+  }
+  extraido <- file.path(carpeta, "entrada")
+  unlink(destino)
+  if (!file.rename(extraido, destino)) {
+    file.copy(extraido, destino, overwrite = TRUE)
+  }
+  invisible(destino)
 }
 
 # Fuente de un zip guardado en disco.
