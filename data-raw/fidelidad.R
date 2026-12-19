@@ -3838,7 +3838,8 @@ fidelidad_ocupacion_detalle <- function() {
 #
 # mapas_detalle mide la memoria de una sola llamada, en un proceso que no hace
 # nada mas: "mapas_detalle:mg-2025-manzanas" (todo el pais) o
-# "mapas_detalle:rnc-2024-red_vial".
+# "mapas_detalle:rnc-2024-red_vial". "mapas_detalle:indice-mg-2026.2-06+00" imprime el indice
+# del producto de una edicion y el del zip de cada entidad pedida ("00": todo el pais).
 
 mapas_tipos_shp <- function(codigo) {
   nombres <- c("0" = "nulo", "1" = "punto", "3" = "linea", "5" = "poligono", "8" = "multipunto",
@@ -4800,6 +4801,58 @@ fidelidad_mapas_detalle <- function() {
         emitir("d3", texto, paste0("proyectos=", nrow(r$valor)), paste0("columnas=", paste(names(r$valor), collapse = ",")),
                recortar(paste(utils::head(do.call(paste, c(r$valor[intersect(c("id", "title", "year_start", "year_end"), names(r$valor))], sep = " ")), 12), collapse = " ; "), 900))
       }
+    }
+    emitir("fin", "mapas_detalle")
+    return(invisible())
+  }
+  if (identical(partes[1], "indice")) {
+    # Indice del producto de una edicion del Marco Geoestadistico y del zip de
+    # una entidad: "indice-mg-2026.2" (Colima) o "indice-mg-2026.2-06+00"
+    # ("00" es el zip de todo el pais). Sirve para conocer la forma de un
+    # producto nuevo sin descargarlo completo.
+    edicion <- mapas_ediciones_mg(partes[3])$ediciones[1, ]
+    url <- interno("marcogeo_url_producto")(edicion)
+    completo <- file.path(tempdir(), basename(url))
+    fuente <- interno("zip_fuente_remota")(url, completo)
+    indice <- interno("zip_fuente_indice")(fuente)
+    emitir("d5", basename(url), paste0("tipo=", fuente$tipo), paste0("bytes=", fuente$tamano), paste0("archivos=", nrow(indice)),
+           paste0("metodos=", paste(names(table(indice$metodo)), as.integer(table(indice$metodo)), sep = ":", collapse = ",")))
+    for (i in seq_len(nrow(indice))) {
+      emitir("d5", "producto", indice$nombre[i], paste0("metodo=", indice$metodo[i]), paste0("comprimido=", indice$comprimido[i]),
+             paste0("tamano=", indice$tamano[i]))
+    }
+    pedidas <- if (length(partes) >= 4) strsplit(partes[4], "+", fixed = TRUE)[[1]] else "06"
+    for (clave in pedidas) {
+      patron <- if (clave == "00") "integrad[^/]*[.]zip$" else paste0("^", clave, "_[^/]*[.]zip$")
+      entrada <- indice[grepl(patron, indice$nombre, ignore.case = TRUE), ]
+      if (nrow(entrada) != 1) {
+        emitir("d5", clave, "ERROR", paste0("entradas=", nrow(entrada)))
+        next
+      }
+      tryCatch({
+        carpeta <- tempfile("indice_")
+        dir.create(carpeta)
+        interno_zip <- file.path(carpeta, "interno.zip")
+        segundos <- system.time({
+          if (entrada$metodo == 0) {
+            interno("zip_remoto_entrada")(url, entrada, interno_zip, silencioso = TRUE)
+          } else {
+            paquete <- file.path(carpeta, "paquete.zip")
+            interno("zip_fuente_empacar")(fuente, entrada, "interno.zip", paquete)
+            interno("zip_extraer_completo")(paquete, carpeta)
+            unlink(paquete)
+          }
+        })[["elapsed"]]
+        dentro <- interno("zip_indice_local")(interno_zip)
+        emitir("d5", clave, entrada$nombre, paste0("metodo=", entrada$metodo), paste0("bytes=", file.size(interno_zip)),
+               paste0("segundos=", round(segundos, 1)), paste0("archivos=", nrow(dentro)),
+               paste0("metodos=", paste(names(table(dentro$metodo)), as.integer(table(dentro$metodo)), sep = ":", collapse = ",")))
+        for (i in seq_len(nrow(dentro))) {
+          emitir("d5", clave, dentro$nombre[i], paste0("metodo=", dentro$metodo[i]), paste0("comprimido=", dentro$comprimido[i]),
+                 paste0("tamano=", dentro$tamano[i]))
+        }
+        unlink(carpeta, recursive = TRUE)
+      }, error = function(e) emitir("d5", clave, "ERROR", recortar(conditionMessage(e), 400)))
     }
     emitir("fin", "mapas_detalle")
     return(invisible())
