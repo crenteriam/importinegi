@@ -27,7 +27,7 @@ cpv_intercensal(
 Un data.frame o, con varias tablas, una lista con un data.frame por tabla. El atributo \code{"fuente"} contiene la dirección de los archivos descargados.
 }
 \description{
-Descarga las bases de datos de las Encuestas Intercensales del INEGI (2015 y 2025) y las devuelve como data.frame.
+Descarga los microdatos de la muestra y los resultados de las Encuestas Intercensales del INEGI (2015 y 2025) y los devuelve como data.frame.
 }
 \details{
 La Encuesta Intercensal se levanta a la mitad del periodo entre dos censos. A diferencia de los censos y de los conteos, no entrevista a toda la población, sino a los residentes de una muestra de viviendas. Una sola función da acceso a sus bases de datos. El argumento \code{base} elige cuál:
