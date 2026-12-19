@@ -285,7 +285,7 @@ test_that("EN VIVO: producto por entidad de 2026, con el zip de cada entidad com
   # La edicion de la Encuesta Intercensal 2025 es otra: se descarga por capa
   intercensal <- mapa_en_vivo(2026, "municipios", estado = "Colima", version = "encuesta intercensal 2025")
   revisar_mapa("2026 (encuesta intercensal 2025) municipios Colima", intercensal, "ccl", clave = "06")
-  expect_match(attr(intercensal$mapa, "fuente"), "/MGN2026/2026_1_06_MUN[.]zip$")
+  expect_match(attr(intercensal$mapa, "fuente"), "/MGN2026/06/2026_1_06_MUN[.]zip$")
   expect_identical(nrow(intercensal$mapa), 10L)
 })
 
