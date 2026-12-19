@@ -105,11 +105,11 @@ test_that("`capa` no distingue mayusculas, acentos, espacios ni guiones bajos", 
 test_that("la capa de uniones se llama \"union\" en todas las ediciones", {
   expect_identical(rnc_capa("union", rnc_edicion(2014)), "union")
   expect_identical(rnc_capa("union", rnc_edicion(2025)), "union")
-  # El nombre del INEGI en 2025 no es una opcion: el error dice cual usar
-  for (year in c(2024, 2025)) {
+  # El nombre del INEGI desde 2025 no es una opcion: el error dice cual usar
+  for (year in c(2024, 2025, 2026)) {
     expect_error(
       sig_rnc(year, "union_p"),
-      "`capa = \"union_p\"` es el nombre que el INEGI le da a la capa de uniones en 2025. En sig_rnc\\(\\) esa capa se llama \"union\" en todas las ediciones: usa capa = \"union\""
+      "`capa = \"union_p\"` es el nombre que el INEGI le da a la capa de uniones desde 2025. En sig_rnc\\(\\) esa capa se llama \"union\" en todas las ediciones: usa capa = \"union\""
     )
   }
   expect_error(sig_rnc(2025, "Union P"), "usa capa = \"union\"")

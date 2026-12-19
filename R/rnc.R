@@ -15,7 +15,7 @@
 #       y en 2022, dentro de un zip guardado sin comprimir. Por eso los
 #       archivos se buscan por su nombre, sin distinguir mayusculas, y se
 #       guardan con un nombre propio.
-#   GeoPackage (2025). Todas las capas estan en un solo archivo comprimido: se
+#   GeoPackage (2025 y 2026). Todas las capas estan en un solo archivo comprimido: se
 #       descarga el producto completo y se conserva el GeoPackage.
 #
 # La funcion devuelve cada capa como la publica el INEGI: no cambia los nombres
@@ -40,7 +40,7 @@ rnc_vocabulario <- function() {
 }
 
 # Nombre con que el INEGI guarda una capa cuando no es el del vocabulario: en
-# el GeoPackage de 2025, la capa de uniones se llama "union_p".
+# el GeoPackage (2025 y 2026), la capa de uniones se llama "union_p".
 rnc_nombres_inegi <- function(capa) {
   c(capa, if (capa == "union") "union_p")
 }
@@ -113,7 +113,7 @@ rnc_capa <- function(capa, edicion) {
   buscada <- rnc_normalizar(pedida)
   if (buscada == "unionp") {
     detener(
-      "`capa = ", comillas(pedida), "` es el nombre que el INEGI le da a la capa de uniones en 2025. ",
+      "`capa = ", comillas(pedida), "` es el nombre que el INEGI le da a la capa de uniones desde 2025. ",
       "En sig_rnc() esa capa se llama \"union\" en todas las ediciones: usa capa = \"union\"."
     )
   }
@@ -142,7 +142,7 @@ rnc_capa <- function(capa, edicion) {
 # Carpeta donde se guardan las descargas de la Red Nacional de Caminos: la
 # copia local del usuario si la activo (opcion importinegi.cache) o, si no, una
 # carpeta temporal que dura la sesion de R. Asi, pedir otra vez una capa, u
-# otra capa del GeoPackage de 2025, no repite la descarga.
+# otra capa del mismo GeoPackage, no repite la descarga.
 rnc_ruta_local <- function(nombre) {
   carpeta <- if (isTRUE(getOption("importinegi.cache", FALSE))) {
     file.path(inegi_cache_dir(), "rnc")

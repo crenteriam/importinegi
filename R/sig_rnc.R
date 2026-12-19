@@ -1,13 +1,13 @@
 #' Red Nacional de Caminos (RNC)
 #'
-#' Descarga las capas de la Red Nacional de Caminos (RNC) del INEGI, de 2014 a 2025, y devuelve cada una como un objeto de clase \code{sf} o, si no tiene geometría, como un data.frame.
+#' Descarga las capas de la Red Nacional de Caminos (RNC) del INEGI, de 2014 a 2026, y devuelve cada una como un objeto de clase \code{sf} o, si no tiene geometría, como un data.frame.
 #'
 #' La Red Nacional de Caminos (RNC) provee información georreferenciada sobre las vías de comunicación inter-urbana e intra-urbana. Adicionalmente, contiene información sobre la infraestructura pública urbana (p. ej. túneles, puentes, plazas de cobro, marcas de kilometraje, etc.), y la infraestructura de otros medios de transporte (p. ej. transbordadores, aeropuertos, puertos y estaciones de ferrocarril).
 #'
 #' El INEGI publica la RNC cada año desde 2014, para todo el país, con la Secretaría de Infraestructura, Comunicaciones y Transportes (SICT) y el Instituto Mexicano del Transporte (IMT). La red está modelada para calcular rutas: cada segmento de la red vial empieza y termina en una unión. Cada edición se compone de 13 capas (\code{capa}; 12 en 2014): diez con geometría y tres tablas sin ella.
 #' \describe{
 #'   \item{\code{"red_vial"}}{Carreteras, calles, caminos, brechas y veredas (líneas).}
-#'   \item{\code{"union"}}{Puntos que delimitan los segmentos de la red vial y los conectan con los transbordadores. En 2025, el INEGI la publica con el nombre \code{union_p}; en esta función se llama \code{"union"} en todas las ediciones.}
+#'   \item{\code{"union"}}{Puntos que delimitan los segmentos de la red vial y los conectan con los transbordadores. Desde 2025, el INEGI la publica con el nombre \code{union_p}; en esta función se llama \code{"union"} en todas las ediciones.}
 #'   \item{\code{"transbordador"}}{Cruces por agua: transbordadores, pangas y chalanas (líneas).}
 #'   \item{\code{"maniobra_prohibida"}}{Pasos de un segmento de la red vial a otro, a través de una unión, que no están permitidos (líneas).}
 #'   \item{\code{"estructura"}}{Puentes y túneles de la red vial (puntos).}
@@ -21,24 +21,24 @@
 #' }
 #' \code{capa} se escribe sin distinguir mayúsculas, acentos ni espacios. \code{\link{bases_importinegi}} lista las ediciones y sus capas sin descargar nada: \code{bases_importinegi("sig_rnc")}.
 #'
-#' La función toma la dirección de cada edición del registro de archivos del INEGI que se distribuye con el paquete, descarga en una carpeta temporal solo los archivos de la capa que se pide y la lee. Requiere conexión a internet y el paquete \code{sf}, que no se instala junto con \code{importinegi}: se instala con \code{install.packages("sf")}. De 2014 a 2024, cada edición es un solo archivo, de 152 a 687 MB, con un shapefile por capa. La red vial es la capa más grande: de 132 a 591 MB. La de 2024 tiene 3.4 millones de segmentos y, ya leída, ocupa 3.2 GB de memoria (4 GB la de 2025); al leerla, R usa de 8 a 11 GB. Las demás capas pesan menos de 54 MB. En 2025, todas las capas están en un archivo GeoPackage de 910 MB (2.2 GB sin comprimir), que se descarga completo y se conserva durante la sesión de R. La función avisa antes de las descargas de más de 50 MB.
+#' La función toma la dirección de cada edición del registro de archivos del INEGI que se distribuye con el paquete, descarga en una carpeta temporal solo los archivos de la capa que se pide y la lee. Requiere conexión a internet y el paquete \code{sf}, que no se instala junto con \code{importinegi}: se instala con \code{install.packages("sf")}. De 2014 a 2024, cada edición es un solo archivo, de 152 a 687 MB, con un shapefile por capa. La red vial es la capa más grande: de 132 a 591 MB. La de 2024 tiene 3.4 millones de segmentos y, ya leída, ocupa 3.2 GB de memoria (4 GB la de 2025 y 5 GB la de 2026, que tiene 5.6 millones); al leerla, R usa de 8 a 13 GB. Las demás capas pesan menos de 54 MB. En 2025 y 2026, todas las capas están en un archivo GeoPackage, de 910 MB y 1.1 GB (2.2 y 2.7 GB sin comprimir), que se descarga completo y se conserva durante la sesión de R. La función avisa antes de las descargas de más de 50 MB.
 #'
 #' @section Cómo unir las tablas:
 #' Las capas se relacionan con sus identificadores. Cada segmento de \code{"red_vial"} (\code{ID_RED}) empieza y termina en una unión: \code{UNION_INI} y \code{UNION_FIN} son valores de \code{ID_UNION} en \code{"union"}. \code{"tred_localidad"} relaciona los segmentos (\code{ID_RED}) con las localidades (\code{ID_LOC}), y \code{"tred_sitio_de_interes"}, con los sitios de interés (\code{ID_PI}). En \code{"tarifas"}, \code{ID_PLAZA} e \code{ID_PLAZA_E} son valores de \code{ID_PLAZA} en \code{"plaza_cobro"}. En \code{"maniobra_prohibida"}, \code{ID_UNION} es la unión y las columnas \code{ID_RED1} a \code{ID_RED6}, los segmentos de la maniobra; estas son texto, aunque \code{ID_RED} es numérica en \code{"red_vial"}.
 #'
-#' La clave de la localidad, de 9 dígitos (entidad, municipio y localidad), es la del Marco Geoestadístico (\code{\link{sig_mg}}). Se llama \code{CVE_GEO} de 2014 a 2024 y \code{CVEGEO} en 2025.
+#' La clave de la localidad, de 9 dígitos (entidad, municipio y localidad), es la del Marco Geoestadístico (\code{\link{sig_mg}}). Se llama \code{CVE_GEO} de 2014 a 2024 y \code{CVEGEO} desde 2025.
 #'
 #' @section Contenido de las tablas:
 #' La función devuelve cada capa como la publica el INEGI: conserva los nombres de las columnas y la geometría. Convierte en \code{NA} el texto \code{"NULL"} y la marca \code{"N/A"} (no aplicable), escrita así o con palabras (\code{"No Aplica"}), que el INEGI usa en varias columnas; por ejemplo, en la administración y la jurisdicción de las calles (\code{ADMINISTRA} y \code{JURISDI} de \code{"red_vial"}). La marca \code{"N/D"} (no disponible), que aparece en esas columnas y en los nombres de varias capas, se conserva como texto.
 #'
-#' Los nombres de las columnas casi no cambian entre ediciones. En 2014, \code{"red_vial"} tiene además la columna \code{DESC_SUP}, y \code{"puente"} y \code{"poste_de_referencia"} traen también la coordenada Z. La columna con la geometría se llama \code{GEOMETRY} en todas las ediciones. La columna \code{LONGITUD} de \code{"red_vial"} y de \code{"transbordador"} está en metros. De 2014 a 2024, las tres tablas sin geometría llevan el atributo \code{"data_types"}, con el tipo de cada campo de su archivo DBF: lo agrega la función de R que lee esos archivos, no está en la documentación del INEGI y en 2025 no existe.
+#' Los nombres de las columnas casi no cambian entre ediciones. En 2014, \code{"red_vial"} tiene además la columna \code{DESC_SUP}, y \code{"puente"} y \code{"poste_de_referencia"} traen también la coordenada Z. La columna con la geometría se llama \code{GEOMETRY} en todas las ediciones. La columna \code{LONGITUD} de \code{"red_vial"} y de \code{"transbordador"} está en metros. De 2014 a 2024, las tres tablas sin geometría llevan el atributo \code{"data_types"}, con el tipo de cada campo de su archivo DBF: lo agrega la función de R que lee esos archivos, no está en la documentación del INEGI y desde 2025 no existe.
 #'
 #' @section Proyección cartográfica:
 #' La RNC no tiene proyección cartográfica: en todas las ediciones, sus coordenadas son geográficas (longitud y latitud, en grados), con datum ITRF2008 (equivale a EPSG:6365). La función no las transforma, y al terminar las describe en un mensaje.
 #'
 #' De 2014 a 2019, el INEGI declara esas coordenadas con un nombre propio: en esas ediciones, \code{sf::st_crs(x)$epsg} es \code{NA} y \code{sf} las trata como distintas de las de 2020 en adelante, que reconoce como EPSG:6365. Para combinar capas de ediciones distintas, o para sobreponerlas a las de \code{\link{sig_mg}}, que usan la proyección Cónica Conforme de Lambert, se transforman con \code{sf::st_transform()}; por ejemplo, \code{sf::st_transform(puentes, sf::st_crs(municipios))}.
 #'
-#' @param year Año de la edición en formato numérico. Es obligatorio. Los años disponibles son de 2014 a 2025.
+#' @param year Año de la edición en formato numérico. Es obligatorio. Los años disponibles son de 2014 a 2026.
 #' @param capa Capa en formato alfanumérico. Es obligatorio. Las opciones se describen en Detalles.
 #'
 #' @examples

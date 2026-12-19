@@ -50,8 +50,8 @@ Informacion Demografica y Social:
 
 Informacion Geografica, Medio Ambiente, Ordenamiento Territorial y Urbano:
 
-* `sig_mg()` descarga las capas del Marco Geoestadistico de 1995 a 2026: las 26 ediciones publicadas (la 1.2.1 cubria 8), por edicion, capa y entidad.
-* `sig_rnc()` descarga las capas de la Red Nacional de Caminos de 2014 a 2025: las 12 ediciones publicadas, con 13 capas cada una.
+* `sig_mg()` descarga las capas del Marco Geoestadistico de 1995 a 2026: las 27 ediciones publicadas (la 1.2.1 cubria 8), por edicion, capa y entidad.
+* `sig_rnc()` descarga las capas de la Red Nacional de Caminos de 2014 a 2026: las 13 ediciones publicadas, con 13 capas cada una.
 
 Informacion de Gobierno, Seguridad Publica e Imparticion de Justicia:
 

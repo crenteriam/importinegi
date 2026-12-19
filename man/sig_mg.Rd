@@ -13,7 +13,7 @@ sig_mg(year, capa, estado = NULL, version = NULL)
 
 \item{estado}{Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de México"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayúsculas ni acentos, y varias entidades a la vez. \code{"nacional"} devuelve la capa de todo el país. Por omisión, \code{"nacional"}, con las excepciones de la sección Entidades federativas.}
 
-\item{version}{Versión de la edición en formato alfanumérico, solo para los años que tienen varias. Las opciones son: en 2010, \code{"4.3"}, \code{"5.0"}, \code{"5.0.A"} y \code{"5.0.A 1:20 000"}; en 2017, \code{"junio"} y \code{"diciembre"}; en 2018, \code{"febrero"}, \code{"junio"} y \code{"diciembre"}; en 2023, \code{"censo agropecuario 2022"} y \code{"diciembre"}. Si falta en uno de esos años, la función se detiene y lista sus versiones.}
+\item{version}{Versión de la edición en formato alfanumérico, solo para los años que tienen varias. Las opciones son: en 2010, \code{"4.3"}, \code{"5.0"}, \code{"5.0.A"} y \code{"5.0.A 1:20 000"}; en 2017, \code{"junio"} y \code{"diciembre"}; en 2018, \code{"febrero"}, \code{"junio"} y \code{"diciembre"}; en 2023, \code{"censo agropecuario 2022"} y \code{"diciembre"}; en 2026, \code{"encuesta intercensal 2025"} y \code{"2026"}. Si falta en uno de esos años, la función se detiene y lista sus versiones.}
 }
 \value{
 Un objeto de clase \code{sf}: un data.frame con una fila por elemento, las columnas que publica el INEGI y la columna \code{GEOMETRY}, con la geometría. El atributo \code{"fuente"} contiene la dirección de los archivos descargados.
@@ -24,7 +24,7 @@ Descarga las capas del Marco Geoestadístico del INEGI, de 1995 a 2026, y devuel
 \details{
 El Marco Geoestadístico es un proyecto geoestadístico que presenta información sobre la división política del territorio mexicano en sus diferentes niveles de gobierno (nacional, estatal y municipal), así como otras formas de clasificación del territorio nacional.
 
-El INEGI ha publicado 26 ediciones. Cada una se identifica con su año de edición (\code{year}) y, en los cuatro años que tienen varias, con su versión (\code{version}). El año es el que el INEGI asigna a cada producto: el Marco Geoestadístico de la Encuesta Intercensal 2025 es \code{year = 2026}. Cada edición se compone de varias capas (\code{capa}):
+El INEGI ha publicado 27 ediciones. Cada una se identifica con su año de edición (\code{year}) y, en los cinco años que tienen varias, con su versión (\code{version}). El año es el que el INEGI asigna a cada producto: el Marco Geoestadístico de la Encuesta Intercensal 2025 es \code{year = 2026}. Cada edición se compone de varias capas (\code{capa}):
 \describe{
 \item{\code{"entidades"} y \code{"municipios"}}{Áreas geoestadísticas estatales y municipales (polígonos). Todas las ediciones.}
 \item{\code{"ageb_urbana"} y \code{"ageb_rural"}}{Áreas geoestadísticas básicas (polígonos): urbanas (2000, 2005, 2009, 2010, 2013 y desde diciembre de 2017) y rurales (2007, 2010, 2014 y de 2016 en adelante).}
@@ -40,7 +40,7 @@ La función toma la dirección de cada archivo del registro de archivos del INEG
 }
 \section{Entidades federativas}{
 
-Sin \code{estado}, la función devuelve la capa de todo el país. Hay dos excepciones, en las que descarga Aguascalientes y avisa cuánto pesaría todo el país: las capas \code{"manzanas"}, \code{"frentes"} y \code{"vialidades"}, y las tres ediciones que el INEGI publica por entidad (febrero y junio de 2018, y Censo Agropecuario 2022; en esta última, \code{"entidades"}, \code{"municipios"} y las dos capas de localidades sí tienen archivo de todo el país). En las ediciones de 1995 a junio de 2017, que solo existen para todo el país, \code{estado} conserva las filas de las entidades indicadas. Varias entidades se combinan en un solo objeto, sin transformar sus coordenadas. Las zonas en disputa no pertenecen a una entidad y se devuelven completas, y el territorio insular solo existe en 13 entidades.
+Sin \code{estado}, la función devuelve la capa de todo el país. Hay dos excepciones, en las que descarga Aguascalientes y avisa cuánto pesaría todo el país: las capas \code{"manzanas"}, \code{"frentes"} y \code{"vialidades"}, y las cuatro ediciones que el INEGI publica por entidad (febrero y junio de 2018, Censo Agropecuario 2022 y 2026; en las dos últimas, \code{"entidades"}, \code{"municipios"} y las dos capas de localidades sí tienen archivo de todo el país). En las ediciones de 1995 a junio de 2017, que solo existen para todo el país, \code{estado} conserva las filas de las entidades indicadas. Varias entidades se combinan en un solo objeto, sin transformar sus coordenadas. Las zonas en disputa no pertenecen a una entidad y se devuelven completas, y el territorio insular solo existe en 13 entidades.
 }
 
 \section{Contenido de las tablas}{

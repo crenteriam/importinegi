@@ -2,7 +2,7 @@
 # Marco Geoestadistico (data-raw/marcogeo.R) y los de la Red Nacional de
 # Caminos (data-raw/rnc.R), y los publica como artefacto de la ejecucion. El
 # segundo script sondea mas de cinco mil direcciones y tarda varios minutos; el
-# tercero lee el indice de 12 zip, sin descargarlos.
+# tercero lee el indice de 13 zip (uno por edicion), sin descargarlos.
 #
 # - Manual: pestana Actions > registro-inegi.yaml > Run workflow.
 # - Manual, con la opcion "barrido": en lugar de generar el registro, pide los

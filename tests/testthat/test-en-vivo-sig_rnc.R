@@ -3,7 +3,9 @@
 #
 # La forma de los productos se reviso el 28 de noviembre de 2026 en el indice de
 # los 12 zip del INEGI, en los encabezados de sus DBF, en sus archivos .prj y
-# .cpg y en el esquema del GeoPackage de 2025, sin descargar los productos.
+# .cpg y en el esquema del GeoPackage de 2025, sin descargar los productos; la
+# edicion 2026, que el INEGI publico el 15 de diciembre de 2026, se leyo completa
+# el 18 de diciembre.
 # Estas pruebas leen capas completas y comprueban lo que quedo por confirmar:
 #
 #   - que el servidor del INEGI atiende la descarga por capa desde R: un
@@ -24,14 +26,14 @@
 #
 # En los pull requests corren las capas pequeñas de las 11 ediciones en
 # shapefile: menos de 5 MB de descarga. La opcion rnc_completo del flujo agrega
-# la capa mas grande de una edicion (la red vial de 2014, 132 MB) y el
-# GeoPackage de 2025 (910 MB, 2.2 GB descomprimido); no corre en los pull
-# requests.
+# la capa mas grande de una edicion (la red vial de 2014, 132 MB) y los
+# GeoPackage de 2025 (910 MB, 2.2 GB descomprimido) y de 2026 (1.1 GB, 2.7 GB
+# descomprimido); no corre en los pull requests.
 
 rnc_completo <- function() {
   skip_if_not(
     identical(Sys.getenv("IMPORTINEGI_RNC_COMPLETO"), "true"),
-    "La red vial y el GeoPackage de 2025 solo corren con IMPORTINEGI_RNC_COMPLETO=true"
+    "La red vial y los GeoPackage de 2025 y 2026 solo corren con IMPORTINEGI_RNC_COMPLETO=true"
   )
 }
 
@@ -241,25 +243,44 @@ test_that("en vivo: la red vial de una edicion, con su aviso de tama\u00f1o", {
   expect_true(all(sf::st_geometry_type(vial) %in% c("LINESTRING", "MULTILINESTRING")))
 })
 
-test_that("en vivo: el GeoPackage de 2025", {
-  en_vivo()
-  rnc_completo()
-  resultado <- capa_en_vivo(2025, "puente")
-  expect_match(resultado$mensajes[1], "en un solo archivo GeoPackage: se descarga completo \\(910 MB\\)")
-  puentes <- revisar_capa(2025, "puente", resultado)
+# Lee un GeoPackage completo, salvo la red vial. `tamano` es el texto del aviso
+# de descarga; `uniones` y `localidades`, las filas de esas capas.
+revisar_gpkg <- function(year, tamano, uniones, localidades) {
+  resultado <- capa_en_vivo(year, "puente")
+  expect_match(
+    resultado$mensajes[1],
+    paste0("En ", year, ", el INEGI publica todas las capas de la Red Nacional de Caminos en un solo archivo GeoPackage: se descarga completo (", tamano, ")"),
+    fixed = TRUE
+  )
+  puentes <- revisar_capa(year, "puente", resultado)
   expect_identical(nrow(puentes), 13395L)
   expect_identical(sf::st_crs(puentes)$epsg, 6365L)
   # Las demas capas salen de la copia local, salvo la red vial (4.3 millones
-  # de segmentos), que no se lee aqui
+  # de segmentos en 2025 y 5.6 en 2026), que no se lee aqui
   for (mapa in setdiff(rnc_vocabulario()$capa, c("puente", "red_vial"))) {
-    resultado <- capa_en_vivo(2025, mapa)
-    expect_match(resultado$mensajes[1], "Usando la copia local del GeoPackage de 2025", info = mapa)
-    revisar_capa(2025, mapa, resultado)
+    resultado <- capa_en_vivo(year, mapa)
+    expect_match(resultado$mensajes[1], paste("Usando la copia local del GeoPackage de", year), info = mapa)
+    revisar_capa(year, mapa, resultado)
   }
   # La capa de uniones es la que el INEGI llama union_p
-  expect_identical(nrow(suppressMessages(sig_rnc(2025, "union"))), 3343663L)
-  # La clave de la localidad se llama CVEGEO en 2025
-  localidades <- suppressMessages(sig_rnc(2025, "localidad"))
-  expect_true("CVEGEO" %in% names(localidades))
-  expect_identical(nrow(localidades), 295211L)
+  expect_identical(nrow(suppressMessages(sig_rnc(year, "union"))), uniones)
+  expect_true("union_p" %in% sf::st_layers(rnc_ruta_local(paste0("rnc_", year, ".gpkg")))$name)
+  # La clave de la localidad se llama CVEGEO desde 2025
+  localidades_leidas <- suppressMessages(sig_rnc(year, "localidad"))
+  expect_true("CVEGEO" %in% names(localidades_leidas))
+  expect_identical(nrow(localidades_leidas), localidades)
+  # El GeoPackage ocupa de 2.2 a 2.7 GB: no se conserva para las pruebas que siguen
+  unlink(rnc_ruta_local(paste0("rnc_", year, ".gpkg")))
+}
+
+test_that("en vivo: el GeoPackage de 2025", {
+  en_vivo()
+  rnc_completo()
+  revisar_gpkg(2025, "910 MB", 3343663L, 295211L)
+})
+
+test_that("en vivo: el GeoPackage de 2026", {
+  en_vivo()
+  rnc_completo()
+  revisar_gpkg(2026, "1.1 GB", 4199185L, 294488L)
 })

@@ -4,8 +4,9 @@
 #
 # La forma de los archivos se reviso el 24 y el 27 de noviembre de 2026 en el
 # indice de los zip de las 26 ediciones, en los encabezados de sus DBF y en sus
-# archivos .prj, sin descargar los productos. Estas pruebas leen los mapas
-# completos y comprueban lo que quedo por confirmar:
+# archivos .prj, sin descargar los productos; la edicion 2026, que el INEGI
+# publico el 15 de diciembre de 2026, se reviso el 18 de diciembre. Estas
+# pruebas leen los mapas completos y comprueban lo que quedo por confirmar:
 #
 #   - que cada llamada devuelve un solo mapa: un objeto de clase sf;
 #   - que el texto llega como UTF-8 valido con la codificacion que elige la
@@ -25,7 +26,7 @@
 # edicion mas reciente, las entidades de Colima de las diez ediciones de la
 # descarga por capa, un producto completo (1995) y un producto por entidad
 # (febrero de 2018); cerca de 110 MB de descarga. La opcion marcogeo_completo
-# del flujo lee todos los mapas de las 27 ediciones (cerca de 2.2 GB); no corre
+# del flujo lee todos los mapas de las 27 ediciones (cerca de 2.5 GB); no corre
 # en los pull requests.
 
 marcogeo_completo <- function() {
