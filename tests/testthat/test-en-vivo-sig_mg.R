@@ -25,13 +25,13 @@
 # edicion mas reciente, las entidades de Colima de las diez ediciones de la
 # descarga por capa, un producto completo (1995) y un producto por entidad
 # (febrero de 2018); cerca de 110 MB de descarga. La opcion marcogeo_completo
-# del flujo lee todos los mapas de las 26 ediciones (cerca de 2.2 GB); no corre
+# del flujo lee todos los mapas de las 27 ediciones (cerca de 2.2 GB); no corre
 # en los pull requests.
 
 marcogeo_completo <- function() {
   skip_if_not(
     identical(Sys.getenv("IMPORTINEGI_MARCOGEO_COMPLETO"), "true"),
-    "Las 26 ediciones completas solo corren con IMPORTINEGI_MARCOGEO_COMPLETO=true"
+    "Las 27 ediciones completas solo corren con IMPORTINEGI_MARCOGEO_COMPLETO=true"
   )
 }
 
@@ -172,7 +172,7 @@ test_that("EN VIVO: descarga por capa, todos los mapas de Colima en la edicion m
   expect_length(mapas, 16L)
   for (mapa in mapas) {
     etiqueta <- paste(marcogeo_nombre_edicion(edicion), mapa, "Colima")
-    resultado <- mapa_en_vivo(edicion$year, mapa, estado = "Colima")
+    resultado <- mapa_en_vivo(edicion$year, mapa, estado = "Colima", version = version_de(edicion))
     revisar_mapa(etiqueta, resultado, proyeccion_documentada(edicion$year, mapa), clave = "06", aviso = aviso_documentado(edicion$year, mapa))
   }
 })
@@ -256,7 +256,7 @@ test_that("EN VIVO: producto por entidad de febrero de 2018, con descarga parcia
   expect_match(islas$mensajes, "Usando la copia local de 06_colima[.]zip", all = FALSE)
 })
 
-# Las 26 ediciones completas (opcion marcogeo_completo) -------------------------------
+# Las 27 ediciones completas (opcion marcogeo_completo) -------------------------------
 
 test_that("EN VIVO: todos los mapas de los 13 productos completos, de 1995 a junio de 2017", {
   en_vivo()
@@ -310,7 +310,7 @@ test_that("EN VIVO: los municipios de las 32 entidades se combinan en un solo ma
   marcogeo_completo()
   skip_if_not_installed("sf")
   for (year in c(2017, 2026)) {
-    version <- if (year == 2017) "diciembre" else NULL
+    version <- if (year == 2017) "diciembre" else "encuesta intercensal 2025"
     pais <- mapa_en_vivo(year, "municipios", estado = "nacional", version = version)
     revisar_mapa(paste(year, "municipios nacional"), pais, "ccl")
     entidades <- mapa_en_vivo(year, "municipios", estado = marcogeo_todas(), version = version)
@@ -327,7 +327,7 @@ test_that("EN VIVO: los municipios de las 32 entidades se combinan en un solo ma
   }
 })
 
-test_that("EN VIVO: todos los mapas de Colima en los 3 productos por entidad y el zip nacional de 2022", {
+test_that("EN VIVO: todos los mapas de Colima en los 4 productos por entidad y el zip nacional de 2022", {
   en_vivo()
   marcogeo_completo()
   skip_if_not_installed("sf")

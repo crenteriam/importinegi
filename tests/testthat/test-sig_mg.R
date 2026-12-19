@@ -17,25 +17,25 @@ dos_entidades <- function(entorno = parent.frame()) {
 
 # Ediciones ---------------------------------------------------------------------------
 
-test_that("marcogeo_ediciones() tiene las 26 ediciones, cada una con su producto", {
+test_that("marcogeo_ediciones() tiene las 27 ediciones, cada una con su producto", {
   ediciones <- marcogeo_ediciones()
-  expect_identical(nrow(ediciones), 26L)
+  expect_identical(nrow(ediciones), 27L)
   expect_identical(anyDuplicated(ediciones[, c("year", "version")]), 0L)
   expect_identical(anyDuplicated(ediciones$clave), 0L)
   expect_true(all(ediciones$via %in% c("A", "B", "P")))
-  expect_identical(as.vector(table(ediciones$via)[c("A", "B", "P")]), c(13L, 10L, 3L))
+  expect_identical(as.vector(table(ediciones$via)[c("A", "B", "P")]), c(13L, 10L, 4L))
   # La version distingue las ediciones de un mismo año; las ediciones unicas no
   # la necesitan y tienen una etiqueta
   por_year <- table(ediciones$year)
   varias <- ediciones$year %in% names(por_year)[por_year > 1]
-  expect_identical(sort(unique(ediciones$year[varias])), c(2010L, 2017L, 2018L, 2023L))
+  expect_identical(sort(unique(ediciones$year[varias])), c(2010L, 2017L, 2018L, 2023L, 2026L))
   expect_true(all(nzchar(ediciones$version[varias])))
   expect_true(all(!nzchar(ediciones$version[!varias]) & nzchar(ediciones$etiqueta[!varias])))
   # Cada edicion tiene su producto, del mismo año
   productos <- mg_productos[match(ediciones$clave, mg_productos$clave), ]
   expect_false(anyNA(productos$clave))
   expect_identical(productos$edicion, ediciones$year)
-  # De 2017 en adelante se usa la descarga por capa, salvo en las tres
+  # De 2017 en adelante se usa la descarga por capa, salvo en las cuatro
   # ediciones que solo existen como producto completo
   expect_identical(sort(ediciones$year[ediciones$via == "B"]), 2017:2026)
   expect_true(all(ediciones$year[ediciones$via == "B"] %in% mg_capas$year))
@@ -61,6 +61,14 @@ test_that("marcogeo_edicion() identifica la edicion con el a\u00f1o y la version
   expect_identical(marcogeo_edicion(2018, "dic")$clave, "889463674658")
   expect_identical(marcogeo_edicion(2023, "censo")$clave, "794551067284")
   expect_identical(marcogeo_edicion(2010, "5.0.A 1")$clave, "702825296629")
+  # 2026 tiene dos ediciones: la de la Encuesta Intercensal 2025 y la de 2026,
+  # que el INEGI publico el 15 de diciembre de 2026
+  expect_identical(marcogeo_edicion(2026, "Encuesta Intercensal 2025")$clave, "794551196649")
+  expect_identical(marcogeo_edicion(2026, "encuesta")$clave, "794551196649")
+  expect_identical(marcogeo_edicion(2026, "2026")$clave, "794551207543")
+  expect_identical(marcogeo_edicion(2026, 2026)$clave, "794551207543")
+  expect_identical(marcogeo_edicion(2026, "2026")$via, "P")
+  expect_identical(marcogeo_nombre_edicion(marcogeo_edicion(2026, "2026")), "2026 (2026)")
   # Un fragmento de en medio o del final no identifica la edicion
   expect_error(marcogeo_edicion(2023, "agropecuario"), "`version = \"agropecuario\"` no es una edici\u00f3n de `year = 2023`. Versiones de 2023")
   expect_error(marcogeo_edicion(2010, "20000"), "no es una edici\u00f3n de `year = 2010`")
@@ -72,7 +80,7 @@ test_that("marcogeo_edicion() identifica la edicion con el a\u00f1o y la version
   expect_identical(marcogeo_coincidencias("5", marcogeo_ediciones()[marcogeo_ediciones()$year == 2010, ], inicio = FALSE), integer())
   # En los años con una edicion se acepta el texto con que el INEGI la identifica
   expect_identical(marcogeo_edicion(2014, "6.2")$clave, "702825004386")
-  expect_identical(marcogeo_edicion(2026, "Encuesta Intercensal 2025")$clave, "794551196649")
+  expect_identical(marcogeo_edicion(2025, "2025")$clave, "794551163061")
   expect_identical(marcogeo_edicion(2020, "censo")$clave, "889463807469")
 })
 
@@ -84,6 +92,7 @@ test_that("marcogeo_edicion() se detiene y lista las versiones si el a\u00f1o ti
   expect_error(marcogeo_edicion(2017), "tiene 2 ediciones.*\"junio\", \"diciembre\"")
   expect_error(marcogeo_edicion(2018), "tiene 3 ediciones.*\"febrero\", \"junio\", \"diciembre\"")
   expect_error(marcogeo_edicion(2023), "tiene 2 ediciones.*\"censo agropecuario 2022\", \"diciembre\"")
+  expect_error(marcogeo_edicion(2026), "tiene 2 ediciones.*\"encuesta intercensal 2025\", \"2026\"")
 })
 
 test_that("marcogeo_edicion() explica los a\u00f1os y las versiones que no existen", {
@@ -185,13 +194,14 @@ test_that("cada edicion ofrece los mapas que publica el INEGI", {
   # Descarga por capa: 14 mapas en 2017 y 16 desde 2018
   expect_length(mapas[["2017 (diciembre)"]], 14L)
   expect_false(any(c("poligono_externo", "poligono_externo_manzana") %in% mapas[["2017 (diciembre)"]]))
-  for (nombre in c("2018 (diciembre)", "2019", "2020", "2021", "2022", "2023 (diciembre)", "2024", "2025", "2026")) {
+  for (nombre in c("2018 (diciembre)", "2019", "2020", "2021", "2022", "2023 (diciembre)", "2024", "2025", "2026 (encuesta intercensal 2025)")) {
     expect_length(mapas[[nombre]], 16L)
   }
   # Productos por entidad: sin poligonos externos antes de diciembre de 2018
   expect_length(mapas[["2018 (febrero)"]], 14L)
   expect_length(mapas[["2018 (junio)"]], 14L)
   expect_length(mapas[["2023 (censo agropecuario 2022)"]], 16L)
+  expect_length(mapas[["2026 (2026)"]], 16L)
   # Todos los mapas son del vocabulario
   vocabulario <- c(marcogeo_mapas()$mapa, paste0("zonas_", c(
     "entidades", "municipios", "ageb_rural", "localidades_urbanas", "localidades_rurales"
@@ -987,10 +997,10 @@ test_that("con la copia local activada, las descargas se conservan en la carpeta
 
 # Consulta ----------------------------------------------------------------------------
 
-test_that("bases_importinegi() lista las 26 ediciones del Marco Geoestadistico y sus mapas", {
+test_that("bases_importinegi() lista las 27 ediciones del Marco Geoestadistico y sus mapas", {
   withr::local_options(importinegi.base = "http://127.0.0.1:9")
   bases <- bases_importinegi("sig_mg")
-  expect_identical(nrow(bases), 26L)
+  expect_identical(nrow(bases), 27L)
   expect_identical(unique(bases$proyecto), "sig_mg")
   expect_identical(unique(bases$formato), "shp")
   expect_true(all(is.na(bases$modulo)))
@@ -999,6 +1009,7 @@ test_that("bases_importinegi() lista las 26 ediciones del Marco Geoestadistico y
   # `base` es la version, como se escribe en el argumento `version`
   expect_identical(bases$base[bases$year == 2010], c("4.3", "5.0", "5.0.A", "5.0.A 1:20 000"))
   expect_identical(bases$base[bases$year == 2018], c("febrero", "junio", "diciembre"))
+  expect_identical(bases$base[bases$year == 2026], c("encuesta intercensal 2025", "2026"))
   for (i in seq_len(nrow(bases))) {
     edicion <- marcogeo_edicion(bases$year[i], bases$base[i])
     # Cada mapa anunciado es un mapa que la funcion acepta

@@ -12,24 +12,24 @@ aviso_rnc <- paste(
 
 # Ediciones y capas ---------------------------------------------------------------------
 
-test_that("el registro tiene las 12 ediciones de la Red Nacional de Caminos y sus capas", {
+test_that("el registro tiene las 13 ediciones de la Red Nacional de Caminos y sus capas", {
   ediciones <- rnc_ediciones()
-  expect_identical(ediciones$year, 2014:2025)
-  expect_identical(ediciones$formato, rep(c("shp", "gpkg"), c(11L, 1L)))
-  expect_identical(ediciones$titulo, paste("Red Nacional de Caminos. RNC.", 2014:2025))
+  expect_identical(ediciones$year, 2014:2026)
+  expect_identical(ediciones$formato, rep(c("shp", "gpkg"), c(11L, 2L)))
+  expect_identical(ediciones$titulo, paste("Red Nacional de Caminos. RNC.", 2014:2026))
   expect_true(all(grepl("^/contenidos/productos/.*/geografia/caminos/.*[.]zip$", ediciones$ruta)))
   expect_identical(anyDuplicated(ediciones$clave), 0L)
   # De 152 a 910 MB
-  expect_equal(round(range(ediciones$bytes) / 1024^2), c(152, 910))
+  expect_equal(round(range(ediciones$bytes) / 1024^2), c(152, 1127))
 
   vocabulario <- rnc_vocabulario()
   expect_identical(nrow(vocabulario), 13L)
   expect_identical(vocabulario$capa[vocabulario$tabla], c("tarifas", "tred_localidad", "tred_sitio_de_interes"))
   # Trece capas por edicion; doce en 2014, que no tiene tred_localidad
-  expect_identical(nrow(rnc_capas), 155L)
+  expect_identical(nrow(rnc_capas), 168L)
   expect_true(all(rnc_capas$capa %in% vocabulario$capa))
   expect_identical(anyDuplicated(rnc_capas[, c("year", "capa")]), 0L)
-  for (year in 2015:2025) {
+  for (year in 2015:2026) {
     expect_identical(rnc_capas_edicion(year)$capa, vocabulario$capa, info = year)
   }
   expect_identical(rnc_capas_edicion(2014)$capa, setdiff(vocabulario$capa, "tred_localidad"))
@@ -38,7 +38,7 @@ test_that("el registro tiene las 12 ediciones de la Red Nacional de Caminos y su
   shp <- rnc_capas[rnc_capas$year <= 2024, ]
   expect_false(anyNA(shp$bytes))
   expect_true(all(shp$bytes > 0 & shp$bytes_sin_comprimir >= shp$bytes))
-  expect_true(all(is.na(rnc_capas$bytes[rnc_capas$year == 2025])))
+  expect_true(all(is.na(rnc_capas$bytes[rnc_capas$year >= 2025])))
   # La red vial es casi todo el producto: entre 79 % y 89 %
   vial <- shp$bytes[shp$capa == "red_vial"] / ediciones$bytes[match(shp$year[shp$capa == "red_vial"], ediciones$year)]
   expect_true(all(vial > 0.78 & vial < 0.9))
@@ -51,13 +51,13 @@ test_that("el registro tiene las 12 ediciones de la Red Nacional de Caminos y su
 })
 
 test_that("sig_rnc() exige el a\u00f1o y lista los disponibles", {
-  disponibles <- "A\u00f1os disponibles en sig_rnc(): 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025."
+  disponibles <- "A\u00f1os disponibles en sig_rnc(): 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026."
   # La forma comun de los errores de `year`
   expect_error(sig_rnc(), paste("Falta indicar el a\u00f1o en `year` (un solo valor).", disponibles), fixed = TRUE)
   expect_error(sig_rnc(capa = "puente"), "Falta indicar el a\u00f1o en `year`")
   expect_error(sig_rnc(NULL, "puente"), "Falta indicar el a\u00f1o en `year`")
   expect_error(sig_rnc(2013, "puente"), paste("`year = 2013` no est\u00e1 disponible.", disponibles), fixed = TRUE)
-  expect_error(sig_rnc(2026, "puente"), "`year = 2026` no est\u00e1 disponible")
+  expect_error(sig_rnc(2027, "puente"), "`year = 2027` no est\u00e1 disponible")
   expect_error(sig_rnc("dos mil", "puente"), paste("`year = \"dos mil\"` no es un a\u00f1o.", disponibles), fixed = TRUE)
   # Un año con decimales no se trunca
   expect_error(sig_rnc(2024.5, "puente"), "`year = 2024.5` no es un a\u00f1o.", fixed = TRUE)
@@ -67,6 +67,8 @@ test_that("sig_rnc() exige el a\u00f1o y lista los disponibles", {
   expect_identical(rnc_edicion("2024")$clave, "794551132166")
   expect_identical(rnc_edicion(2014)$formato, "shp")
   expect_identical(rnc_edicion(2025)$formato, "gpkg")
+  expect_identical(rnc_edicion(2026)$formato, "gpkg")
+  expect_identical(rnc_edicion(2026)$clave, "794551207567")
 })
 
 test_that("sig_rnc() exige la capa y lista las de la edicion con su tama\u00f1o", {
@@ -126,15 +128,15 @@ test_that("una capa que no existe en la edicion se explica", {
 
 test_that("bases_importinegi() lista las ediciones de la Red Nacional de Caminos", {
   rnc <- bases_importinegi("sig_rnc")
-  expect_identical(nrow(rnc), 12L)
-  expect_identical(rnc$year, 2014:2025)
+  expect_identical(nrow(rnc), 13L)
+  expect_identical(rnc$year, 2014:2026)
   expect_identical(unique(rnc$proyecto), "sig_rnc")
   expect_identical(unique(rnc$base), "rnc")
   expect_true(all(is.na(rnc$modulo)))
   expect_identical(unique(rnc$cobertura), "nacional")
-  expect_identical(rnc$formato, rep(c("shp", "gpkg"), c(11L, 1L)))
+  expect_identical(rnc$formato, rep(c("shp", "gpkg"), c(11L, 2L)))
   expect_identical(rnc$descripcion[11], "Red Nacional de Caminos. RNC. 2024")
-  expect_equal(rnc$tamano_mb, c(152.1, 154.3, 187.5, 239.9, 380.7, 471, 492.9, 507.7, 564.4, 600.7, 686.5, 909.5))
+  expect_equal(rnc$tamano_mb, c(152.1, 154.3, 187.5, 239.9, 380.7, 471, 492.9, 507.7, 564.4, 600.7, 686.5, 909.5, 1126.5))
   # `tablas` son las capas, como se escriben en `capa`
   expect_identical(strsplit(rnc$tablas[rnc$year == 2025], ", ", fixed = TRUE)[[1]], rnc_vocabulario()$capa)
   expect_false(grepl("tred_localidad", rnc$tablas[rnc$year == 2014], fixed = TRUE))

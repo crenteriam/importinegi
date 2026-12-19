@@ -2,7 +2,7 @@
 #
 # El INEGI publica el Marco Geoestadistico por dos vias:
 #
-#   A. Productos completos: un zip por edicion con todos sus mapas. Los 26
+#   A. Productos completos: un zip por edicion con todos sus mapas. Los 27
 #      productos estan en el objeto interno `mg_productos`.
 #   B. Descarga por capa: un zip por edicion, mapa y area (todo el pais o una
 #      entidad), de 2017 a 2026. Sus direcciones siguen un patron; el objeto
@@ -14,7 +14,7 @@
 #
 #   "A"  Producto completo (de 1995 a junio de 2017, de 35 a 202 MB).
 #   "B"  Descarga por capa (diez ediciones, de diciembre de 2017 a 2026).
-#   "P"  Producto parcial: tres ediciones posteriores a 2017 que solo existen
+#   "P"  Producto parcial: cuatro ediciones posteriores a 2017 que solo existen
 #        como producto completo de 2.4 a 2.9 GB. El zip de cada entidad esta
 #        guardado sin comprimir dentro del producto y se descarga solo ese
 #        tramo (ver utils-zip-remoto.R).
@@ -57,7 +57,8 @@ marcogeo_ediciones <- function() {
 2023|diciembre||794551067314|B
 2024||2024|794551132173|B
 2025||2025|794551163061|B
-2026||encuesta intercensal 2025|794551196649|B",
+2026|encuesta intercensal 2025||794551196649|B
+2026|2026||794551207543|P",
     sep = "|", quote = "", strip.white = TRUE, stringsAsFactors = FALSE,
     col.names = c("year", "version", "etiqueta", "clave", "via"),
     colClasses = c("integer", "character", "character", "character", "character"),
