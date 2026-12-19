@@ -4,6 +4,9 @@ lang: es
 
 template:
   bootstrap: 5
+  includes:
+    in_header: |
+      <meta name="google-site-verification" content="vrGXbV4LPNIy8HCqTSeINN7t_4b7y8jmFYAkSb2PXMk" />
 
 home:
   title: Descargar datos del INEGI en R (censos, encuestas y capas geográficas)
