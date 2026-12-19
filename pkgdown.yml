@@ -1,0 +1,14 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  capas-geograficas: capas-geograficas.html
+  censo-poblacion-vivienda: censo-poblacion-vivienda.html
+  censos-gobierno: censos-gobierno.html
+  enigh: enigh.html
+  enoe-etoe: enoe-etoe.html
+  importinegi: importinegi.html
+last_built: 2026-12-19T16:07Z
+urls:
+  reference: https://crenteriam.github.io/importinegi/reference
+  article: https://crenteriam.github.io/importinegi/articles
