@@ -17,25 +17,25 @@ dos_entidades <- function(entorno = parent.frame()) {
 
 # Ediciones ---------------------------------------------------------------------------
 
-test_that("marcogeo_ediciones() tiene las 26 ediciones, cada una con su producto", {
+test_that("marcogeo_ediciones() tiene las 27 ediciones, cada una con su producto", {
   ediciones <- marcogeo_ediciones()
-  expect_identical(nrow(ediciones), 26L)
+  expect_identical(nrow(ediciones), 27L)
   expect_identical(anyDuplicated(ediciones[, c("year", "version")]), 0L)
   expect_identical(anyDuplicated(ediciones$clave), 0L)
   expect_true(all(ediciones$via %in% c("A", "B", "P")))
-  expect_identical(as.vector(table(ediciones$via)[c("A", "B", "P")]), c(13L, 10L, 3L))
+  expect_identical(as.vector(table(ediciones$via)[c("A", "B", "P")]), c(13L, 10L, 4L))
   # La version distingue las ediciones de un mismo año; las ediciones unicas no
   # la necesitan y tienen una etiqueta
   por_year <- table(ediciones$year)
   varias <- ediciones$year %in% names(por_year)[por_year > 1]
-  expect_identical(sort(unique(ediciones$year[varias])), c(2010L, 2017L, 2018L, 2023L))
+  expect_identical(sort(unique(ediciones$year[varias])), c(2010L, 2017L, 2018L, 2023L, 2026L))
   expect_true(all(nzchar(ediciones$version[varias])))
   expect_true(all(!nzchar(ediciones$version[!varias]) & nzchar(ediciones$etiqueta[!varias])))
   # Cada edicion tiene su producto, del mismo año
   productos <- mg_productos[match(ediciones$clave, mg_productos$clave), ]
   expect_false(anyNA(productos$clave))
   expect_identical(productos$edicion, ediciones$year)
-  # De 2017 en adelante se usa la descarga por capa, salvo en las tres
+  # De 2017 en adelante se usa la descarga por capa, salvo en las cuatro
   # ediciones que solo existen como producto completo
   expect_identical(sort(ediciones$year[ediciones$via == "B"]), 2017:2026)
   expect_true(all(ediciones$year[ediciones$via == "B"] %in% mg_capas$year))
@@ -56,12 +56,31 @@ test_that("marcogeo_edicion() identifica la edicion con el a\u00f1o y la version
   expect_identical(marcogeo_edicion(2010, "5.0.a 1:20000")$clave, "702825296629")
   expect_identical(marcogeo_edicion(2018, "DICIEMBRE")$clave, "889463674658")
   expect_identical(marcogeo_edicion(2023, "Censo Agropecuario 2022")$clave, "794551067284")
-  # Una parte de la version basta si identifica una sola edicion
+  # El inicio de la version basta si identifica una sola edicion
   expect_identical(marcogeo_edicion(2018, "feb")$clave, "889463526636")
-  expect_identical(marcogeo_edicion(2023, "agropecuario")$clave, "794551067284")
+  expect_identical(marcogeo_edicion(2018, "dic")$clave, "889463674658")
+  expect_identical(marcogeo_edicion(2023, "censo")$clave, "794551067284")
+  expect_identical(marcogeo_edicion(2010, "5.0.A 1")$clave, "702825296629")
+  # 2026 tiene dos ediciones: la de la Encuesta Intercensal 2025 y la de 2026,
+  # que el INEGI publico el 15 de diciembre de 2026
+  expect_identical(marcogeo_edicion(2026, "Encuesta Intercensal 2025")$clave, "794551196649")
+  expect_identical(marcogeo_edicion(2026, "encuesta")$clave, "794551196649")
+  expect_identical(marcogeo_edicion(2026, "2026")$clave, "794551207543")
+  expect_identical(marcogeo_edicion(2026, 2026)$clave, "794551207543")
+  expect_identical(marcogeo_edicion(2026, "2026")$via, "P")
+  expect_identical(marcogeo_nombre_edicion(marcogeo_edicion(2026, "2026")), "2026 (2026)")
+  # Un fragmento de en medio o del final no identifica la edicion
+  expect_error(marcogeo_edicion(2023, "agropecuario"), "`version = \"agropecuario\"` no es una edici\u00f3n de `year = 2023`. Versiones de 2023")
+  expect_error(marcogeo_edicion(2010, "20000"), "no es una edici\u00f3n de `year = 2010`")
+  expect_error(marcogeo_edicion(2018, "io"), "no es una edici\u00f3n de `year = 2018`")
+  expect_error(marcogeo_edicion(2023, "2022"), "no es una edici\u00f3n de `year = 2023`")
+  # El nombre exacto tiene preferencia sobre los que empiezan igual
+  expect_identical(marcogeo_coincidencias("5.0", marcogeo_ediciones()[marcogeo_ediciones()$year == 2010, ]), 2L)
+  expect_identical(marcogeo_coincidencias("5", marcogeo_ediciones()[marcogeo_ediciones()$year == 2010, ]), 2:4)
+  expect_identical(marcogeo_coincidencias("5", marcogeo_ediciones()[marcogeo_ediciones()$year == 2010, ], inicio = FALSE), integer())
   # En los años con una edicion se acepta el texto con que el INEGI la identifica
   expect_identical(marcogeo_edicion(2014, "6.2")$clave, "702825004386")
-  expect_identical(marcogeo_edicion(2026, "Encuesta Intercensal 2025")$clave, "794551196649")
+  expect_identical(marcogeo_edicion(2025, "2025")$clave, "794551163061")
   expect_identical(marcogeo_edicion(2020, "censo")$clave, "889463807469")
 })
 
@@ -73,15 +92,26 @@ test_that("marcogeo_edicion() se detiene y lista las versiones si el a\u00f1o ti
   expect_error(marcogeo_edicion(2017), "tiene 2 ediciones.*\"junio\", \"diciembre\"")
   expect_error(marcogeo_edicion(2018), "tiene 3 ediciones.*\"febrero\", \"junio\", \"diciembre\"")
   expect_error(marcogeo_edicion(2023), "tiene 2 ediciones.*\"censo agropecuario 2022\", \"diciembre\"")
+  expect_error(marcogeo_edicion(2026), "tiene 2 ediciones.*\"encuesta intercensal 2025\", \"2026\"")
 })
 
 test_that("marcogeo_edicion() explica los a\u00f1os y las versiones que no existen", {
-  expect_error(marcogeo_edicion(), "Debes indicar el a\u00f1o de edici\u00f3n.*A\u00f1os disponibles: 1995, 2000")
-  expect_error(marcogeo_edicion(NULL), "Debes indicar el a\u00f1o")
-  expect_error(marcogeo_edicion(c(2020, 2021)), "`year`")
-  expect_error(marcogeo_edicion("dos mil"), "`year` debe ser un a\u00f1o en formato num\u00e9rico")
-  expect_error(marcogeo_edicion(2012), "No hay una edici\u00f3n .* con `year = 2012`.*A\u00f1os disponibles")
-  expect_error(marcogeo_edicion(2015, "6.2"), "No hay una edici\u00f3n .*`year = 2015`.*usa `year = 2014`")
+  disponibles <- "A\u00f1os disponibles en sig_mg(): 1995, 2000, 2005, 2007, 2009, 2010, 2013, 2014, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026."
+  # La forma comun de los errores de `year`
+  expect_error(marcogeo_edicion(NULL), paste("Falta indicar el a\u00f1o en `year` (un solo valor).", disponibles), fixed = TRUE)
+  expect_error(marcogeo_edicion(c(2020, 2021)), "Falta indicar el a\u00f1o en `year` (un solo valor).", fixed = TRUE)
+  expect_error(marcogeo_edicion(NA), "Falta indicar el a\u00f1o en `year`")
+  expect_error(marcogeo_edicion("dos mil"), paste("`year = \"dos mil\"` no es un a\u00f1o.", disponibles), fixed = TRUE)
+  expect_error(marcogeo_edicion(2012), paste("`year = 2012` no est\u00e1 disponible.", disponibles), fixed = TRUE)
+  # Un año con decimales no se trunca
+  expect_error(marcogeo_edicion(2025.5), "`year = 2025.5` no es un a\u00f1o.", fixed = TRUE)
+  expect_error(marcogeo_edicion("2025.0"), "no es un a\u00f1o")
+  expect_error(marcogeo_edicion(20255), "`year = 20255` no es un a\u00f1o.", fixed = TRUE)
+  expect_error(
+    marcogeo_edicion(2015, "6.2"),
+    "`year = 2015` no est\u00e1 disponible. El INEGI public\u00f3 esa edici\u00f3n con el a\u00f1o 2014: usa `year = 2014`. A\u00f1os disponibles",
+    fixed = TRUE
+  )
   expect_error(marcogeo_edicion(2018, "marzo"), "no es una edici\u00f3n de `year = 2018`.*Versiones de 2018")
   # Una version que coincide con varias ediciones
   expect_error(marcogeo_edicion(2010, "5"), "coincide con varias ediciones de `year = 2010`")
@@ -92,6 +122,53 @@ test_that("marcogeo_edicion() explica los a\u00f1os y las versiones que no exist
     "usa `year = 2026`.*`year = 2025` tiene una sola edici\u00f3n y no necesita `version`"
   )
   expect_error(marcogeo_edicion(2022, "censo agropecuario 2022"), "usa `year = 2023` y `version = \"censo agropecuario 2022\"`")
+  # El otro año solo se sugiere con el nombre exacto de la version
+  expect_error(marcogeo_edicion(2025, "encuesta"), "no es una edici\u00f3n de `year = 2025`[.] `year = 2025` tiene una sola edici\u00f3n")
+  expect_error(marcogeo_edicion(2020, "dic"), "no es una edici\u00f3n de `year = 2020`[.] `year = 2020` tiene una sola edici\u00f3n")
+  expect_error(marcogeo_edicion(2015, "6"), "`year = 2015` no est\u00e1 disponible[.] A\u00f1os disponibles")
+  # "diciembre" es la version de tres años: no se sugiere ninguno
+  expect_identical(marcogeo_sugerir_year("diciembre", marcogeo_ediciones()), "")
+  expect_match(marcogeo_sugerir_year("5.0.A", marcogeo_ediciones()), "usa `year = 2010` y `version = \"5.0.A\"`")
+})
+
+test_that("una version escrita en `capa` o en `estado` recibe una pista", {
+  # `estado` es el tercer argumento: la version escrita sin su nombre cae ahi
+  expect_error(
+    marcogeo_edicion(2018, NULL, capa = "municipios", estado = "diciembre"),
+    "`estado = \"diciembre\"` no es una entidad. \"diciembre\" es una versi\u00f3n: escr\u00edbela con `version = \"diciembre\"`.",
+    fixed = TRUE
+  )
+  expect_error(
+    marcogeo_edicion(2010, NULL, capa = "municipios", estado = "5.0"),
+    "\"5.0\" es una versi\u00f3n: escr\u00edbela con `version = \"5.0\"`.", fixed = TRUE
+  )
+  expect_error(
+    marcogeo_edicion(2023, NULL, capa = "Censo Agropecuario 2022"),
+    "`capa = \"Censo Agropecuario 2022\"` no es una capa. \"Censo Agropecuario 2022\" es una versi\u00f3n: escr\u00edbela con `version = \"censo agropecuario 2022\"`.",
+    fixed = TRUE
+  )
+  # La version de otro año
+  expect_error(
+    marcogeo_edicion(2018, NULL, capa = "municipios", estado = "5.0"),
+    "`estado = \"5.0\"` no es una entidad. \"5.0\" es una versi\u00f3n de otro a\u00f1o. Versiones de 2018: \"febrero\", \"junio\", \"diciembre\".",
+    fixed = TRUE
+  )
+  # Una capa y una entidad validas no se confunden con una version
+  expect_error(marcogeo_edicion(2018, NULL, capa = "municipios", estado = "Colima"), "tiene 3 ediciones.*Indica una en `version`")
+  expect_error(marcogeo_edicion(2010, NULL, capa = "municipios", estado = 5), "Indica una en `version`")
+  expect_error(marcogeo_edicion(2010, NULL, capa = "municipios", estado = c("Colima", "5.0")), "Indica una en `version`")
+  # Solo cuenta el nombre exacto, y un año no es una version
+  expect_null(marcogeo_es_version("dic"))
+  expect_null(marcogeo_es_version("2025"))
+  expect_null(marcogeo_es_version(2025))
+  expect_null(marcogeo_es_version(c("junio", "diciembre")))
+  expect_identical(marcogeo_es_version("Diciembre"), "diciembre")
+  # En los años con una edicion, el texto con que el INEGI la identifica
+  expect_identical(marcogeo_es_version("Censo de Poblaci\u00f3n y Vivienda 2020"), "censo de poblacion y vivienda 2020")
+  expect_error(
+    marcogeo_mapa("septiembre", marcogeo_edicion(2019)),
+    "\"septiembre\" es una versi\u00f3n, y `year = 2019` tiene una sola edici\u00f3n: no necesita `version`.", fixed = TRUE
+  )
 })
 
 # Mapas -------------------------------------------------------------------------------
@@ -117,13 +194,14 @@ test_that("cada edicion ofrece los mapas que publica el INEGI", {
   # Descarga por capa: 14 mapas en 2017 y 16 desde 2018
   expect_length(mapas[["2017 (diciembre)"]], 14L)
   expect_false(any(c("poligono_externo", "poligono_externo_manzana") %in% mapas[["2017 (diciembre)"]]))
-  for (nombre in c("2018 (diciembre)", "2019", "2020", "2021", "2022", "2023 (diciembre)", "2024", "2025", "2026")) {
+  for (nombre in c("2018 (diciembre)", "2019", "2020", "2021", "2022", "2023 (diciembre)", "2024", "2025", "2026 (encuesta intercensal 2025)")) {
     expect_length(mapas[[nombre]], 16L)
   }
   # Productos por entidad: sin poligonos externos antes de diciembre de 2018
   expect_length(mapas[["2018 (febrero)"]], 14L)
   expect_length(mapas[["2018 (junio)"]], 14L)
   expect_length(mapas[["2023 (censo agropecuario 2022)"]], 16L)
+  expect_length(mapas[["2026 (2026)"]], 16L)
   # Todos los mapas son del vocabulario
   vocabulario <- c(marcogeo_mapas()$mapa, paste0("zonas_", c(
     "entidades", "municipios", "ageb_rural", "localidades_urbanas", "localidades_rurales"
@@ -141,7 +219,7 @@ test_that("cada edicion ofrece los mapas que publica el INEGI", {
   expect_error(marcogeo_capas_producto("000"), "no tiene una lista de capas")
 })
 
-test_that("marcogeo_mapa() acepta el nombre del mapa o el codigo del INEGI", {
+test_that("marcogeo_mapa() acepta el nombre de la capa o el codigo del INEGI", {
   edicion <- marcogeo_edicion(2025)
   expect_identical(marcogeo_mapa("municipios", edicion), "municipios")
   expect_identical(marcogeo_mapa("Municipios", edicion), "municipios")
@@ -160,25 +238,57 @@ test_that("marcogeo_mapa() acepta el nombre del mapa o el codigo del INEGI", {
   expect_identical(marcogeo_mapa("zonas_entidades", marcogeo_edicion(2010, "4.3")), "zonas_entidades")
 })
 
-test_that("marcogeo_mapa() explica los mapas que no existen", {
+test_that("marcogeo_mapa() explica las capas que no existen", {
   edicion <- marcogeo_edicion(2025)
-  expect_error(marcogeo_mapa(NULL, edicion), "Debes indicar el mapa en `mapa`. Mapas de la edici\u00f3n 2025: \"entidades\"")
-  expect_error(marcogeo_mapa(c("municipios", "entidades"), edicion), "`mapa`")
-  expect_error(marcogeo_mapa(3, edicion), "`mapa` debe ser el nombre de un mapa")
-  expect_error(marcogeo_mapa("colonias", edicion), "`mapa = \"colonias\"` no es una opci\u00f3n v\u00e1lida. Mapas de la edici\u00f3n 2025")
+  expect_error(marcogeo_mapa(NULL, edicion), "Debes indicar la capa en `capa`. Capas de la edici\u00f3n 2025: \"entidades\"")
+  expect_error(marcogeo_mapa(c("municipios", "entidades"), edicion), "`capa`")
+  expect_error(marcogeo_mapa(3, edicion), "`capa` debe ser el nombre de una capa")
+  expect_error(marcogeo_mapa("colonias", edicion), "`capa = \"colonias\"` no es una opci\u00f3n v\u00e1lida. Capas de la edici\u00f3n 2025")
   # Mapas que existen en otras ediciones
   expect_error(
     marcogeo_mapa("manzanas", marcogeo_edicion(1995)),
-    "La edici\u00f3n 1995 .* no tiene el mapa \"manzanas\". Mapas de esa edici\u00f3n: \"entidades\", \"municipios\""
+    "La edici\u00f3n 1995 .* no tiene la capa \"manzanas\". Capas de esa edici\u00f3n: \"entidades\", \"municipios\""
   )
-  expect_error(marcogeo_mapa("localidades_urbanas", edicion), "no tiene el mapa \"localidades_urbanas\"")
-  expect_error(marcogeo_mapa("PE", marcogeo_edicion(2017, "diciembre")), "no tiene el mapa \"poligono_externo\"")
-  expect_error(marcogeo_mapa("zonas_ageb_rural", marcogeo_edicion(2010, "5.0.A 1:20 000")), "no tiene el mapa")
+  expect_error(marcogeo_mapa("localidades_urbanas", edicion), "no tiene la capa \"localidades_urbanas\"")
+  expect_error(marcogeo_mapa("PE", marcogeo_edicion(2017, "diciembre")), "no tiene la capa \"poligono_externo\"")
+  expect_error(marcogeo_mapa("zonas_ageb_rural", marcogeo_edicion(2010, "5.0.A 1:20 000")), "no tiene la capa")
   # Opciones de sig_marcogeo()
   antes <- marcogeo_edicion(2009)
   expect_error(marcogeo_mapa("ageb", antes), "era una opci\u00f3n de sig_marcogeo\\(\\).*\"ageb_urbana\" o \"ageb_rural\"")
   expect_error(marcogeo_mapa("urbano", antes), "usa \"localidades_urbanas\"")
   expect_error(marcogeo_mapa("rural", antes), "usa \"localidades_rurales\"")
+  # Una entidad o una version escritas en el lugar de la capa
+  expect_error(
+    marcogeo_mapa("Colima", edicion),
+    "`capa = \"Colima\"` no es una capa. \"Colima\" es una entidad: escr\u00edbela con `estado = \"Colima\"`.", fixed = TRUE
+  )
+  expect_error(marcogeo_mapa("cdmx", edicion), "\"cdmx\" es una entidad: escr\u00edbela con `estado = \"cdmx\"`.", fixed = TRUE)
+  expect_error(marcogeo_mapa("06", edicion), "\"06\" es una entidad: escr\u00edbela con `estado = \"06\"`.", fixed = TRUE)
+  expect_error(
+    marcogeo_mapa("Nacional", edicion),
+    "`capa = \"Nacional\"` no es una capa. \"Nacional\" es un valor de `estado`: escr\u00edbelo con `estado = \"Nacional\"`.",
+    fixed = TRUE
+  )
+  expect_error(
+    marcogeo_mapa("diciembre", edicion),
+    "`capa = \"diciembre\"` no es una capa. \"diciembre\" es una versi\u00f3n, y `year = 2025` tiene una sola edici\u00f3n: no necesita `version`.",
+    fixed = TRUE
+  )
+  expect_error(
+    marcogeo_mapa("junio", marcogeo_edicion(2018, "diciembre")),
+    "\"junio\" es una versi\u00f3n: escr\u00edbela con `version = \"junio\"`.", fixed = TRUE
+  )
+  expect_error(
+    marcogeo_mapa("5.0", marcogeo_edicion(2018, "junio")),
+    "\"5.0\" es una versi\u00f3n de otro a\u00f1o. Versiones de 2018: \"febrero\", \"junio\", \"diciembre\".", fixed = TRUE
+  )
+  # El nombre de una capa, con cualquier escritura, o su codigo
+  expect_identical(marcogeo_es_capa("Localidades Rurales"), "localidades_rurales")
+  expect_identical(marcogeo_es_capa("fm"), "frentes")
+  expect_identical(marcogeo_es_capa("zonas_municipios"), "zonas_municipios")
+  expect_null(marcogeo_es_capa("Colima"))
+  expect_null(marcogeo_es_capa(3))
+  expect_null(marcogeo_es_capa(NULL))
 })
 
 # Entidades ---------------------------------------------------------------------------
@@ -189,10 +299,14 @@ test_that("marcogeo_claves() sigue la regla comun de `estado`", {
   expect_identical(marcogeo_claves(c("nay", "06", 1), edicion, "municipios"), c("01", "06", "18"))
   expect_identical(marcogeo_claves(c("Colima", "colima", "col"), edicion, "municipios"), "06")
   expect_identical(marcogeo_claves("nacional", edicion, "manzanas"), "00")
-  expect_identical(marcogeo_claves(c("Colima", "Nacional"), edicion, "municipios"), "00")
+  expect_error(marcogeo_claves(c("Colima", "Nacional"), edicion, "municipios"), "`estado = \"nacional\"` ya incluye a todas las entidades y no se combina con otras")
+  expect_identical(marcogeo_claves(c("nacional", "Nacional"), edicion, "municipios"), "00")
+  expect_error(marcogeo_claves("todas", edicion, "municipios"),
+               "`estado = \"todas\"` no es una entidad. Para todo el pa\u00eds usa `estado = \"nacional\"`")
   expect_error(marcogeo_claves("Narnia", edicion, "municipios"), "No se reconoce la entidad `estado = \"Narnia\"`")
-  expect_error(marcogeo_claves(character(), edicion, "municipios"), "`estado` debe ser")
-  expect_error(marcogeo_claves(NA, edicion, "municipios"), "`estado` debe ser")
+  expect_error(marcogeo_claves(character(), edicion, "municipios"),
+               "`estado` debe ser una o varias entidades \\(nombre, abreviatura o clave\\) o \"nacional\"")
+  expect_error(marcogeo_claves(NA, edicion, "municipios"), "`estado` debe ser una o varias entidades")
 })
 
 test_that("sin `estado` se descarga todo el pais o, si es muy pesado, Aguascalientes con un aviso", {
@@ -202,7 +316,7 @@ test_that("sin `estado` se descarga todo el pais o, si es muy pesado, Aguascalie
   expect_silent(expect_identical(marcogeo_claves(NULL, edicion, "territorio_insular"), "00"))
   expect_message(
     expect_identical(marcogeo_claves(NULL, edicion, "manzanas"), "01"),
-    "No indicaste `estado`: se descarga el mapa de Aguascalientes.*estado = \"nacional\" \\(archivo nacional de 412 MB\\)"
+    "No indicaste `estado`: se descarga la capa de Aguascalientes.*estado = \"nacional\" \\(archivo nacional de 412 MB\\)"
   )
   expect_message(expect_identical(marcogeo_claves(NULL, edicion, "vialidades"), "01"), "archivo nacional de 375 MB")
   expect_message(expect_identical(marcogeo_claves(NULL, edicion, "frentes"), "01"), "32 archivos, con m\u00e1s de 11 millones")
@@ -212,7 +326,7 @@ test_that("sin `estado` se descarga todo el pais o, si es muy pesado, Aguascalie
   febrero <- marcogeo_edicion(2018, "febrero")
   expect_message(
     expect_identical(marcogeo_claves(NULL, febrero, "municipios"), "01"),
-    "se descarga el mapa de Aguascalientes.*\\(32 archivos, 2.4 GB en total\\)"
+    "se descarga la capa de Aguascalientes.*\\(32 archivos, 2.4 GB en total\\)"
   )
   agropecuario <- marcogeo_edicion(2023, "censo agropecuario 2022")
   expect_silent(expect_identical(marcogeo_claves(NULL, agropecuario, "municipios"), "00"))
@@ -303,6 +417,31 @@ test_that("marcogeo_leer() lee el texto con la codificacion que corresponde a ca
   expect_false(validUTF8(directo$NOM_MUN[2]))
 })
 
+test_that("marcogeo_leer() convierte en NA las marcas de \"no aplica\" y conserva \"N/D\", \"No Disponible\" y \"Ninguno\"", {
+  skip_if_not_installed("sf")
+  carpeta <- withr::local_tempdir()
+  frentes <- sf::st_sf(
+    CVEVIAL = c("00123", "N/A", "n/a", "N/D", "NULL"),
+    NOMVIAL = c("Ninguno", "No Aplica", "NO DISPONIBLE", "Benito Ju\u00e1rez", "No aplica"),
+    TIPOVIAL = c("Calle", "Ninguna", "Sin Nombre", "N/A Norte", "ND"),
+    geometry = sf::st_sfc(lapply(1:5, function(i) sf::st_linestring(rbind(c(i, 0), c(i, 1)))), crs = 6372),
+    stringsAsFactors = FALSE
+  )
+  shp <- file.path(carpeta, "frentes.shp")
+  sf::st_write(frentes, shp, quiet = TRUE)
+  leido <- marcogeo_leer(shp)
+  esperar_un_mapa(leido)
+  expect_identical(leido$CVEVIAL, c("00123", NA, NA, "N/D", NA))
+  expect_identical(leido$NOMVIAL, c("Ninguno", NA, "NO DISPONIBLE", "Benito Ju\u00e1rez", NA))
+  # Otras maneras de escribirlo, y las marcas dentro de un texto mas largo, se conservan
+  expect_identical(leido$TIPOVIAL, c("Calle", "Ninguna", "Sin Nombre", "N/A Norte", "ND"))
+  # La geometria no cambia
+  expect_identical(sf::st_coordinates(leido), sf::st_coordinates(frentes))
+  # sig_rnc() lee solo con "NULL" y convierte sus marcas despues
+  expect_identical(marcogeo_leer(shp, marcas = "NULL")$CVEVIAL, c("00123", "N/A", "n/a", "N/D", NA))
+  expect_identical(marcas_no_aplica(), c("N/A", "NO APLICA"))
+})
+
 test_that("marcogeo_filtrar() encuentra la clave de la entidad en la columna que la tenga", {
   skip_if_not_installed("sf")
   puntos <- function(...) {
@@ -367,6 +506,43 @@ test_that("marcogeo_combinar() une varias entidades en un solo mapa sin transfor
   expect_error(marcogeo_combinar(list(a, parte("06", NA))), "proyecciones distintas")
 })
 
+test_that("al combinar entidades, la geometria simple y la multiple pasan al tipo multiple", {
+  skip_if_not_installed("sf")
+  cuadro <- function(x) sf::st_polygon(list(rbind(c(x, 0), c(x + 1, 0), c(x + 1, 1), c(x, 1), c(x, 0))))
+  parte <- function(clave, ...) sf::st_sf(CVE_ENT = clave, geometry = sf::st_sfc(..., crs = 6372), stringsAsFactors = FALSE)
+  simple <- parte("01", cuadro(0))
+  multiple <- parte("06", sf::st_multipolygon(list(list(rbind(c(2, 0), c(3, 0), c(3, 1), c(2, 1), c(2, 0))), list(rbind(c(4, 0), c(5, 0), c(5, 1), c(4, 1), c(4, 0))))))
+  expect_s3_class(sf::st_geometry(simple), "sfc_POLYGON")
+  expect_s3_class(sf::st_geometry(multiple), "sfc_MULTIPOLYGON")
+  expect_silent(combinado <- marcogeo_combinar(list(simple, multiple)))
+  esperar_un_mapa(combinado)
+  expect_s3_class(sf::st_geometry(combinado), "sfc_MULTIPOLYGON")
+  expect_identical(combinado$CVE_ENT, c("01", "06"))
+  expect_true(sf::st_crs(combinado) == sf::st_crs(simple))
+  # Las coordenadas son las mismas
+  expect_identical(
+    unname(sf::st_coordinates(combinado)[, 1:2]),
+    unname(rbind(sf::st_coordinates(simple)[, 1:2], sf::st_coordinates(multiple)[, 1:2]))
+  )
+  expect_equal(as.numeric(sf::st_area(combinado)), c(1, 2))
+  # En el otro orden, y con lineas y con puntos
+  expect_s3_class(sf::st_geometry(marcogeo_combinar(list(multiple, simple))), "sfc_MULTIPOLYGON")
+  lineas <- marcogeo_combinar(list(
+    parte("01", sf::st_linestring(rbind(c(0, 0), c(1, 1)))),
+    parte("06", sf::st_multilinestring(list(rbind(c(2, 2), c(3, 3)), rbind(c(4, 4), c(5, 5))))),
+    parte("18", sf::st_linestring(rbind(c(6, 6), c(7, 7))))
+  ))
+  expect_s3_class(sf::st_geometry(lineas), "sfc_MULTILINESTRING")
+  expect_identical(nrow(lineas), 3L)
+  puntos <- marcogeo_combinar(list(parte("01", sf::st_point(c(0, 0))), parte("06", sf::st_multipoint(rbind(c(1, 1), c(2, 2))))))
+  expect_s3_class(sf::st_geometry(puntos), "sfc_MULTIPOINT")
+  # Sin mezcla, el tipo no cambia
+  expect_s3_class(sf::st_geometry(marcogeo_combinar(list(simple, parte("06", cuadro(2))))), "sfc_POLYGON")
+  expect_s3_class(sf::st_geometry(marcogeo_combinar(list(multiple, multiple))), "sfc_MULTIPOLYGON")
+  # Tipos de clases distintas no se tocan
+  expect_identical(marcogeo_unificar_geometria(list(simple, parte("06", sf::st_point(c(0, 0)))))[[1]], simple)
+})
+
 test_that("la misma proyeccion escrita de dos maneras se combina y conserva la primera declaracion", {
   skip_if_not_installed("sf")
   leer <- function(zip) {
@@ -405,7 +581,8 @@ test_that("descarga por capa: el archivo de todo el pais", {
     "Descargando 2025_1_00_MUN[.]zip \\(42 MB\\)"
   )
   esperar_un_mapa(municipios)
-  expect_identical(names(municipios), c("CVEGEO", "CVE_ENT", "CVE_MUN", "NOMGEO", "geometry"))
+  expect_identical(names(municipios), c("CVEGEO", "CVE_ENT", "CVE_MUN", "NOMGEO", "GEOMETRY"))
+  expect_identical(attr(municipios, "sf_column"), "GEOMETRY")
   expect_identical(nrow(municipios), 5L)
   # Las claves conservan sus ceros y el texto, sus acentos
   expect_identical(municipios$CVEGEO, c("01001", "01002", "06001", "06002", "18001"))
@@ -445,7 +622,7 @@ test_that("descarga por capa: una entidad y varias entidades en un solo mapa", {
 test_that("descarga por capa: manzanas por omision y el texto NULL como NA", {
   servidor <- marcogeo_local()
   mensajes <- testthat::capture_messages(manzanas <- sig_mg(2025, "manzanas"))
-  expect_match(mensajes, "No indicaste `estado`: se descarga el mapa de Aguascalientes", all = FALSE)
+  expect_match(mensajes, "No indicaste `estado`: se descarga la capa de Aguascalientes", all = FALSE)
   esperar_un_mapa(manzanas)
   expect_identical(unique(manzanas$CVE_ENT), "01")
   expect_identical(manzanas$CVEGEO[1], "0100100010229001")
@@ -473,11 +650,11 @@ test_that("descarga por capa: entidades sin archivo y archivos que el INEGI no t
   # Aguascalientes no tiene territorio insular: se sabe sin descargar nada
   expect_error(
     sig_mg(2025, "territorio_insular", estado = c("Colima", "Aguascalientes")),
-    "El INEGI no publica el mapa \"territorio_insular\" de Aguascalientes en la edici\u00f3n 2025.*Lo publica para 13 entidades"
+    "El INEGI no publica la capa \"territorio_insular\" de Aguascalientes en la edici\u00f3n 2025.*La publica para 13 entidades"
   )
   expect_error(
     sig_mg(2018, "PEM", estado = "Ciudad de M\u00e9xico", version = "diciembre"),
-    "no publica el mapa \"poligono_externo_manzana\" de Ciudad de M\u00e9xico en la edici\u00f3n 2018 \\(diciembre\\).*29 entidades"
+    "no publica la capa \"poligono_externo_manzana\" de Ciudad de M\u00e9xico en la edici\u00f3n 2018 \\(diciembre\\).*29 entidades"
   )
   expect_identical(descargas_sig(servidor)$solicitudes, antes)
   islas <- suppressMessages(sig_mg(2020, "territorio_insular", estado = "Colima"))
@@ -497,7 +674,7 @@ test_that("descarga por capa: sin archivo de todo el pais se combinan las entida
   capas$bytes[capas$year == 2025 & capas$capa == "MUN"] <- NA
   local_mocked_bindings(mg_capas = capas)
   mensajes <- testthat::capture_messages(municipios <- sig_mg(2025, "municipios", estado = "nacional"))
-  expect_match(mensajes, "publica este mapa solo por entidad.*las 2 entidades", all = FALSE)
+  expect_match(mensajes, "publica esta capa solo por entidad.*las 2 entidades", all = FALSE)
   esperar_un_mapa(municipios)
   expect_identical(municipios$CVE_ENT, c("01", "01", "06", "06"))
 })
@@ -511,7 +688,7 @@ test_that("producto completo: capas en zip internos, sin codificacion declarada"
     "Descargando 702825292836_s[.]zip \\(35 MB\\)"
   )
   esperar_un_mapa(municipios)
-  expect_identical(names(municipios), c("CVE_ENT", "CVE_MUN", "NOM_MUN", "geometry"))
+  expect_identical(names(municipios), c("CVE_ENT", "CVE_MUN", "NOM_MUN", "GEOMETRY"))
   expect_identical(municipios$CVE_MUN, c("001", "001", "007", "053"))
   # El archivo no declara su codificacion: se lee como Latin-1
   expect_identical(municipios$NOM_MUN, c("Aguascalientes", "Armer\u00eda", "Manzanillo", "Morelia"))
@@ -541,11 +718,11 @@ test_that("producto completo: `estado` conserva las filas de las entidades pedid
 test_that("producto completo: 2005 no trae proyeccion en entidades ni en municipios", {
   servidor <- marcogeo_local()
   mensajes <- testthat::capture_messages(municipios <- sig_mg(2005, "municipios", estado = "Colima"))
-  expect_match(mensajes, "no publica el archivo de proyecci\u00f3n de este mapa: se devuelve sin proyecci\u00f3n", all = FALSE)
+  expect_match(mensajes, "no publica el archivo de proyecci\u00f3n de esta capa: se devuelve sin proyecci\u00f3n cartogr\u00e1fica", all = FALSE)
   esperar_un_mapa(municipios)
   expect_true(is.na(sf::st_crs(municipios)))
   # Los nombres de las columnas son los de esa edicion
-  expect_identical(names(municipios), c("CVE_EDO", "CVE_MUN", "NOMBRE_MUN", "CVE_CONCA", "geometry"))
+  expect_identical(names(municipios), c("CVE_EDO", "CVE_MUN", "NOMBRE_MUN", "CVE_CONCA", "GEOMETRY"))
   expect_identical(municipios$NOMBRE_MUN, c("Armer\u00eda", "Manzanillo"))
   # Las AGEB urbanas si traen proyeccion, y solo la clave concatenada
   mensajes <- testthat::capture_messages(ageb <- sig_mg(2005, "ageb_urbana", estado = "Aguascalientes"))
@@ -602,9 +779,9 @@ test_that("producto completo: errores del servidor y del contenido", {
   )
 })
 
-# Aviso del sistema de coordenadas -------------------------------------------------------
+# Aviso de la proyeccion cartografica ---------------------------------------------------
 
-test_that("al terminar describe el sistema de coordenadas del mapa", {
+test_that("al terminar describe la proyeccion cartografica de la capa", {
   servidor <- marcogeo_local()
   # Ultimo mensaje de una llamada
   aviso <- function(...) {
@@ -614,7 +791,7 @@ test_that("al terminar describe el sistema de coordenadas del mapa", {
   }
   ccl <- function(datum, epsg) {
     paste0(
-      "Sistema de coordenadas del mapa: C\u00f3nica Conforme de Lambert (en metros), datum ", datum,
+      "Proyecci\u00f3n cartogr\u00e1fica de la capa: C\u00f3nica Conforme de Lambert (en metros), con datum ", datum,
       ". Equivale a EPSG:", epsg, "."
     )
   }
@@ -633,27 +810,30 @@ test_that("al terminar describe el sistema de coordenadas del mapa", {
   # sf identifique otro
   expect_identical(
     aviso(2014, "municipios", estado = "06"),
-    "Sistema de coordenadas del mapa: geogr\u00e1ficas (longitud y latitud, en grados), datum ITRF92. Equivale a EPSG:4483."
+    paste(
+      "La capa no tiene proyecci\u00f3n cartogr\u00e1fica: sus coordenadas son geogr\u00e1ficas (longitud y latitud, en grados),",
+      "con datum ITRF92. Equivale a EPSG:4483."
+    )
   )
   # Producto por entidad
   expect_identical(aviso(2018, "municipios", estado = "Colima", version = "febrero"), ccl("ITRF2008", 6372))
   # Sin archivo de proyeccion: el aviso lo dice y remite a la ayuda
   expect_match(
     aviso(2005, "municipios", estado = "Colima"),
-    "se devuelve sin proyecci\u00f3n[.] La secci\u00f3n \"Proyeccion\" de [?]sig_mg explica c\u00f3mo asignarla[.]$"
+    "se devuelve sin proyecci\u00f3n cartogr\u00e1fica[.] La secci\u00f3n \"Proyeccion cartografica\" de [?]sig_mg explica c\u00f3mo asignarla[.]$"
   )
   # Varias entidades: un solo aviso, despues del de la combinacion
   mensajes <- testthat::capture_messages(
     varias <- sig_mg(2025, "municipios", estado = c("Aguascalientes", "Colima"))
   )
   esperar_un_mapa(varias)
-  expect_identical(sum(grepl("^Sistema de coordenadas del mapa", mensajes)), 1L)
+  expect_identical(sum(grepl("^Proyecci\u00f3n cartogr\u00e1fica de la capa", mensajes)), 1L)
   expect_identical(sub("\n$", "", mensajes[length(mensajes)]), ccl("ITRF2008", 6372))
   # El aviso es un mensaje: se puede omitir
   expect_silent(suppressMessages(sig_mg(2025, "municipios")))
 })
 
-# Productos por entidad (febrero y junio de 2018, Censo Agropecuario 2022) -------------
+# Productos por entidad (febrero y junio de 2018, Censo Agropecuario 2022, 2026) -------
 
 test_that("producto por entidad: descarga solo la parte de la entidad pedida", {
   servidor <- marcogeo_local()
@@ -697,7 +877,7 @@ test_that("producto por entidad: Aguascalientes por omision y todo el pais combi
   servidor <- marcogeo_local()
   dos_entidades()
   mensajes <- testthat::capture_messages(omision <- sig_mg(2018, "municipios", version = "febrero"))
-  expect_match(mensajes, "No indicaste `estado`: se descarga el mapa de Aguascalientes", all = FALSE)
+  expect_match(mensajes, "No indicaste `estado`: se descarga la capa de Aguascalientes", all = FALSE)
   esperar_un_mapa(omision)
   expect_identical(omision$CVEGEO, c("01001", "01002"))
 
@@ -710,7 +890,7 @@ test_that("producto por entidad: Aguascalientes por omision y todo el pais combi
   # Una entidad sin el mapa: error si se pide; se omite al combinar todo el pais
   expect_error(
     suppressMessages(sig_mg(2018, "territorio_insular", estado = "Aguascalientes", version = "febrero")),
-    "no publica el mapa \"territorio_insular\" de Aguascalientes en la edici\u00f3n 2018 \\(febrero\\).*estado = \"nacional\""
+    "no publica la capa \"territorio_insular\" de Aguascalientes en la edici\u00f3n 2018 \\(febrero\\).*estado = \"nacional\""
   )
   islas <- suppressMessages(sig_mg(2018, "territorio_insular", estado = "nacional", version = "febrero"))
   esperar_un_mapa(islas)
@@ -743,12 +923,103 @@ test_that("producto por entidad: el zip de todo el pais del Censo Agropecuario 2
   expect_identical(islas$CVEGEO, "060070199")
 })
 
+test_that("producto por entidad: en 2026 el zip de cada entidad esta comprimido dentro del producto", {
+  servidor <- marcogeo_local()
+  local_mocked_bindings(zip_tamano_cola = function() 400)
+  producto <- muestra("sig/producto_794551207543_s.zip")
+  indice <- zip_indice_local(producto)
+  expect_true(all(indice$metodo == 8))
+  colima <- indice[indice$nombre == "06_colima.zip", ]
+  # 2026 tiene dos ediciones: sin `version`, la funcion se detiene antes de descargar
+  antes <- descargas_sig(servidor)
+  expect_error(
+    sig_mg(2026, "municipios", estado = "Colima"),
+    "`year = 2026` tiene 2 ediciones del Marco Geoestad\u00edstico. Indica una en `version`: \"encuesta intercensal 2025\", \"2026\"."
+  )
+  expect_identical(descargas_sig(servidor)$solicitudes, antes$solicitudes)
+  expect_message(
+    municipios <- sig_mg(2026, "municipios", estado = "Colima", version = "2026"),
+    "Descargando 06_colima[.]zip \\(.*es una parte de 794551207543_s[.]zip\\)"
+  )
+  despues <- descargas_sig(servidor)
+  esperar_un_mapa(municipios)
+  expect_identical(municipios$NOMGEO, c("Armer\u00eda", "Colima"))
+  expect_match(attr(municipios, "fuente"), "/geografia/marcogeo/794551207543_s[.]zip$")
+  # Dos solicitudes parciales: el indice del producto y el tramo que ocupa el
+  # zip de la entidad. Nunca el producto completo.
+  expect_identical(despues$solicitudes - antes$solicitudes, 2)
+  expect_identical(despues$bytes - antes$bytes, 400 + colima$fin - colima$posicion)
+  expect_lt(despues$bytes - antes$bytes, file.size(producto))
+  # Se conserva el zip de la entidad, ya descomprimido, y nada mas
+  carpeta <- file.path(tempdir(), "importinegi", "marcogeo")
+  expect_identical(list.files(carpeta), "794551207543_06_colima.zip")
+  expect_identical(file.size(file.path(carpeta, "794551207543_06_colima.zip")), colima$tamano)
+
+  # Otro mapa de la misma entidad no descarga nada
+  expect_message(
+    islas <- sig_mg(2026, "territorio_insular", estado = "Colima", version = 2026),
+    "Usando la copia local de 06_colima[.]zip"
+  )
+  esperar_un_mapa(islas)
+  expect_identical(islas$CVEGEO, "060070199")
+  expect_identical(descargas_sig(servidor)$solicitudes, despues$solicitudes)
+
+  # Sin `estado`: el zip de todo el pais, tambien comprimido dentro del producto
+  expect_message(
+    pais <- sig_mg(2026, "municipios", version = "2026"),
+    "Descargando marco_geoestadistico_integrado_2026[.]zip"
+  )
+  esperar_un_mapa(pais)
+  expect_identical(pais$CVEGEO, c("01001", "01002", "06001", "06002", "18001"))
+  entidades <- suppressMessages(sig_mg(2026, "entidades", estado = "nacional", version = "2026"))
+  esperar_un_mapa(entidades)
+  expect_identical(entidades$NOMGEO, c("Aguascalientes", "Colima", "Nayarit"))
+  # Los mapas que no estan en el zip de todo el pais: Aguascalientes por omision,
+  # y todo el pais combinando las entidades
+  mensajes <- testthat::capture_messages(
+    expect_error(sig_mg(2026, "territorio_insular", version = "2026"), "no publica la capa \"territorio_insular\" de Aguascalientes")
+  )
+  expect_match(mensajes, "No indicaste `estado`: se descarga la capa de Aguascalientes", all = FALSE)
+  dos_entidades()
+  islas <- suppressMessages(sig_mg(2026, "territorio_insular", estado = "nacional", version = "2026"))
+  esperar_un_mapa(islas)
+  expect_identical(islas$CVEGEO, "060070199")
+  varias <- suppressMessages(sig_mg(2026, "municipios", estado = c("Colima", "Aguascalientes"), version = "2026"))
+  esperar_un_mapa(varias)
+  expect_identical(varias$CVEGEO, c("01001", "01002", "06001", "06002"))
+})
+
+test_that("producto por entidad: en 2026, si el servidor no acepta la descarga parcial, las entidades se toman del producto completo", {
+  servidor <- marcogeo_local()
+  con_rango <- suppressMessages(sig_mg(2026, "municipios", estado = "Colima", version = "2026"))
+  unlink(file.path(tempdir(), "importinegi", "marcogeo"), recursive = TRUE)
+  memoria_borrar()
+  atender_rango(servidor, FALSE)
+  testthat::local_mocked_bindings(zip_tamano_cola = function() 600)
+  mensajes <- testthat::capture_messages(
+    colima <- sig_mg(2026, "municipios", estado = "Colima", version = "2026")
+  )
+  expect_match(mensajes[1], "El servidor del INEGI no acept\u00f3 la descarga parcial de 794551207543_s.zip: se descarga el archivo completo")
+  esperar_un_mapa(colima)
+  expect_identical(sf::st_drop_geometry(colima), sf::st_drop_geometry(con_rango))
+  # Otra entidad del mismo producto ya no descarga nada
+  antes <- descargas_sig(servidor)
+  mensajes <- testthat::capture_messages(
+    ags <- sig_mg(2026, "municipios", estado = "Aguascalientes", version = "2026")
+  )
+  expect_match(mensajes[1], "Usando la copia local de 794551207543_s.zip.", fixed = TRUE)
+  expect_identical(descargas_sig(servidor)$solicitudes, antes$solicitudes)
+  esperar_un_mapa(ags)
+  expect_identical(ags$CVEGEO, c("01001", "01002"))
+  unlink(file.path(tempdir(), "importinegi", "marcogeo"), recursive = TRUE)
+})
+
 test_that("producto por entidad: errores del servidor y del contenido", {
   servidor <- marcogeo_local()
   # Producto que no esta en el servidor: no hay respuesta parcial
   expect_error(
     suppressMessages(sig_mg(2018, "municipios", estado = "Colima", version = "junio")),
-    "c\u00f3digo 200 a la descarga parcial de .*889463592587_s[.]zip"
+    "El INEGI no tiene publicado el archivo .*889463592587_s[.]zip"
   )
   # Producto sin el zip de una entidad
   expect_error(
@@ -762,15 +1033,31 @@ test_that("producto por entidad: errores del servidor y del contenido", {
 test_that("sig_mg() valida los argumentos antes de descargar", {
   servidor <- marcogeo_local()
   antes <- descargas_sig(servidor)$solicitudes
-  expect_error(sig_mg(), "Debes indicar el a\u00f1o de edici\u00f3n")
-  expect_error(sig_mg(mapa = "municipios"), "Debes indicar el a\u00f1o de edici\u00f3n")
-  expect_error(sig_mg(2025), "Debes indicar el mapa en `mapa`")
+  expect_error(sig_mg(), "Falta indicar el a\u00f1o en `year` \\(un solo valor\\). A\u00f1os disponibles en sig_mg\\(\\): 1995, 2000")
+  expect_error(sig_mg(capa = "municipios"), "Falta indicar el a\u00f1o en `year`")
+  expect_error(sig_mg(2025.5, "municipios"), "`year = 2025.5` no es un a\u00f1o")
+  expect_error(sig_mg(2025), "Debes indicar la capa en `capa`")
   expect_error(sig_mg(2010, "municipios"), "Indica una en `version`")
   # Con el orden de argumentos de sig_marcogeo(), la version cae en `estado`
-  expect_error(sig_mg(2010, "municipios", "5.0"), "Indica una en `version`")
+  expect_error(sig_mg(2010, "municipios", "5.0"), "\"5.0\" es una versi\u00f3n: escr\u00edbela con `version = \"5.0\"`")
+  expect_error(sig_mg(2018, "diciembre", "Colima"), "`capa = \"diciembre\"` no es una capa. \"diciembre\" es una versi\u00f3n: escr\u00edbela con `version")
+  # Una entidad en `capa` y una capa en `estado`
+  expect_error(sig_mg(2025, "Colima"), "\"Colima\" es una entidad: escr\u00edbela con `estado = \"Colima\"`")
+  expect_error(
+    sig_mg(2025, "municipios", "manzanas"),
+    "`estado = \"manzanas\"` no es una entidad. \"manzanas\" es una capa: escr\u00edbela con `capa = \"manzanas\"`.", fixed = TRUE
+  )
+  expect_error(sig_mg(2025, "municipios", "MUN"), "\"MUN\" es una capa: escr\u00edbela con `capa = \"municipios\"`", fixed = TRUE)
+  expect_error(
+    sig_mg(2025, "municipios", "diciembre"),
+    "`estado = \"diciembre\"` no es una entidad. \"diciembre\" es una versi\u00f3n, y `year = 2025` tiene una sola edici\u00f3n",
+    fixed = TRUE
+  )
+  # El argumento se llama `capa`
+  expect_error(sig_mg(2025, mapa = "municipios"), "mapa")
   expect_error(sig_mg(2009, "ageb"), "era una opci\u00f3n de sig_marcogeo")
   expect_error(sig_mg(2025, "municipios", estado = "Narnia"), "No se reconoce la entidad")
-  expect_error(sig_mg(1995, "manzanas"), "no tiene el mapa \"manzanas\"")
+  expect_error(sig_mg(1995, "manzanas"), "no tiene la capa \"manzanas\"")
   expect_identical(descargas_sig(servidor)$solicitudes, antes)
 })
 
@@ -801,10 +1088,10 @@ test_that("con la copia local activada, las descargas se conservan en la carpeta
 
 # Consulta ----------------------------------------------------------------------------
 
-test_that("bases_importinegi() lista las 26 ediciones del Marco Geoestadistico y sus mapas", {
+test_that("bases_importinegi() lista las 27 ediciones del Marco Geoestadistico y sus mapas", {
   withr::local_options(importinegi.base = "http://127.0.0.1:9")
   bases <- bases_importinegi("sig_mg")
-  expect_identical(nrow(bases), 26L)
+  expect_identical(nrow(bases), 27L)
   expect_identical(unique(bases$proyecto), "sig_mg")
   expect_identical(unique(bases$formato), "shp")
   expect_true(all(is.na(bases$modulo)))
@@ -813,6 +1100,7 @@ test_that("bases_importinegi() lista las 26 ediciones del Marco Geoestadistico y
   # `base` es la version, como se escribe en el argumento `version`
   expect_identical(bases$base[bases$year == 2010], c("4.3", "5.0", "5.0.A", "5.0.A 1:20 000"))
   expect_identical(bases$base[bases$year == 2018], c("febrero", "junio", "diciembre"))
+  expect_identical(bases$base[bases$year == 2026], c("encuesta intercensal 2025", "2026"))
   for (i in seq_len(nrow(bases))) {
     edicion <- marcogeo_edicion(bases$year[i], bases$base[i])
     # Cada mapa anunciado es un mapa que la funcion acepta
@@ -834,4 +1122,71 @@ test_that("bases_importinegi() lista las 26 ediciones del Marco Geoestadistico y
   # Filtros de bases_importinegi()
   expect_identical(nrow(bases_importinegi("sig_mg", year = 2018)), 3L)
   expect_true("sig_mg" %in% bases_importinegi(year = 2010)$proyecto)
+})
+
+# Descargas: producto completo y archivos ya descargados (H-20, H-24, H-25) -------------
+
+test_that("producto por entidad: si el servidor no acepta la descarga parcial, se descarga completo al disco", {
+  servidor <- marcogeo_local()
+  con_rango <- suppressMessages(sig_mg(2018, "municipios", estado = "Colima", version = "febrero"))
+  unlink(file.path(tempdir(), "importinegi", "marcogeo"), recursive = TRUE)
+  memoria_borrar()
+  atender_rango(servidor, FALSE)
+  testthat::local_mocked_bindings(zip_tamano_cola = function() 600)
+  antes <- descargas_sig(servidor)
+  mensajes <- testthat::capture_messages(
+    colima <- sig_mg(2018, "municipios", estado = "Colima", version = "febrero")
+  )
+  despues <- descargas_sig(servidor)
+  # Avisa antes de descargar, con el tamaño del producto
+  expect_match(
+    mensajes[1],
+    "El servidor del INEGI no acept\u00f3 la descarga parcial de 889463526636_s.zip: se descarga el archivo completo \\([0-9.]+ [KMG]B\\), que se conserva durante esta sesi\u00f3n de R\\."
+  )
+  expect_match(mensajes[2], "Descargando 889463526636_s.zip")
+  # La solicitud parcial que se corto y la descarga completa
+  expect_identical(despues$solicitudes - antes$solicitudes, 2)
+  esperar_un_mapa(colima)
+  expect_identical(sf::st_drop_geometry(colima), sf::st_drop_geometry(con_rango))
+  # Otra entidad del mismo producto ya no descarga nada
+  mensajes <- testthat::capture_messages(
+    ags <- sig_mg(2018, "municipios", estado = "Aguascalientes", version = "febrero")
+  )
+  expect_match(mensajes[1], "Usando la copia local de 889463526636_s.zip.", fixed = TRUE)
+  expect_identical(descargas_sig(servidor)$solicitudes, despues$solicitudes)
+  esperar_un_mapa(ags)
+  unlink(file.path(tempdir(), "importinegi", "marcogeo"), recursive = TRUE)
+})
+
+test_that("descarga por capa: si falla un archivo de varios, los ya descargados se conservan", {
+  servidor <- marcogeo_local()
+  antes <- descargas_sig(servidor)$solicitudes
+  # El servidor de prueba no tiene el archivo de Nayarit
+  expect_error(
+    suppressMessages(sig_mg(2025, "municipios", estado = c("Colima", "Nayarit"))),
+    "El INEGI no tiene publicado el archivo .*2025_1_18_MUN[.]zip.* El archivo que ya se descarg\u00f3 se conserva durante esta sesi\u00f3n de R: si repites la llamada, solo se descargar\u00e1n los que faltan\\."
+  )
+  primera <- descargas_sig(servidor)$solicitudes
+  # El servidor de prueba solo cuenta los archivos que entrega: el de Colima
+  expect_identical(primera - antes, 1)
+  # Al repetir, el de Colima no se descarga otra vez
+  mensajes <- testthat::capture_messages(
+    dos <- sig_mg(2025, "municipios", estado = c("Colima", "Aguascalientes"))
+  )
+  expect_true(any(grepl("Usando la copia local de 2025_1_06_MUN.zip.", mensajes, fixed = TRUE)))
+  expect_identical(descargas_sig(servidor)$solicitudes - primera, 1)
+  esperar_un_mapa(dos)
+  expect_identical(sort(unique(dos$CVE_ENT)), c("01", "06"))
+  # Cuando todo se lee bien, no queda nada en la carpeta de la sesion
+  expect_false(any(file.exists(ruta_reintento(c(
+    marcogeo_url_capa(2025, "06", "MUN"), marcogeo_url_capa(2025, "01", "MUN")
+  )))))
+})
+
+test_that("descarga por capa: un archivo que no se puede leer no queda en la carpeta temporal", {
+  servidor <- marcogeo_local()
+  antes <- list.files(tempdir(), pattern = "^importinegi_.*[.]zip$")
+  testthat::local_mocked_bindings(marcogeo_leer = function(...) stop("lectura fallida"))
+  expect_error(suppressMessages(sig_mg(2025, "municipios", estado = "Colima")), "lectura fallida")
+  expect_identical(list.files(tempdir(), pattern = "^importinegi_.*[.]zip$"), antes)
 })

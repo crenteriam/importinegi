@@ -40,7 +40,13 @@ estados_alias <- function() {
 
 # Minusculas, sin acentos ni puntuacion y con espacios simples.
 normalizar_texto <- function(x) {
-  x <- enc2utf8(as.character(x))
+  x <- as.character(x)
+  # El texto de un script guardado en UTF-8 llega sin marca de codificacion a
+  # una sesion que no es UTF-8: si es UTF-8 valido, se trata como tal (lo mismo
+  # que hace leer_dbf() con los datos)
+  sin_marca <- !is.na(x) & Encoding(x) == "unknown" & validUTF8(x)
+  Encoding(x[sin_marca]) <- "UTF-8"
+  x <- enc2utf8(x)
   x <- chartr("\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc\u00f1\u00c1\u00c9\u00cd\u00d3\u00da\u00dc\u00d1", "aeiouunAEIOUUN", x)
   x <- tolower(x)
   x <- gsub("[^a-z0-9]+", " ", x)
@@ -54,7 +60,10 @@ estado_clave <- function(estado, nacional = TRUE, argumento = "estado") {
   tabla <- inegi_estados()
 
   if (is.numeric(estado) || grepl("^[0-9]{1,2}$", estado)) {
-    clave <- sprintf("%02d", as.integer(estado))
+    # Solo los enteros son claves: as.integer() recortaria 9.5 a la entidad 09
+    numero <- as.numeric(estado)
+    entero <- is.finite(numero) && numero == trunc(numero) && abs(numero) < 100
+    clave <- if (entero) sprintf("%02d", as.integer(numero)) else NA_character_
     if (!clave %in% tabla$clave) {
       detener(
         "`", argumento, " = ", comillas(estado), "` no es una clave de entidad v\u00e1lida. ",
@@ -69,8 +78,19 @@ estado_clave <- function(estado, nacional = TRUE, argumento = "estado") {
       stats::setNames(rep(names(alias), lengths(alias)), unlist(alias, use.names = FALSE))
     )
     buscado <- normalizar_texto(estado)
+    if (buscado %in% c("todas", "todos", "todo")) {
+      detener(
+        "`", argumento, " = ", comillas(estado), "` no es una entidad. ",
+        "Para todo el pa\u00eds usa `", argumento, " = \"nacional\"`."
+      )
+    }
     if (!buscado %in% names(nombres)) {
-      parecidos <- agrep(buscado, normalizar_texto(tabla$nombre), max.distance = 0.25)
+      # agrep() se detiene con un texto vacio ("", " " o "-" ya normalizados)
+      parecidos <- if (nzchar(buscado)) {
+        agrep(buscado, normalizar_texto(tabla$nombre), max.distance = 0.25)
+      } else {
+        integer()
+      }
       sugerencia <- if (length(parecidos) > 0) {
         paste0(" \u00bfQuisiste decir ", enumerar(tabla$nombre[parecidos]), "?")
       } else {
@@ -78,7 +98,7 @@ estado_clave <- function(estado, nacional = TRUE, argumento = "estado") {
       }
       detener(
         "No se reconoce la entidad `", argumento, " = ", comillas(estado), "`.", sugerencia,
-        " Usa el nombre de la entidad, su clave (1 a 32) o \"Nacional\"."
+        " Usa el nombre de la entidad, su clave (1 a 32) o \"nacional\"."
       )
     }
     clave <- nombres[[buscado]]
@@ -91,4 +111,51 @@ estado_clave <- function(estado, nacional = TRUE, argumento = "estado") {
     )
   }
   clave
+}
+
+# Claves de las entidades pedidas en `estado`: un vector de claves de dos
+# digitos, sin repetidos. "00" es todo el pais. Es la validacion comun de las
+# funciones con `estado`: un solo texto cuando no se indica ninguna entidad y
+# un error cuando "nacional" se combina con otras entidades, porque ya las
+# incluye a todas (regla X-1). `resolver` convierte cada valor en su clave; las
+# funciones que dan una pista cuando el valor es de otro argumento pasan la
+# suya.
+estados_claves <- function(estado, resolver = estado_clave) {
+  if (is.null(estado) || length(estado) == 0 || anyNA(estado)) {
+    detener("`estado` debe ser una o varias entidades (nombre, abreviatura o clave) o \"nacional\".")
+  }
+  claves <- unique(vapply(as.list(estado), resolver, character(1)))
+  if ("00" %in% claves && length(claves) > 1) {
+    detener(
+      "`estado = \"nacional\"` ya incluye a todas las entidades y no se combina con otras. ",
+      "Usa `estado = \"nacional\"` para todo el pa\u00eds, o indica solo las entidades que necesitas."
+    )
+  }
+  claves
+}
+
+# Aviso comun cuando el INEGI publica la informacion solo para todo el pais y
+# la funcion descarga el archivo nacional para conservar las filas de las
+# entidades pedidas (regla X-2). `descripcion` es lo que se descarga, con su
+# articulo ("este tema", "la ENOE del primer trimestre de 2024"); `entidades`,
+# las claves de dos digitos; `tamano`, el texto del tamano o NULL si no se
+# conoce, y `archivos`, cuantos archivos nacionales se descargan.
+avisar_archivo_nacional <- function(descripcion, entidades, tamano = NULL, archivos = 1L) {
+  tabla <- inegi_estados()
+  nombres <- paste(tabla$nombre[match(entidades, tabla$clave)], collapse = ", ")
+  tamano <- if (is.null(tamano) || length(tamano) != 1 || is.na(tamano) || !nzchar(tamano)) "" else tamano
+  if (archivos > 1) {
+    message(
+      "El INEGI publica ", descripcion, " solo en archivos nacionales: se descargan esos archivos",
+      if (nzchar(tamano)) paste0(" (", tamano, " en total)"),
+      " y se conservan las filas de ", nombres, "."
+    )
+  } else {
+    message(
+      "El INEGI publica ", descripcion, " en un solo archivo nacional: se descarga ese archivo",
+      if (nzchar(tamano)) paste0(" (", tamano, ")"),
+      " y se conservan las filas de ", nombres, "."
+    )
+  }
+  invisible(NULL)
 }

@@ -46,6 +46,27 @@ test_that("estado_clave() acepta la clave numerica", {
   expect_error(estado_clave(33), "no es una clave de entidad v\u00e1lida")
 })
 
+test_that("estado_clave() no recorta los decimales ni acepta numeros fuera de rango", {
+  # as.integer(9.5) es 9: antes se tomaba como la entidad 09, sin aviso
+  expect_error(estado_clave(9.5), "`estado = 9.5` no es una clave de entidad v\u00e1lida")
+  expect_error(estado_clave(-1), "no es una clave de entidad v\u00e1lida")
+  expect_error(estado_clave(Inf), "no es una clave de entidad v\u00e1lida")
+  expect_error(estado_clave(1e12), "no es una clave de entidad v\u00e1lida")
+  expect_no_warning(try(estado_clave(1e12), silent = TRUE))
+  expect_identical(estado_clave(14.0), "14")
+  expect_error(estado_clave("9.5"), "No se reconoce la entidad `estado = \"9.5\"`")
+})
+
+test_that("estado_clave() responde en espa\u00f1ol a un texto vac\u00edo", {
+  # agrep() se detenia con "'pattern' must be a non-empty character string"
+  for (vacio in c("", " ", "-", "\u00bf?")) {
+    expect_error(estado_clave(vacio), "No se reconoce la entidad `estado = ", fixed = TRUE, info = vacio)
+    mensaje <- tryCatch(estado_clave(vacio), error = function(e) conditionMessage(e))
+    expect_false(grepl("pattern", mensaje), info = vacio)
+    expect_false(grepl("Quisiste decir", mensaje), info = vacio)
+  }
+})
+
 test_that("estado_clave() sugiere el nombre correcto ante un error de dedo", {
   expect_error(estado_clave("Jalisko"), "No se reconoce la entidad.*Jalisco")
   expect_error(estado_clave("Narnia"), "No se reconoce la entidad `estado = \"Narnia\"`")
@@ -62,4 +83,66 @@ test_that("normalizar_texto() quita acentos, puntuacion y espacios de sobra", {
   expect_identical(normalizar_texto("  Quer\u00e9taro   de ARTEAGA. "), "queretaro de arteaga")
   expect_identical(normalizar_texto("Yucat\u00e1n"), "yucatan")
   expect_identical(normalizar_texto("\u00d1AND\u00da"), "nandu")
+})
+
+test_that("estados_claves() es la validacion comun de `estado`", {
+  expect_identical(estados_claves("Colima"), "06")
+  expect_identical(estados_claves(c("jal", 6, "Jalisco", "06")), c("14", "06"))
+  expect_identical(estados_claves("nacional"), "00")
+  expect_identical(estados_claves(c("Nacional", 0)), "00")
+  forma <- "`estado` debe ser una o varias entidades \\(nombre, abreviatura o clave\\) o \"nacional\"\\."
+  expect_error(estados_claves(NULL), forma)
+  expect_error(estados_claves(character()), forma)
+  expect_error(estados_claves(NA), forma)
+  expect_error(estados_claves(c("Colima", NA)), forma)
+  # "nacional" ya incluye a todas las entidades (regla X-1)
+  expect_error(
+    estados_claves(c("nacional", "Colima")),
+    "`estado = \"nacional\"` ya incluye a todas las entidades y no se combina con otras. Usa `estado = \"nacional\"` para todo el pa\u00eds, o indica solo las entidades que necesitas."
+  )
+  expect_error(estados_claves(c(14, 0)), "ya incluye a todas las entidades")
+  # La funcion que convierte cada valor puede ser la de la familia
+  expect_identical(estados_claves(c("a", "b"), resolver = function(valor) if (valor == "a") "01" else "02"), c("01", "02"))
+})
+
+test_that("`estado = \"todas\"` remite a \"nacional\" y no sugiere entidades parecidas", {
+  for (valor in c("todas", "Todas", "TODOS", "todo")) {
+    mensaje <- tryCatch(estado_clave(valor), error = conditionMessage)
+    expect_identical(
+      mensaje,
+      paste0("`estado = \"", valor, "\"` no es una entidad. Para todo el pa\u00eds usa `estado = \"nacional\"`."),
+      info = valor
+    )
+  }
+  # El error general escribe "nacional" en minusculas
+  expect_error(estado_clave("Atlantida"), "Usa el nombre de la entidad, su clave \\(1 a 32\\) o \"nacional\"\\.")
+})
+
+test_that("avisar_archivo_nacional() arma el aviso comun de los archivos nacionales", {
+  expect_message(
+    avisar_archivo_nacional("este tema", c("06", "01"), "5.2 MB"),
+    "El INEGI publica este tema en un solo archivo nacional: se descarga ese archivo \\(5.2 MB\\) y se conservan las filas de Colima, Aguascalientes\\."
+  )
+  expect_message(
+    avisar_archivo_nacional("la ENOE del primer trimestre de 2027", "14"),
+    "El INEGI publica la ENOE del primer trimestre de 2027 en un solo archivo nacional: se descarga ese archivo y se conservan las filas de Jalisco\\."
+  )
+  expect_message(
+    avisar_archivo_nacional("estas tablas", "14", "22 MB", archivos = 2),
+    "El INEGI publica estas tablas solo en archivos nacionales: se descargan esos archivos \\(22 MB en total\\) y se conservan las filas de Jalisco\\."
+  )
+})
+
+test_that("el texto UTF-8 sin marca se reconoce aunque la sesion no sea UTF-8", {
+  # Asi llega el texto de un script guardado en UTF-8 a una sesion en "C" o en
+  # Latin-1: sin marca de codificacion
+  sin_marca <- rawToChar(charToRaw(enc2utf8("Ciudad de M\u00e9xico")))
+  expect_identical(Encoding(sin_marca), "unknown")
+  withr::with_locale(c(LC_CTYPE = "C"), {
+    expect_identical(normalizar_texto(sin_marca), "ciudad de mexico")
+    expect_identical(estado_clave(sin_marca), "09")
+  })
+  # El texto en Latin-1 se sigue leyendo en una sesion UTF-8
+  expect_identical(normalizar_texto(iconv("Yucat\u00e1n", "UTF-8", "latin1")), "yucatan")
+  expect_identical(normalizar_texto(c("Quer\u00e9taro", NA, "ags")), c("queretaro", NA, "ags"))
 })

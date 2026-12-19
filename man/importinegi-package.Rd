@@ -4,42 +4,60 @@
 \name{importinegi-package}
 \alias{importinegi}
 \alias{importinegi-package}
-\title{importinegi: Download and Manage Open Data from INEGI}
+\title{importinegi: Descargar datos del INEGI (censos, encuestas y capas geográficas)}
 \description{
-Download and manage data sets of statistical projects and geographic data created by Instituto Nacional de Estadistica y Geografia (INEGI). See \url{https://www.inegi.org.mx/}.
+Facilita la búsqueda, la descarga y la gestión de los datos abiertos que publica el Instituto Nacional de Estadística y Geografía (INEGI) de México \url{https://www.inegi.org.mx/}: microdatos y resultados de censos y encuestas, y capas geográficas. Descarga los archivos del INEGI y los lee en R: las tablas, como data.frame, y las capas, como objetos de clase 'sf'. Incluye el Censo de Población y Vivienda, el Conteo de Población y Vivienda, la Encuesta Intercensal, la Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH) en sus tres series (tradicional, Nueva construcción y Nueva serie), la Encuesta Nacional de Ocupación y Empleo (ENOE), la Encuesta Telefónica de Ocupación y Empleo (ETOE), el Marco Geoestadístico, la Red Nacional de Caminos, el Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD) y el Censo Nacional de Derechos Humanos Federal (CNDHF). También muestra los años, las bases de datos y las tablas que se pueden descargar, y consulta el catálogo de proyectos estadísticos del INEGI y la documentación de cada proyecto.
 }
 \section{Funciones}{
 
 
-Catalogo y documentacion de los proyectos estadisticos:
+Catálogo y documentación de los proyectos estadísticos:
 \itemize{
-\item \code{\link{catalogo_inegi}}: catalogo de proyectos de la Red Nacional de Metadatos del INEGI y acceso a la ficha de cada proyecto.
-\item \code{\link{bases_importinegi}}: bases de datos que se pueden descargar con el paquete, por proyecto y año, con su cobertura y su tamaño. No requiere conexion a internet.
+\item \code{\link{catalogo_inegi}}: catálogo de proyectos de la Red Nacional de Metadatos del INEGI y acceso a la ficha de cada proyecto.
+\item \code{\link{bases_importinegi}}: bases de datos que se pueden descargar con el paquete, por proyecto y año, con su cobertura y su tamaño. No requiere conexión a internet.
 }
 
-Censo y Conteo de Poblacion y Vivienda, y Encuesta Intercensal:
+Información Demográfica y Social:
 \itemize{
-\item \code{\link{cpv_censo}}: todas las bases de datos de los Censos de Poblacion y Vivienda de 1990 a 2020 (ITER, AGEB y manzana, muestra, localidades, entorno urbano y alojamientos de asistencia social) en una sola funcion.
-\item \code{\link{cpv_conteo}}: bases de datos de los Conteos de Poblacion y Vivienda de 1995 y 2005 (ITER, muestra y viviendas) en una sola funcion.
-\item \code{\link{cpv_intercensal}}: bases de datos de las Encuestas Intercensales de 2015 y 2025 (muestra y, en 2025, principales resultados por localidad de 50 000 y mas habitantes) en una sola funcion.
-}
-
-Censos de gobierno y encuestas en hogares:
-\itemize{
-\item \code{\link{cngmd}}: Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de Mexico, de 2011 a 2025, por modulo y tema.
-\item \code{\link{cndhf}}: Censo Nacional de Derechos Humanos Federal, de 2017 a 2025, por modulo y tema.
+\item \code{\link{cpv_censo}}: todas las bases de datos de los Censos de Población y Vivienda de 1990 a 2020 (ITER, AGEB y manzana, muestra, localidades y entorno urbano) en una sola función.
+\item \code{\link{cpv_conteo}}: bases de datos de los Conteos de Población y Vivienda de 1995 y 2005 (ITER, muestra y viviendas) en una sola función.
+\item \code{\link{cpv_intercensal}}: bases de datos de las Encuestas Intercensales de 2015 y 2025 (muestra y, en 2025, principales resultados por localidad de 50,000 y más habitantes) en una sola función.
 \item \code{\link{enigh_tradicional}}: Encuesta Nacional de Ingresos y Gastos de los Hogares, serie tradicional, de 1984 a 2014, por tabla.
-\item \code{\link{enigh_nc}}: Encuesta Nacional de Ingresos y Gastos de los Hogares, Nueva construccion, de 2008 a 2014, por tabla.
+\item \code{\link{enigh_nc}}: Encuesta Nacional de Ingresos y Gastos de los Hogares, Nueva construcción, de 2008 a 2014, por tabla.
 \item \code{\link{enigh_ns}}: Encuesta Nacional de Ingresos y Gastos de los Hogares, Nueva serie, de 2016 a 2024, por tabla y por entidad federativa.
-\item \code{\link{enoe}}: Encuesta Nacional de Ocupacion y Empleo, de 2005 a 2026, por trimestre.
-\item \code{\link{etoe}}: Encuesta Telefonica de Ocupacion y Empleo, de abril, mayo y junio de 2020, por mes.
+\item \code{\link{enoe}}: Encuesta Nacional de Ocupación y Empleo, de 2005 a 2026, por trimestre.
+\item \code{\link{etoe}}: Encuesta Telefónica de Ocupación y Empleo, de abril, mayo y junio de 2020, por mes.
 }
 
-Informacion georreferenciada:
+Información Económica:
+
+Todavía no hay funciones para los proyectos de este programa. Se incorporarán en la versión \code{2.1.0} del paquete.
+
+Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano:
 \itemize{
-\item \code{\link{sig_mg}}: Marco Geoestadistico, de 1995 a 2026, por edicion, mapa y entidad.
-\item \code{\link{sig_rnc}}: Red Nacional de Caminos, de 2014 a 2025, por capa.
+\item \code{\link{sig_mg}}: Marco Geoestadístico, de 1995 a 2026, por edición, capa y entidad.
+\item \code{\link{sig_rnc}}: Red Nacional de Caminos, de 2014 a 2026, por capa.
 }
+
+Información de Gobierno, Seguridad Pública e Impartición de Justicia:
+\itemize{
+\item \code{\link{cngmd}}: Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México, de 2011 a 2025, por módulo y tema.
+\item \code{\link{cndhf}}: Censo Nacional de Derechos Humanos Federal, de 2017 a 2025, por módulo y tema.
+}
+}
+
+\section{Opciones de descarga}{
+
+
+Las funciones de descarga comparten cinco opciones, que se cambian con \code{options()}:
+\itemize{
+\item \code{importinegi.intentos}: número de intentos por descarga (por omisión, 3).
+\item \code{importinegi.espera}: segundos de espera antes del segundo intento; la espera se duplica en cada intento siguiente (por omisión, 2).
+\item \code{importinegi.timeout}: tiempo máximo de cada descarga, en segundos (por omisión, 7200).
+\item \code{importinegi.cache}: con \code{TRUE}, las descargas se guardan en una carpeta y las siguientes llamadas, en esa sesión o en otra, usan esa copia (por omisión, \code{FALSE}).
+\item \code{importinegi.cache_dir}: carpeta de la copia local (por omisión, \code{tools::R_user_dir("importinegi", which = "cache")}).
+}
+Por ejemplo, \code{options(importinegi.timeout = 14400)} amplía a cuatro horas el tiempo máximo de cada descarga. La copia local no se actualiza sola: para descargar de nuevo un archivo, se borra de esa carpeta. La guía general, \code{vignette("importinegi")}, lo explica en la sección de configuración de la sesión.
 }
 
 \section{Paquetes opcionales}{
@@ -48,22 +66,23 @@ Informacion georreferenciada:
 Las funciones \code{\link{sig_mg}} y \code{\link{sig_rnc}} requieren el paquete \code{sf}, que no se instala junto con \code{importinegi}. Se instala con \code{install.packages("sf")}. La base \code{"resultados"} de \code{\link{cpv_intercensal}} requiere el paquete \code{readxl}, que se instala con \code{install.packages("readxl")}.
 }
 
-\section{Guia de uso}{
+\section{Guía de uso}{
 
 
-La viñeta del paquete explica la sintaxis de las funciones con ejemplos: \code{vignette("importinegi")}.
+La guía general del paquete, \code{vignette("importinegi")}, explica la configuración de la sesión y la sintaxis de las funciones. Cada familia de proyectos tiene su propia viñeta, con ejemplos: \code{vignette("censo-poblacion-vivienda")}, \code{vignette("enigh")}, \code{vignette("enoe-etoe")}, \code{vignette("capas-geograficas")} y \code{vignette("censos-gobierno")}.
 }
 
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://crenteriam.github.io/importinegi/}
   \item \url{https://github.com/crenteriam/importinegi}
   \item Report bugs at \url{https://github.com/crenteriam/importinegi/issues}
 }
 
 }
 \author{
-\strong{Maintainer}: Cesar Renteria \email{cesar.renteria@cide.edu}
+\strong{Maintainer}: Cesar Renteria \email{cesar.renteria@cide.edu} (\href{https://orcid.org/0000-0002-6125-5723}{ORCID})
 
 }
 \keyword{internal}

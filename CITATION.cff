@@ -1,0 +1,32 @@
+# Cita del paquete para GitHub («Cite this repository») y otros servicios.
+# Lleva los mismos datos que inst/CITATION; no forma parte del paquete que va a CRAN.
+cff-version: 1.2.0
+message: "Para citar importinegi en publicaciones, utilice:"
+type: software
+title: "importinegi: Descargar datos del INEGI (censos, encuestas y capas geográficas)"
+version: 2.0.0
+doi: 10.32614/CRAN.package.importinegi
+abstract: >-
+  Facilita la búsqueda, la descarga y la gestión de los datos abiertos que
+  publica el Instituto Nacional de Estadística y Geografía (INEGI) de México:
+  microdatos y resultados de censos y encuestas, y capas geográficas.
+authors:
+  - family-names: Renteria
+    given-names: Cesar
+    email: cesar.renteria@cide.edu
+    orcid: "https://orcid.org/0000-0002-6125-5723"
+repository: "https://CRAN.R-project.org/package=importinegi"
+repository-code: "https://github.com/crenteriam/importinegi"
+url: "https://crenteriam.github.io/importinegi/"
+license: CC0-1.0
+keywords:
+  - inegi
+  - mexico
+  - censo
+  - encuestas
+  - microdatos
+  - enigh
+  - enoe
+  - marco-geoestadistico
+  - datos-abiertos
+  - estadistica-oficial

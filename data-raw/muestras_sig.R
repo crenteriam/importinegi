@@ -47,6 +47,9 @@
 #                 mayusculas. Sin zip de todo el pais.
 #   794551067284  Censo Agropecuario 2022: como el anterior, con la carpeta
 #                 "conjunto_de_datos" y un zip de todo el pais.
+#   794551207543  2026: como el anterior, pero el producto guarda comprimidos
+#                 (Deflate) el zip de cada entidad y el de todo el pais. Su
+#                 forma se reviso el 18 de diciembre de 2026.
 #
 # Otros:
 #
@@ -507,6 +510,36 @@ zip_de_entidad(
   )
 )
 comprimir(producto, file.path(destino, "producto_794551067284_s.zip"), guardar = TRUE)
+
+# 2026: el zip de cada entidad y el de todo el pais estan comprimidos dentro
+# del producto
+producto <- temporal()
+zip_de_entidad(
+  producto, "01_aguascalientes.zip", "01", "conjunto_de_datos",
+  list(mun = municipios(c("01001", "01002"), c("Aguascalientes", "Asientos")))
+)
+zip_de_entidad(
+  producto, "06_colima.zip", "06", "conjunto_de_datos",
+  list(mun = municipios(c("06001", "06002"), c("Armer\u00eda", "Colima")), ti = islas("06"))
+)
+zip_de_entidad(
+  producto, "marco_geoestadistico_integrado_2026.zip", "00", "conjunto_de_datos",
+  list(
+    mun = municipios(
+      c("01001", "01002", "06001", "06002", "18001"),
+      c("Aguascalientes", "Asientos", "Armer\u00eda", "Colima", "Acaponeta")
+    ),
+    ent = mapa(
+      data.frame(
+        CVEGEO = c("01", "06", "18"), CVE_ENT = c("01", "06", "18"),
+        NOMGEO = c("Aguascalientes", "Colima", "Nayarit"), stringsAsFactors = FALSE
+      ),
+      cuadros(3, lado = 50000)
+    )
+  )
+)
+comprimir(producto, file.path(destino, "producto_794551207543_s.zip"))
+stopifnot(all(utils::unzip(file.path(destino, "producto_794551207543_s.zip"), list = TRUE)$Length > 0))
 
 # Indice en formato zip64 -------------------------------------------------------------------
 

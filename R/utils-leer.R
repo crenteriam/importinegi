@@ -36,8 +36,22 @@ leer_tabla <- function(archivo, faltantes = NULL, convertir = FALSE, texto = NUL
 #
 # Omite los registros que el archivo marca como borrados: foreign::read.dbf()
 # no revisa esa marca y los devuelve como si fueran vigentes.
+#
+# Quita las columnas que foreign::read.dbf() lee de mas en los DBF con espacio
+# reservado en el encabezado (dbf_quitar_sobrantes()).
 leer_dbf <- function(archivo) {
-  datos <- foreign::read.dbf(archivo, as.is = TRUE)
+  mensajes <- list()
+  datos <- withCallingHandlers(
+    foreign::read.dbf(archivo, as.is = TRUE),
+    message = function(m) {
+      mensajes[[length(mensajes) + 1L]] <<- m
+      invokeRestart("muffleMessage")
+    }
+  )
+  # foreign::read.dbf() numera las filas con texto ("1", "2"...), que ocupa
+  # 61 MB por millon de filas: se deja la numeracion automatica
+  rownames(datos) <- NULL
+  datos <- dbf_quitar_sobrantes(datos, archivo, mensajes)
   borrados <- dbf_borrados(archivo)
   if (any(borrados)) {
     marcas <- c(borrados, rep(FALSE, max(0, nrow(datos) - length(borrados))))
@@ -119,6 +133,61 @@ dbf_borrados <- function(archivo) {
     }
   }
   if (bloque == 0) logical() else unlist(marcas[seq_len(bloque)], use.names = FALSE)
+}
+
+# Numero de campos que declara un DBF: los descriptores de 32 bytes que hay
+# desde el byte 33 hasta la marca 0x0D que cierra la lista. NA si el
+# encabezado no se puede leer.
+dbf_campos <- function(archivo) {
+  inicio <- readBin(archivo, what = "raw", n = 12)
+  if (length(inicio) < 12) {
+    return(NA_integer_)
+  }
+  largo <- sum(as.numeric(inicio[9:10]) * c(1, 256))
+  encabezado <- readBin(archivo, what = "raw", n = largo)
+  if (largo < 33 || length(encabezado) < largo) {
+    return(NA_integer_)
+  }
+  fin <- which(encabezado[seq.int(33, largo, by = 32)] == as.raw(0x0d))
+  if (length(fin) == 0) NA_integer_ else fin[1] - 1L
+}
+
+# Columnas que foreign::read.dbf() lee de mas. Los DBF que escribe Visual
+# FoxPro reservan 263 bytes en el encabezado despues de la lista de campos;
+# foreign calcula el numero de campos con el largo del encabezado y lee ese
+# espacio como ocho campos sin nombre ni datos, a los que llama "X.", "X",
+# "X.1"... y anuncia con un mensaje en ingles cada uno (el ITER del Censo 2010
+# y el del Conteo 2005). Se quitan las columnas que siguen al ultimo campo que
+# declara el archivo, solo si todas tienen uno de esos nombres y ningun valor,
+# y se callan sus mensajes. Los demas mensajes de la lectura (`mensajes`) se
+# vuelven a emitir.
+dbf_quitar_sobrantes <- function(datos, archivo, mensajes) {
+  campos <- dbf_campos(archivo)
+  sobrantes <- character()
+  if (!is.na(campos) && campos < ncol(datos)) {
+    extra <- names(datos)[-seq_len(campos)]
+    vacias <- vapply(datos[extra], function(valores) {
+      all(is.na(valores) | (is.character(valores) & !nzchar(trimws(valores))))
+    }, logical(1))
+    if (all(grepl("^X(\\.+[0-9]*)*$", extra)) && all(vacias)) {
+      sobrantes <- extra
+    }
+  }
+  for (mensaje in mensajes) {
+    texto <- sub("\\s+$", "", conditionMessage(mensaje))
+    if (!any(endsWith(texto, sQuote(sobrantes)))) {
+      message(mensaje)
+    }
+  }
+  if (length(sobrantes) == 0) {
+    return(datos)
+  }
+  tipos <- attr(datos, "data_types")
+  datos <- datos[seq_len(campos)]
+  if (length(tipos) > campos) {
+    attr(datos, "data_types") <- tipos[seq_len(campos)]
+  }
+  datos
 }
 
 # Pagina de codigos que declara un DBF en el byte 29 de su encabezado, o NA.
@@ -240,8 +309,8 @@ leer_xlsx <- function(archivo) {
 # las columnas de otro tipo (numeros, fechas, geometrias).
 #
 # `marcas` son los textos que se convierten, con la misma comparacion. Por
-# omision, solo "NULL". sig_rnc() la usa tambien con "N/A" y "N/D", que el
-# INEGI escribe en la Red Nacional de Caminos en lugar de un dato.
+# omision, solo "NULL". sig_mg() y sig_rnc() la usan tambien con las marcas de
+# marcas_no_aplica().
 nulos_a_na <- function(datos, marcas = "NULL") {
   marcas <- toupper(marcas)
   # Las marcas, como texto literal en una expresion regular
@@ -264,6 +333,15 @@ nulos_a_na <- function(datos, marcas = "NULL") {
     }
   }
   datos
+}
+
+# Marcas con las que el INEGI escribe que un dato no aplica, con siglas o con
+# palabras. sig_mg() y sig_rnc() las convierten en NA; nulos_a_na() las compara
+# sin distinguir mayusculas. En esas dos funciones, "N/D" y "No disponible"
+# (dato no disponible) y "Ninguno" se conservan como texto (decision del
+# autor, 5-dic).
+marcas_no_aplica <- function() {
+  c("N/A", "NO APLICA")
 }
 
 # Convierte en NA los codigos de dato faltante de las columnas de texto, salvo
@@ -290,10 +368,12 @@ convertir_numericas <- function(datos, texto = NULL, ceros = FALSE) {
 # Perfil de una columna de texto: cuantos valores tiene, si todos son numeros
 # y, en ese caso, si alguno tiene ceros a la izquierda o decimales y el mayor
 # valor absoluto de los que podrian no caber en un entero (los de 10 o mas
-# caracteres; los demas son menores que mil millones).
+# caracteres; los demas son menores que mil millones). Tambien son numeros los
+# que no tienen parte entera (".5") y los que terminan en punto ("1176000."),
+# que algunos archivos de los censos de gobierno escriben asi.
 perfil_numerico <- function(valores) {
   presentes <- trimws(valores[!is.na(valores)])
-  numero <- all(grepl("^-?[0-9]+(\\.[0-9]+)?$", presentes))
+  numero <- all(grepl("^-?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)$", presentes))
   if (!numero) {
     return(list(n = length(presentes), numero = FALSE, clave = FALSE, punto = FALSE, maximo = 0))
   }

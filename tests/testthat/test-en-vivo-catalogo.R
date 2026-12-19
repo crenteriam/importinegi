@@ -91,6 +91,33 @@ test_that("EN VIVO: los ejemplos de la documentacion siguen vigentes", {
   }
 })
 
+test_that("EN VIVO: el catalogo llega completo y las correcciones de la revision funcionan", {
+  omitir_si_no_en_vivo()
+  memoria_borrar("catalogo_rnm")
+  catalogo <- suppressMessages(catalogo_inegi())
+  # El servicio JSON del INEGI declara cuantos proyectos tiene el catalogo (H-19)
+  declarados <- catalogo_declarados()
+  cat("[en vivo] proyectos que declara el servicio: ", declarados, "; en el catalogo: ", nrow(catalogo), "\n", sep = "")
+  expect_false(is.na(declarados))
+  expect_identical(nrow(catalogo), declarados)
+  # Sin espacios al inicio ni al final de los textos (H-83)
+  texto <- names(catalogo)[vapply(catalogo, is.character, logical(1))]
+  expect_false(any(vapply(catalogo[texto], function(x) any(grepl("^\\s|\\s$", x)), logical(1))))
+  # El año como texto (H-79)
+  expect_identical(suppressMessages(catalogo_inegi(year = "2020")), suppressMessages(catalogo_inegi(year = 2020)))
+  # La eñe se respeta cuando se escribe (H-82)
+  con_enie <- suppressMessages(catalogo_inegi(buscar = "a\u00f1o"))
+  sin_enie <- suppressMessages(catalogo_inegi(buscar = "ano"))
+  cat("[en vivo] buscar = \"a\u00f1o\": ", nrow(con_enie), " proyectos; buscar = \"ano\": ", nrow(sin_enie), "\n", sep = "")
+  expect_gt(nrow(con_enie), 0)
+  expect_true(all(grepl("a\u00f1o", tolower(con_enie$title), fixed = TRUE)))
+  expect_gt(nrow(sin_enie), nrow(con_enie))
+  # Un id que no esta en el catalogo no abre una pagina 404 (H-80)
+  ausente <- setdiff(seq_len(max(catalogo$id)), catalogo$id)[1]
+  expect_error(catalogo_inegi(id = ausente), "no est\u00e1 en el cat\u00e1logo de la Red Nacional de Metadatos")
+  expect_error(catalogo_inegi(id = max(catalogo$id) + 1000L), "no est\u00e1 en el cat\u00e1logo")
+})
+
 test_that("EN VIVO (informativo): cuantos proyectos entregaba la consulta anterior", {
   omitir_si_no_en_vivo()
   anterior <- tryCatch(

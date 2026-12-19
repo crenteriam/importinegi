@@ -3,7 +3,9 @@
 #
 # La forma de los productos se reviso el 28 de noviembre de 2026 en el indice de
 # los 12 zip del INEGI, en los encabezados de sus DBF, en sus archivos .prj y
-# .cpg y en el esquema del GeoPackage de 2025, sin descargar los productos.
+# .cpg y en el esquema del GeoPackage de 2025, sin descargar los productos; la
+# edicion 2026, que el INEGI publico el 15 de diciembre de 2026, se leyo completa
+# el 18 de diciembre.
 # Estas pruebas leen capas completas y comprueban lo que quedo por confirmar:
 #
 #   - que el servidor del INEGI atiende la descarga por capa desde R: un
@@ -11,8 +13,9 @@
 #   - que cada llamada devuelve una sola capa: un objeto de clase sf en los
 #     mapas y un data.frame en las tablas;
 #   - que el texto llega como UTF-8 valido, tambien en la tabla de tarifas;
-#   - que no quedan "N/A", "N/D" ni "NULL" como texto;
-#   - que el aviso del sistema de coordenadas es el mismo en las tres
+#   - que no quedan "NULL" ni las marcas de marcas_no_aplica() como texto, y
+#     que "N/D" se conserva;
+#   - que el aviso de las coordenadas es el mismo en las tres
 #     escrituras que usa el INEGI;
 #   - que las capas y los tamaños del registro del paquete son los del indice
 #     de cada producto.
@@ -23,20 +26,20 @@
 #
 # En los pull requests corren las capas pequeñas de las 11 ediciones en
 # shapefile: menos de 5 MB de descarga. La opcion rnc_completo del flujo agrega
-# la capa mas grande de una edicion (la red vial de 2014, 132 MB) y el
-# GeoPackage de 2025 (910 MB, 2.2 GB descomprimido); no corre en los pull
-# requests.
+# la capa mas grande de una edicion (la red vial de 2014, 132 MB) y los
+# GeoPackage de 2025 (910 MB, 2.2 GB descomprimido) y de 2026 (1.1 GB, 2.7 GB
+# descomprimido); no corre en los pull requests.
 
 rnc_completo <- function() {
   skip_if_not(
     identical(Sys.getenv("IMPORTINEGI_RNC_COMPLETO"), "true"),
-    "La red vial y el GeoPackage de 2025 solo corren con IMPORTINEGI_RNC_COMPLETO=true"
+    "La red vial y los GeoPackage de 2025 y 2026 solo corren con IMPORTINEGI_RNC_COMPLETO=true"
   )
 }
 
 aviso_rnc_en_vivo <- paste0(
-  "Sistema de coordenadas del mapa: geogr\u00e1ficas (longitud y latitud, en grados), datum ITRF2008. ",
-  "Equivale a EPSG:6365."
+  "La capa no tiene proyecci\u00f3n cartogr\u00e1fica: sus coordenadas son geogr\u00e1ficas (longitud y latitud, en grados), ",
+  "con datum ITRF2008. Equivale a EPSG:6365."
 )
 
 # Llama a la funcion y guarda sus mensajes.
@@ -73,7 +76,7 @@ marcas_en_archivo <- function(year, mapa) {
 marcas_en_tabla <- function(crudo) {
   texto <- names(crudo)[vapply(crudo, is.character, logical(1))]
   legibles <- lapply(crudo[texto], function(x) x[!is.na(x) & validUTF8(x)])
-  cuentas <- vapply(legibles, function(x) sum(toupper(trimws(x)) %in% c("N/A", "N/D", "NULL")), numeric(1))
+  cuentas <- vapply(legibles, function(x) sum(toupper(trimws(x)) %in% c("NULL", marcas_no_aplica())), numeric(1))
   cuentas <- cuentas[cuentas > 0]
   otras <- sum(vapply(crudo[texto], function(x) sum(!validUTF8(x[!is.na(x)])), numeric(1)))
   paste0(
@@ -89,7 +92,7 @@ revisar_capa <- function(year, mapa, resultado) {
   tabla <- rnc_vocabulario()$tabla[rnc_vocabulario()$capa == mapa]
   expect_gt(nrow(capa), 0, label = paste(etiqueta, "filas"))
   expect_match(attr(capa, "fuente"), "^https://www[.]inegi[.]org[.]mx/.*/geografia/caminos/", info = etiqueta)
-  avisos <- grep("^Sistema de coordenadas del mapa", resultado$mensajes, value = TRUE)
+  avisos <- grep("proyecci\u00f3n cartogr\u00e1fica", resultado$mensajes, value = TRUE)
   if (tabla) {
     expect_identical(class(capa), "data.frame", info = etiqueta)
     expect_length(avisos, 0)
@@ -106,7 +109,7 @@ revisar_capa <- function(year, mapa, resultado) {
       caja[["xmin"]] > -119.5 && caja[["xmax"]] < -86 && caja[["ymin"]] > 14 && caja[["ymax"]] < 33.5,
       info = paste(etiqueta, paste(round(caja, 2), collapse = " "))
     )
-    expect_identical(attr(capa, "sf_column"), if (year >= 2025) "geom" else "geometry", info = etiqueta)
+    expect_identical(attr(capa, "sf_column"), "GEOMETRY", info = etiqueta)
     datos <- sf::st_drop_geometry(capa)
     geometria <- paste0(
       paste(unique(as.character(sf::st_geometry_type(capa))), collapse = "/"),
@@ -123,12 +126,14 @@ revisar_capa <- function(year, mapa, resultado) {
   # A con tilde seguida de otro que no es ASCII
   revueltos <- vapply(datos[texto], function(x) any(grepl("\u00c3[^ -~]", x[validUTF8(x)]), na.rm = TRUE), logical(1))
   expect_false(any(revueltos), info = paste(etiqueta, "acentos revueltos en:", paste(texto[revueltos], collapse = ", ")))
-  # Las marcas de dato faltante llegan como NA
-  quedan <- vapply(datos[texto], function(x) any(toupper(trimws(x)) %in% c("N/A", "N/D", "NULL"), na.rm = TRUE), logical(1))
+  # El texto "NULL" y las marcas de "no aplica" llegan como NA
+  quedan <- vapply(datos[texto], function(x) any(toupper(trimws(x)) %in% c("NULL", marcas_no_aplica()), na.rm = TRUE), logical(1))
   expect_false(any(quedan), info = paste(etiqueta, "marcas en:", paste(texto[quedan], collapse = ", ")))
+  conservadas <- sum(vapply(datos[texto], function(x) sum(toupper(trimws(x)) %in% c("N/D", "NO DISPONIBLE")), numeric(1)))
   con_acento <- unique(unlist(lapply(datos[texto], function(x) utils::head(grep("[^ -~]", x, value = TRUE), 2))))
   cat(
     "[en vivo] rnc ", etiqueta, ": ", nrow(capa), " filas; ", paste(names(datos), collapse = ","), "; ", geometria,
+    "; N/D conservadas: ", conservadas,
     "; marcas en el archivo: ", marcas_en_archivo(year, mapa), "; acentos: ",
     if (length(con_acento) > 0) paste(utils::head(con_acento, 3), collapse = " | ") else "(ninguno)", "\n", sep = ""
   )
@@ -174,6 +179,10 @@ test_that("en vivo: sig_rnc() descarga una capa de cada edicion en shapefile sin
   # Registros que reporta el INEGI: 39 transbordadores en 2014 y 1,369 plazas de cobro en 2024
   expect_identical(nrow(suppressMessages(sig_rnc(2014, "transbordador"))), 39L)
   expect_identical(nrow(plazas), 1369L)
+  # "N/D" (no disponible) se conserva como texto: 27 nombres de transbordadores
+  # y 39 de plazas de cobro de 2024
+  expect_identical(sum(trimws(cruces$NOMBRE) == "N/D", na.rm = TRUE), 27L)
+  expect_identical(sum(trimws(plazas$NOMBRE) == "N/D", na.rm = TRUE), 39L)
 })
 
 test_that("en vivo: las tablas sin geometria y el texto de la tabla de tarifas", {
@@ -234,25 +243,44 @@ test_that("en vivo: la red vial de una edicion, con su aviso de tama\u00f1o", {
   expect_true(all(sf::st_geometry_type(vial) %in% c("LINESTRING", "MULTILINESTRING")))
 })
 
-test_that("en vivo: el GeoPackage de 2025", {
-  en_vivo()
-  rnc_completo()
-  resultado <- capa_en_vivo(2025, "puente")
-  expect_match(resultado$mensajes[1], "en un solo archivo GeoPackage: se descarga completo \\(910 MB\\)")
-  puentes <- revisar_capa(2025, "puente", resultado)
+# Lee un GeoPackage completo, salvo la red vial. `tamano` es el texto del aviso
+# de descarga; `uniones` y `localidades`, las filas de esas capas.
+revisar_gpkg <- function(year, tamano, uniones, localidades) {
+  resultado <- capa_en_vivo(year, "puente")
+  expect_match(
+    resultado$mensajes[1],
+    paste0("En ", year, ", el INEGI publica todas las capas de la Red Nacional de Caminos en un solo archivo GeoPackage: se descarga completo (", tamano, ")"),
+    fixed = TRUE
+  )
+  puentes <- revisar_capa(year, "puente", resultado)
   expect_identical(nrow(puentes), 13395L)
   expect_identical(sf::st_crs(puentes)$epsg, 6365L)
   # Las demas capas salen de la copia local, salvo la red vial (4.3 millones
-  # de segmentos), que no se lee aqui
+  # de segmentos en 2025 y 5.6 en 2026), que no se lee aqui
   for (mapa in setdiff(rnc_vocabulario()$capa, c("puente", "red_vial"))) {
-    resultado <- capa_en_vivo(2025, mapa)
-    expect_match(resultado$mensajes[1], "Usando la copia local del GeoPackage de 2025", info = mapa)
-    revisar_capa(2025, mapa, resultado)
+    resultado <- capa_en_vivo(year, mapa)
+    expect_match(resultado$mensajes[1], paste("Usando la copia local del GeoPackage de", year), info = mapa)
+    revisar_capa(year, mapa, resultado)
   }
   # La capa de uniones es la que el INEGI llama union_p
-  expect_identical(nrow(suppressMessages(sig_rnc(2025, "union"))), 3343663L)
-  # La clave de la localidad se llama CVEGEO en 2025
-  localidades <- suppressMessages(sig_rnc(2025, "localidad"))
-  expect_true("CVEGEO" %in% names(localidades))
-  expect_identical(nrow(localidades), 295211L)
+  expect_identical(nrow(suppressMessages(sig_rnc(year, "union"))), uniones)
+  expect_true("union_p" %in% sf::st_layers(rnc_ruta_local(paste0("rnc_", year, ".gpkg")))$name)
+  # La clave de la localidad se llama CVEGEO desde 2025
+  localidades_leidas <- suppressMessages(sig_rnc(year, "localidad"))
+  expect_true("CVEGEO" %in% names(localidades_leidas))
+  expect_identical(nrow(localidades_leidas), localidades)
+  # El GeoPackage ocupa de 2.2 a 2.7 GB: no se conserva para las pruebas que siguen
+  unlink(rnc_ruta_local(paste0("rnc_", year, ".gpkg")))
+}
+
+test_that("en vivo: el GeoPackage de 2025", {
+  en_vivo()
+  rnc_completo()
+  revisar_gpkg(2025, "910 MB", 3343663L, 295211L)
+})
+
+test_that("en vivo: el GeoPackage de 2026", {
+  en_vivo()
+  rnc_completo()
+  revisar_gpkg(2026, "1.1 GB", 4199185L, 294488L)
 })

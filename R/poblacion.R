@@ -54,7 +54,6 @@ poblacion_bases <- function() {
     muestra = "\\bmuestra\\b|cuestionario ampliado",
     localidades = "localidades con menos|de las localidades",
     entorno = "entorno urbano",
-    asistencia = "asistencia social",
     viviendas = "viviendas habitadas y deshabitadas",
     resultados = "principales resultados por localidad de 50"
   )
@@ -68,7 +67,7 @@ poblacion_bases <- function() {
     fila("censo", 1990L, c("iter", "muestra")),
     fila("censo", 2000L, c("iter", "muestra")),
     fila("censo", 2010L, c("iter", "ageb", "muestra", "localidades", "entorno")),
-    fila("censo", 2020L, c("iter", "ageb", "muestra", "localidades", "entorno", "asistencia")),
+    fila("censo", 2020L, c("iter", "ageb", "muestra", "localidades", "entorno")),
     fila("conteo", 1995L, c("iter", "muestra")),
     fila("conteo", 2005L, c("iter", "muestra", "viviendas")),
     fila("intercensal", 2015L, "muestra", reconoce = NA_character_, ruta = "/microdatos/eic2015_[0-9]{2}$"),
@@ -85,7 +84,6 @@ poblacion_nombre_base <- function(base) {
     muestra = "la muestra",
     localidades = "los resultados sobre localidades",
     entorno = "los resultados sobre el entorno urbano",
-    asistencia = "los resultados sobre alojamientos de asistencia social",
     viviendas = "las viviendas habitadas y deshabitadas por localidad",
     resultados = "los principales resultados por localidad de 50 000 y m\u00e1s habitantes"
   )
@@ -116,7 +114,6 @@ poblacion_titulo_base <- function(programa, year, base) {
     ageb = "Principales resultados por AGEB y manzana urbana",
     localidades = "Caracter\u00edsticas de las localidades",
     entorno = "Caracter\u00edsticas del entorno urbano",
-    asistencia = "Alojamientos de asistencia social",
     viviendas = "Viviendas habitadas y deshabitadas por localidad",
     resultados = "Principales resultados por localidad de 50 000 y m\u00e1s habitantes"
   )
@@ -147,11 +144,6 @@ poblacion_tablas <- function(programa, year, base) {
   }
   if (base == "entorno" && programa == "censo" && year >= 2020L) {
     return(c(manzanas = "manzana", vialidades = "vialidad"))
-  }
-  if (base == "asistencia") {
-    # TR_ALO_CAAS, TI_USU_CAAS y TI_TRA_CAAS: alojamientos, su poblacion
-    # usuaria residente y su poblacion trabajadora
-    return(c(alojamientos = "(^|_)alo(_|\\.)", usuarios = "(^|_)usu(_|\\.)", trabajadores = "(^|_)tra(_|\\.)"))
   }
   NULL
 }
@@ -190,19 +182,32 @@ poblacion_niveles <- function(base) {
   )
 }
 
-# Marcas que el INEGI escribe en lugar de un dato; se convierten en NA. En los
-# resultados de los censos y de los conteos, "*" (dato reservado) y "N/D" (no
-# disponible). En los principales resultados por localidad de la Encuesta
-# Intercensal 2025, "MI" (no disponible por muestra insuficiente) y "NA" (no
-# aplica), segun el descriptor de esa base de datos.
+# Marcas que el INEGI escribe en lugar de un dato y que se convierten en NA. En
+# los principales resultados de los censos y de los conteos: "*" (dato
+# reservado), "N/D" (no disponible) y "N/A", que el INEGI escribe sin
+# documentarla en los indicadores que no se pueden calcular porque su divisor
+# es cero (relacion hombres-mujeres y promedio de hijos nacidos vivos del ITER
+# y del AGEB de 2020). En las localidades, ademas, "NA" (no aplica): en las de
+# 2010 marca las variables que no se investigaron en localidades con menos de
+# 50 viviendas; "NE" (no especificado) y "NDAI" (no disponible por ausencia de
+# informante) se conservan como texto.
+# "N/D" es una excepcion a la regla general del paquete, que la conserva como
+# texto (decision del autor, 11-dic): en estas bases esta en las columnas de
+# indicadores, y conservarla devolveria como texto casi todos los indicadores
+# del ITER de 2000, 2010 y 2020, de las localidades de 2010 y del AGEB.
+# En los principales resultados por localidad de la Encuesta Intercensal 2025,
+# solo "NA" (no aplica). "MI" (no disponible por muestra insuficiente) se
+# conserva como texto, como las demas marcas de dato no disponible (regla
+# general del paquete; decision del autor, 28-nov, confirmada el 11-dic): por
+# eso un indicador que la trae se devuelve como texto.
 poblacion_faltantes <- function(base) {
   switch(
     base,
     iter = ,
     ageb = ,
-    localidades = ,
-    viviendas = c("*", "N/D"),
-    resultados = c("MI", "NA"),
+    viviendas = c("*", "N/D", "N/A"),
+    localidades = c("*", "N/D", "N/A", "NA"),
+    resultados = "NA",
     NULL
   )
 }
@@ -287,7 +292,9 @@ poblacion_validar_base <- function(programa, year, base) {
   base
 }
 
-# Devuelve el nombre de la tabla de la muestra (NA si la muestra tiene una sola).
+# Devuelve los nombres de las tablas pedidas, sin repetir y en el orden en que
+# se pidieron (NA si la base tiene una sola tabla). Sin `tabla`, la primera de
+# la base.
 poblacion_validar_tabla <- function(programa, year, base, tabla) {
   tablas <- poblacion_tablas(programa, year, base)
   if (is.null(tablas)) {
@@ -305,10 +312,23 @@ poblacion_validar_tabla <- function(programa, year, base, tabla) {
   if (is.null(tabla)) {
     return(names(tablas)[1])
   }
-  if (!is.character(tabla) || length(tabla) != 1 || is.na(tabla)) {
-    detener("`tabla` debe ser una sola de estas opciones: ", enumerar(names(tablas)), ".")
+  if (!is.character(tabla) || length(tabla) == 0 || anyNA(tabla)) {
+    detener("`tabla` debe ser una o varias de estas opciones: ", enumerar(names(tablas)), ".")
   }
-  validar_opcion(tolower(trimws(tabla)), names(tablas), "tabla")
+  pedidas <- vapply(tolower(trimws(tabla)), function(valor) {
+    validar_opcion(valor, names(tablas), "tabla")
+  }, character(1), USE.NAMES = FALSE)
+  unique(pedidas)
+}
+
+# Aviso de la tabla que se descarga cuando no se indica `tabla` en una base
+# que se publica en varias.
+poblacion_avisar_tabla <- function(programa, year, base, tabla) {
+  otras <- setdiff(names(poblacion_tablas(programa, year, base)), tabla)
+  message(
+    "No indicaste `tabla`: se descarga ", comillas(tabla), ". Otras tablas de la base ", comillas(base),
+    " de ", year, ": ", enumerar(otras), "."
+  )
 }
 
 # Lista entre comillas unida con "y": "a", "b" y "c".
@@ -418,8 +438,27 @@ poblacion_archivos <- function(programa, year, base) {
   filas <- filas[!duplicated(filas$clave), ]
   filas <- filas[order(filas$clave), ]
   filas$url <- registro_url(filas)
+  # Un archivo nacional que R no puede descomprimir no se usa si la base tiene
+  # tambien los archivos por entidad: "nacional" se arma con ellos.
+  ilegible <- filas$clave == "00" & basename(filas$url) %in% poblacion_zip_ilegibles()
+  if (any(ilegible) && !all(filas$clave == "00")) {
+    filas <- filas[!ilegible, ]
+  }
   rownames(filas) <- NULL
   filas[, c("clave", "formato", "tamano", "bytes", "url")]
+}
+
+# Archivos nacionales que utils::unzip() no puede abrir porque el INEGI los
+# comprimio con Deflate64 (metodo 9 del formato zip); R solo abre Deflate
+# (metodo 8) y los archivos sin comprimir. De los 23 zip del registro en
+# Deflate64, este es el unico de un formato que el paquete lee: el archivo
+# nacional de la muestra del Censo 2020 (464 MB). Los archivos de las 32
+# entidades de la misma muestra (466 MB en total) estan en Deflate y traen los
+# mismos registros, asi que "nacional" se arma con ellos. Si el INEGI vuelve a
+# publicar el archivo en Deflate, basta quitarlo de esta lista: lo avisa la
+# prueba en vivo que lee su indice (tests/testthat/test-en-vivo-cpv_censo.R).
+poblacion_zip_ilegibles <- function() {
+  "Censo2020_CA_eum_csv.zip"
 }
 
 # Claves de las entidades pedidas en `estado`, ya verificadas contra los
@@ -429,19 +468,11 @@ poblacion_archivos <- function(programa, year, base) {
 # archivo nacional, se aceptan las entidades: poblacion_obtener() descarga ese
 # archivo y conserva sus filas.
 poblacion_claves <- function(estado, archivos, descripcion) {
-  if (is.null(estado) || length(estado) == 0 || anyNA(estado)) {
-    detener("Falta indicar `estado`: una o varias entidades, o \"nacional\".")
-  }
   entidades <- setdiff(archivos$clave, "00")
-  claves <- unique(vapply(as.list(estado), function(e) estado_clave(e), character(1)))
+  claves <- estados_claves(estado)
 
-  if ("00" %in% claves) {
-    if (length(claves) > 1) {
-      detener("`estado = \"nacional\"` no se combina con otras entidades: pide todo el pa\u00eds o una lista de entidades.")
-    }
-    if (!"00" %in% archivos$clave) {
-      return(entidades)
-    }
+  if ("00" %in% claves && !"00" %in% archivos$clave) {
+    return(entidades)
   }
   faltan <- setdiff(claves, archivos$clave)
   if (length(faltan) > 0 && !identical(archivos$clave, "00")) {
@@ -455,10 +486,12 @@ poblacion_claves <- function(estado, archivos, descripcion) {
 }
 
 # Entidad que se descarga cuando no se indica `estado`: todo el pais, salvo en
-# la muestra y en las bases sin archivo nacional, donde se descarga solo
-# Aguascalientes para no hacer sin pedirlo una descarga grande.
+# la muestra, en el entorno urbano y en las bases sin archivo nacional, donde
+# se descarga solo Aguascalientes para no hacer sin pedirlo una descarga
+# grande. El entorno urbano de 2020 tiene archivo nacional, pero su tabla de
+# vialidades tiene cerca de 8 millones de filas.
 poblacion_estado_omision <- function(base, archivos) {
-  if (base == "muestra" || !"00" %in% archivos$clave) "01" else "00"
+  if (base %in% c("muestra", "entorno") || !"00" %in% archivos$clave) "01" else "00"
 }
 
 # Aviso de que se descarga Aguascalientes por omision, con el tamaño de la
@@ -529,14 +562,16 @@ poblacion_elegir_tabla <- function(carpeta, formato, patron = NULL, tabla = NA_c
 # Descarga un archivo del registro y devuelve su tabla, sin limpiar. Con
 # `destino`, el archivo se guarda en esa ruta y se reutiliza si ya existe (ver
 # poblacion_leer_entidades()). Los zip se descomprimen y se busca la tabla
-# dentro; los XLSX se leen directamente.
+# dentro; los XLSX se leen directamente. `silencioso` omite el mensaje de la
+# descarga: se usa al leer la segunda tabla y las siguientes de un archivo que
+# ya se descargo en la misma llamada.
 poblacion_leer <- function(url, formato, tamano = NULL, patron = NULL, tabla = NA_character_,
-                           destino = NA_character_) {
+                           destino = NA_character_, silencioso = FALSE) {
   if (is.na(destino)) {
-    archivo <- inegi_descargar(url, tamano = tamano)
+    archivo <- inegi_descargar(url, tamano = tamano, silencioso = silencioso)
     conservar <- isTRUE(getOption("importinegi.cache", FALSE))
   } else {
-    archivo <- inegi_descargar(url, destino = destino, tamano = tamano, cache = TRUE)
+    archivo <- inegi_descargar(url, destino = destino, tamano = tamano, silencioso = silencioso, cache = TRUE)
     conservar <- TRUE
   }
   if (!conservar) {
@@ -545,7 +580,7 @@ poblacion_leer <- function(url, formato, tamano = NULL, patron = NULL, tabla = N
   if (identical(formato, "xlsx")) {
     return(leer_tabla(archivo))
   }
-  carpeta <- poblacion_descomprimir(archivo, formato, patron)
+  carpeta <- poblacion_descomprimir(archivo, formato, patron, nombre = basename(url))
   on.exit(unlink(carpeta, recursive = TRUE), add = TRUE)
   leer_tabla(poblacion_elegir_tabla(carpeta, formato, patron, tabla, archivo = basename(url)))
 }
@@ -556,13 +591,42 @@ poblacion_leer <- function(url, formato, tamano = NULL, patron = NULL, tabla = N
 # descomprimirlas todas ocuparia varios GB de disco. La eleccion sigue las mismas
 # reglas que poblacion_elegir_tabla(). Si el zip trae otros zip o si hay mas de
 # un candidato, descomprime todo y poblacion_elegir_tabla() decide.
-poblacion_descomprimir <- function(zip, formato, patron = NULL) {
+poblacion_descomprimir <- function(zip, formato, patron = NULL, nombre = basename(zip)) {
   contenido <- tryCatch(utils::unzip(zip, list = TRUE)$Name, error = function(e) character())
   elegido <- poblacion_tabla_en_lista(contenido, formato, patron)
+  poblacion_exigir_metodos(zip, if (is.na(elegido)) NULL else match(elegido, contenido), nombre)
   if (is.na(elegido)) {
     return(inegi_descomprimir(zip))
   }
   inegi_descomprimir(zip, anidados = FALSE, archivos = elegido)
+}
+
+# Se detiene, con un error de la clase "importinegi_metodo_zip", si lo que se
+# va a descomprimir usa un metodo que utils::unzip() no abre (solo abre los
+# metodos 0 y 8). Sin esta revision, utils::unzip() dice que el archivo esta
+# dañado. `posiciones` son las entradas del zip que se van a extraer (NULL:
+# todas) y `nombre`, el nombre del archivo del INEGI, para el mensaje. Si el
+# indice no se puede leer, no se detiene: lo hara la descompresion.
+poblacion_exigir_metodos <- function(zip, posiciones = NULL, nombre = basename(zip)) {
+  indice <- tryCatch(zip_indice_local(zip), error = function(e) NULL)
+  if (is.null(indice) || nrow(indice) == 0) {
+    return(invisible(TRUE))
+  }
+  if (!is.null(posiciones)) {
+    indice <- indice[posiciones[!is.na(posiciones) & posiciones <= nrow(indice)], ]
+  }
+  ajenos <- indice[!indice$metodo %in% c(0, 8), ]
+  if (nrow(ajenos) == 0) {
+    return(invisible(TRUE))
+  }
+  mensaje <- paste0(
+    "R no puede descomprimir ", enumerar(basename(ajenos$nombre), maximo = 6), " de ", nombre,
+    ": el INEGI lo comprimi\u00f3 con ", zip_metodo(ajenos$metodo[1]), ", un m\u00e9todo que utils::unzip() no maneja."
+  )
+  stop(structure(
+    class = c("importinegi_metodo_zip", "error", "condition"),
+    list(message = mensaje, call = NULL)
+  ))
 }
 
 # Ruta, dentro de la lista del contenido de un zip, del unico archivo que puede
@@ -617,15 +681,21 @@ aviso_reintento <- function(guardados) {
 # al repetir la llamada solo se descarguen los que faltan; si todos se leen
 # bien, se borran. Con la copia local activada (importinegi.cache) se usa esa
 # copia.
-poblacion_leer_entidades <- function(seleccion, patron, tabla) {
-  varios <- nrow(seleccion) > 1 && !isTRUE(getOption("importinegi.cache", FALSE))
+#
+# Cuando la llamada pide varias tablas, esta funcion se usa una vez por tabla
+# con los mismos archivos: `guardar` los conserva en la carpeta temporal de la
+# sesion entre una tabla y la siguiente, para descargar cada archivo una sola
+# vez; `primera` indica que es la primera tabla (en las demas no se repiten los
+# mensajes de descarga) y `ultima`, que al terminar se borran los archivos.
+poblacion_leer_entidades <- function(seleccion, patron, tabla, guardar = FALSE, primera = TRUE, ultima = TRUE) {
+  varios <- (nrow(seleccion) > 1 || guardar) && !isTRUE(getOption("importinegi.cache", FALSE))
   destinos <- if (varios) ruta_reintento(seleccion$url) else rep(NA_character_, nrow(seleccion))
   tablas <- vector("list", nrow(seleccion))
   for (i in seq_len(nrow(seleccion))) {
     tablas[[i]] <- tryCatch(
       poblacion_leer(
         seleccion$url[i], seleccion$formato[i], tamano = seleccion$tamano[i],
-        patron = patron, tabla = tabla, destino = destinos[i]
+        patron = patron, tabla = tabla, destino = destinos[i], silencioso = !primera
       ),
       error = function(e) {
         guardados <- if (varios) sum(file.exists(destinos)) else 0L
@@ -636,7 +706,7 @@ poblacion_leer_entidades <- function(seleccion, patron, tabla) {
       }
     )
   }
-  if (varios) {
+  if (varios && ultima) {
     unlink(destinos)
   }
   tablas
@@ -674,6 +744,20 @@ armonizar_tablas <- function(tablas) {
     }
   }
   tablas
+}
+
+# Pasa a mayusculas los nombres de las columnas. El INEGI los publica en
+# mayusculas, con excepciones: en la muestra del Censo 2010, el archivo del
+# Estado de Mexico trae "tam_loc" donde los demas traen "TAM_LOC". Se hace
+# antes de combinar las entidades, para que la misma columna no quede partida
+# en dos. Si dos columnas de una tabla solo se distinguen por las mayusculas,
+# sus nombres no se cambian.
+nombres_mayusculas <- function(datos) {
+  nombres <- toupper(names(datos))
+  if (!anyDuplicated(nombres)) {
+    names(datos) <- nombres
+  }
+  datos
 }
 
 # Une las tablas, ya armonizadas, de varias entidades.
@@ -820,23 +904,78 @@ columnas_texto <- function(datos) {
 }
 
 # Decide que columnas se convierten a numero, con los valores de todas las
-# entidades. En la muestra y en la base de asistencia social se convierten
-# tambien las que tienen ceros a la izquierda ("008" en la edad, "0012" en el
-# factor de expansion): son respuestas codificadas, no claves. La altitud es
-# una medida: es numerica en todos los censos, aunque algunos la escriban con
-# ceros a la izquierda ("0020").
+# entidades. En la muestra se convierten tambien las que tienen ceros a la
+# izquierda ("008" en la edad, "0012" en el factor de expansion): son
+# respuestas codificadas, no claves. La altitud es una medida: es numerica en
+# todos los censos, aunque algunos la escriban con ceros a la izquierda
+# ("0020").
 poblacion_decidir_conversion <- function(tablas, base) {
   decidir_conversion(
     tablas,
     texto = columnas_texto(tablas[[1]]),
-    ceros = base %in% c("muestra", "asistencia"),
+    ceros = base == "muestra",
     medidas = "ALTITUD"
   )
 }
 
-# Convierte a numero las columnas numericas de una tabla.
-poblacion_convertir <- function(datos, base) {
-  aplicar_conversion(datos, poblacion_decidir_conversion(list(datos), base))
+# Devuelve la altitud como numero en todos los casos. Es una medida, pero el
+# INEGI la publica como texto y con dos rarezas: las altitudes bajo el nivel
+# del mar llevan el signo despues de los ceros ("00-2" son 2 metros bajo el
+# nivel del mar) y algun valor no es un numero ("54O", con la letra O, en una
+# localidad del ITER de 1995). Los valores que no se pueden leer pasan a NA,
+# con una advertencia que dice de que localidades son. Una altitud sin ningun
+# valor (ITER de 1990) queda como numero, toda en NA.
+poblacion_altitud <- function(datos) {
+  columna <- names(datos)[toupper(names(datos)) == "ALTITUD"]
+  if (length(columna) != 1 || !is.character(datos[[columna]])) {
+    return(datos)
+  }
+  texto <- trimws(datos[[columna]])
+  texto[!is.na(texto) & !nzchar(texto)] <- NA_character_
+  bajo_el_mar <- !is.na(texto) & grepl("^0*-[0-9]+$", texto)
+  texto[bajo_el_mar] <- sub("^0*-", "-", texto[bajo_el_mar])
+  ilegibles <- which(!is.na(texto) & !grepl("^-?[0-9]+([.][0-9]+)?$", texto))
+  if (length(ilegibles) > 0) {
+    mostradas <- utils::head(ilegibles, 5)
+    partes <- lapply(c("ent", "mun", "loc"), function(tipo) {
+      clave <- columna_clave(datos, tipo)
+      if (is.na(clave)) NULL else as.character(datos[[clave]][mostradas])
+    })
+    partes <- partes[!vapply(partes, is.null, logical(1))]
+    claves <- if (length(partes) > 0) do.call(paste, c(partes, sep = "-")) else paste("fila", mostradas)
+    nombre <- names(datos)[toupper(names(datos)) == "NOM_LOC"]
+    if (length(nombre) == 1) {
+      claves <- paste(claves, trimws(datos[[nombre]][mostradas]))
+    }
+    detalle <- paste0(claves, " (\"", texto[mostradas], "\")", collapse = "; ")
+    if (length(ilegibles) > length(mostradas)) {
+      detalle <- paste0(detalle, " y ", length(ilegibles) - length(mostradas), " m\u00e1s")
+    }
+    warning(
+      "La altitud de ", length(ilegibles), if (length(ilegibles) == 1) " localidad" else " localidades",
+      " no es un n\u00famero y se devuelve como NA: ", detalle, ".",
+      call. = FALSE
+    )
+    texto[ilegibles] <- NA_character_
+  }
+  numero <- as.numeric(texto)
+  enteros <- all(is.na(numero) | (numero == floor(numero) & abs(numero) < .Machine$integer.max))
+  datos[[columna]] <- if (enteros) as.integer(numero) else numero
+  datos
+}
+
+# Aviso de los principales resultados por localidad del Conteo 1995: Chiapas
+# tiene menos habitantes en el ITER que en los resultados definitivos, y con
+# el, el total nacional del archivo. Se muestra cuando la descarga incluye a
+# Chiapas o a todo el pais.
+poblacion_avisar_iter1995 <- function(programa, year, base, claves) {
+  if (programa == "conteo" && year == 1995 && base == "iter" && any(c("00", "07") %in% claves)) {
+    message(
+      "En el ITER de 1995, Chiapas tiene 3,065,100 habitantes, 519,686 menos que en los resultados ",
+      "definitivos del Conteo (3,584,786); por eso el total nacional del archivo es 90,638,604 y no 91,158,290."
+    )
+  }
+  invisible(NULL)
 }
 
 # Lee las tablas de las entidades con `leer()` y las prepara: claves
@@ -850,7 +989,7 @@ poblacion_convertir <- function(datos, base) {
 # existe dentro de esta funcion y la memoria de cada tabla original se libera
 # en cuanto se convierte.
 poblacion_preparar <- function(leer, base) {
-  tablas <- armonizar_tablas(leer())
+  tablas <- armonizar_tablas(lapply(leer(), nombres_mayusculas))
   faltantes <- poblacion_faltantes(base)
   for (i in seq_along(tablas)) {
     tablas[[i]] <- poblacion_normalizar_claves(tablas[[i]], base)
@@ -859,11 +998,30 @@ poblacion_preparar <- function(leer, base) {
       tablas[[i]] <- limpiar_faltantes(tablas[[i]], faltantes, excepto = identificacion)
     }
   }
+  if (poblacion_convierte_al_final(base)) {
+    return(unir_tablas(tablas))
+  }
   conversion <- poblacion_decidir_conversion(tablas, base)
   for (i in seq_along(tablas)) {
     tablas[[i]] <- aplicar_conversion(tablas[[i]], conversion)
   }
   unir_tablas(tablas)
+}
+
+# Bases en las que el tipo de las columnas se decide despues de elegir las
+# filas de la entidad y del nivel pedidos. En los resultados de la Encuesta
+# Intercensal 2025, la marca "MI" (muestra insuficiente) se conserva como texto
+# y solo esta en siete municipios: decidir el tipo con las filas que se
+# devuelven evita que 253 indicadores sean texto en las llamadas que no
+# incluyen esos municipios (las localidades, que son el valor por omision, las
+# entidades y el pais).
+poblacion_convierte_al_final <- function(base) {
+  identical(base, "resultados")
+}
+
+# Convierte a numero las columnas numericas de una tabla ya unida.
+poblacion_convertir <- function(datos, base) {
+  aplicar_conversion(datos, poblacion_decidir_conversion(list(datos), base))
 }
 
 # Motor -------------------------------------------------------------------------
@@ -872,7 +1030,7 @@ poblacion_obtener <- function(programa, year, base, estado, tabla, nivel) {
   nombre_programa <- poblacion_programas()[[programa]]$nombre
   year <- poblacion_validar_year(programa, year)
   base <- poblacion_validar_base(programa, year, base)
-  tabla <- poblacion_validar_tabla(programa, year, base, tabla)
+  tablas <- poblacion_validar_tabla(programa, year, base, tabla)
   nivel_explicito <- !is.null(nivel)
   nivel <- poblacion_validar_nivel(programa, base, nivel)
   descripcion <- paste0(poblacion_nombre_base(base), " de ", year)
@@ -885,15 +1043,21 @@ poblacion_obtener <- function(programa, year, base, estado, tabla, nivel) {
       "Actualiza importinegi o rep\u00f3rtalo en https://github.com/crenteriam/importinegi/issues"
     )
   }
-  if (is.null(estado)) {
+  estado_omitido <- is.null(estado)
+  if (estado_omitido) {
     estado <- poblacion_estado_omision(base, archivos)
-    if (estado != "00") {
-      poblacion_avisar_omision(base, archivos)
-    }
   }
   claves <- poblacion_claves(estado, archivos, descripcion)
   if ("nacional" %in% nivel && !identical(claves, "00")) {
     detener("`nivel = \"nacional\"` solo est\u00e1 en el archivo nacional: usa estado = \"nacional\".")
+  }
+  # Los avisos de los valores por omision salen cuando todos los argumentos
+  # ya se validaron, en el orden de los argumentos
+  if (estado_omitido && estado != "00") {
+    poblacion_avisar_omision(base, archivos)
+  }
+  if (is.null(tabla) && !anyNA(tablas)) {
+    poblacion_avisar_tabla(programa, year, base, tablas)
   }
   # Si la base solo tiene archivo nacional, se descarga ese archivo y despues
   # se conservan las filas de las entidades pedidas.
@@ -907,11 +1071,7 @@ poblacion_obtener <- function(programa, year, base, estado, tabla, nivel) {
     requiere_paquete("readxl")
   }
   if (!is.null(entidades)) {
-    nombres <- inegi_estados()$nombre[match(entidades, inegi_estados()$clave)]
-    message(
-      "El INEGI publica ", descripcion, " en un solo archivo nacional: se descarga ese archivo (",
-      tamano_texto(seleccion$bytes), ") y se conservan las filas de ", paste(nombres, collapse = ", "), "."
-    )
+    avisar_archivo_nacional(descripcion, entidades, tamano_texto(seleccion$bytes))
   }
   if (nrow(seleccion) > 1) {
     message(
@@ -919,22 +1079,77 @@ poblacion_obtener <- function(programa, year, base, estado, tabla, nivel) {
       tamano_texto(seleccion$bytes), " en total)."
     )
   }
-  if (base == "muestra" && sumar_bytes(seleccion$bytes) > 500 * 1024^2) {
+  # Medido con la muestra del Censo 2020 de todo el pais (466 MB comprimidos):
+  # la tabla de viviendas ocupa 1.6 GB y leerla llego a usar 5 GB; la de
+  # personas tiene 15 millones de filas y 91 columnas.
+  if (base == "muestra" && sumar_bytes(seleccion$bytes) > 300 * 1024^2) {
     message(
       "Leer esta muestra (", tamano_texto(seleccion$bytes), " comprimidos) puede requerir m\u00e1s memoria ",
       "de la que tienen muchas computadoras. Si solo necesitas algunas entidades, ind\u00edcalas en `estado`."
     )
   }
+  if (base == "entorno" && identical(claves, "00")) {
+    message(
+      "Leer el entorno urbano de todo el pa\u00eds (", tamano_texto(seleccion$bytes), " comprimidos) puede ",
+      "requerir m\u00e1s memoria de la que tienen muchas computadoras: la tabla de manzanas ocupa unos 600 MB ",
+      "y la de vialidades, m\u00e1s de 2 GB. Si solo necesitas algunas entidades, ind\u00edcalas en `estado`."
+    )
+  }
+  poblacion_avisar_iter1995(programa, year, base, claves)
 
-  patron <- if (is.na(tabla)) NULL else poblacion_tablas(programa, year, base)[[tabla]]
-  datos <- poblacion_preparar(function() poblacion_leer_entidades(seleccion, patron, tabla), base)
-  if (!is.null(entidades)) {
-    datos <- poblacion_filtrar_entidades(datos, entidades)
+  # Con varias tablas, cada archivo se descarga una sola vez: se conserva en la
+  # carpeta temporal de la sesion mientras se leen sus tablas, una tras otra.
+  # Asi cada tabla se lee, se convierte y se une antes de empezar la siguiente,
+  # y no estan en memoria las tablas sin convertir de todas a la vez.
+  varias <- length(tablas) > 1
+  obtener_tabla <- function(tabla, primera, ultima) {
+    patron <- if (is.na(tabla)) NULL else poblacion_tablas(programa, year, base)[[tabla]]
+    if (!primera) {
+      message("Tabla ", comillas(tabla), ": se lee de los archivos ya descargados.")
+    }
+    leer <- function() {
+      poblacion_preparar(function() {
+        poblacion_leer_entidades(seleccion, patron, tabla, guardar = varias, primera = primera, ultima = ultima)
+      }, base)
+    }
+    datos <- tryCatch(leer(), importinegi_metodo_zip = function(e) {
+      # El archivo nacional usa un metodo de compresion que R no abre: se arma
+      # el pais con los archivos por entidad, si la base los tiene.
+      por_entidad <- archivos[archivos$clave != "00", ]
+      if (!identical(claves, "00") || !is.null(entidades) || nrow(por_entidad) == 0) {
+        detener(conditionMessage(e), " Puedes descomprimir el archivo con otro programa y leer la tabla con R.")
+      }
+      message(
+        conditionMessage(e), " En su lugar se descargan los ", nrow(por_entidad), " archivos por entidad (",
+        tamano_texto(por_entidad$bytes), " en total), que traen los mismos datos."
+      )
+      # El archivo nacional que se guardo para leer varias tablas ya no sirve
+      unlink(ruta_reintento(seleccion$url))
+      seleccion <<- por_entidad
+      leer()
+    })
+    if (!is.null(entidades)) {
+      datos <- poblacion_filtrar_entidades(datos, entidades)
+    }
+    if (!is.null(nivel)) {
+      datos <- poblacion_filtrar_nivel(datos, base, nivel, nivel_explicito)
+    }
+    if (poblacion_convierte_al_final(base)) {
+      datos <- poblacion_convertir(datos, base)
+    }
+    datos <- poblacion_altitud(datos)
+    rownames(datos) <- NULL
+    attr(datos, "fuente") <- seleccion$url
+    datos
   }
-  if (!is.null(nivel)) {
-    datos <- poblacion_filtrar_nivel(datos, base, nivel, nivel_explicito)
+  resultado <- vector("list", length(tablas))
+  for (i in seq_along(tablas)) {
+    resultado[[i]] <- obtener_tabla(tablas[i], primera = i == 1, ultima = i == length(tablas))
   }
-  rownames(datos) <- NULL
-  attr(datos, "fuente") <- seleccion$url
-  datos
+  if (!varias) {
+    return(resultado[[1]])
+  }
+  names(resultado) <- tablas
+  attr(resultado, "fuente") <- seleccion$url
+  resultado
 }

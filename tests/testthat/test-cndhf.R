@@ -100,6 +100,7 @@ test_that("el a\u00f1o y el modulo se validan", {
   expect_error(cndhf(2016, "estructura", "consejo"), "`year = 2016` no est\u00e1 disponible")
   expect_error(cndhf("dos mil", "estructura"), "no es un a\u00f1o")
   expect_error(cndhf(2025), "Falta indicar el m\u00f3dulo en `modulo`.*\"estructura\", \"proteccion\"")
+  expect_error(cndhf(2025, modulo = 1), "`modulo = 1` no es una opci\u00f3n v\u00e1lida. M\u00f3dulos de cndhf\\(2025\\)")
   expect_error(cndhf(2025, "ayuntamiento", "consejo"), "`modulo = \"ayuntamiento\"` no es una opci\u00f3n v\u00e1lida")
   # El modulo acepta mayusculas y acentos
   expect_identical(gobierno_validar_modulo("cndhf", 2025, "Protecci\u00f3n"), "proteccion")
@@ -135,15 +136,12 @@ test_that("se reconocen las tablas, los catalogos y el diccionario de cada forma
 })
 
 test_that("las bitacoras de cambios tampoco se leen como tablas en el censo municipal", {
-  carpeta <- withr::local_tempdir()
-  dir.create(file.path(carpeta, "conjunto_de_datos"))
-  for (nombre in c("m1s1p1_cngmd2021.csv", "m1s1p1_cngmd2021_bitacora_de_cambios.csv")) {
-    writeLines(c("cvegeo,dato", "01001,1"), file.path(carpeta, "conjunto_de_datos", nombre))
-  }
-  zip <- file.path(carpeta, "tema.zip")
-  withr::with_dir(carpeta, utils::zip(zip, list.files(".", recursive = TRUE), flags = "-r9Xq"))
-  contenido <- gobierno_contenido(zip, "csv")
+  # Muestra guardada, con una tabla y su bitacora (data-raw/muestras_gobierno.R)
+  contenido <- gobierno_contenido(muestra("gobierno/cngmd2021_bitacora.zip"), "csv")
+  expect_identical(nrow(contenido), 2L)
   expect_identical(contenido$tabla[contenido$tipo == "datos"], "m1s1p1")
+  expect_identical(sum(grepl("bitacora", contenido$ruta)), 1L)
+  expect_identical(contenido$tipo[grepl("bitacora", contenido$ruta)], "otro")
 })
 
 test_that("gobierno_ruta() deja en ASCII los nombres que no son UTF-8 valido", {
@@ -293,14 +291,16 @@ test_that("la sigla NA y el texto NULL pasan a ser NA; NSS, ND y NP se conservan
     "12,NA,Null,a,14"
   ), archivo)
   lista <- gobierno_leer_tabla(archivo, "csv", "cndhf")
-  expect_identical(lista$limpia, c(5L, NA, 12L))
-  expect_identical(lista$con_sigla, c("5", "NSS", NA))
+  # Los nombres de las columnas se devuelven en mayusculas
+  expect_named(lista, c("LIMPIA", "CON_SIGLA", "CON_NULL", "TEXTO", "ENTICVE1"))
+  expect_identical(lista$LIMPIA, c(5L, NA, 12L))
+  expect_identical(lista$CON_SIGLA, c("5", "NSS", NA))
   # Sin el texto "NULL", la columna queda con numeros y se convierte
   # No distingue mayusculas de minusculas
-  expect_identical(lista$con_null, c(NA, 3L, NA))
-  expect_identical(lista$texto, c("ND", "NP", "a"))
+  expect_identical(lista$CON_NULL, c(NA, 3L, NA))
+  expect_identical(lista$TEXTO, c("ND", "NP", "a"))
   # En una clave geografica tambien pasa a ser NA; las demas se rellenan
-  expect_identical(lista$enticve1, c("01", NA, "14"))
+  expect_identical(lista$ENTICVE1, c("01", NA, "14"))
 })
 
 # Descarga y lectura ---------------------------------------------------------------------
@@ -313,25 +313,25 @@ test_that("sin `tabla`, cndhf() devuelve una lista con todas las tablas del tema
   expect_true(all(vapply(tablas, is.data.frame, logical(1))))
   expect_match(attr(tablas, "fuente"), "/cndhf/2025/datosabiertos/conjunto_de_datos_consejo_consultivo_cndhf2025_csv[.]zip$")
   indice <- attr(tablas, "indice")
-  expect_identical(indice$tabla, names(tablas))
-  expect_match(indice$contenido[2], "^Personas consejeras del Consejo Consultivo .* seg\u00fan caracter\u00edsticas")
+  expect_identical(indice$TABLA, names(tablas))
+  expect_match(indice$CONTENIDO[2], "^Personas consejeras del Consejo Consultivo .* seg\u00fan caracter\u00edsticas")
 
   # Un total: una sola celda
-  expect_identical(tablas$m1s1p1, structure(data.frame(totalca1 = 4L), fuente = attr(tablas, "fuente")))
+  expect_identical(tablas$m1s1p1, structure(data.frame(TOTALCA1 = 4L), fuente = attr(tablas, "fuente")))
   # Una lista: una fila por persona
   consejeras <- tablas$m1s1p2
-  expect_named(consejeras, c("numeral", "nombre1", "sexo_k", "edades", "totalca1", "anio_a"))
-  expect_identical(consejeras$numeral, 1:4)
-  expect_identical(consejeras$sexo_k, c(2L, 1L, 9L, 2L))
-  expect_identical(consejeras$nombre1, c("Mar\u00eda", "Jos\u00e9", "NP", "\u00c1ngela"))
+  expect_named(consejeras, c("NUMERAL", "NOMBRE1", "SEXO_K", "EDADES", "TOTALCA1", "ANIO_A"))
+  expect_identical(consejeras$NUMERAL, 1:4)
+  expect_identical(consejeras$SEXO_K, c(2L, 1L, 9L, 2L))
+  expect_identical(consejeras$NOMBRE1, c("Mar\u00eda", "Jos\u00e9", "NP", "\u00c1ngela"))
   # Solo "NA" pasa a ser NA; las columnas con NSS, ND o NP quedan como texto
-  expect_identical(consejeras$edades, c("52", "NSS", NA, "47"))
-  expect_identical(consejeras$totalca1, c("85000", "NP", "ND", "90500"))
-  expect_identical(consejeras$anio_a, c(2019L, 2021L, NA, 2024L))
+  expect_identical(consejeras$EDADES, c("52", "NSS", NA, "47"))
+  expect_identical(consejeras$TOTALCA1, c("85000", "NP", "ND", "90500"))
+  expect_identical(consejeras$ANIO_A, c(2019L, 2021L, NA, 2024L))
   # Una condicion y su desglose
-  expect_identical(tablas$m1s1p4$rnsnni1, 1L)
-  expect_identical(tablas$m1s1p4$seoesntt, 12L)
-  expect_identical(tablas$m1s1p4$seoesn4, "NSS")
+  expect_identical(tablas$m1s1p4$RNSNNI1, 1L)
+  expect_identical(tablas$m1s1p4$SEOESNTT, 12L)
+  expect_identical(tablas$m1s1p4$SEOESN4, "NSS")
 })
 
 test_that("`tabla` elige una o varias tablas", {
@@ -352,24 +352,27 @@ test_that("`tabla` elige una o varias tablas", {
 test_that("`tabla` da acceso al indice, a los catalogos y al diccionario", {
   censo_local()
   indice <- consejo_2025(tabla = "indice")
-  expect_named(indice, c("tabla", "contenido"))
-  expect_identical(indice$tabla, c("m1s1p1", "m1s1p2", "m1s1p4"))
-  expect_match(indice$contenido[3], "^Sesiones celebradas")
+  expect_named(indice, c("TABLA", "CONTENIDO"))
+  expect_identical(indice$TABLA, c("m1s1p1", "m1s1p2", "m1s1p4"))
+  expect_match(indice$CONTENIDO[3], "^Sesiones celebradas")
 
   catalogos <- consejo_2025(tabla = "catalogos")
   expect_named(catalogos, c("rnsnni1", "sexo_k"))
   expect_identical(catalogos$sexo_k, structure(
-    data.frame(sexo_k = c(1L, 2L, 9L), descrip = c("Hombre", "Mujer", "No identificado")),
+    data.frame(SEXO_K = c(1L, 2L, 9L), DESCRIP = c("Hombre", "Mujer", "No identificado")),
     fuente = attr(catalogos, "fuente")
   ), ignore_attr = TRUE)
-  # El catalogo se llama como la columna y usa los mismos codigos: se pueden unir
-  unida <- merge(consejo_2025(tabla = "m1s1p2"), catalogos$sexo_k, by = "sexo_k")
-  expect_identical(sort(unida$descrip), c("Hombre", "Mujer", "Mujer", "No identificado"))
+  # El catalogo se llama como la columna, en minusculas, y usa los mismos
+  # codigos: se pueden unir
+  unida <- merge(consejo_2025(tabla = "m1s1p2"), catalogos$sexo_k, by = "SEXO_K")
+  expect_identical(sort(unida$DESCRIP), c("Hombre", "Mujer", "Mujer", "No identificado"))
 
   diccionario <- consejo_2025(tabla = "Diccionario")
-  expect_named(diccionario, c("tabla", "COLUMNA", "DESCRIPCION", "ORIGEN", "TIPO_DATO", "LONGITUD", "CODIGO_VALIDO"))
-  expect_identical(diccionario$tabla, rep(c("m1s1p1", "m1s1p2", "m1s1p4"), c(1, 6, 6)))
-  expect_identical(diccionario$COLUMNA[2:4], c("numeral", "nombre1", "sexo_k"))
+  expect_named(diccionario, c("TABLA", "COLUMNA", "DESCRIPCION", "ORIGEN", "TIPO_DATO", "LONGITUD", "CODIGO_VALIDO"))
+  expect_identical(diccionario$TABLA, rep(c("m1s1p1", "m1s1p2", "m1s1p4"), c(1, 6, 6)))
+  # Los nombres de las variables van en mayusculas, como las columnas de las tablas
+  expect_identical(diccionario$COLUMNA[2:4], c("NUMERAL", "NOMBRE1", "SEXO_K"))
+  expect_true(all(diccionario$COLUMNA[diccionario$TABLA == "m1s1p2"] %in% names(consejo_2025(tabla = "m1s1p2"))))
   expect_identical(diccionario$ORIGEN[1], "SECC I. 1")
 })
 
@@ -379,18 +382,18 @@ test_that("las tablas con geografia se devuelven completas y con las claves rell
   expect_named(hechos, c("m2s9p1", "m2s9p2cp4"))
   municipios <- hechos$m2s9p2cp4
   expect_identical(nrow(municipios), 4L)
-  expect_named(municipios, c("numeral", "enticve1", "entifed1", "municve1", "municip1", "instresp_y",
-                             "hevidh1", "hevidh2"))
-  expect_identical(municipios$enticve1, c("01", "14", "14", "NSS"))
-  expect_identical(municipios$municve1, c("001", "039", "120", "NSS"))
-  expect_identical(municipios$municip1, c("Aguascalientes", "Guadalajara", "Zapopan", "NSS"))
-  expect_identical(municipios$hevidh1, c(1L, 0L, NA, 2L))
-  expect_identical(municipios$hevidh2, c("0", "NP", "1", "0"))
+  expect_named(municipios, c("NUMERAL", "ENTICVE1", "ENTIFED1", "MUNICVE1", "MUNICIP1", "INSTRESP_Y",
+                             "HEVIDH1", "HEVIDH2"))
+  expect_identical(municipios$ENTICVE1, c("01", "14", "14", "NSS"))
+  expect_identical(municipios$MUNICVE1, c("001", "039", "120", "NSS"))
+  expect_identical(municipios$MUNICIP1, c("Aguascalientes", "Guadalajara", "Zapopan", "NSS"))
+  expect_identical(municipios$HEVIDH1, c(1L, 0L, NA, 2L))
+  expect_identical(municipios$HEVIDH2, c("0", "NP", "1", "0"))
   # La entidad con catalogo queda como numero y coincide con su catalogo
-  expect_identical(hechos$m2s9p1$entfede_c, c(1L, 14L, 99L))
+  expect_identical(hechos$m2s9p1$ENTFEDE_C, c(1L, 14L, 99L))
   catalogos <- suppressMessages(cndhf(2025, "proteccion", "hechos violatorios", tabla = "catalogos"))
-  expect_identical(catalogos$entfede_c$entfede_c, c(1L, 14L, 99L))
-  expect_identical(merge(hechos$m2s9p1, catalogos$entfede_c)$descrip,
+  expect_identical(catalogos$entfede_c$ENTFEDE_C, c(1L, 14L, 99L))
+  expect_identical(merge(hechos$m2s9p1, catalogos$entfede_c)$DESCRIP,
                    c("Aguascalientes", "Jalisco", "No especificado"))
 })
 
@@ -398,16 +401,16 @@ test_that("se lee la edicion 2021: sin bitacoras y con la clave del municipio en
   censo_local()
   seguimiento <- suppressMessages(cndhf(2021, "proteccion", "seguimiento"))
   expect_named(seguimiento, c("m2s8p1", "m2s8p2", "m2s8p3"))
-  expect_identical(seguimiento$m2s8p3$ubicageo_c, c("01001", "09015", "14039"))
-  expect_identical(seguimiento$m2s8p2$recosett, c("60", "25", "NSS"))
-  expect_identical(attr(seguimiento, "indice")$tabla, names(seguimiento))
+  expect_identical(seguimiento$m2s8p3$UBICAGEO_C, c("01001", "09015", "14039"))
+  expect_identical(seguimiento$m2s8p2$RECOSETT, c("60", "25", "NSS"))
+  expect_identical(attr(seguimiento, "indice")$TABLA, names(seguimiento))
   # El catalogo de municipios usa la misma clave que la tabla
   catalogos <- suppressMessages(cndhf(2021, "proteccion", "seguimiento", tabla = "catalogos"))
-  expect_identical(catalogos$ubicageo_c$ubicageo_c, c("01001", "09015", "14039"))
-  expect_identical(merge(seguimiento$m2s8p3, catalogos$ubicageo_c)$descrip,
+  expect_identical(catalogos$ubicageo_c$UBICAGEO_C, c("01001", "09015", "14039"))
+  expect_identical(merge(seguimiento$m2s8p3, catalogos$ubicageo_c)$DESCRIP,
                    c("Aguascalientes", "Cuauht\u00e9moc", "Guadalajara"))
   diccionario <- suppressMessages(cndhf(2021, "proteccion", "seguimiento", tabla = "diccionario"))
-  expect_identical(unique(diccionario$tabla), c("m2s8p1", "m2s8p2", "m2s8p3"))
+  expect_identical(unique(diccionario$TABLA), c("m2s8p1", "m2s8p2", "m2s8p3"))
   expect_error(
     suppressMessages(cndhf(2021, "proteccion", "seguimiento", tabla = "m2s8p1_cndhf2021_bitacora_de_cambios")),
     "no es una tabla del tema \"Seguimiento\" \\(2021\\)"
@@ -419,14 +422,14 @@ test_that("se lee la edicion 2017: sin indice y con el diccionario como document
   participacion <- suppressMessages(cndhf(2017, "estructura", "participacion_ciudada"))
   expect_named(participacion, "partciud")
   expect_identical(participacion$partciud, structure(
-    data.frame(re_snn1 = 1L, re_snn2 = 2L), fuente = attr(participacion, "fuente")
+    data.frame(RE_SNN1 = 1L, RE_SNN2 = 2L), fuente = attr(participacion, "fuente")
   ))
   expect_match(attr(participacion, "fuente"), "/cndhf/2017/datosabiertos/m1/Participacion_ciudada_cndhf2017_csv[.]zip$")
   # Con el titulo se elige el mismo tema
   expect_identical(suppressMessages(cndhf(2017, "Estructura", "Participaci\u00f3n ciudadana")), participacion)
   indice <- suppressMessages(cndhf(2017, "estructura", "participacion", tabla = "indice"))
-  expect_identical(indice$tabla, "partciud")
-  expect_true(is.na(indice$contenido))
+  expect_identical(indice$TABLA, "partciud")
+  expect_true(is.na(indice$CONTENIDO))
   catalogos <- suppressMessages(cndhf(2017, "estructura", "participacion", tabla = "catalogos"))
   expect_named(catalogos, c("re_snn1", "re_snn2"))
   expect_error(
@@ -453,19 +456,19 @@ test_that("se lee un tema cuyo zip tiene nombres que no son UTF-8 y barra invert
   tablas <- suppressMessages(cndhf(2017, "estructura", "capacitacion"))
   # La tabla con acento en su nombre queda con "_" en su lugar
   expect_named(tablas, c("capacdif", "difusi_n"))
-  expect_identical(tablas$capacdif$re_snn1, 1:2)
+  expect_identical(tablas$capacdif$RE_SNN1, 1:2)
   # El texto "NULL" llega como NA y la columna queda como numero
-  expect_identical(tablas$capacdif$totalca1, c(5L, NA))
-  expect_identical(tablas$capacdif$nombre1, c("Capacitaci\u00f3n", "Difusi\u00f3n"))
-  expect_identical(tablas$difusi_n$totalca1, c("NSS", "7"))
+  expect_identical(tablas$capacdif$TOTALCA1, c(5L, NA))
+  expect_identical(tablas$capacdif$NOMBRE1, c("Capacitaci\u00f3n", "Difusi\u00f3n"))
+  expect_identical(tablas$difusi_n$TOTALCA1, c("NSS", "7"))
   expect_match(attr(tablas, "fuente"), "/2017/datosabiertos/m1/Capacitac_difusion_DH_cndhf2017_csv\\.zip$")
   una <- suppressMessages(cndhf(2017, "estructura", "capacitacion", tabla = "difusi_n"))
-  expect_identical(una$totalca1, c("NSS", "7"))
+  expect_identical(una$TOTALCA1, c("NSS", "7"))
   catalogos <- suppressMessages(cndhf(2017, "estructura", "capacitacion", tabla = "catalogos"))
   expect_named(catalogos, "re_snn1")
-  expect_identical(catalogos$re_snn1$descrip, c("S\u00ed", "No", "No se sabe"))
+  expect_identical(catalogos$re_snn1$DESCRIP, c("S\u00ed", "No", "No se sabe"))
   indice <- suppressMessages(cndhf(2017, "estructura", "capacitacion", tabla = "indice"))
-  expect_identical(indice$tabla, c("capacdif", "difusi_n"))
+  expect_identical(indice$TABLA, c("capacdif", "difusi_n"))
   # En 2017 el diccionario es un documento, tambien cuando su nombre no es UTF-8
   expect_error(suppressMessages(cndhf(2017, "estructura", "capacitacion", tabla = "diccionario")),
                "no es una tabla")
@@ -492,7 +495,7 @@ test_that("bases_importinegi() lista los temas del censo de derechos humanos fed
     gobierno_elegir_tema("cndhf", 2025, fila$modulo, fila$descripcion)$url
   )
   expect_identical(unique(bases_importinegi()$proyecto),
-                   c("cpv_censo", "cpv_conteo", "cpv_intercensal", "cngmd", "cndhf", "enigh_tradicional", "enigh_nc", "enigh_ns", "enoe", "etoe",
-                     "sig_mg", "sig_rnc"))
-  expect_error(bases_importinegi("cndh"), "Proyectos disponibles: .*\"cngmd\", \"cndhf\"")
+                   c("cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "etoe",
+                     "sig_mg", "sig_rnc", "cndhf", "cngmd"))
+  expect_error(bases_importinegi("cndh"), "Proyectos disponibles: .*\"cndhf\", \"cngmd\"")
 })

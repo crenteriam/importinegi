@@ -19,9 +19,11 @@
 # es la tabla de negocios no agropecuarios de la Nueva construccion de 2010,
 # que se lee en CSV (ver enigh_tablas() y enigh_tipos_csv()).
 #
-# La muestra de la Nueva serie se diseno para dar resultados por entidad
-# federativa; por eso enigh_ns() acepta `estado`, que conserva las filas de
-# las entidades pedidas (ver enigh_filtrar_entidades()).
+# Las tres funciones aceptan `estado`, que conserva las filas de las entidades
+# pedidas (ver enigh_filtrar_entidades()). Todos los archivos son nacionales:
+# la entidad de cada fila se toma del folio de la vivienda desde 2008 y, hasta
+# 2006, de la ubicacion geografica del hogar en el concentrado. Solo la muestra
+# de la Nueva serie se diseno para dar resultados por entidad federativa.
 
 # Series y tablas -------------------------------------------------------------------
 
@@ -395,17 +397,19 @@ enigh_avisar_omision <- function(programa, year, tabla) {
 # enigh_archivos() de las tablas pedidas y `entidades`, las claves pedidas en
 # `estado` o NULL.
 #
-# La memoria se midio con un archivo inventado con la forma de la tabla de 2024
-# (5.3 millones de filas y 31 columnas): la tabla ocupa 1.49 GB y el proceso de
-# R llega a 2.9 GB mientras la lee, con `estado` o sin el. Las tablas de las
-# otras ediciones son mas chicas (la de 2016, 4.2 millones de filas y 27
-# columnas); su tamaño se estimo en proporcion.
+# La memoria se midio con los archivos del INEGI (4 de diciembre de 2026, R
+# 4.6.2 en Linux). La tabla de 2024 (5.3 millones de filas y 31 columnas) ocupa
+# 1.17 GB; mientras se lee, R usa de 2.3 a 2.5 GB, con `estado` o sin el, y el
+# proceso llega a 2.8 GB. La de 2016 (4.2 millones de filas y 27 columnas)
+# ocupa 0.82 GB y R usa 1.6 GB. Las de 2018, 2020 y 2022 estan entre las dos
+# (0.86, 0.96 y 1.12 GB). Lo que ocupa la tabla ya no incluye los nombres de
+# fila de foreign::read.dbf(), que leer_dbf() quita.
 enigh_avisar_grande <- function(plan, entidades = NULL) {
   grandes <- plan[!is.na(plan$bytes) & plan$bytes > 30 * 1024^2, , drop = FALSE]
   for (i in seq_len(nrow(grandes))) {
     message(
       "La tabla ", comillas(grandes$tabla[i]), " es grande: su descarga pesa ", tamano_texto(grandes$bytes[i]),
-      " y tiene varios millones de filas. Leerla puede tardar: la tabla ocupa de 1 a 1.5 GB de memoria y, ",
+      " y tiene varios millones de filas. Leerla puede tardar: la tabla ocupa de 0.8 a 1.2 GB de memoria y, ",
       "mientras se lee, R usa hasta 3 GB.",
       if (!is.null(entidades)) " `estado` no lo evita: las filas se eligen despu\u00e9s de leer el archivo nacional."
     )
@@ -413,19 +417,113 @@ enigh_avisar_grande <- function(plan, entidades = NULL) {
   invisible(NULL)
 }
 
-# Conserva las filas de las entidades pedidas (claves de dos digitos). En la
-# Nueva serie, los dos primeros digitos de FOLIOVIV son la clave de la entidad
-# en todas las tablas: asi lo documenta el INEGI y asi se comprobo en los 32.7
-# millones de registros de las 75 tablas (27 de noviembre de 2026). No todas
-# las tablas tienen la columna ENTIDAD.
-enigh_filtrar_entidades <- function(datos, entidades) {
-  if (!"FOLIOVIV" %in% names(datos)) {
-    detener(
-      "La tabla no tiene el folio de la vivienda (FOLIOVIV), as\u00ed que `estado` no puede elegir ",
-      "sus filas. Columnas: ", enumerar(names(datos), maximo = 12), "."
+# Aviso de una anomalia conocida de un archivo del INEGI (regla A-9). En la
+# edicion de 2000 de la serie tradicional, las tablas de ingresos y de
+# erogaciones traen una columna FACTOR (y otra, ESTRATO) que no tienen en 1998
+# ni en 2002. Ese FACTOR es constante en cada hogar, pero no es el de la tabla
+# de hogares ni el del concentrado: difiere en 9,944 de los 10,089 hogares de
+# ingresos y en 4,384 de los 4,458 de erogaciones, entre 8 % menos y 11 % mas
+# (archivos del INEGI, 4 de diciembre de 2026). El mensaje sale solo cuando se
+# descarga una de esas dos tablas.
+enigh_avisar_factor <- function(programa, year, tablas) {
+  if (!identical(programa, "enigh_tradicional") || !identical(as.integer(year), 2000L)) {
+    return(invisible(NULL))
+  }
+  for (tabla in intersect(tablas, c("ingresos", "erogaciones"))) {
+    message(
+      "La tabla ", comillas(tabla), " de 2000 trae una columna FACTOR que no es el factor de expansi\u00f3n ",
+      "de los hogares. Usa el factor de la tabla \"hogares\" o el del concentrado."
     )
   }
-  clave <- substr(as.character(datos$FOLIOVIV), 1, 2)
+  invisible(NULL)
+}
+
+# Entidades pedidas en `estado`, como claves de dos digitos (NULL: todo el
+# pais). En las tres funciones el segundo argumento es `estado` y el tercero,
+# `tabla`: quien escribe enigh_ns(2024, "poblacion") o enigh_nc(2014,
+# "hogares") recibe un error que dice que el valor es una tabla y como
+# indicarla.
+enigh_entidades <- function(programa, estado) {
+  tryCatch(
+    gobierno_entidades(estado),
+    error = function(e) {
+      if (is.character(estado)) {
+        compacto <- function(x) gsub(" ", "", normalizar_texto(x), fixed = TRUE)
+        nombres <- unique(enigh_archivos(programa)$tabla)
+        del_inegi <- enigh_nombres_inegi()
+        buscadas <- compacto(estado)
+        es_tabla <- which(buscadas %in% c(compacto(nombres), names(del_inegi)))
+        if (length(es_tabla) > 0) {
+          i <- es_tabla[1]
+          tabla <- if (buscadas[i] %in% names(del_inegi)) {
+            del_inegi[[buscadas[i]]]
+          } else {
+            nombres[match(buscadas[i], compacto(nombres))]
+          }
+          detener(
+            "`estado = ", comillas(estado[i]), "` no es una entidad. ", comillas(tabla), " es una tabla: ",
+            "escr\u00edbela con `tabla = ", comillas(tabla), "`."
+          )
+        }
+      }
+      stop(e)
+    }
+  )
+}
+
+# Ediciones en las que la entidad de cada hogar no esta en el folio y se toma
+# del concentrado: las de la serie tradicional de 1984 a 2006, cuyas tablas se
+# unen con la columna FOLIO (ver enigh_filtrar_entidades()).
+enigh_entidad_en_concentrado <- function(programa, year) {
+  identical(programa, "enigh_tradicional") && year <= 2006
+}
+
+# Entidad de cada hogar de una edicion de 1984 a 2006: un vector con la clave
+# de la entidad (los dos primeros digitos de UBICA_GEO, la ubicacion
+# geografica del hogar) y el FOLIO del hogar como nombre. `concentrado` es la
+# tabla del concentrado completa, la unica que trae UBICA_GEO en las once
+# ediciones.
+enigh_entidad_hogares <- function(concentrado) {
+  if (!all(c("FOLIO", "UBICA_GEO") %in% names(concentrado))) {
+    detener(
+      "El concentrado no tiene las columnas FOLIO y UBICA_GEO, as\u00ed que `estado` no puede elegir ",
+      "las filas de esta edici\u00f3n. Columnas: ", enumerar(names(concentrado), maximo = 12), "."
+    )
+  }
+  entidad <- substr(as.character(concentrado$UBICA_GEO), 1, 2)
+  names(entidad) <- as.character(concentrado$FOLIO)
+  entidad[!duplicated(names(entidad))]
+}
+
+# Conserva las filas de las entidades pedidas (claves de dos digitos).
+#
+# Desde 2008, en las tres series, los dos primeros digitos de FOLIOVIV son la
+# clave de la entidad en todas las tablas. En la Nueva serie asi lo documenta
+# el INEGI y asi se comprobo en los 32.7 millones de registros de sus 75 tablas
+# (27 de noviembre de 2026). En la serie tradicional y en la Nueva construccion
+# de 2008 a 2014 se comprobo contra UBICA_GEO en los 14 millones de registros
+# de sus 104 tablas (11 de diciembre de 2026). No todas las tablas tienen la
+# columna ENTIDAD.
+#
+# De 1984 a 2006 las tablas se identifican con FOLIO, que no sirve: sus
+# digitos quinto y sexto son la entidad en nueve ediciones, pero no en las de
+# 1996 y 1998 (7 % y 8 % de los registros no coinciden). La entidad se toma de
+# `referencia`, que sale de UBICA_GEO del concentrado (ver
+# enigh_entidad_hogares()): los 11.9 millones de registros de las 74 tablas de
+# esas ediciones tienen su hogar en el concentrado, salvo una fila de ingresos
+# de 1992 con un folio que no existe en ninguna otra tabla. Esa fila no es de
+# ninguna entidad y no se conserva.
+enigh_filtrar_entidades <- function(datos, entidades, referencia = NULL) {
+  if ("FOLIOVIV" %in% names(datos)) {
+    clave <- substr(as.character(datos$FOLIOVIV), 1, 2)
+  } else if (!is.null(referencia) && "FOLIO" %in% names(datos)) {
+    clave <- unname(referencia[as.character(datos$FOLIO)])
+  } else {
+    detener(
+      "La tabla no tiene el folio de la vivienda (FOLIOVIV) ni el del hogar (FOLIO), as\u00ed que `estado` ",
+      "no puede elegir sus filas. Columnas: ", enumerar(names(datos), maximo = 12), "."
+    )
+  }
   datos <- datos[!is.na(clave) & clave %in% entidades, , drop = FALSE]
   rownames(datos) <- NULL
   datos
@@ -529,9 +627,11 @@ enigh_leer_csv <- function(archivo, tipos = NULL) {
 # zip; `formato` es el formato del zip y `tipos`, una lista con los tipos de
 # las tablas que se leen en CSV (ver enigh_tipos_csv()). Con `destino`, el zip
 # se guarda en esa ruta y se reutiliza si ya existe (ver enigh_obtener()). Con
-# `entidades`, de cada tabla se conservan solo las filas de esas entidades.
+# `entidades`, de cada tabla se conservan solo las filas de esas entidades;
+# `referencia` es la entidad de cada hogar en las ediciones que no la traen en
+# el folio (ver enigh_filtrar_entidades()).
 enigh_leer_archivo <- function(url, tamano, tablas, patrones, destino = NA_character_,
-                               formato = "dbf", tipos = list(), entidades = NULL) {
+                               formato = "dbf", tipos = list(), entidades = NULL, referencia = NULL) {
   if (is.na(destino)) {
     zip <- inegi_descargar(url, tamano = tamano)
     conservar <- isTRUE(getOption("importinegi.cache", FALSE))
@@ -562,7 +662,7 @@ enigh_leer_archivo <- function(url, tamano, tablas, patrones, destino = NA_chara
   leidas <- lapply(seq_along(tablas), function(i) {
     datos <- enigh_leer_tabla(extraido$archivos[i], formato, tipos[[tablas[i]]])
     if (!is.null(entidades)) {
-      datos <- enigh_filtrar_entidades(datos, entidades)
+      datos <- enigh_filtrar_entidades(datos, entidades, referencia)
     }
     attr(datos, "fuente") <- url
     datos
@@ -580,17 +680,49 @@ enigh_leer_archivo <- function(url, tamano, tablas, patrones, destino = NA_chara
 #
 # `omision` indica que quien llamo a la funcion no escribio `tabla`: en ese
 # caso se avisa que tabla se descarga. `estado` son las entidades de las que
-# se conservan las filas (solo enigh_ns() lo ofrece); NULL es todo el pais.
+# se conservan las filas; NULL es todo el pais.
+#
+# En las ediciones de 1984 a 2006, la entidad de cada hogar se toma del
+# concentrado (ver enigh_filtrar_entidades()). Si se pide `estado` y el
+# concentrado no esta entre las tablas pedidas, tambien se descarga, se usa
+# para elegir las filas y no se devuelve.
 enigh_obtener <- function(programa, year, tabla, omision = FALSE, estado = NULL) {
   year <- enigh_validar_year(programa, year)
   tablas <- enigh_validar_tabla(programa, year, tabla)
-  entidades <- gobierno_entidades(estado)
+  entidades <- enigh_entidades(programa, estado)
   if (isTRUE(omision)) {
     enigh_avisar_omision(programa, year, tablas)
   }
   archivos <- enigh_archivos(programa, year)
   plan <- archivos[match(tablas, archivos$tabla), , drop = FALSE]
+  por_concentrado <- !is.null(entidades) && enigh_entidad_en_concentrado(programa, year)
+  auxiliar <- por_concentrado && !"concentrado" %in% tablas
+  if (!is.null(entidades)) {
+    propios <- !duplicated(plan$url)
+    avisar_archivo_nacional(
+      if (nrow(plan) == 1) paste0("la tabla ", comillas(plan$tabla)) else "estas tablas",
+      entidades, tamano_texto(plan$bytes[propios]), archivos = sum(propios)
+    )
+  }
+  if (por_concentrado) {
+    # El concentrado va primero: con el se sabe de que entidad es cada hogar
+    del_concentrado <- archivos[archivos$tabla == "concentrado", , drop = FALSE]
+    if (nrow(del_concentrado) != 1) {
+      detener(
+        "`estado` no se puede usar en la edici\u00f3n ", year, ": el registro de archivos no tiene el concentrado, ",
+        "la tabla que dice de qu\u00e9 entidad es cada hogar."
+      )
+    }
+    if (auxiliar) {
+      message(
+        "Hasta 2006, la entidad de cada hogar solo est\u00e1 en el concentrado: tambi\u00e9n se descarga esa tabla (",
+        tamano_texto(del_concentrado$bytes), ") para elegir las filas."
+      )
+    }
+    plan <- rbind(del_concentrado, plan[plan$tabla != "concentrado", , drop = FALSE])
+  }
   enigh_avisar_grande(plan, entidades)
+  enigh_avisar_factor(programa, year, tablas)
   descriptor <- enigh_descriptor(programa, year)
   tipos <- stats::setNames(lapply(plan$tabla, function(nombre) enigh_tipos_csv(programa, year, nombre)), plan$tabla)
 
@@ -598,12 +730,17 @@ enigh_obtener <- function(programa, year, tabla, omision = FALSE, estado = NULL)
   varios <- length(direcciones) > 1 && !isTRUE(getOption("importinegi.cache", FALSE))
   destinos <- if (varios) ruta_reintento(direcciones) else rep(NA_character_, length(direcciones))
   leidas <- stats::setNames(vector("list", nrow(plan)), plan$tabla)
+  referencia <- NULL
   for (i in seq_along(direcciones)) {
     filas <- which(plan$url == direcciones[i])
+    # El archivo del concentrado se lee completo, para tomar de el la entidad
+    # de todos los hogares; sus filas se eligen despues
+    para_referencia <- por_concentrado && "concentrado" %in% plan$tabla[filas]
     del_archivo <- tryCatch(
       enigh_leer_archivo(
         direcciones[i], plan$tamano[filas[1]], plan$tabla[filas], plan$patron[filas],
-        destino = destinos[i], formato = plan$formato[filas[1]], tipos = tipos, entidades = entidades
+        destino = destinos[i], formato = plan$formato[filas[1]], tipos = tipos,
+        entidades = if (para_referencia) NULL else entidades, referencia = referencia
       ),
       error = function(e) {
         guardados <- if (varios) sum(file.exists(destinos)) else 0L
@@ -613,11 +750,26 @@ enigh_obtener <- function(programa, year, tabla, omision = FALSE, estado = NULL)
         detener(conditionMessage(e), " ", aviso_reintento(guardados))
       }
     )
+    if (para_referencia) {
+      referencia <- enigh_entidad_hogares(del_archivo$concentrado)
+      del_archivo <- lapply(del_archivo, function(datos) {
+        fuente <- attr(datos, "fuente")
+        datos <- enigh_filtrar_entidades(datos, entidades, referencia)
+        attr(datos, "fuente") <- fuente
+        datos
+      })
+    }
     leidas[names(del_archivo)] <- del_archivo
   }
   if (varios) {
     unlink(destinos)
   }
+  if (auxiliar) {
+    # El concentrado solo sirvio para elegir las filas: no se pidio
+    leidas$concentrado <- NULL
+    plan <- plan[plan$tabla != "concentrado", , drop = FALSE]
+  }
+  leidas <- leidas[tablas]
   for (nombre in names(leidas)) {
     attr(leidas[[nombre]], "descriptor") <- descriptor
   }

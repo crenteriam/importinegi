@@ -2,7 +2,7 @@
 #
 # El INEGI publica el Marco Geoestadistico por dos vias:
 #
-#   A. Productos completos: un zip por edicion con todos sus mapas. Los 26
+#   A. Productos completos: un zip por edicion con todos sus mapas. Los 27
 #      productos estan en el objeto interno `mg_productos`.
 #   B. Descarga por capa: un zip por edicion, mapa y area (todo el pais o una
 #      entidad), de 2017 a 2026. Sus direcciones siguen un patron; el objeto
@@ -14,7 +14,7 @@
 #
 #   "A"  Producto completo (de 1995 a junio de 2017, de 35 a 202 MB).
 #   "B"  Descarga por capa (diez ediciones, de diciembre de 2017 a 2026).
-#   "P"  Producto parcial: tres ediciones posteriores a 2017 que solo existen
+#   "P"  Producto parcial: cuatro ediciones posteriores a 2017 que solo existen
 #        como producto completo de 2.4 a 2.9 GB. El zip de cada entidad esta
 #        guardado sin comprimir dentro del producto y se descarga solo ese
 #        tramo (ver utils-zip-remoto.R).
@@ -57,7 +57,8 @@ marcogeo_ediciones <- function() {
 2023|diciembre||794551067314|B
 2024||2024|794551132173|B
 2025||2025|794551163061|B
-2026||encuesta intercensal 2025|794551196649|B",
+2026|encuesta intercensal 2025||794551196649|B
+2026|2026||794551207543|P",
     sep = "|", quote = "", strip.white = TRUE, stringsAsFactors = FALSE,
     col.names = c("year", "version", "etiqueta", "clave", "via"),
     colClasses = c("integer", "character", "character", "character", "character"),
@@ -75,30 +76,112 @@ marcogeo_nombre_edicion <- function(edicion) {
   if (nzchar(edicion$version)) paste0(edicion$year, " (", edicion$version, ")") else as.character(edicion$year)
 }
 
-# Fila de la edicion que corresponde a `year` y `version`.
-marcogeo_edicion <- function(year, version = NULL) {
+# Filas de `ediciones` cuya version (o etiqueta) coincide con un texto: las que
+# son iguales y, si no hay ninguna y `inicio` es TRUE, las que empiezan con el
+# ("dic" es "diciembre"). No se busca el texto en medio del nombre: "io" no es
+# "junio", y "12" no es la version "5.0.A 1:20 000".
+marcogeo_coincidencias <- function(texto, ediciones, inicio = TRUE) {
+  buscada <- marcogeo_normalizar(texto)
+  if (!nzchar(buscada) || nrow(ediciones) == 0) {
+    return(integer())
+  }
+  version <- marcogeo_normalizar(ediciones$version)
+  etiqueta <- marcogeo_normalizar(ediciones$etiqueta)
+  exactas <- which(version == buscada | etiqueta == buscada)
+  if (length(exactas) > 0 || !inicio) {
+    return(exactas)
+  }
+  which(startsWith(version, buscada) | startsWith(etiqueta, buscada))
+}
+
+# Sugerencia cuando la version es la de una edicion de otro año (el Marco
+# Geoestadistico de la Encuesta Intercensal 2025 tiene año de edicion 2026).
+# Solo con el nombre exacto de la version, y si corresponde a un solo año.
+marcogeo_sugerir_year <- function(version, otras) {
+  otras <- otras[marcogeo_coincidencias(version, otras, inicio = FALSE), ]
+  if (nrow(otras) != 1) {
+    return("")
+  }
+  paste0(
+    "El INEGI public\u00f3 esa edici\u00f3n con el a\u00f1o ", otras$year, ": usa `year = ", otras$year, "`",
+    if (nzchar(otras$version)) paste0(" y `version = ", comillas(otras$version), "`"), "."
+  )
+}
+
+# Indica si un valor es un solo texto.
+marcogeo_es_texto <- function(valor) {
+  is.character(valor) && length(valor) == 1 && !is.na(valor)
+}
+
+# Clave de la entidad que nombra un texto ("00" si es "nacional"), o NULL.
+marcogeo_es_entidad <- function(valor) {
+  if (!marcogeo_es_texto(valor)) {
+    return(NULL)
+  }
+  tryCatch(estado_clave(valor), error = function(e) NULL)
+}
+
+# Version que nombra un texto, como se escribe en `version`, o NULL. Se busca
+# entre las ediciones dadas y solo por su nombre exacto.
+marcogeo_es_version <- function(valor, ediciones = marcogeo_ediciones()) {
+  if (!marcogeo_es_texto(valor)) {
+    return(NULL)
+  }
+  halladas <- ediciones[marcogeo_coincidencias(valor, ediciones, inicio = FALSE), ]
+  # La etiqueta de dos ediciones es su año ("2024", "2025"): un año no es una version
+  halladas <- halladas[nzchar(halladas$version) | halladas$etiqueta != as.character(halladas$year), ]
+  if (nrow(halladas) == 0) {
+    return(NULL)
+  }
+  if (nzchar(halladas$version[1])) halladas$version[1] else halladas$etiqueta[1]
+}
+
+# Detiene la funcion cuando `capa` o `estado` traen el nombre de una version:
+# `estado` es el tercer argumento y `version` el cuarto, asi que una version
+# escrita sin su nombre cae en `estado`. `year` es el año de la llamada y
+# `del_year`, sus ediciones.
+marcogeo_pista_version <- function(argumento, valor, year, del_year) {
+  version <- marcogeo_es_version(valor)
+  if (is.null(version)) {
+    return(invisible(NULL))
+  }
+  que <- if (argumento == "capa") "una capa" else "una entidad"
+  propia <- marcogeo_es_version(valor, del_year)
+  detener(
+    "`", argumento, " = ", comillas(valor), "` no es ", que, ". ", comillas(valor), " es una versi\u00f3n",
+    if (nrow(del_year) == 1) {
+      paste0(", y `year = ", year, "` tiene una sola edici\u00f3n: no necesita `version`.")
+    } else if (is.null(propia)) {
+      paste0(" de otro a\u00f1o. Versiones de ", year, ": ", enumerar(del_year$version), ".")
+    } else {
+      paste0(": escr\u00edbela con `version = ", comillas(propia), "`.")
+    }
+  )
+}
+
+# Fila de la edicion que corresponde a `year` y `version`. `capa` y `estado`
+# solo se usan para dar una pista cuando falta `version` y uno de los dos trae
+# el nombre de una.
+marcogeo_edicion <- function(year, version = NULL, capa = NULL, estado = NULL) {
   ediciones <- marcogeo_ediciones()
-  if (missing(year) || is.null(year)) {
-    detener(
-      "Debes indicar el a\u00f1o de edici\u00f3n del Marco Geoestad\u00edstico en `year`. ",
-      "A\u00f1os disponibles: ", enumerar(unique(ediciones$year)), "."
-    )
-  }
-  validar_escalar(year, "year")
-  numero <- suppressWarnings(as.integer(as.character(year)))
-  if (is.na(numero)) {
-    detener("`year` debe ser un a\u00f1o en formato num\u00e9rico (por ejemplo, 2020).")
-  }
+  numero <- validar_year(year, ediciones$year, "sig_mg", nota = function(numero) {
+    if (is.null(version) || length(version) != 1 || is.na(version)) {
+      return("")
+    }
+    sugerencia <- marcogeo_sugerir_year(version, ediciones)
+    if (nzchar(sugerencia)) paste0(sugerencia, " ") else ""
+  })
   del_year <- ediciones[ediciones$year == numero, ]
 
   if (is.null(version)) {
-    if (nrow(del_year) == 0) {
-      detener(
-        "No hay una edici\u00f3n del Marco Geoestad\u00edstico con `year = ", numero, "`. ",
-        "A\u00f1os disponibles: ", enumerar(unique(ediciones$year)), "."
-      )
-    }
     if (nrow(del_year) > 1) {
+      # Una version escrita en el lugar de la capa o de la entidad
+      if (is.null(marcogeo_es_capa(capa))) {
+        marcogeo_pista_version("capa", capa, numero, del_year)
+      }
+      if (is.null(marcogeo_es_entidad(estado))) {
+        marcogeo_pista_version("estado", estado, numero, del_year)
+      }
       detener(
         "`year = ", numero, "` tiene ", nrow(del_year), " ediciones del Marco Geoestad\u00edstico. ",
         "Indica una en `version`: ", enumerar(del_year$version), "."
@@ -108,37 +191,14 @@ marcogeo_edicion <- function(year, version = NULL) {
   }
 
   validar_escalar(version, "version")
-  buscada <- marcogeo_normalizar(version)
-  coincide <- function(filas) {
-    textos <- cbind(marcogeo_normalizar(filas$version), marcogeo_normalizar(filas$etiqueta))
-    exacta <- which(textos[, 1] == buscada | textos[, 2] == buscada)
-    if (length(exacta) > 0 || !nzchar(buscada)) {
-      return(exacta)
-    }
-    which(grepl(buscada, textos[, 1], fixed = TRUE) | grepl(buscada, textos[, 2], fixed = TRUE))
-  }
-  halladas <- coincide(del_year)
+  halladas <- marcogeo_coincidencias(version, del_year)
   if (length(halladas) == 1) {
     return(del_year[halladas, ])
   }
-
-  # La version no corresponde a ese año: puede ser de otro (el Marco
-  # Geoestadistico de la Encuesta Intercensal 2025 tiene año de edicion 2026).
-  otras <- ediciones[ediciones$year != numero, ]
-  otras <- otras[coincide(otras), ]
-  sugerencia <- if (length(halladas) == 0 && nrow(otras) == 1) {
-    paste0(
-      " El INEGI public\u00f3 esa edici\u00f3n con el a\u00f1o ", otras$year, ": usa `year = ", otras$year, "`",
-      if (nzchar(otras$version)) paste0(" y `version = ", comillas(otras$version), "`"), "."
-    )
+  sugerencia <- if (length(halladas) == 0) {
+    marcogeo_sugerir_year(version, ediciones[ediciones$year != numero, ])
   } else {
     ""
-  }
-  if (nrow(del_year) == 0) {
-    detener(
-      "No hay una edici\u00f3n del Marco Geoestad\u00edstico con `year = ", numero, "`.", sugerencia,
-      " A\u00f1os disponibles: ", enumerar(unique(ediciones$year)), "."
-    )
   }
   opciones <- if (nrow(del_year) > 1) {
     paste0(" Versiones de ", numero, ": ", enumerar(del_year$version), ".")
@@ -148,7 +208,7 @@ marcogeo_edicion <- function(year, version = NULL) {
   detener(
     "`version = ", comillas(version), "` ",
     if (length(halladas) > 1) "coincide con varias ediciones" else "no es una edici\u00f3n",
-    " de `year = ", numero, "`.", sugerencia, opciones
+    " de `year = ", numero, "`.", if (nzchar(sugerencia)) paste0(" ", sugerencia), opciones
   )
 }
 
@@ -310,49 +370,74 @@ marcogeo_mapas_edicion <- function(edicion) {
   if (edicion$year < 2019) con_capa$mapa[!con_capa$capa %in% c("PE", "PEM")] else con_capa$mapa
 }
 
-# Valida `mapa` y lo devuelve con el nombre del vocabulario.
-marcogeo_mapa <- function(mapa, edicion) {
+# Nombres de las capas de zonas en disputa de las dos ediciones de 2010.
+marcogeo_zonas <- function() {
+  paste0("zonas_", c("entidades", "municipios", "ageb_rural", "localidades_urbanas", "localidades_rurales"))
+}
+
+# Nombre del vocabulario que corresponde a un texto: el nombre de una capa o,
+# en la descarga por capa, el codigo que le da el INEGI ("MUN"). NULL si el
+# texto no nombra ninguna capa.
+marcogeo_es_capa <- function(valor) {
+  if (!marcogeo_es_texto(valor)) {
+    return(NULL)
+  }
   mapas <- marcogeo_mapas()
+  buscado <- gsub(" ", "_", normalizar_texto(valor), fixed = TRUE)
+  codigo <- match(toupper(buscado), mapas$capa)
+  if (!is.na(codigo)) {
+    return(mapas$mapa[codigo])
+  }
+  if (buscado %in% c(mapas$mapa, marcogeo_zonas())) buscado else NULL
+}
+
+# Valida `capa` y la devuelve con el nombre del vocabulario.
+marcogeo_mapa <- function(capa, edicion) {
   disponibles <- marcogeo_mapas_edicion(edicion)
-  if (missing(mapa) || is.null(mapa)) {
+  if (missing(capa) || is.null(capa)) {
     detener(
-      "Debes indicar el mapa en `mapa`. Mapas de la edici\u00f3n ", marcogeo_nombre_edicion(edicion), ": ",
+      "Debes indicar la capa en `capa`. Capas de la edici\u00f3n ", marcogeo_nombre_edicion(edicion), ": ",
       enumerar(disponibles), "."
     )
   }
-  validar_escalar(mapa, "mapa")
-  if (!is.character(mapa)) {
-    detener("`mapa` debe ser el nombre de un mapa, entre comillas (por ejemplo, \"municipios\").")
-  }
-  buscado <- gsub(" ", "_", normalizar_texto(mapa), fixed = TRUE)
-  codigo <- match(toupper(buscado), mapas$capa)
-  if (!is.na(codigo)) {
-    buscado <- mapas$mapa[codigo]
+  validar_escalar(capa, "capa")
+  if (!is.character(capa)) {
+    detener("`capa` debe ser el nombre de una capa, entre comillas (por ejemplo, \"municipios\").")
   }
   anteriores <- c(
     ageb = "\"ageb_urbana\" o \"ageb_rural\"", urbano = "\"localidades_urbanas\"",
     rural = "\"localidades_rurales\""
   )
-  if (buscado %in% names(anteriores)) {
+  anterior <- gsub(" ", "_", normalizar_texto(capa), fixed = TRUE)
+  if (anterior %in% names(anteriores)) {
     detener(
-      "`mapa = ", comillas(mapa), "` era una opci\u00f3n de sig_marcogeo(). En sig_mg() usa ",
-      anteriores[[buscado]], "."
+      "`capa = ", comillas(capa), "` era una opci\u00f3n de sig_marcogeo(). En sig_mg() usa ",
+      anteriores[[anterior]], "."
     )
   }
-  conocidos <- c(mapas$mapa, paste0("zonas_", c(
-    "entidades", "municipios", "ageb_rural", "localidades_urbanas", "localidades_rurales"
-  )))
-  if (!buscado %in% conocidos) {
+  buscado <- marcogeo_es_capa(capa)
+  if (is.null(buscado)) {
+    # Una entidad o una version escritas en el lugar de la capa
+    entidad <- marcogeo_es_entidad(capa)
+    if (!is.null(entidad)) {
+      detener(
+        "`capa = ", comillas(capa), "` no es una capa. ", comillas(capa),
+        if (entidad == "00") " es un valor de `estado`: escr\u00edbelo con " else " es una entidad: escr\u00edbela con ",
+        "`estado = ", comillas(capa), "`."
+      )
+    }
+    ediciones <- marcogeo_ediciones()
+    marcogeo_pista_version("capa", capa, edicion$year, ediciones[ediciones$year == edicion$year, ])
     detener(
-      "`mapa = ", comillas(mapa), "` no es una opci\u00f3n v\u00e1lida. Mapas de la edici\u00f3n ",
+      "`capa = ", comillas(capa), "` no es una opci\u00f3n v\u00e1lida. Capas de la edici\u00f3n ",
       marcogeo_nombre_edicion(edicion), ": ", enumerar(disponibles), "."
     )
   }
   if (!buscado %in% disponibles) {
     detener(
-      "La edici\u00f3n ", marcogeo_nombre_edicion(edicion), " del Marco Geoestad\u00edstico no tiene el mapa ",
-      comillas(buscado), ". Mapas de esa edici\u00f3n: ", enumerar(disponibles),
-      ". bases_importinegi(\"sig_mg\") lista los mapas de todas las ediciones."
+      "La edici\u00f3n ", marcogeo_nombre_edicion(edicion), " del Marco Geoestad\u00edstico no tiene la capa ",
+      comillas(buscado), ". Capas de esa edici\u00f3n: ", enumerar(disponibles),
+      ". bases_importinegi(\"sig_mg\") lista las capas de todas las ediciones."
     )
   }
   buscado
@@ -405,7 +490,7 @@ marcogeo_avisar_omision <- function(edicion, mapa) {
     paste0("32 archivos, ", tamano_texto(marcogeo_producto(edicion)$bytes), " en total")
   }
   message(
-    "No indicaste `estado`: se descarga el mapa de Aguascalientes. Para todo el pa\u00eds usa ",
+    "No indicaste `estado`: se descarga la capa de Aguascalientes. Para todo el pa\u00eds usa ",
     "estado = \"nacional\" (", detalle, ")."
   )
 }
@@ -414,7 +499,7 @@ marcogeo_avisar_omision <- function(edicion, mapa) {
 marcogeo_claves <- function(estado, edicion, mapa) {
   if (startsWith(mapa, "zonas_")) {
     if (!is.null(estado)) {
-      message("Las zonas en disputa no pertenecen a una entidad: se devuelve el mapa completo y `estado` no se usa.")
+      message("Las zonas en disputa no pertenecen a una entidad: se devuelve la capa completa y `estado` no se usa.")
     }
     return("00")
   }
@@ -425,11 +510,25 @@ marcogeo_claves <- function(estado, edicion, mapa) {
     }
     return(omision)
   }
-  if (length(estado) == 0 || anyNA(estado)) {
-    detener("`estado` debe ser el nombre o la clave de una o varias entidades, o \"nacional\".")
-  }
-  claves <- unique(vapply(as.list(estado), estado_clave, character(1)))
+  claves <- estados_claves(estado, resolver = function(valor) marcogeo_entidad(valor, edicion))
   if ("00" %in% claves) "00" else sort(claves)
+}
+
+# Clave de una entidad. Si el valor no es una entidad y si es una capa o una
+# version, el error lo dice y muestra con que argumento se escribe.
+marcogeo_entidad <- function(valor, edicion) {
+  tryCatch(estado_clave(valor), error = function(e) {
+    capa <- marcogeo_es_capa(valor)
+    if (!is.null(capa)) {
+      detener(
+        "`estado = ", comillas(valor), "` no es una entidad. ", comillas(valor), " es una capa: ",
+        "escr\u00edbela con `capa = ", comillas(capa), "`."
+      )
+    }
+    ediciones <- marcogeo_ediciones()
+    marcogeo_pista_version("estado", valor, edicion$year, ediciones[ediciones$year == edicion$year, ])
+    stop(e)
+  })
 }
 
 # Descarga y lectura -----------------------------------------------------------------
@@ -449,7 +548,7 @@ marcogeo_ruta_local <- function(nombre) {
 
 marcogeo_descargar <- function(url, tamano = NULL) {
   destino <- marcogeo_ruta_local(basename(url))
-  if (file.exists(destino) && es_zip(destino)) {
+  if (file.exists(destino) && zip_completo(destino)) {
     message("Usando la copia local de ", basename(url), ".")
     return(destino)
   }
@@ -501,7 +600,7 @@ marcogeo_extraer_shp <- function(zip, ruta = NULL, base = NULL, exigir = TRUE) {
   if (anyNA(partes$original)) {
     detener("Los archivos de la capa en ", basename(zip), " tienen nombres que R no puede leer.")
   }
-  zip_exigir_metodos(partes, zip)
+  zip_exigir_metodos(partes, nombre_inegi(zip), zip_consejo_capa())
 
   carpeta <- tempfile("importinegi_")
   dir.create(carpeta)
@@ -530,8 +629,9 @@ marcogeo_extraer_shp <- function(zip, ruta = NULL, base = NULL, exigir = TRUE) {
 # 2013), GDAL entregaria los bytes tal cual, marcados como UTF-8, y el texto
 # con acentos quedaria invalido en R; esas capas estan en Latin-1, y eso se le
 # indica al lector. La opcion no se usa en las capas que si declaran su
-# codificacion, porque la sustituiria.
-marcogeo_leer <- function(shp) {
+# codificacion, porque la sustituiria. Las celdas con el texto "NULL" o con una
+# de las `marcas` se devuelven como NA.
+marcogeo_leer <- function(shp, marcas = c("NULL", marcas_no_aplica())) {
   carpeta <- dirname(shp)
   base <- tolower(tools::file_path_sans_ext(basename(shp)))
   hermanos <- list.files(carpeta)
@@ -545,7 +645,7 @@ marcogeo_leer <- function(shp) {
     }
   }
   datos <- sf::st_read(shp, quiet = TRUE, stringsAsFactors = FALSE, options = opciones)
-  nulos_a_na(datos)
+  nulos_a_na(datos, marcas = marcas)
 }
 
 # Conserva las filas de las entidades pedidas en un mapa de todo el pais. La
@@ -558,7 +658,7 @@ marcogeo_filtrar <- function(datos, claves) {
   posicion <- posicion[!is.na(posicion)][1]
   if (is.na(posicion)) {
     detener(
-      "El mapa no tiene una columna con la clave de la entidad, as\u00ed que no se puede elegir una. ",
+      "La capa no tiene una columna con la clave de la entidad, as\u00ed que no se puede elegir una. ",
       "Usa estado = \"nacional\"."
     )
   }
@@ -593,9 +693,32 @@ marcogeo_misma_proyeccion <- function(a, b) {
   !is.na(a$proj4string) && !is.na(b$proj4string) && identical(parametros(a), parametros(b))
 }
 
-# Une los mapas de varias entidades en uno solo. No transforma coordenadas. Si
-# los archivos declaran la misma proyeccion escrita de distinta manera, el mapa
-# combinado conserva la declaracion del primero, y se avisa; si las
+# Deja un solo tipo de geometria en las partes que se van a combinar. Dentro de
+# un archivo, sf ya lo hace: si alguna geometria tiene varias partes, todas se
+# leen con el tipo multiple. Entre los archivos de dos entidades no: una puede
+# venir como POLYGON y otra como MULTIPOLYGON, y al unirlas la columna de
+# geometria quedaria con tipos mezclados, mientras que el archivo de todo el
+# pais de la misma capa trae uno solo. Las partes de tipo simple se pasan al
+# multiple; las coordenadas no cambian.
+marcogeo_unificar_geometria <- function(partes) {
+  tipos <- vapply(partes, function(parte) {
+    sub("^sfc_", "", class(sf::st_geometry(parte))[1])
+  }, character(1))
+  multiples <- c(POLYGON = "MULTIPOLYGON", LINESTRING = "MULTILINESTRING", POINT = "MULTIPOINT")
+  for (simple in names(multiples)) {
+    multiple <- multiples[[simple]]
+    if (all(tipos %in% c(simple, multiple)) && simple %in% tipos && multiple %in% tipos) {
+      for (i in which(tipos == simple)) {
+        partes[[i]] <- sf::st_cast(partes[[i]], multiple)
+      }
+    }
+  }
+  partes
+}
+
+# Une las capas de varias entidades en una sola. No transforma coordenadas. Si
+# los archivos declaran la misma proyeccion escrita de distinta manera, la capa
+# combinada conserva la declaracion del primero, y se avisa; si las
 # proyecciones son de verdad distintas, se detiene.
 marcogeo_combinar <- function(partes) {
   partes <- partes[!vapply(partes, is.null, logical(1))]
@@ -632,10 +755,10 @@ marcogeo_combinar <- function(partes) {
   if (reescritas > 0) {
     message(
       "Los archivos de las entidades declaran la misma proyecci\u00f3n escrita de distinta manera: ",
-      "el mapa combinado conserva la declaraci\u00f3n del primer archivo. Las coordenadas no cambian."
+      "la capa combinada conserva la declaraci\u00f3n del primer archivo. Las coordenadas no cambian."
     )
   }
-  combinado <- do.call(rbind, partes)
+  combinado <- do.call(rbind, marcogeo_unificar_geometria(partes))
   rownames(combinado) <- NULL
   combinado
 }
@@ -662,7 +785,7 @@ marcogeo_via_a <- function(edicion, mapa, claves) {
         ". Puedes reportarlo en https://github.com/crenteriam/importinegi/issues"
       )
     }
-    zip_exigir_metodos(interno, zip)
+    zip_exigir_metodos(interno, nombre_inegi(zip), zip_consejo_capa())
     carpeta <- tempfile("importinegi_")
     dir.create(carpeta)
     on.exit(unlink(carpeta, recursive = TRUE), add = TRUE)
@@ -699,43 +822,92 @@ marcogeo_via_b <- function(edicion, mapa, claves) {
     # Capa sin archivo de todo el pais
     claves <- setdiff(marcogeo_todas(), faltan)
     message(
-      "El INEGI publica este mapa solo por entidad: se descargan y se combinan los archivos de las ",
+      "El INEGI publica esta capa solo por entidad: se descargan y se combinan los archivos de las ",
       length(claves), " entidades."
     )
   }
   sin_archivo <- intersect(claves, faltan)
   if (length(sin_archivo) > 0) {
     detener(
-      "El INEGI no publica el mapa ", comillas(mapa), " de ", marcogeo_lista_entidades(sin_archivo),
+      "El INEGI no publica la capa ", comillas(mapa), " de ", marcogeo_lista_entidades(sin_archivo),
       " en la edici\u00f3n ", marcogeo_nombre_edicion(edicion), " del Marco Geoestad\u00edstico. ",
-      "Lo publica para ", length(marcogeo_todas()) - length(faltan), " entidades: con estado = \"nacional\" ",
-      "se obtiene el mapa de todo el pa\u00eds."
+      "La publica para ", length(marcogeo_todas()) - length(faltan), " entidades: con estado = \"nacional\" ",
+      "se obtiene la capa de todo el pa\u00eds."
     )
   }
   urls <- vapply(claves, function(clave) marcogeo_url_capa(edicion$year, clave, capa), character(1))
+  # Si son varios archivos y uno falla, los que ya se descargaron se conservan
+  # en la carpeta temporal de la sesion, para que al repetir la llamada solo se
+  # descarguen los que faltan (regla D-5); si todos se leen bien, se borran.
+  # Con la copia local activada (importinegi.cache) se usa esa copia.
+  conservar <- isTRUE(getOption("importinegi.cache", FALSE))
+  varios <- length(urls) > 1 && !conservar
+  destinos <- if (varios) ruta_reintento(urls) else rep(NA_character_, length(urls))
   partes <- lapply(seq_along(claves), function(i) {
     tamano <- if (claves[i] == "00") tamano_texto(registro$bytes) else NULL
-    zip <- inegi_descargar(urls[[i]], tamano = tamano)
-    shp <- marcogeo_extraer_shp(zip)
-    datos <- marcogeo_leer(shp)
-    marcogeo_limpiar(shp)
-    if (!isTRUE(getOption("importinegi.cache", FALSE))) {
+    zip <- NULL
+    leida <- tryCatch(
+      {
+        zip <- if (varios) {
+          inegi_descargar(urls[[i]], destino = destinos[i], tamano = tamano, cache = TRUE)
+        } else {
+          inegi_descargar(urls[[i]], tamano = tamano)
+        }
+        shp <- marcogeo_extraer_shp(zip)
+        datos <- marcogeo_leer(shp)
+        marcogeo_limpiar(shp)
+        datos
+      },
+      error = function(e) {
+        # El archivo que fallo no se conserva: ni el de una sola descarga ni
+        # uno de varios que no se pudo leer
+        if (!is.null(zip) && !conservar) {
+          unlink(zip)
+        }
+        guardados <- if (varios) sum(file.exists(destinos)) else 0L
+        if (guardados == 0) {
+          stop(e)
+        }
+        detener(conditionMessage(e), " ", aviso_reintento(guardados))
+      }
+    )
+    if (!varios && !conservar) {
       unlink(zip)
     }
-    datos
+    leida
   })
+  if (varios) {
+    unlink(destinos)
+  }
   datos <- marcogeo_combinar(partes)
   attr(datos, "fuente") <- unname(urls)
   datos
 }
 
-# Via P: producto de 2.4 a 2.9 GB con un zip por entidad guardado sin
-# comprimir. Se descarga solo el zip de cada entidad pedida (o el nacional).
+# Via P: producto de 2.4 a 2.9 GB con un zip por entidad, guardado sin
+# comprimir (comprimido en la edicion 2026). Se descarga solo el zip de cada
+# entidad pedida (o el nacional).
 marcogeo_via_p <- function(edicion, mapa, claves) {
   mapas <- marcogeo_mapas()
   sufijos <- strsplit(mapas$sufijo[mapas$mapa == mapa], "|", fixed = TRUE)[[1]]
   url <- marcogeo_url_producto(edicion)
-  indice <- zip_remoto_indice(url)
+  # Si el servidor no acepta la descarga parcial, el producto se descarga
+  # completo al disco, con un aviso, y los archivos se toman de esa copia, que
+  # dura la sesion de R (regla D-7).
+  completo <- marcogeo_ruta_local(basename(url))
+  indice <- NULL
+  if (file.exists(completo) && zip_completo(completo)) {
+    message("Usando la copia local de ", basename(url), ".")
+  } else {
+    indice <- tryCatch(zip_remoto_indice(url), importinegi_sin_parcial = function(e) {
+      zip_descargar_completo(url, completo, tamano_texto(marcogeo_producto(edicion)$bytes))
+      NULL
+    })
+  }
+  local <- is.null(indice)
+  if (local) {
+    indice <- zip_indice_local(completo)
+  }
   todas <- identical(claves, "00")
   nacional <- indice[grepl("integrad[^/]*[.]zip$", indice$nombre, ignore.case = TRUE), ]
   if (todas && nrow(nacional) == 1 && mapa %in% marcogeo_mapas_nacional()) {
@@ -767,8 +939,10 @@ marcogeo_via_p <- function(edicion, mapa, claves) {
   partes <- lapply(seq_along(claves), function(i) {
     entrada <- entradas[[i]]
     destino <- marcogeo_ruta_local(paste0(edicion$clave, "_", basename(entrada$nombre)))
-    if (file.exists(destino) && es_zip(destino)) {
+    if (file.exists(destino) && zip_completo(destino)) {
       message("Usando la copia local de ", basename(entrada$nombre), ".")
+    } else if (local) {
+      zip_local_entrada(completo, entrada, destino)
     } else {
       zip_remoto_entrada(url, entrada, destino)
     }
@@ -778,9 +952,9 @@ marcogeo_via_p <- function(edicion, mapa, claves) {
         return(NULL)
       }
       detener(
-        "El INEGI no publica el mapa ", comillas(mapa), " de ", marcogeo_nombres_entidad(claves[i]),
+        "El INEGI no publica la capa ", comillas(mapa), " de ", marcogeo_nombres_entidad(claves[i]),
         " en la edici\u00f3n ", marcogeo_nombre_edicion(edicion), " del Marco Geoestad\u00edstico. ",
-        "Con estado = \"nacional\" se combinan las entidades que s\u00ed lo tienen."
+        "Con estado = \"nacional\" se combinan las entidades que s\u00ed la tienen."
       )
     }
     datos <- marcogeo_leer(shp)
@@ -792,12 +966,13 @@ marcogeo_via_p <- function(edicion, mapa, claves) {
   datos
 }
 
-# Motor de sig_mg(). Devuelve siempre un solo mapa: un objeto de clase sf. Al
-# terminar describe en un mensaje el sistema de coordenadas del mapa (ver
+# Motor de sig_mg(). Devuelve siempre una sola capa: un objeto de clase sf, con
+# la columna de geometria llamada GEOMETRY (ver nombrar_geometria()). Al
+# terminar describe en un mensaje la proyeccion cartografica de la capa (ver
 # utils-crs.R), tambien cuando el archivo ya estaba descargado.
-marcogeo_obtener <- function(year, mapa, estado = NULL, version = NULL) {
-  edicion <- marcogeo_edicion(year, version)
-  mapa <- marcogeo_mapa(mapa, edicion)
+marcogeo_obtener <- function(year, capa, estado = NULL, version = NULL) {
+  edicion <- marcogeo_edicion(year, version, capa = capa, estado = estado)
+  mapa <- marcogeo_mapa(capa, edicion)
   claves <- marcogeo_claves(estado, edicion, mapa)
   requiere_paquete("sf")
   datos <- switch(
@@ -807,10 +982,10 @@ marcogeo_obtener <- function(year, mapa, estado = NULL, version = NULL) {
     P = marcogeo_via_p(edicion, mapa, claves)
   )
   message(crs_mensaje(datos) %||% paste0(
-    "El INEGI no publica el archivo de proyecci\u00f3n de este mapa: se devuelve sin proyecci\u00f3n. ",
-    "La secci\u00f3n \"Proyeccion\" de ?sig_mg explica c\u00f3mo asignarla."
+    "El INEGI no publica el archivo de proyecci\u00f3n de esta capa: se devuelve sin proyecci\u00f3n ",
+    "cartogr\u00e1fica. La secci\u00f3n \"Proyeccion cartografica\" de ?sig_mg explica c\u00f3mo asignarla."
   ))
-  datos
+  nombrar_geometria(datos)
 }
 
 # Consulta -----------------------------------------------------------------------------

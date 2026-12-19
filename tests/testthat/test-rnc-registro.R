@@ -146,8 +146,8 @@ test_that("rnc_registro_capas() da lo mismo si el servidor no atiende las solici
 
 test_that("los datos de la Red Nacional de Caminos que se distribuyen con el paquete son consistentes", {
   expect_named(rnc_productos, c("clave", "titulo", "edicion", "formato", "ruta", "bytes"))
-  # 12 ediciones el 28 de noviembre de 2026; el INEGI agrega una cada diciembre
-  expect_gte(nrow(rnc_productos), 12L)
+  # 13 ediciones el 18 de diciembre de 2026; el INEGI agrega una cada diciembre
+  expect_gte(nrow(rnc_productos), 13L)
   expect_identical(anyDuplicated(rnc_productos$clave), 0L)
   # Una edicion por año, sin huecos
   expect_identical(sort(rnc_productos$edicion), seq(2014L, max(rnc_productos$edicion)))

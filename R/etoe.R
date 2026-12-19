@@ -1,88 +1,73 @@
-#' ETOE
+#' Encuesta Telefónica de Ocupación y Empleo (ETOE)
 #'
-#' Encuesta Telefonica de Ocupacion y Empleo (ETOE)
+#' Descarga los microdatos de un mes de la Encuesta Telefónica de Ocupación y Empleo (ETOE), que el INEGI levantó en abril, mayo y junio de 2020, y devuelve sus tablas por separado o integradas en una sola.
 #'
-#' La ETOE es un proyecto estadistico de encuestas en hogares especializado en informacion sobre el mercado laboral. El INEGI la levanto en abril, mayo y junio de 2020, cuando suspendio las entrevistas en las viviendas de la Encuesta Nacional de Ocupacion y Empleo (ENOE) por la emergencia sanitaria de COVID-19. La ETOE provee informacion mensual sobre la fuerza laboral, la ocupacion, subocupacion y desocupacion de los miembros del hogar encuestado, y cubre el segundo trimestre de 2020, que la ENOE no tiene (ver \code{\link{enoe}}).
+#' La ETOE es un proyecto estadístico de encuestas en hogares especializado en información sobre el mercado laboral. El INEGI la levantó en abril, mayo y junio de 2020, cuando suspendió las entrevistas en las viviendas de la Encuesta Nacional de Ocupación y Empleo (ENOE) por la emergencia sanitaria de COVID-19. La ETOE provee información mensual sobre la fuerza laboral, la ocupación, subocupación y desocupación de los miembros del hogar encuestado, y cubre el segundo trimestre de 2020, que la ENOE no tiene (ver \code{\link{enoe}}).
 #'
-#' La ETOE usa el mismo diseño conceptual y el mismo cuestionario basico de ocupacion y empleo que la ENOE. En abril y mayo, su muestra es una parte de las viviendas de la ENOE del primer trimestre de 2020 que tenian telefono; en junio se agregaron entrevistas en las viviendas. El INEGI presenta la ETOE con alcance nacional y advierte que sus cifras no son estrictamente comparables con las de la ENOE. \code{\link{bases_importinegi}} lista los archivos disponibles sin descargar nada: \code{bases_importinegi("etoe")}.
+#' La ETOE usa el mismo diseño conceptual y el mismo cuestionario básico de ocupación y empleo que la ENOE. En abril y mayo, su muestra es una parte de las viviendas de la ENOE del primer trimestre de 2020 que tenían teléfono; en junio se agregaron entrevistas en las viviendas. El INEGI presenta la ETOE con alcance nacional y advierte que sus cifras no son estrictamente comparables con las de la ENOE. \code{bases_importinegi("etoe")} lista los archivos disponibles sin descargar nada.
 #'
-#' Cada mes se publica en cinco bases de datos (tablas), las mismas de la ENOE, que se eligen con el argumento \code{tabla}:
-#' \describe{
-#'   \item{\code{"viv"}}{Vivienda: una fila por vivienda seleccionada.}
-#'   \item{\code{"hog"}}{Hogar: una fila por hogar, incluidos los hogares que no se entrevistaron.}
-#'   \item{\code{"sdem"}}{Sociodemografico: una fila por residente del hogar, de cualquier edad.}
-#'   \item{\code{"coe1"} y \code{"coe2"}}{Cuestionario de ocupacion y empleo (version basica), primera y segunda parte: una fila por residente de 12 años o mas.}
-#' }
+#' Cada mes se publica en las cinco tablas de la ENOE, que se eligen con el argumento \code{tabla}: \code{"viv"} (vivienda), \code{"hog"} (hogar), \code{"sdem"} (sociodemográfico, una fila por residente), y \code{"coe1"} y \code{"coe2"} (cuestionario básico de ocupación y empleo, una fila por residente de 12 años o más). La ayuda de \code{\link{enoe}} las describe.
 #'
-#' La funcion toma la direccion del archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga el archivo nacional del mes (de 2 a 3 MB) en una carpeta temporal y lee las bases de datos en formato DBF. El INEGI no publica la ETOE por entidad federativa: con el argumento \code{estado}, la funcion descarga el archivo nacional y conserva las filas de las entidades indicadas. La muestra es pequeña para hacer estimaciones por entidad: en algunas entidades tiene unas decenas de viviendas por mes. Requiere conexion a internet.
+#' La función toma la dirección del archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga el archivo nacional del mes (de 2 a 3 MB) en una carpeta temporal y lee las tablas en formato DBF. La muestra es pequeña para hacer estimaciones por entidad: en algunas entidades tiene unas decenas de viviendas por mes. Requiere conexión a internet.
+#'
+#' @section Cómo unir las tablas:
+#' Las tablas de un mes se unen como las de la ENOE hasta el primer trimestre de 2020: con las columnas que identifican a la vivienda (\code{CD_A}, \code{ENT}, \code{CON} y \code{V_SEL}), al hogar (las de la vivienda, \code{N_HOG} y \code{H_MUD}) y al residente (las del hogar y \code{N_REN}). Son las mismas en los tres meses y en las dos versiones de los ponderadores. El atributo \code{"llave"} del resultado indica las columnas que identifican cada fila.
+#'
+#' Con \code{integrar = TRUE}, la función hace esa unión con las reglas de \code{\link{enoe}}, que su ayuda explica, y devuelve una sola tabla, con una fila por residente. Los hogares sin residentes, que son hogares que no se entrevistaron (entre 5 mil y 6.3 mil en cada mes), se agregan al final, con \code{NA} en las columnas de los residentes.
 #'
 #' @section Ponderadores:
-#' El INEGI publica cada mes en dos versiones, que tienen las mismas filas y difieren en los ponderadores. La version se elige con el argumento \code{poblacion}:
+#' El INEGI publica cada mes en dos versiones, que tienen las mismas filas y difieren en los ponderadores. La versión se elige con el argumento \code{poblacion}:
 #' \describe{
-#'   \item{\code{"cpv2020"}}{Ponderadores calculados con la estimacion de poblacion del INEGI con base en el Censo de Poblacion y Vivienda 2020. Se llaman \code{FAC_NP}, \code{FAC32_NP} y \code{FAC39_NP}. Es la version mas reciente y la que se descarga por omision.}
-#'   \item{\code{"conapo"}}{Ponderadores calculados con las proyecciones de poblacion del CONAPO. Se llaman \code{FAC}, \code{FAC32} y \code{FAC39}. Es la version que el INEGI publico en 2020: con ella se reproducen las cifras de los boletines de ese año.}
+#'   \item{\code{"cpv2020"}}{Ponderadores calculados con la estimación de población del INEGI con base en el Censo de Población y Vivienda 2020. Se llaman \code{FAC_NP}, \code{FAC32_NP} y \code{FAC39_NP}. Es la versión más reciente y la que se descarga por omisión.}
+#'   \item{\code{"conapo"}}{Ponderadores calculados con las proyecciones de población del CONAPO. Se llaman \code{FAC}, \code{FAC32} y \code{FAC39}. Es la versión que el INEGI publicó en 2020: con ella se reproducen las cifras de los boletines de ese año.}
 #' }
 #'
-#' El ponderador indica cuantas personas, hogares o viviendas representa cada fila de la muestra, y las estimaciones deben usarlo. Cada base de datos tiene tres. \code{FAC_NP} (o \code{FAC}) sirve para las estimaciones nacionales. \code{FAC32_NP} y \code{FAC39_NP} (o \code{FAC32} y \code{FAC39}) sirven para las estimaciones del agregado de 32 y de 39 ciudades, y valen cero en las filas que no son de esas ciudades. Las cifras nacionales que publica el INEGI se reproducen con el ponderador de la base de datos \code{"sdem"} y los residentes con entrevista completa (\code{R_DEF} igual a \code{"00"}), sin los ausentes definitivos (\code{C_RES} igual a \code{"1"} o \code{"3"}) y de 15 a 98 años de edad (\code{EDA}).
+#' El ponderador indica cuántas personas, hogares o viviendas representa cada fila de la muestra, y las estimaciones deben usarlo. Cada tabla tiene tres. \code{FAC_NP} (o \code{FAC}) sirve para las estimaciones nacionales. \code{FAC32_NP} y \code{FAC39_NP} (o \code{FAC32} y \code{FAC39}) sirven para las estimaciones del agregado de 32 y de 39 ciudades, y valen cero en las filas que no son de esas ciudades. Las cifras nacionales que publica el INEGI se reproducen con el ponderador de la tabla \code{"sdem"} y los criterios que explica la ayuda de \code{\link{enoe}}.
 #'
-#' Las bases de datos de vivienda, de hogar y sociodemografica tienen cada una sus ponderadores. Como en \code{\link{enoe}}, la base de datos integrada mantiene los de los tres niveles. Los ponderadores del residente conservan su nombre (\code{FAC_NP}, \code{FAC32_NP} y \code{FAC39_NP}); los del hogar y los de la vivienda llevan el sufijo de su base de datos (\code{FAC_NP_HOG}, \code{FAC32_NP_HOG}, \code{FAC39_NP_HOG}, \code{FAC_NP_VIV}, \code{FAC32_NP_VIV} y \code{FAC39_NP_VIV}). Las estimaciones de personas usan los ponderadores del residente; las de hogares, los del hogar, y las de viviendas, los de la vivienda. En la ETOE, los ponderadores de cada residente son iguales a los de su hogar; los del hogar y los de la vivienda solo difieren en hogares que no se entrevistaron. Los hogares sin residentes tienen \code{NA} en los ponderadores del residente.
+#' Como en \code{\link{enoe}}, la tabla integrada mantiene los ponderadores del residente, del hogar y de la vivienda: los del residente conservan su nombre y los del hogar y los de la vivienda llevan el sufijo de su tabla (por ejemplo, \code{FAC_NP_HOG} y \code{FAC_NP_VIV}).
 #'
-#' @section Como unir las bases de datos:
-#' Las bases de datos de un mes se unen como las de la ENOE hasta el primer trimestre de 2020: con las columnas que identifican a la vivienda (\code{CD_A}, \code{ENT}, \code{CON} y \code{V_SEL}), al hogar (las de la vivienda, \code{N_HOG} y \code{H_MUD}) y al residente (las del hogar y \code{N_REN}). Son las mismas en los tres meses y en las dos versiones de los ponderadores. El atributo \code{"llave"} del resultado indica las columnas que identifican cada fila.
+#' @section Contenido de las tablas:
+#' Salvo por los ponderadores, las tablas de abril y mayo tienen las mismas columnas que las de la ENOE del cuarto trimestre de 2019, con los mismos nombres y tipos. Las de junio tienen además \code{NUPM} (número consecutivo de la unidad primaria de muestreo) y, en la versión \code{"cpv2020"}, \code{TIPO}, que distingue las entrevistas en la vivienda (\code{"1"}) de las telefónicas (\code{"2"}). La columna \code{EST_D} es número en abril y mayo, y texto en junio. La columna \code{T_LOC} (tamaño de localidad) está en blanco en los tres meses.
 #'
-#' Con \code{integrar = TRUE}, la funcion hace esa union con las reglas de \code{\link{enoe}} y devuelve una sola base de datos:
-#' \itemize{
-#'   \item Tiene una fila por residente. Los residentes sin cuestionario de ocupacion y empleo (los menores de 12 años, principalmente) quedan con \code{NA} en las columnas del cuestionario.
-#'   \item No se pierde ninguna fila. Los hogares sin residentes, que son hogares que no se entrevistaron (entre 5 mil y 6.3 mil en cada mes), se agregan al final, con \code{NA} en las columnas de los residentes. Se reconocen porque su \code{N_REN} es \code{NA}; su \code{R_DEF} indica el resultado de la entrevista. Los hogares con entrevista suspendida (\code{R_DEF} igual a \code{"15"}) si tienen residentes y aparecen en las filas de sus residentes.
-#'   \item Las columnas que se repiten en varias bases de datos quedan una sola vez, con el valor de la base de datos de mas detalle.
-#'   \item Las preguntas de vivienda y de hogar llevan el sufijo de su base de datos (\code{P1_VIV}, \code{P2_VIV}, \code{P3_VIV}, \code{P4_1_HOG} y \code{P4_2_HOG}), porque se llaman igual que otras preguntas del cuestionario de ocupacion y empleo.
-#'   \item Se mantienen los ponderadores del residente, del hogar y de la vivienda (ver la seccion Ponderadores).
-#'   \item Con el argumento \code{tabla}, se integran solamente las bases de datos indicadas. Por ejemplo, \code{tabla = c("hog", "viv")} devuelve una fila por hogar.
-#' }
+#' Como en \code{\link{enoe}}, los nombres de las columnas son los del INEGI, en mayúsculas, las columnas conservan el tipo que les da el INEGI y los datos que deja en blanco se devuelven como \code{NA}.
 #'
-#' @section Contenido de las bases de datos:
-#' Salvo por los ponderadores, las bases de datos de abril y mayo tienen las mismas columnas que las de la ENOE del cuarto trimestre de 2019, con los mismos nombres y tipos. Las de junio tienen ademas \code{NUPM} (numero consecutivo de la unidad primaria de muestreo) y, en la version \code{"cpv2020"}, \code{TIPO}, que distingue las entrevistas en la vivienda (\code{"1"}) de las telefonicas (\code{"2"}). La columna \code{EST_D} es numero en abril y mayo, y texto en junio. La columna \code{T_LOC} (tamaño de localidad) esta en blanco en los tres meses.
+#' Ninguna columna indica el mes: \code{PER} vale \code{"220"} (segundo trimestre de 2020) en los tres meses. Para apilar varios meses hay que agregar antes una columna con el mes (la viñeta \code{vignette("enoe-etoe")} tiene un ejemplo); para apilar junio con abril o mayo hay que igualar además sus columnas, porque las de junio no son las mismas. La muestra es un panel: cuatro de cada cinco viviendas están en los tres meses, así que al apilar los meses, las mismas viviendas, hogares y residentes aparecen varias veces.
 #'
-#' Como en \code{\link{enoe}}, los nombres de las columnas son los del INEGI, en mayusculas, y las columnas conservan el tipo que les da el INEGI: las que declara como texto se devuelven como texto, con sus ceros a la izquierda (las columnas de identificacion y las respuestas de los cuestionarios, incluida la edad, \code{EDA}), y las que declara como numero, como numero (los ponderadores y las variables precodificadas de la base de datos \code{"sdem"}). Los datos que el INEGI deja en blanco se devuelven como \code{NA}. Los codigos no se sustituyen por sus descripciones.
-#'
-#' Ninguna columna indica el mes: \code{PER} vale \code{"220"} (segundo trimestre de 2020) en los tres meses. Para apilar varios meses hay que agregar antes una columna con el mes (ver los ejemplos); para apilar junio con abril o mayo hay que igualar ademas sus columnas, porque las de junio no son las mismas. La muestra es un panel: cuatro de cada cinco viviendas estan en los tres meses, asi que al apilar los meses, las mismas viviendas, hogares y residentes aparecen varias veces.
-#'
-#' La direccion del archivo descargado queda en el atributo \code{"fuente"}. Si el archivo trae una nota del INEGI, como las de algunos trimestres de la ENOE, la funcion la muestra como mensaje y la guarda en el atributo \code{"nota"}; en noviembre de 2026, ningun archivo de la ETOE la trae.
-#'
-#' @param year Año de levantamiento de la encuesta en formato numerico. La ETOE solo se levanto en 2020.
-#' @param mes Mes de levantamiento de la encuesta en formato alfanumerico. Las opciones son: "abril", "mayo" y "junio". Tambien se acepta el numero del mes, de 4 a 6.
-#' @param integrar \code{FALSE}: descarga por separado y en una lista las cinco bases de datos que componen la ETOE. \code{TRUE}: integra las cinco bases de datos en una sola, utilizando el identificador unico del entrevistado. La base de datos integrada tiene una fila por residente, conserva los hogares sin residentes y mantiene los ponderadores del residente, del hogar y de la vivienda (ver las secciones Como unir las bases de datos y Ponderadores).
-#' @param tabla Tabla o tablas que se devuelven: \code{"viv"} (vivienda), \code{"hog"} (hogar), \code{"sdem"} (sociodemografico), \code{"coe1"} y \code{"coe2"} (cuestionario de ocupacion y empleo, primera y segunda parte). Por omision, las cinco.
-#' @param estado Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de Mexico"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayusculas ni acentos, y varias entidades a la vez. La funcion descarga el archivo nacional, conserva las filas de las entidades indicadas y avisa que la encuesta tiene alcance nacional. Por omision, todo el pais.
-#' @param poblacion Version de los ponderadores: \code{"cpv2020"} (estimacion de poblacion con base en el Censo de Poblacion y Vivienda 2020) o \code{"conapo"} (proyecciones de poblacion del CONAPO). Por omision, \code{"cpv2020"} (ver la seccion Ponderadores).
+#' @param year Año del levantamiento de la encuesta en formato numérico. Es obligatorio. El único año disponible es 2020.
+#' @param mes Mes del levantamiento en formato alfanumérico. Es obligatorio. Las opciones son: \code{"abril"}, \code{"mayo"} y \code{"junio"}; también se acepta el número del mes, de 4 a 6.
+#' @param integrar \code{FALSE}: devuelve por separado, en una lista, las tablas del mes. \code{TRUE}: las integra en una sola tabla, con una fila por residente. Por omisión, \code{FALSE}.
+#' @param estado Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de México"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayúsculas ni acentos, y varias entidades a la vez. La función descarga el archivo nacional, conserva las filas de las entidades indicadas y avisa que la encuesta tiene alcance nacional. Por omisión, todo el país.
+#' @param tabla Tabla o tablas que se devuelven: \code{"viv"} (vivienda), \code{"hog"} (hogar), \code{"sdem"} (sociodemográfico), \code{"coe1"} y \code{"coe2"} (cuestionario de ocupación y empleo, primera y segunda parte). Por omisión, las cinco.
+#' @param poblacion Versión de los ponderadores: \code{"cpv2020"} (estimación de población con base en el Censo de Población y Vivienda 2020) o \code{"conapo"} (proyecciones de población del CONAPO). Por omisión, \code{"cpv2020"} (ver la sección Ponderadores).
 #'
 #' @examples
 #'
-#' # Descargar las bases de datos de la ETOE de abril de 2020, sin integrar.
-#' \dontrun{etoe(year = 2020, mes = "abril")}
+#' # Consulta los meses disponibles, sin descargar nada
+#' meses = bases_importinegi("etoe")
 #'
-#' # Descargar las bases de datos de la ETOE de junio de 2020, integradas
-#' \dontrun{etoe(year = 2020, mes = "junio", integrar = TRUE)}
-#'
-#' # Descargar solamente la base de datos sociodemografica de mayo de 2020,
-#' # con los ponderadores de las proyecciones de poblacion del CONAPO
-#' \dontrun{etoe(year = 2020, mes = "mayo", tabla = "sdem", poblacion = "conapo")}
-#'
-#' # Apilar la base de datos sociodemografica de abril y mayo de 2020,
-#' # con una columna que indica el mes
 #' \dontrun{
-#' abril <- etoe(year = 2020, mes = "abril", tabla = "sdem")
-#' mayo <- etoe(year = 2020, mes = "mayo", tabla = "sdem")
-#' abril$MES <- "abril"
-#' mayo$MES <- "mayo"
-#' sdem <- rbind(abril, mayo)
+#' # Descarga las cinco tablas de la ETOE de abril de 2020, en una lista
+#' tablas = etoe(year = 2020, mes = "abril")
+#'
+#' # Descarga dos tablas de mayo de 2020 y extrae una
+#' tablas = etoe(year = 2020, mes = "mayo", tabla = c("sdem", "coe1"))
+#' coe1 = tablas$coe1
+#'
+#' # Descarga las tablas de junio de 2020, integradas en una sola
+#' integrada = etoe(year = 2020, mes = "junio", integrar = TRUE)
+#'
+#' # Descarga la tabla sociodemográfica de mayo de 2020,
+#' # con los ponderadores de las proyecciones de población del CONAPO
+#' mayo.conapo = etoe(year = 2020, mes = "mayo", tabla = "sdem", poblacion = "conapo")
+#'
+#' # Consulta la dirección del archivo descargado
+#' attr(mayo.conapo, "fuente")
 #' }
-#' @return Con \code{integrar = FALSE}, una lista con las cinco bases de datos en formato data.frame, con los nombres \code{coe1}, \code{coe2}, \code{hog}, \code{sdem} y \code{viv}. Si en \code{tabla} se indica una sola base de datos, un data.frame; si se indican varias, una lista con esas bases de datos, en el orden indicado. Con \code{integrar = TRUE}, un data.frame. El resultado tiene los atributos \code{"fuente"} y \code{"llave"}.
-#' @seealso \code{\link{enoe}} para descargar la Encuesta Nacional de Ocupacion y Empleo.
-#' @seealso \code{\link{bases_importinegi}} para consultar los archivos disponibles.
+#' @return Con \code{integrar = FALSE}, una lista con las cinco tablas en formato data.frame, con los nombres \code{coe1}, \code{coe2}, \code{hog}, \code{sdem} y \code{viv}. Si en \code{tabla} se indica una sola tabla, un data.frame; si se indican varias, una lista con esas tablas, en el orden indicado. Con \code{integrar = TRUE}, un data.frame. El resultado tiene los atributos \code{"fuente"} y \code{"llave"}.
+#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, los meses disponibles y cuánto pesan. \code{\link{enoe}} para la Encuesta Nacional de Ocupación y Empleo, con la que comparte tablas, llaves y reglas de integración. \code{\link{catalogo_inegi}} para la documentación de la encuesta en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("enoe-etoe")} explica la función con ejemplos.
 #' @export
 
-etoe <- function(year, mes, integrar = FALSE, tabla = NULL, estado = NULL, poblacion = "cpv2020") {
+etoe <- function(year, mes, integrar = FALSE, estado = NULL, tabla = NULL, poblacion = "cpv2020") {
   if (missing(year)) {
     year <- NULL
   }
@@ -212,23 +197,15 @@ etoe_bases <- function() {
 # Validacion de los argumentos -------------------------------------------------
 
 etoe_validar_year <- function(year, meses) {
-  disponibles <- paste0(
-    "La ETOE se levant\u00f3 en ", etoe_periodo(meses), ". Sus archivos se consultan con bases_importinegi(\"etoe\")."
+  disponibles <- " Sus archivos se consultan con bases_importinegi(\"etoe\")."
+  validar_year(
+    year, meses$year, "etoe",
+    nota = paste0(
+      "El INEGI solo levant\u00f3 la ETOE en ", etoe_periodo(meses),
+      "; los dem\u00e1s periodos se descargan con enoe(), la Encuesta Nacional de Ocupaci\u00f3n y Empleo. "
+    ),
+    cierre = disponibles
   )
-  if (is.null(year) || length(year) != 1 || is.na(year)) {
-    detener("Falta indicar el a\u00f1o en `year` (un solo valor). ", disponibles)
-  }
-  numero <- suppressWarnings(as.integer(as.character(year)))
-  if (is.na(numero) || !grepl("^[0-9]{4}$", trimws(as.character(year)))) {
-    detener("`year = ", comillas(year), "` no es un a\u00f1o. ", disponibles)
-  }
-  if (!numero %in% meses$year) {
-    detener(
-      "La ETOE de ", numero, " no existe: el INEGI solo la levant\u00f3 en ", etoe_periodo(meses),
-      ". Los dem\u00e1s periodos se descargan con enoe(), la Encuesta Nacional de Ocupaci\u00f3n y Empleo."
-    )
-  }
-  numero
 }
 
 # El mes se acepta con su nombre ("abril"), con sus tres primeras letras
@@ -303,10 +280,11 @@ etoe_elegir <- function(year, mes, poblacion) {
 
 etoe_obtener <- function(year, mes, integrar, tabla, estado, poblacion) {
   elegido <- etoe_elegir(year, mes, poblacion)
-  integrar <- validar_logico(integrar, "integrar")
+  integrar <- enoe_validar_integrar(integrar)
   pedidas <- enoe_validar_tabla(tabla, encuesta = "ETOE")
-  entidades <- gobierno_entidades(estado)
+  entidades <- enoe_entidades(estado)
   if (!is.null(entidades)) {
+    avisar_archivo_nacional(paste("la ETOE de", elegido$etiqueta), entidades, elegido$tamano)
     message(
       "La ETOE tiene alcance nacional. Su muestra es peque\u00f1a para hacer estimaciones por entidad federativa: ",
       "en algunas entidades tiene unas decenas de viviendas por mes."

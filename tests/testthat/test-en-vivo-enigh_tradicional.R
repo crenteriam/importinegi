@@ -21,7 +21,7 @@ test_that("EN VIVO: enigh_tradicional() lee las tablas de todas las ediciones", 
     year <- ediciones$year[i]
     nombres <- strsplit(ediciones$tablas[i], ", ", fixed = TRUE)[[1]]
     inicio <- Sys.time()
-    tablas <- suppressMessages(enigh_tradicional(year, nombres))
+    tablas <- suppressMessages(enigh_tradicional(year, tabla = nombres))
     segundos <- round(as.numeric(difftime(Sys.time(), inicio, units = "secs")))
     expect_named(tablas, nombres)
     archivos <- enigh_archivos("enigh_tradicional", year)
@@ -99,30 +99,66 @@ test_that("EN VIVO: los casos revisados en el INEGI siguen iguales", {
   en_vivo()
   # Las erogaciones de 2006 declaran 18,271 registros; dos estan borrados y el
   # descriptor del INEGI documenta 18,269
-  erogaciones <- suppressMessages(enigh_tradicional(2006, "erogaciones"))
+  erogaciones <- suppressMessages(enigh_tradicional(2006, tabla = "erogaciones"))
   expect_identical(nrow(erogaciones), 18269L)
   # Ingresos no monetarios de 1989: 36,749 registros, dos borrados
-  nomonetario <- suppressMessages(enigh_tradicional(1989, "nomonetario"))
+  nomonetario <- suppressMessages(enigh_tradicional(1989, tabla = "nomonetario"))
   expect_identical(nrow(nomonetario), 36747L)
 
   # En 2006 el concentrado se publica en minusculas y los hogares en mayusculas:
   # se unen por FOLIO
-  tablas <- suppressMessages(enigh_tradicional(2006, c("concentrado", "hogares")))
+  tablas <- suppressMessages(enigh_tradicional(2006, tabla = c("concentrado", "hogares")))
   unidas <- merge(tablas$hogares[, c("FOLIO", "FACTOR")], tablas$concentrado[, c("FOLIO", "HOG")], by = "FOLIO")
   expect_identical(nrow(unidas), 20875L)
   cat("[en vivo] ENIGH 2006: el factor de hogares y el del concentrado coinciden en ",
       sum(unidas$FACTOR == round(unidas$HOG)), " de ", nrow(unidas), " hogares\n", sep = "")
 
   # Viviendas de 2014: campos numericos con asteriscos, que se leen como NA
-  viviendas <- suppressMessages(enigh_tradicional(2014, "viviendas"))
+  viviendas <- suppressMessages(enigh_tradicional(2014, tabla = "viviendas"))
   expect_gt(nrow(viviendas), 19000)
   expect_true(is.numeric(viviendas$RENTA) && anyNA(viviendas$RENTA))
   expect_identical(unique(nchar(viviendas$FOLIOVIV)), 10L)
   describir_tabla("ENIGH tradicional 2014 viviendas", viviendas)
 
   # Gastos diarios de 2008: campos de tipo F con decimales
-  diario <- suppressMessages(enigh_tradicional(2008, "gastodiario"))
+  diario <- suppressMessages(enigh_tradicional(2008, tabla = "gastodiario"))
   expect_type(diario$CANTIDAD, "double")
   expect_true(any(diario$CANTIDAD != round(diario$CANTIDAD), na.rm = TRUE))
   expect_true(any(diario$GAS_TRI != round(diario$GAS_TRI), na.rm = TRUE))
+})
+
+test_that("EN VIVO: `estado` conserva las filas de la entidad, que hasta 2006 sale del concentrado", {
+  en_vivo()
+  # 1998: el folio del hogar no trae la entidad en 8 % de los registros
+  completas <- suppressMessages(enigh_tradicional(1998, tabla = c("concentrado", "ingresos")))
+  entidad <- stats::setNames(substr(completas$concentrado$UBICA_GEO, 1, 2), completas$concentrado$FOLIO)
+  expect_identical(length(unique(entidad)), 32L)
+  for (clave in c("01", "15", "31")) {
+    mensajes <- testthat::capture_messages(ingresos <- enigh_tradicional(1998, estado = clave, tabla = "ingresos"))
+    esperadas <- completas$ingresos[entidad[completas$ingresos$FOLIO] %in% clave, ]
+    expect_s3_class(ingresos, "data.frame")
+    expect_identical(ingresos$FOLIO, esperadas$FOLIO, info = clave)
+    expect_identical(ingresos$ING_TRI, esperadas$ING_TRI, info = clave)
+    expect_true(any(grepl("Hasta 2006, la entidad de cada hogar solo est", mensajes)), info = clave)
+    # Filas cuyo folio no lleva la entidad en los digitos quinto y sexto
+    cat("[en vivo] 1998 ingresos, entidad ", clave, ": ", nrow(ingresos), " filas; con otra cosa en el folio: ",
+        sum(substr(ingresos$FOLIO, 5, 6) != clave), "\n", sep = "")
+    expect_gt(nrow(ingresos), 0)
+  }
+  # Con el concentrado entre las tablas no hay descarga de mas ni aviso
+  mensajes <- testthat::capture_messages(dos <- enigh_tradicional(1998, estado = "15", tabla = c("ingresos", "concentrado")))
+  expect_false(any(grepl("Hasta 2006", mensajes)))
+  expect_named(dos, c("ingresos", "concentrado"))
+  expect_identical(unique(substr(dos$concentrado$UBICA_GEO, 1, 2)), "15")
+  # Las 32 entidades juntas devuelven la tabla completa
+  todas <- suppressMessages(enigh_tradicional(1998, estado = sprintf("%02d", 1:32), tabla = "ingresos"))
+  expect_identical(nrow(todas), nrow(completas$ingresos))
+
+  # Desde 2008, la entidad esta en el folio de la vivienda
+  hogares <- suppressMessages(enigh_tradicional(2010, tabla = "hogares"))
+  mensajes <- testthat::capture_messages(yucatan <- enigh_tradicional(2010, estado = "Yucat\u00e1n", tabla = "hogares"))
+  expect_false(any(grepl("Hasta 2006", mensajes)))
+  expect_identical(nrow(yucatan), sum(substr(hogares$UBICA_GEO, 1, 2) == "31"))
+  expect_identical(unique(substr(yucatan$UBICA_GEO, 1, 2)), "31")
+  cat("[en vivo] 2010 hogares de Yucatan: ", nrow(yucatan), " de ", nrow(hogares), "\n", sep = "")
 })

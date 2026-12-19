@@ -15,8 +15,9 @@ test_that("EN VIVO: cpv_conteo() descarga el ITER de una entidad en cada conteo"
   for (year in years_conteo()) {
     clave <- entidad_menor("conteo", year, "iter")
     describir_zip("conteo", year, "iter", clave)
-    todos <- suppressMessages(cpv_conteo(year, estado = clave, nivel = "todos"))
+    mensajes <- testthat::capture_messages(todos <- cpv_conteo(year, estado = clave, nivel = "todos"))
     describir_tabla(paste(year, "iter", clave, "nivel = todos"), todos)
+    revisar_columnas(paste(year, "iter", clave), todos, mensajes)
     niveles <- poblacion_clasificar_nivel(todos, "iter")
     expect_false(is.null(niveles), info = paste(year, "claves geograficas"))
     if (is.null(niveles)) {
@@ -66,8 +67,27 @@ test_that("EN VIVO: cpv_conteo() descarga el ITER de una entidad en cada conteo"
 
 test_that("EN VIVO: cpv_conteo() descarga el archivo nacional del ITER de 1995", {
   en_vivo()
-  nacional <- suppressMessages(cpv_conteo(1995, nivel = "todos"))
+  # La altitud de una localidad de Baja California no es un numero ("54O")
+  expect_warning(
+    mensajes <- testthat::capture_messages(nacional <- cpv_conteo(1995, nivel = "todos")),
+    "La altitud de 1 localidad no es un n\u00famero y se devuelve como NA: 02-001-3280 .* \\(\"54O\"\\)\\."
+  )
   describir_tabla("1995 iter nacional", nacional)
+  expect_true(is.integer(nacional$ALTITUD))
+  expect_true(is.na(nacional$ALTITUD[nacional$ENTIDAD == "02" & nacional$MUN == "001" & nacional$LOC == "3280"]))
+  # Aviso de la diferencia de Chiapas con los resultados definitivos
+  expect_true(any(grepl("En el ITER de 1995, Chiapas tiene 3,065,100 habitantes", mensajes, fixed = TRUE)))
+  poblacion_total <- grep("^POBTOT$|^POBTOTAL$|^P_TOTAL$", names(nacional), value = TRUE)[1]
+  fila_chiapas <- nacional$ENTIDAD == "07" & nacional$MUN == "000" & nacional$LOC == "0000"
+  fila_nacional <- nacional$ENTIDAD == "00" & nacional$MUN == "000" & nacional$LOC == "0000"
+  cat("[en vivo] 1995 iter nacional: Chiapas = ", nacional[[poblacion_total]][fila_chiapas], "; pais = ",
+      nacional[[poblacion_total]][fila_nacional], "\n", sep = "")
+  expect_equal(nacional[[poblacion_total]][fila_chiapas], 3065100)
+  expect_equal(nacional[[poblacion_total]][fila_nacional], 90638604)
+  # Sin Chiapas ni el pais, no hay aviso; el de la altitud solo sale con Baja California
+  expect_warning(mensajes <- testthat::capture_messages(colima <- cpv_conteo(1995, estado = "Colima")), NA)
+  expect_false(any(grepl("Chiapas", mensajes)))
+  expect_true(is.integer(colima$ALTITUD))
   niveles <- poblacion_clasificar_nivel(nacional, "iter")
   expect_false(is.null(niveles))
   cat("[en vivo] 1995 iter nacional niveles: ", resumir_niveles(niveles), "\n", sep = "")
@@ -176,8 +196,9 @@ test_that("EN VIVO: cpv_conteo() descarga las viviendas habitadas y deshabitadas
   en_vivo()
   clave <- entidad_menor("conteo", 2005L, "viviendas")
   describir_zip("conteo", 2005L, "viviendas", clave)
-  viviendas <- suppressMessages(cpv_conteo(2005, "viviendas", estado = clave))
+  mensajes <- testthat::capture_messages(viviendas <- cpv_conteo(2005, "viviendas", estado = clave))
   describir_tabla(paste("2005 viviendas", clave), viviendas)
+  revisar_columnas(paste("2005 viviendas", clave), viviendas, mensajes)
   revisar_texto(paste("2005 viviendas", clave), viviendas)
   expect_gt(nrow(viviendas), 0)
   expect_false(is.na(columna_clave(viviendas, "ent")))

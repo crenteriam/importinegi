@@ -5,7 +5,10 @@ iter_muestra <- function() {
 
 test_that("leer_tabla() lee un DBF igual que foreign::read.dbf(as.is = TRUE)", {
   archivo <- iter_muestra()
-  expect_identical(leer_tabla(archivo), foreign::read.dbf(archivo, as.is = TRUE))
+  # Lo unico que cambia es la numeracion de las filas, que foreign deja como texto
+  crudo <- foreign::read.dbf(archivo, as.is = TRUE)
+  rownames(crudo) <- NULL
+  expect_identical(leer_tabla(archivo), crudo)
   expect_identical(leer_tabla(archivo)$ENTIDAD, c("01", "01", "01"))
 })
 
@@ -106,6 +109,101 @@ test_that("leer_dbf() omite los registros marcados como borrados", {
   expect_identical(leidos$CLAVE, c("A001", "A003"))
   expect_identical(leidos$GASTO, c(10.5, 30.25))
   expect_identical(rownames(leidos), c("1", "2"))
+})
+
+test_that("leer_dbf() deja la numeracion automatica de las filas", {
+  archivo <- tempfile(fileext = ".dbf")
+  on.exit(unlink(archivo))
+  foreign::write.dbf(data.frame(CLAVE = c("A001", "A002", "A003"), GASTO = c(1.5, 2, 3), stringsAsFactors = FALSE), archivo)
+  # foreign::read.dbf() numera las filas con texto: 61 MB por millon de filas
+  crudo <- foreign::read.dbf(archivo, as.is = TRUE)
+  expect_type(attr(crudo, "row.names"), "character")
+  leidos <- leer_dbf(archivo)
+  expect_identical(.row_names_info(leidos), -3L)
+  expect_identical(rownames(leidos), c("1", "2", "3"))
+  expect_identical(leidos$CLAVE, crudo$CLAVE)
+  expect_identical(leidos$GASTO, crudo$GASTO)
+  expect_lt(as.numeric(utils::object.size(leidos)), as.numeric(utils::object.size(crudo)))
+})
+
+# Copia de un DBF con el espacio que Visual FoxPro reserva en el encabezado
+# despues de la lista de campos: 263 bytes en cero, como en el ITER del Censo
+# 2010 y el del Conteo 2005.
+dbf_con_reserva <- function(origen, destino) {
+  bytes <- readBin(origen, "raw", n = file.size(origen))
+  largo <- sum(as.numeric(bytes[9:10]) * c(1, 256))
+  nuevo <- largo + 263
+  bytes <- c(bytes[seq_len(largo)], raw(263), bytes[-seq_len(largo)])
+  bytes[9:10] <- as.raw(c(nuevo %% 256, nuevo %/% 256))
+  writeBin(bytes, destino)
+  destino
+}
+
+test_that("leer_dbf() quita las columnas que foreign lee de mas en el encabezado", {
+  original <- withr::local_tempfile(fileext = ".dbf")
+  datos <- data.frame(CLAVE = c("A001", "A002", "A003"), NOM_LOC = c("Le\u00f3n", "Colima", NA),
+                      POBTOT = c(10, 20, 30), stringsAsFactors = FALSE)
+  foreign::write.dbf(datos, original)
+  reservado <- dbf_con_reserva(original, withr::local_tempfile(fileext = ".dbf"))
+
+  # foreign::read.dbf() lee el espacio reservado como ocho campos sin nombre ni
+  # datos y anuncia en ingles el nombre que les pone
+  mensajes <- testthat::capture_messages(crudo <- foreign::read.dbf(reservado, as.is = TRUE))
+  expect_identical(setdiff(names(crudo), names(datos)), c("X.", "X", paste0("X.", 1:6)))
+  expect_length(mensajes, 8)
+  expect_true(all(startsWith(mensajes, "Field name: ")))
+
+  expect_identical(dbf_campos(reservado), 3L)
+  expect_identical(dbf_campos(original), 3L)
+  expect_no_message(leidos <- leer_dbf(reservado))
+  expect_identical(leidos, leer_dbf(original))
+  expect_identical(names(leidos), names(datos))
+  expect_identical(attr(leidos, "data_types"), c("C", "C", "N"))
+})
+
+test_that("leer_dbf() quita las columnas de mas y omite los registros borrados en el mismo archivo", {
+  original <- withr::local_tempfile(fileext = ".dbf")
+  foreign::write.dbf(data.frame(CLAVE = c("A001", "A002", "A003"), stringsAsFactors = FALSE), original)
+  reservado <- dbf_con_reserva(original, withr::local_tempfile(fileext = ".dbf"))
+  bytes <- readBin(reservado, "raw", n = file.size(reservado))
+  inicio <- sum(as.numeric(bytes[9:10]) * c(1, 256))
+  largo <- sum(as.numeric(bytes[11:12]) * c(1, 256))
+  bytes[inicio + 1 + largo] <- as.raw(0x2a)
+  writeBin(bytes, reservado)
+
+  leidos <- leer_dbf(reservado)
+  expect_identical(names(leidos), "CLAVE")
+  expect_identical(leidos$CLAVE, c("A001", "A003"))
+})
+
+test_that("dbf_quitar_sobrantes() no quita columnas con datos o con nombre", {
+  archivo <- withr::local_tempfile(fileext = ".dbf")
+  foreign::write.dbf(data.frame(CLAVE = c("A001", "A002"), stringsAsFactors = FALSE), archivo)
+  base <- foreign::read.dbf(archivo, as.is = TRUE)
+
+  # Una columna de mas con un valor se conserva
+  con_valor <- cbind(base, X. = c(NA, "x"), stringsAsFactors = FALSE)
+  expect_identical(names(dbf_quitar_sobrantes(con_valor, archivo, list())), c("CLAVE", "X."))
+  # Una columna de mas con un nombre que no es de los que pone R se conserva
+  con_nombre <- cbind(base, OTRA = NA_character_, stringsAsFactors = FALSE)
+  expect_identical(names(dbf_quitar_sobrantes(con_nombre, archivo, list())), c("CLAVE", "OTRA"))
+  # Una columna vacia con el nombre que pone R se quita, y su mensaje no sale
+  vacia <- cbind(base, X. = NA_character_, stringsAsFactors = FALSE)
+  aviso <- simpleMessage(paste0("Field name: ", sQuote("\r"), " changed to: ", sQuote("X."), "\n"))
+  expect_no_message(resultado <- dbf_quitar_sobrantes(vacia, archivo, list(aviso)))
+  expect_identical(names(resultado), "CLAVE")
+  # Los mensajes de otras columnas se vuelven a emitir
+  otro <- simpleMessage(paste0("Field name: ", sQuote("1A"), " changed to: ", sQuote("X1A"), "\n"))
+  expect_message(dbf_quitar_sobrantes(vacia, archivo, list(aviso, otro)), "X1A")
+})
+
+test_that("dbf_campos() devuelve NA si el encabezado no se puede leer", {
+  vacio <- withr::local_tempfile(fileext = ".dbf")
+  file.create(vacio)
+  expect_identical(dbf_campos(vacio), NA_integer_)
+  corto <- withr::local_tempfile(fileext = ".dbf")
+  writeBin(as.raw(c(3, 124, 1, 1, 2, 0, 0, 0, 200, 0, 6, 0)), corto)
+  expect_identical(dbf_campos(corto), NA_integer_)
 })
 
 test_that("dbf_borrados() tolera archivos vacios, cortos o con muchos registros", {
@@ -212,7 +310,7 @@ test_that("leer_xlsx() devuelve como NA el texto NULL", {
 })
 
 test_that("las funciones que leen por su cuenta aplican nulos_a_na() a su resultado", {
-  # Los mapas no pasan por leer_dbf(): los leen marcogeo_leer(), de un
+  # Las capas no pasan por leer_dbf(): las leen marcogeo_leer(), de un
   # shapefile, y rnc_leer_gpkg(), de un GeoPackage. enoe() ya lee con
   # leer_dbf(). La regla se prueba con sus muestras en test-enoe.R, en
   # test-sig_mg.R y en test-sig_rnc.R
@@ -231,8 +329,8 @@ test_that("nulos_a_na() convierte otras marcas cuando se le indican", {
   )
   # Por omision, solo "NULL"
   expect_identical(nulos_a_na(datos)$administra, c("Federal", "N/A", " n/a ", "N/D", NA))
-  # Con las marcas de la Red Nacional de Caminos: la celda completa, sin
-  # distinguir mayusculas ni espacios en los extremos
+  # Con otras marcas: la celda completa, sin distinguir mayusculas ni
+  # espacios en los extremos
   limpio <- nulos_a_na(datos, marcas = c("N/A", "N/D"))
   expect_identical(limpio$administra, c("Federal", NA, NA, NA, "NULL"))
   expect_identical(limpio$nombre, c("Acceso N/A", "N/Disponible", NA, "N/A.", "Null"))
@@ -241,6 +339,17 @@ test_that("nulos_a_na() convierte otras marcas cuando se le indican", {
   # Los caracteres con significado en una expresion regular se toman tal cual
   puntos <- data.frame(a = c("n.d.", "nxdx", "N.D."), stringsAsFactors = FALSE)
   expect_identical(nulos_a_na(puntos, marcas = "N.D.")$a, c(NA, "nxdx", NA))
+  # Las marcas de sig_mg() y sig_rnc(): "no aplica", con siglas o con palabras.
+  # "N/D", "No disponible" y "Ninguno" no son de ellas
+  palabras <- data.frame(
+    a = c("No Aplica", "NO DISPONIBLE", " no aplica ", "Ninguno", "No aplica aqu\u00ed", "N/A", "n/d"),
+    stringsAsFactors = FALSE
+  )
+  expect_identical(
+    nulos_a_na(palabras, marcas = marcas_no_aplica())$a,
+    c(NA, "NO DISPONIBLE", NA, "Ninguno", "No aplica aqu\u00ed", NA, "n/d")
+  )
+  expect_identical(nulos_a_na(palabras, marcas = c("NULL", marcas_no_aplica()))$a[4], "Ninguno")
 })
 
 test_that("leer_dbf() marca como UTF-8 el texto que ya lo es", {

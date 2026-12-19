@@ -5,28 +5,31 @@ mensajes_rnc <- function(...) {
   sub("\n$", "", testthat::capture_messages(sig_rnc(...)))
 }
 
-aviso_rnc <- "Sistema de coordenadas del mapa: geogr\u00e1ficas (longitud y latitud, en grados), datum ITRF2008. Equivale a EPSG:6365."
+aviso_rnc <- paste(
+  "La capa no tiene proyecci\u00f3n cartogr\u00e1fica: sus coordenadas son geogr\u00e1ficas (longitud y latitud, en grados),",
+  "con datum ITRF2008. Equivale a EPSG:6365."
+)
 
 # Ediciones y capas ---------------------------------------------------------------------
 
-test_that("el registro tiene las 12 ediciones de la Red Nacional de Caminos y sus capas", {
+test_that("el registro tiene las 13 ediciones de la Red Nacional de Caminos y sus capas", {
   ediciones <- rnc_ediciones()
-  expect_identical(ediciones$year, 2014:2025)
-  expect_identical(ediciones$formato, rep(c("shp", "gpkg"), c(11L, 1L)))
-  expect_identical(ediciones$titulo, paste("Red Nacional de Caminos. RNC.", 2014:2025))
+  expect_identical(ediciones$year, 2014:2026)
+  expect_identical(ediciones$formato, rep(c("shp", "gpkg"), c(11L, 2L)))
+  expect_identical(ediciones$titulo, paste("Red Nacional de Caminos. RNC.", 2014:2026))
   expect_true(all(grepl("^/contenidos/productos/.*/geografia/caminos/.*[.]zip$", ediciones$ruta)))
   expect_identical(anyDuplicated(ediciones$clave), 0L)
   # De 152 a 910 MB
-  expect_equal(round(range(ediciones$bytes) / 1024^2), c(152, 910))
+  expect_equal(round(range(ediciones$bytes) / 1024^2), c(152, 1127))
 
   vocabulario <- rnc_vocabulario()
   expect_identical(nrow(vocabulario), 13L)
   expect_identical(vocabulario$capa[vocabulario$tabla], c("tarifas", "tred_localidad", "tred_sitio_de_interes"))
   # Trece capas por edicion; doce en 2014, que no tiene tred_localidad
-  expect_identical(nrow(rnc_capas), 155L)
+  expect_identical(nrow(rnc_capas), 168L)
   expect_true(all(rnc_capas$capa %in% vocabulario$capa))
   expect_identical(anyDuplicated(rnc_capas[, c("year", "capa")]), 0L)
-  for (year in 2015:2025) {
+  for (year in 2015:2026) {
     expect_identical(rnc_capas_edicion(year)$capa, vocabulario$capa, info = year)
   }
   expect_identical(rnc_capas_edicion(2014)$capa, setdiff(vocabulario$capa, "tred_localidad"))
@@ -35,7 +38,7 @@ test_that("el registro tiene las 12 ediciones de la Red Nacional de Caminos y su
   shp <- rnc_capas[rnc_capas$year <= 2024, ]
   expect_false(anyNA(shp$bytes))
   expect_true(all(shp$bytes > 0 & shp$bytes_sin_comprimir >= shp$bytes))
-  expect_true(all(is.na(rnc_capas$bytes[rnc_capas$year == 2025])))
+  expect_true(all(is.na(rnc_capas$bytes[rnc_capas$year >= 2025])))
   # La red vial es casi todo el producto: entre 79 % y 89 %
   vial <- shp$bytes[shp$capa == "red_vial"] / ediciones$bytes[match(shp$year[shp$capa == "red_vial"], ediciones$year)]
   expect_true(all(vial > 0.78 & vial < 0.9))
@@ -48,38 +51,44 @@ test_that("el registro tiene las 12 ediciones de la Red Nacional de Caminos y su
 })
 
 test_that("sig_rnc() exige el a\u00f1o y lista los disponibles", {
-  expect_error(sig_rnc(), "Debes indicar el a\u00f1o de la edici\u00f3n de la Red Nacional de Caminos en `year`. A\u00f1os disponibles: 2014, 2015, .*2025[.]")
-  expect_error(sig_rnc(mapa = "puente"), "Debes indicar el a\u00f1o de la edici\u00f3n")
-  expect_error(sig_rnc(NULL, "puente"), "Debes indicar el a\u00f1o de la edici\u00f3n")
-  expect_error(sig_rnc(2013, "puente"), "No hay una edici\u00f3n de la Red Nacional de Caminos con `year = 2013`. A\u00f1os disponibles: 2014,")
-  expect_error(sig_rnc(2026, "puente"), "No hay una edici\u00f3n .*`year = 2026`")
-  expect_error(sig_rnc("dos mil", "puente"), "`year` debe ser un a\u00f1o en formato num\u00e9rico")
-  expect_error(sig_rnc(c(2023, 2024), "puente"), "Falta indicar el argumento `year` \\(un solo valor\\)")
-  expect_error(sig_rnc(NA, "puente"), "Falta indicar el argumento `year`")
+  disponibles <- "A\u00f1os disponibles en sig_rnc(): 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026."
+  # La forma comun de los errores de `year`
+  expect_error(sig_rnc(), paste("Falta indicar el a\u00f1o en `year` (un solo valor).", disponibles), fixed = TRUE)
+  expect_error(sig_rnc(capa = "puente"), "Falta indicar el a\u00f1o en `year`")
+  expect_error(sig_rnc(NULL, "puente"), "Falta indicar el a\u00f1o en `year`")
+  expect_error(sig_rnc(2013, "puente"), paste("`year = 2013` no est\u00e1 disponible.", disponibles), fixed = TRUE)
+  expect_error(sig_rnc(2027, "puente"), "`year = 2027` no est\u00e1 disponible")
+  expect_error(sig_rnc("dos mil", "puente"), paste("`year = \"dos mil\"` no es un a\u00f1o.", disponibles), fixed = TRUE)
+  # Un año con decimales no se trunca
+  expect_error(sig_rnc(2024.5, "puente"), "`year = 2024.5` no es un a\u00f1o.", fixed = TRUE)
+  expect_error(sig_rnc(c(2023, 2024), "puente"), "Falta indicar el a\u00f1o en `year` \\(un solo valor\\)")
+  expect_error(sig_rnc(NA, "puente"), "Falta indicar el a\u00f1o en `year`")
   # El año se puede escribir como texto
   expect_identical(rnc_edicion("2024")$clave, "794551132166")
   expect_identical(rnc_edicion(2014)$formato, "shp")
   expect_identical(rnc_edicion(2025)$formato, "gpkg")
+  expect_identical(rnc_edicion(2026)$formato, "gpkg")
+  expect_identical(rnc_edicion(2026)$clave, "794551207567")
 })
 
 test_that("sig_rnc() exige la capa y lista las de la edicion con su tama\u00f1o", {
   expect_error(
     sig_rnc(2024),
-    "Debes indicar la capa en `mapa`. Capas de la edici\u00f3n 2024: \"red_vial\" \\(591 MB\\), \"union\" \\(54 MB\\), \"transbordador\" \\(7 KB\\)"
+    "Debes indicar la capa en `capa`. Capas de la edici\u00f3n 2024: \"red_vial\" \\(591 MB\\), \"union\" \\(54 MB\\), \"transbordador\" \\(7 KB\\)"
   )
-  expect_error(sig_rnc(2024, NULL), "Debes indicar la capa en `mapa`")
+  expect_error(sig_rnc(2024, NULL), "Debes indicar la capa en `capa`")
   # En el GeoPackage no se conoce el tamaño de cada capa
   expect_error(sig_rnc(2025), "Capas de la edici\u00f3n 2025: \"red_vial\", \"union\", \"transbordador\"")
-  expect_error(sig_rnc(2024, "caminos"), "`mapa = \"caminos\"` no es una opci\u00f3n v\u00e1lida. Capas de la edici\u00f3n 2024: \"red_vial\"")
-  expect_error(sig_rnc(2024, 3), "`mapa` debe ser el nombre de una capa, entre comillas")
-  expect_error(sig_rnc(2024, c("puente", "union")), "Falta indicar el argumento `mapa`")
-  expect_error(sig_rnc(2024, NA_character_), "Falta indicar el argumento `mapa`")
+  expect_error(sig_rnc(2024, "caminos"), "`capa = \"caminos\"` no es una opci\u00f3n v\u00e1lida. Capas de la edici\u00f3n 2024: \"red_vial\"")
+  expect_error(sig_rnc(2024, 3), "`capa` debe ser el nombre de una capa, entre comillas")
+  expect_error(sig_rnc(2024, c("puente", "union")), "Falta indicar el argumento `capa`")
+  expect_error(sig_rnc(2024, NA_character_), "Falta indicar el argumento `capa`")
   # Nombres que traian la ayuda y la viñeta de las funciones anteriores
   expect_error(sig_rnc(2019, "runion"), "no es una opci\u00f3n v\u00e1lida")
   expect_error(sig_rnc(2019, "red_localidad"), "no es una opci\u00f3n v\u00e1lida")
 })
 
-test_that("`mapa` no distingue mayusculas, acentos, espacios ni guiones bajos", {
+test_that("`capa` no distingue mayusculas, acentos, espacios ni guiones bajos", {
   edicion <- rnc_edicion(2024)
   expect_identical(rnc_capa("puente", edicion), "puente")
   expect_identical(rnc_capa("PUENTE", edicion), "puente")
@@ -96,14 +105,14 @@ test_that("`mapa` no distingue mayusculas, acentos, espacios ni guiones bajos", 
 test_that("la capa de uniones se llama \"union\" en todas las ediciones", {
   expect_identical(rnc_capa("union", rnc_edicion(2014)), "union")
   expect_identical(rnc_capa("union", rnc_edicion(2025)), "union")
-  # El nombre del INEGI en 2025 no es una opcion: el error dice cual usar
-  for (year in c(2024, 2025)) {
+  # El nombre del INEGI desde 2025 no es una opcion: el error dice cual usar
+  for (year in c(2024, 2025, 2026)) {
     expect_error(
       sig_rnc(year, "union_p"),
-      "`mapa = \"union_p\"` es el nombre que el INEGI le da a la capa de uniones en 2025. En sig_rnc\\(\\) esa capa se llama \"union\" en todas las ediciones: usa mapa = \"union\""
+      "`capa = \"union_p\"` es el nombre que el INEGI le da a la capa de uniones desde 2025. En sig_rnc\\(\\) esa capa se llama \"union\" en todas las ediciones: usa capa = \"union\""
     )
   }
-  expect_error(sig_rnc(2025, "Union P"), "usa mapa = \"union\"")
+  expect_error(sig_rnc(2025, "Union P"), "usa capa = \"union\"")
   expect_identical(rnc_nombres_inegi("union"), c("union", "union_p"))
   expect_identical(rnc_nombres_inegi("puente"), "puente")
 })
@@ -119,16 +128,16 @@ test_that("una capa que no existe en la edicion se explica", {
 
 test_that("bases_importinegi() lista las ediciones de la Red Nacional de Caminos", {
   rnc <- bases_importinegi("sig_rnc")
-  expect_identical(nrow(rnc), 12L)
-  expect_identical(rnc$year, 2014:2025)
+  expect_identical(nrow(rnc), 13L)
+  expect_identical(rnc$year, 2014:2026)
   expect_identical(unique(rnc$proyecto), "sig_rnc")
   expect_identical(unique(rnc$base), "rnc")
   expect_true(all(is.na(rnc$modulo)))
   expect_identical(unique(rnc$cobertura), "nacional")
-  expect_identical(rnc$formato, rep(c("shp", "gpkg"), c(11L, 1L)))
+  expect_identical(rnc$formato, rep(c("shp", "gpkg"), c(11L, 2L)))
   expect_identical(rnc$descripcion[11], "Red Nacional de Caminos. RNC. 2024")
-  expect_equal(rnc$tamano_mb, c(152.1, 154.3, 187.5, 239.9, 380.7, 471, 492.9, 507.7, 564.4, 600.7, 686.5, 909.5))
-  # `tablas` son las capas, como se escriben en `mapa`
+  expect_equal(rnc$tamano_mb, c(152.1, 154.3, 187.5, 239.9, 380.7, 471, 492.9, 507.7, 564.4, 600.7, 686.5, 909.5, 1126.5))
+  # `tablas` son las capas, como se escriben en `capa`
   expect_identical(strsplit(rnc$tablas[rnc$year == 2025], ", ", fixed = TRUE)[[1]], rnc_vocabulario()$capa)
   expect_false(grepl("tred_localidad", rnc$tablas[rnc$year == 2014], fixed = TRUE))
   expect_false(any(grepl("union_p", rnc$tablas, fixed = TRUE)))
@@ -141,7 +150,7 @@ test_that("bases_importinegi() lista las ediciones de la Red Nacional de Caminos
   expect_identical(bases_importinegi("sig_rnc", 2024)$tablas, rnc$tablas[11])
   # Va despues del Marco Geoestadistico
   proyectos <- unique(bases_importinegi()$proyecto)
-  expect_identical(utils::tail(proyectos, 2), c("sig_mg", "sig_rnc"))
+  expect_identical(proyectos[match("sig_mg", proyectos) + 0:1], c("sig_mg", "sig_rnc"))
   expect_error(bases_importinegi("sig_caminos"), "Proyectos disponibles: .*\"sig_mg\", \"sig_rnc\"")
 })
 
@@ -167,12 +176,13 @@ test_that("descarga solo los archivos de la capa pedida", {
   expect_identical(despues$bytes - antes$bytes, 3000 + sum(capa$fin - capa$posicion))
   expect_lt(despues$bytes - antes$bytes, file.size(producto))
   # La capa, como la publica el INEGI
-  expect_identical(names(puentes), c("ID_PUENTE", "NOMBRE", "TIPO", "geometry"))
+  expect_identical(names(puentes), c("ID_PUENTE", "NOMBRE", "TIPO", "GEOMETRY"))
+  expect_identical(attr(puentes, "sf_column"), "GEOMETRY")
   expect_identical(puentes$NOMBRE, c("R\u00edo Lerma", "El Zapote", "Ca\u00f1ada"))
   expect_identical(Encoding(puentes$NOMBRE[1]), "UTF-8")
   expect_s3_class(sf::st_geometry(puentes), "sfc_POINT")
   expect_match(attr(puentes, "fuente"), "/geografia/caminos/2024/794551132166_s[.]zip$")
-  # El sistema de coordenadas es el que declara el archivo: no se transforma
+  # Las coordenadas son las que declara el archivo: no se transforman
   expect_true(sf::st_is_longlat(puentes))
   expect_equal(unname(sf::st_bbox(puentes)[c("xmin", "ymin")]), c(-99.3, 19.1))
 
@@ -216,7 +226,7 @@ test_that("con importinegi.cache = TRUE las capas se conservan entre sesiones", 
   expect_identical(descargas_sig(servidor)$solicitudes, antes)
 })
 
-test_that("al terminar describe el sistema de coordenadas del mapa, no el de las tablas", {
+test_that("al terminar describe las coordenadas de la capa, no las de las tablas", {
   servidor <- rnc_local()
   # De 2020 a 2024, el INEGI usa el nombre del sistema EPSG:6365
   mensajes <- mensajes_rnc(2024, "puente")
@@ -231,45 +241,49 @@ test_that("al terminar describe el sistema de coordenadas del mapa, no el de las
   expect_identical(sub("\n$", "", mensajes[length(mensajes)]), aviso_rnc)
   expect_identical(sf::st_crs(puentes)$epsg, 6365L)
   # Un solo aviso por llamada
-  expect_identical(sum(grepl("^Sistema de coordenadas", mensajes)), 1L)
-  # Las tablas sin geometria no tienen sistema de coordenadas
+  expect_identical(sum(grepl("proyecci\u00f3n cartogr\u00e1fica", mensajes)), 1L)
+  # Las tablas sin geometria no tienen coordenadas
   for (year in c(2014, 2024, 2025)) {
-    expect_false(any(grepl("Sistema de coordenadas", mensajes_rnc(year, "tarifas"))), info = year)
+    expect_false(any(grepl("proyecci\u00f3n cartogr\u00e1fica|coordenadas", mensajes_rnc(year, "tarifas"))), info = year)
   }
   # El aviso es un mensaje: se puede omitir
   expect_silent(suppressMessages(sig_rnc(2024, "puente")))
 })
 
-test_that("un mapa sin sistema de coordenadas declarado se devuelve sin el, con un aviso", {
+test_that("una capa sin coordenadas declaradas se devuelve sin ellas, con un aviso", {
   servidor <- rnc_local()
   leer <- marcogeo_leer
-  local_mocked_bindings(marcogeo_leer = function(shp) sf::st_set_crs(leer(shp), NA))
+  local_mocked_bindings(marcogeo_leer = function(shp, ...) sf::st_set_crs(leer(shp, ...), NA))
   mensajes <- testthat::capture_messages(puentes <- sig_rnc(2024, "puente"))
   esperar_un_mapa(puentes)
   expect_true(is.na(sf::st_crs(puentes)))
   expect_match(
     mensajes[length(mensajes)],
-    "no declara el sistema de coordenadas de este mapa: se devuelve sin \u00e9l. La secci\u00f3n \"Sistema de coordenadas\" de [?]sig_rnc"
+    "no declara las coordenadas de esta capa: se devuelve sin esa declaraci\u00f3n. La secci\u00f3n \"Proyeccion cartografica\" de [?]sig_rnc"
   )
 })
 
 # Valores ---------------------------------------------------------------------------------
 
-test_that("\"N/A\", \"N/D\" y \"NULL\" se devuelven como NA", {
+test_that("\"N/A\" y \"NULL\" se devuelven como NA y \"N/D\" se conserva", {
   servidor <- rnc_local()
   vial <- suppressMessages(sig_rnc(2024, "red_vial"))
   esperar_un_mapa(vial)
   expect_s3_class(sf::st_geometry(vial), "sfc_LINESTRING")
   expect_identical(
     names(vial),
-    c("ID_RED", "TIPO_VIAL", "NOMBRE", "ADMINISTRA", "JURISDI", "UNION_INI", "UNION_FIN", "LONGITUD", "geometry")
+    c("ID_RED", "TIPO_VIAL", "NOMBRE", "ADMINISTRA", "JURISDI", "UNION_INI", "UNION_FIN", "LONGITUD", "GEOMETRY")
   )
   # "N/A" en la administracion y la jurisdiccion de las calles, tambien con
   # minusculas y espacios
   expect_identical(vial$ADMINISTRA, c("Federal", NA, "Municipal", "Federal", NA, "Municipal"))
   expect_identical(vial$JURISDI, c("33", NA, "09", "33", NA, "09"))
-  # "N/D" en un nombre; dentro de un texto mas largo, la marca no cuenta
-  expect_identical(vial$NOMBRE, c("M\u00e9xico - Quer\u00e9taro", "Ni\u00f1os H\u00e9roes", NA, "M\u00e9xico - Quer\u00e9taro", "Ni\u00f1os H\u00e9roes", "Acceso N/A"))
+  # "N/D" (no disponible) se conserva como texto; "N/A" dentro de un texto mas
+  # largo no cuenta
+  expect_identical(
+    vial$NOMBRE,
+    c("M\u00e9xico - Quer\u00e9taro", "Ni\u00f1os H\u00e9roes", "N/D", "M\u00e9xico - Quer\u00e9taro", "Ni\u00f1os H\u00e9roes", "Acceso N/A")
+  )
   # El texto "NULL", como en todo el paquete
   expect_identical(vial$TIPO_VIAL, c("Carretera", "Calle", "Camino", NA, "Calle", "Camino"))
   # Las columnas conservan su tipo y las claves, sus ceros
@@ -279,16 +293,32 @@ test_that("\"N/A\", \"N/D\" y \"NULL\" se devuelven como NA", {
   expect_equal(vial$LONGITUD[2], 201)
 
   cruces <- suppressMessages(sig_rnc(2024, "transbordador"))
-  expect_identical(cruces$NOMBRE, c(NA, "Tlacojalpan", "Boca del R\u00edo"))
+  expect_identical(cruces$NOMBRE, c("N/D", "Tlacojalpan", "Boca del R\u00edo"))
   # En las tablas, en los shapefiles de 2014 y en el GeoPackage
-  expect_identical(suppressMessages(sig_rnc(2024, "tarifas"))$NOMBRE_ENT, c("Palmillas", NA))
+  expect_identical(suppressMessages(sig_rnc(2024, "tarifas"))$NOMBRE_ENT, c("Palmillas", "N/D"))
   expect_identical(suppressMessages(sig_rnc(2014, "red_vial"))$DESC_SUP, c("Asfalto", "Terracer\u00eda", NA))
   expect_identical(suppressMessages(sig_rnc(2025, "red_vial"))$ADMINISTRA, c("Federal", NA, "Municipal", "Federal"))
-  expect_identical(suppressMessages(sig_rnc(2025, "tarifas"))$NOMBRE_ENT, c("Palmillas", NA))
+  expect_identical(suppressMessages(sig_rnc(2025, "tarifas"))$NOMBRE_ENT, c("Palmillas", "N/D"))
   # Los identificadores de las maniobras prohibidas son texto
   maniobras <- suppressMessages(sig_rnc(2024, "maniobra_prohibida"))
   expect_identical(maniobras$ID_RED1, c("000000001", "000000002"))
   expect_identical(maniobras$ID_RED2, c("000000002", NA))
+})
+
+test_that("\"No Aplica\" tambien se devuelve como NA; \"No Disponible\" y \"Ninguno\" se conservan", {
+  servidor <- rnc_local()
+  expect_identical(rnc_marcas(), marcas_no_aplica())
+  leer <- rnc_leer_shp
+  local_mocked_bindings(rnc_leer_shp = function(...) {
+    datos <- leer(...)
+    datos$NOMBRE[1:3] <- c("No Aplica", "NO DISPONIBLE", "No aplica en este tramo")
+    datos$ADMINISTRA[1] <- "Ninguno"
+    datos
+  })
+  vial <- suppressMessages(sig_rnc(2024, "red_vial"))
+  esperar_un_mapa(vial)
+  expect_identical(vial$NOMBRE[1:3], c(NA, "NO DISPONIBLE", "No aplica en este tramo"))
+  expect_identical(vial$ADMINISTRA[1:2], c("Ninguno", NA))
 })
 
 # Tablas sin geometria -------------------------------------------------------------------
@@ -349,7 +379,7 @@ test_that("2014: capas en dos carpetas, con el nombre en la pagina de codigos de
   expect_message(vial <- sig_rnc(2014, "red_vial"), "pesa 132 MB \\(486 MB sin comprimir\\)")
   esperar_un_mapa(vial)
   # En 2014, la red vial tiene ademas la columna DESC_SUP
-  expect_identical(utils::tail(names(vial), 2), c("DESC_SUP", "geometry"))
+  expect_identical(utils::tail(names(vial), 2), c("DESC_SUP", "GEOMETRY"))
   expect_identical(vial$NOMBRE[1:2], c("M\u00e9xico - Quer\u00e9taro", "Ni\u00f1os H\u00e9roes"))
   # Los archivos se guardan con el nombre de la capa, en minusculas
   copia <- file.path(tempdir(), "importinegi", "rnc", "rnc_2014_red_vial.zip")
@@ -376,7 +406,7 @@ test_that("2016: capas en un zip guardado sin comprimir dentro del producto", {
   despues <- descargas_sig(servidor)
   esperar_un_mapa(localidades)
   # La clave de la localidad se llama CVE_GEO de 2014 a 2024 y conserva sus ceros
-  expect_identical(names(localidades), c("ID_LOC", "NOMBRE", "CVE_GEO", "geometry"))
+  expect_identical(names(localidades), c("ID_LOC", "NOMBRE", "CVE_GEO", "GEOMETRY"))
   expect_identical(localidades$CVE_GEO, c("090150001", "110200001"))
   expect_identical(localidades$NOMBRE, c("Ciudad de M\u00e9xico", "Le\u00f3n de los Aldama"))
   # Cuatro solicitudes parciales: el indice del producto, el encabezado del
@@ -554,8 +584,10 @@ test_that("2025: todas las capas estan en un GeoPackage, que se descarga una vez
   expect_identical(despues$solicitudes - antes$solicitudes, 1)
   expect_identical(despues$bytes - antes$bytes, file.size(producto))
   # La capa "union" es la que el INEGI llama union_p; la geometria se llama geom
-  expect_identical(names(uniones), c("ID_UNION", "CALIREPR", "geom"))
-  expect_identical(attr(uniones, "sf_column"), "geom")
+  # sf llama "geom" a la geometria del GeoPackage; la funcion la devuelve como
+  # en las demas ediciones
+  expect_identical(names(uniones), c("ID_UNION", "CALIREPR", "GEOMETRY"))
+  expect_identical(attr(uniones, "sf_column"), "GEOMETRY")
   expect_identical(uniones$ID_UNION, 1:5)
   expect_s3_class(sf::st_geometry(uniones), "sfc_POINT")
   expect_match(attr(uniones, "fuente"), "/geografia/caminos/2025/794551163030_gpk[.]zip$")
@@ -569,7 +601,7 @@ test_that("2025: todas las capas estan en un GeoPackage, que se descarga una vez
   expect_match(mensajes[1], "Usando la copia local del GeoPackage de 2025")
   esperar_un_mapa(localidades)
   # La clave de la localidad se llama CVEGEO en 2025
-  expect_identical(names(localidades), c("ID_LOC", "NOMBRE", "CVEGEO", "geom"))
+  expect_identical(names(localidades), c("ID_LOC", "NOMBRE", "CVEGEO", "GEOMETRY"))
   expect_identical(localidades$CVEGEO, c("090150001", "110200001"))
   vial <- suppressMessages(sig_rnc(2025, "red_vial"))
   esperar_un_mapa(vial)

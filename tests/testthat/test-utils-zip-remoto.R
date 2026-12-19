@@ -154,11 +154,13 @@ test_that("zip_remoto_indice() se detiene si el archivo no existe o el servidor 
   # El INEGI responde 200 con una pagina HTML cuando el archivo no existe
   expect_error(
     zip_remoto_indice(ruta_producto("no_existe_s.zip")),
-    "respondi\u00f3 con el c\u00f3digo 200 a la descarga parcial de .*no_existe_s[.]zip"
+    "El INEGI no tiene publicado el archivo .*no_existe_s[.]zip"
   )
   expect_error(zip_remoto_indice("/datos/404.zip"), "c\u00f3digo 404 a la descarga parcial")
   # Servidor que no atiende la cabecera Range: responde con el archivo completo
-  expect_error(zip_remoto_indice("/datos/muestra_dbf.zip"), "c\u00f3digo 200 a la descarga parcial")
+  error <- tryCatch(zip_remoto_indice("/datos/muestra_dbf.zip"), error = function(e) e)
+  expect_s3_class(error, "importinegi_sin_parcial")
+  expect_match(conditionMessage(error), "c\u00f3digo 200 a la descarga parcial")
 })
 
 test_that("zip_remoto_entrada() descarga solo una parte del zip remoto", {
@@ -187,16 +189,57 @@ test_that("zip_remoto_entrada() descarga solo una parte del zip remoto", {
   expect_silent(zip_remoto_entrada(url, entrada, destino, silencioso = TRUE))
 })
 
-test_that("zip_remoto_entrada() no descarga por separado un archivo comprimido", {
+test_that("zip_remoto_entrada() descarga y descomprime un archivo comprimido", {
   servidor <- zip_local()
-  url <- "/contenidos/descargadenue/MGdescarga/MGN2025/2025_1_00_MUN.zip"
+  local_mocked_bindings(zip_tamano_cola = function() 400)
+  # El Marco Geoestadistico 2026 comprime el zip de cada entidad dentro del producto
+  url <- ruta_producto("794551207543_s.zip")
   indice <- zip_remoto_indice(url)
-  entrada <- indice[indice$nombre == "2025_1_00_MUN.shp", ]
-  expect_identical(entrada$metodo, 8)
-  expect_error(
-    zip_remoto_entrada(url, entrada, withr::local_tempfile()),
-    "2025_1_00_MUN[.]shp est\u00e1 comprimido dentro de 2025_1_00_MUN[.]zip"
+  expect_true(all(indice$metodo == 8))
+  entrada <- indice[indice$nombre == "06_colima.zip", ]
+  destino <- file.path(withr::local_tempdir(), "sub", "colima.zip")
+  antes <- descargas_sig(servidor)
+  expect_message(
+    resultado <- zip_remoto_entrada(url, entrada, destino),
+    "Descargando 06_colima[.]zip \\(.*es una parte de 794551207543_s[.]zip\\)"
   )
+  despues <- descargas_sig(servidor)
+  expect_identical(resultado, destino)
+  # Una sola solicitud: el tramo que ocupa el archivo, con su encabezado
+  expect_identical(despues$solicitudes - antes$solicitudes, 1)
+  expect_identical(despues$bytes - antes$bytes, entrada$fin - entrada$posicion)
+  expect_lt(despues$bytes - antes$bytes, entrada$tamano)
+  # Lo descargado es identico al archivo que contiene el producto, ya descomprimido
+  carpeta <- withr::local_tempdir()
+  utils::unzip(muestra("sig/producto_794551207543_s.zip"), files = "06_colima.zip", exdir = carpeta)
+  expect_identical(unname(tools::md5sum(destino)), unname(tools::md5sum(file.path(carpeta, "06_colima.zip"))))
+  expect_identical(file.size(destino), entrada$tamano)
+  expect_true(es_zip(destino))
+  # No queda nada mas en la carpeta
+  expect_identical(list.files(dirname(destino)), "colima.zip")
+  expect_silent(zip_remoto_entrada(url, entrada, destino, silencioso = TRUE))
+  # Un metodo de compresion que R no abre se reporta antes de descargar
+  entrada$metodo <- 9
+  antes <- descargas_sig(servidor)
+  expect_error(
+    zip_remoto_entrada(url, entrada, destino),
+    "R no puede descomprimir \"06_colima[.]zip\" de 794551207543_s[.]zip: el INEGI lo comprimi\u00f3 con Deflate64"
+  )
+  expect_identical(descargas_sig(servidor)$solicitudes, antes$solicitudes)
+})
+
+test_that("zip_remoto_entrada() se detiene si el archivo comprimido llega da\u00f1ado", {
+  servidor <- zip_local()
+  url <- ruta_producto("794551207543_s.zip")
+  entrada <- zip_remoto_indice(url)[2, ]
+  # El indice dice que el archivo mide mas de lo que resulta al descomprimirlo
+  entrada$tamano <- entrada$tamano + 10
+  destino <- file.path(withr::local_tempdir(), "colima.zip")
+  expect_error(
+    zip_remoto_entrada(url, entrada, destino, silencioso = TRUE),
+    "La descarga de 06_colima[.]zip qued\u00f3 incompleta[.] Intenta de nuevo[.]"
+  )
+  expect_identical(list.files(dirname(destino)), character())
 })
 
 test_that("zip_remoto_entrada() comprueba que el indice corresponda al contenido", {
@@ -469,4 +512,79 @@ test_that("zip_fuente_remota() se detiene si el archivo no existe", {
   expect_error(zip_fuente_remota("/datos/403.zip", completo), "respondi\u00f3 con el c\u00f3digo 403")
   expect_false(file.exists(completo))
   expect_false(file.exists(paste0(completo, ".parcial")))
+})
+
+# El servidor no acepta la descarga parcial (H-20, regla D-7) ---------------------------
+
+test_that("zip_largo_rango() cuenta los bytes de un rango", {
+  expect_identical(zip_largo_rango("0-99"), 100)
+  expect_identical(zip_largo_rango("-66000"), 66000)
+  expect_identical(zip_largo_rango("3000000000-3000000029"), 30)
+})
+
+test_that("si el servidor env\u00eda m\u00e1s que el tramo pedido, la transferencia se corta sin recibir el archivo", {
+  servidor <- zip_local()
+  atender_rango(servidor, FALSE)
+  producto <- muestra("sig/producto_889463526636_s.zip")
+  antes <- descargas_sig(servidor)
+  # Se piden 100 bytes y el servidor responde con el producto completo
+  error <- tryCatch(zip_remoto_solicitar(inegi_url(ruta_producto("889463526636_s.zip")), "0-99"), error = function(e) e)
+  expect_s3_class(error, "importinegi_sin_parcial")
+  expect_match(conditionMessage(error), "El servidor del INEGI no acept\u00f3 la descarga parcial de .*889463526636_s.zip")
+  despues <- descargas_sig(servidor)
+  # Una sola solicitud, sin reintentos
+  expect_identical(despues$solicitudes - antes$solicitudes, 1)
+})
+
+test_that("zip_fuente_remota() avisa antes, con el tama\u00f1o, y descarga el producto completo al disco", {
+  servidor <- zip_local()
+  atender_rango(servidor, FALSE)
+  testthat::local_mocked_bindings(zip_tamano_cola = function() 600)
+  producto <- muestra("sig/producto_889463526636_s.zip")
+  completo <- file.path(withr::local_tempdir(), "descargas", "889463526636_s.zip")
+  mensajes <- testthat::capture_messages(
+    fuente <- zip_fuente_remota(ruta_producto("889463526636_s.zip"), completo, tamano = "2.9 GB")
+  )
+  # El aviso sale antes de la descarga
+  expect_identical(
+    mensajes[1],
+    "El servidor del INEGI no acept\u00f3 la descarga parcial de 889463526636_s.zip: se descarga el archivo completo (2.9 GB), que se conserva durante esta sesi\u00f3n de R.\n"
+  )
+  expect_match(mensajes[2], "Descargando 889463526636_s.zip \\(2.9 GB\\)")
+  expect_identical(fuente$tipo, "local")
+  expect_true(fuente$completa)
+  expect_true(fuente$avisado)
+  expect_identical(unname(tools::md5sum(completo)), unname(tools::md5sum(producto)))
+  expect_false(file.exists(paste0(completo, ".parcial")))
+})
+
+test_that("zip_local_entrada() copia un archivo de un zip en disco, comprimido o sin comprimir", {
+  producto <- muestra("sig/producto_889463526636_s.zip")
+  indice <- zip_indice_local(producto)
+  destino <- file.path(withr::local_tempdir(), "partes", "06_colima.zip")
+  zip_local_entrada(producto, indice[2, ], destino)
+  expect_true(zip_completo(destino))
+  expect_identical(file.size(destino), indice$comprimido[2])
+  expect_false(file.exists(paste0(destino, ".parcial")))
+  # Un archivo comprimido se copia descomprimido
+  producto <- muestra("sig/producto_794551207543_s.zip")
+  indice <- zip_indice_local(producto)
+  expect_identical(indice$metodo[2], 8)
+  destino <- file.path(withr::local_tempdir(), "partes", "06_colima.zip")
+  zip_local_entrada(producto, indice[2, ], destino)
+  expect_true(zip_completo(destino))
+  expect_identical(file.size(destino), indice$tamano[2])
+  carpeta <- withr::local_tempdir()
+  utils::unzip(producto, files = "06_colima.zip", exdir = carpeta)
+  expect_identical(unname(tools::md5sum(destino)), unname(tools::md5sum(file.path(carpeta, "06_colima.zip"))))
+  expect_identical(list.files(dirname(destino)), "06_colima.zip")
+  # Si no mide lo que dice el indice, se reporta y no queda nada
+  falsa <- indice[2, ]
+  falsa$tamano <- falsa$tamano + 10
+  otro <- file.path(withr::local_tempdir(), "06_colima.zip")
+  expect_error(
+    zip_local_entrada(producto, falsa, otro),
+    "No se pudo copiar 06_colima[.]zip de producto_794551207543_s[.]zip: el archivo est\u00e1 incompleto"
+  )
+  expect_identical(list.files(dirname(otro)), character())
 })

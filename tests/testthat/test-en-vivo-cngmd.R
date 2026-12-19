@@ -8,8 +8,8 @@
 # registro de la ejecucion lo que encontraron.
 
 # Columna con la clave del municipio de una tabla, o NA.
-clave_municipio <- function(tabla) {
-  columnas <- gobierno_columnas_clave(tabla)$municipio
+clave_municipio <- function(tabla, modulo = NULL) {
+  columnas <- gobierno_columnas_clave(tabla, "cngmd", modulo)$municipio
   if (length(columnas) == 0) NA_character_ else columnas[1]
 }
 
@@ -33,7 +33,7 @@ test_that("EN VIVO: cngmd() lee el tema mas peque\u00f1o de cada modulo y edicio
       next
     }
     contenido <- gobierno_contenido(ruta_cache(tema$url), tema$formato)
-    claves <- vapply(tablas, clave_municipio, character(1))
+    claves <- vapply(tablas, clave_municipio, character(1), modulo = tema$modulo)
     siglas <- unlist(lapply(tablas, con_siglas))
     cat("[en vivo] ", etiqueta, " (", tema$tamano, ", ", tema$formato, "): ", length(tablas), " tablas (",
         paste(utils::head(names(tablas), 4), collapse = ", "), if (length(tablas) > 4) ", ...", "); filas de ",
@@ -48,6 +48,10 @@ test_that("EN VIVO: cngmd() lee el tema mas peque\u00f1o de cada modulo y edicio
     }
 
     expect_gt(length(tablas), 0)
+    # Regla C-2: los nombres de las columnas se devuelven en mayusculas
+    nombres <- unlist(lapply(tablas, names), use.names = FALSE)
+    expect_identical(nombres, toupper(nombres), info = paste(etiqueta, "columnas que no estan en mayusculas"))
+    expect_named(attr(tablas, "indice"), c("TABLA", "CONTENIDO"))
     expect_false(any(grepl("_cng[a-z]+[0-9]+$", names(tablas))), info = etiqueta)
     expect_identical(anyDuplicated(names(tablas)), 0L, info = etiqueta)
     for (nombre in names(tablas)[!is.na(claves)]) {
@@ -58,14 +62,16 @@ test_that("EN VIVO: cngmd() lee el tema mas peque\u00f1o de cada modulo y edicio
     texto <- as.character(unlist(lapply(tablas, function(tabla) unlist(tabla[vapply(tabla, is.character, logical(1))], use.names = FALSE))))
     expect_true(all(validUTF8(texto)), info = paste(etiqueta, "texto que no es UTF-8"))
     expect_false(any(texto %in% "NA"), info = paste(etiqueta, "queda la sigla NA"))
+    expect_false(any(toupper(trimws(texto)) %in% c("N/A", "NO APLICA")), info = paste(etiqueta, "queda una marca de no aplica"))
+    expect_false(any(!is.na(texto) & trimws(texto) == ""), info = paste(etiqueta, "queda una celda de solo espacios"))
 
     indice <- attr(tablas, "indice")
-    expect_identical(indice$tabla, names(tablas), info = etiqueta)
+    expect_identical(indice$TABLA, names(tablas), info = etiqueta)
     if (tema$year >= 2021) {
-      expect_false(all(is.na(indice$contenido)), info = paste(etiqueta, "indice sin contenido"))
-      if (anyNA(indice$contenido)) {
+      expect_false(all(is.na(indice$CONTENIDO)), info = paste(etiqueta, "indice sin contenido"))
+      if (anyNA(indice$CONTENIDO)) {
         cat("[en vivo] ", etiqueta, " tablas que el indice no describe: ",
-            paste(indice$tabla[is.na(indice$contenido)], collapse = ", "), "\n", sep = "")
+            paste(indice$TABLA[is.na(indice$CONTENIDO)], collapse = ", "), "\n", sep = "")
       }
       diccionario <- tryCatch(suppressMessages(cngmd(tema$year, tema$modulo, tema$base, tabla = "diccionario")),
                               error = function(e) e)
@@ -83,10 +89,10 @@ test_that("EN VIVO: cngmd() lee el tema mas peque\u00f1o de cada modulo y edicio
         }
       }
       if (!inherits(diccionario, "error")) {
-        ajenas <- setdiff(unique(diccionario$tabla), names(tablas))
+        ajenas <- setdiff(unique(diccionario$TABLA), names(tablas))
         expect_identical(ajenas, character(), info = paste(etiqueta, "diccionario sin tabla"))
         cat("[en vivo] ", etiqueta, " diccionario: ", nrow(diccionario), " variables de ",
-            length(unique(diccionario$tabla)), " tablas; columnas: ", paste(names(diccionario), collapse = ", "), "\n", sep = "")
+            length(unique(diccionario$TABLA)), " tablas; columnas: ", paste(names(diccionario), collapse = ", "), "\n", sep = "")
       }
     }
   }
@@ -112,26 +118,28 @@ test_that("EN VIVO: los temas de los ejemplos tienen la forma documentada", {
   expect_identical(names(ayuntamientos)[24], "m1s1p19b")
   sindicas <- ayuntamientos$m1s1p3
   describir_tabla("2025 ayuntamientos m1s1p3", sindicas)
-  expect_true(all(c("cvegeo", "cve_ent", "cve_mun") %in% names(sindicas)))
-  expect_true(all(grepl("^[0-9]{2}$", sindicas$cve_ent)) && all(grepl("^[0-9]{3}$", sindicas$cve_mun)))
+  expect_true(all(c("CVEGEO", "CVE_ENT", "CVE_MUN") %in% names(sindicas)))
+  expect_true(all(grepl("^[0-9]{2}$", sindicas$CVE_ENT)) && all(grepl("^[0-9]{3}$", sindicas$CVE_MUN)))
   indice <- attr(ayuntamientos, "indice")
-  expect_match(indice$contenido[indice$tabla == "m1s1p3"], "^Personas s\u00edndicas")
+  expect_match(indice$CONTENIDO[indice$TABLA == "m1s1p3"], "^Personas s\u00edndicas")
   siglas <- lapply(ayuntamientos, con_siglas)
-  cat("[en vivo] 2025 ayuntamientos: municipios en m1s1p1 = ", length(unique(ayuntamientos$m1s1p1$cvegeo)),
+  cat("[en vivo] 2025 ayuntamientos: municipios en m1s1p1 = ", length(unique(ayuntamientos$m1s1p1$CVEGEO)),
       "; tablas con columnas de texto por NSS, ND o NP: ", sum(lengths(siglas) > 0), " de 24; en m1s1p3: ",
       paste(siglas$m1s1p3, collapse = ", "), "\n", sep = "")
 
   jalisco <- suppressMessages(cngmd(2025, "ayuntamiento", "ayuntamientos", tabla = "m1s1p3", estado = "Jalisco"))
-  expect_identical(unique(substr(jalisco$cvegeo, 1, 2)), "14")
-  expect_identical(nrow(jalisco), sum(sindicas$cve_ent == "14"))
+  expect_identical(unique(substr(jalisco$CVEGEO, 1, 2)), "14")
+  expect_identical(nrow(jalisco), sum(sindicas$CVE_ENT == "14"))
 
   catalogos <- suppressMessages(cngmd(2025, "ayuntamiento", "ayuntamientos", tabla = "catalogos"))
   expect_true("sexo_i" %in% names(catalogos))
-  codificadas <- intersect(names(sindicas), names(catalogos))
+  # Los catalogos se llaman como su columna, en minusculas; las columnas van en mayusculas
+  codificadas <- names(catalogos)[toupper(names(catalogos)) %in% names(sindicas)]
+  expect_gt(length(codificadas), 0)
   cat("[en vivo] 2025 ayuntamientos: ", length(catalogos), " catalogos (", paste(utils::head(names(catalogos), 8), collapse = ", "),
       ", ...); variables de m1s1p3 con catalogo: ", paste(codificadas, collapse = ", "), "\n", sep = "")
   for (variable in codificadas) {
-    expect_identical(class(sindicas[[variable]]), class(catalogos[[variable]][[1]]), info = variable)
+    expect_identical(class(sindicas[[toupper(variable)]]), class(catalogos[[variable]][[1]]), info = variable)
   }
 
   # El tema tambien se elige con el nombre de su archivo
@@ -142,11 +150,116 @@ test_that("EN VIVO: los temas de los ejemplos tienen la forma documentada", {
   # Agua potable de 2011: solo en DBF
   agua <- suppressMessages(cngmd(2011, "agua"))
   cat("[en vivo] 2011 agua (DBF): ", length(agua), " tablas (", paste(names(agua), collapse = ", "), "); clave: ",
-      paste(unique(vapply(agua, clave_municipio, character(1))), collapse = ", "), "\n", sep = "")
+      paste(unique(vapply(agua, clave_municipio, character(1), modulo = "agua")), collapse = ", "), "\n", sep = "")
   expect_gt(length(agua), 0)
   for (nombre in names(agua)) {
     vacias <- sum(rowSums(!is.na(agua[[nombre]])) == 0)
     cat("[en vivo] 2011 agua ", nombre, ": ", nrow(agua[[nombre]]), " filas (", vacias, " vacias) x ", ncol(agua[[nombre]]),
         " columnas: ", paste(utils::head(names(agua[[nombre]]), 8), collapse = ", "), "\n", sep = "")
   }
+})
+
+test_that("EN VIVO: en agua y residuos, la clave del municipio se reconoce y `estado` filtra", {
+  en_vivo()
+  # 2011 (DBF): la clave se llama FOLIO...; una tabla la guarda como numero
+  agua <- suppressMessages(cngmd(2011, "agua"))
+  claves <- vapply(agua, clave_municipio, character(1), modulo = "agua")
+  expect_false(anyNA(claves))
+  expect_true(all(grepl("^FOLIO", claves)))
+  for (nombre in names(agua)) {
+    valores <- agua[[nombre]][[claves[[nombre]]]]
+    expect_true(all(is.na(valores) | grepl("^[0-9]{5}$", valores)), info = nombre)
+  }
+  expect_no_message(colima <- cngmd(2011, "agua", estado = "Colima"), message = "Sin clave")
+  filas <- vapply(colima, nrow, integer(1))
+  cat("[en vivo] 2011 agua, Colima: filas de ", min(filas), " a ", max(filas), " en ", length(colima), " tablas\n", sep = "")
+  expect_true(all(filas < vapply(agua, nrow, integer(1))))
+  for (nombre in names(colima)) {
+    expect_true(all(substr(colima[[nombre]][[claves[[nombre]]]], 1, 2) == "06"), info = nombre)
+  }
+
+  # Acentos de los DBF de 2011: ya no quedan los signos de las conversiones equivocadas
+  texto <- unlist(lapply(agua, function(tabla) unlist(tabla[vapply(tabla, is.character, logical(1))], use.names = FALSE)))
+  raros <- sum(grepl("[\u221e\u2014\u2022\u201d\u2021\u00a5\u00b5\u00c3\u00c2]", texto))
+  cat("[en vivo] 2011 agua: celdas con letras fuera de ASCII = ", sum(grepl("[^ -~]", texto)), "; con signos de conversiones equivocadas = ", raros, "\n", sep = "")
+  expect_lt(raros, 40)
+  expect_true(any(grepl("L\u00c1ZARO C\u00c1RDENAS", texto)))
+  expect_true(any(grepl("COMISI\u00d3N", texto)))
+  expect_true(any(grepl("[0-9]\u00b0[0-9]+\u00b4", texto)))
+
+  # 2021 (folio como numero en el archivo) y 2023 (mnpio)
+  for (year in c(2021, 2023)) {
+    tema <- paste0("administracion_cngmd", year)
+    todas <- suppressMessages(cngmd(year, "agua", tema))
+    jalisco <- suppressMessages(cngmd(year, "agua", tema, estado = "Jalisco"))
+    claves <- vapply(todas, clave_municipio, character(1), modulo = "agua")
+    cat("[en vivo] ", year, " agua ", tema, ": clave ", paste(unique(claves), collapse = ", "), "; Jalisco: ",
+        paste(names(jalisco), vapply(jalisco, nrow, integer(1)), sep = "=", collapse = ", "), "\n", sep = "")
+    expect_false(anyNA(claves))
+    for (nombre in names(todas)) {
+      expect_type(todas[[nombre]][[claves[[nombre]]]], "character")
+      valores <- todas[[nombre]][[claves[[nombre]]]]
+      expect_true(all(is.na(valores) | grepl("^[0-9]{5}$", valores)), info = paste(year, nombre))
+      expect_true(all(substr(jalisco[[nombre]][[claves[[nombre]]]], 1, 2) == "14"), info = paste(year, nombre))
+      expect_lt(nrow(jalisco[[nombre]]), nrow(todas[[nombre]]))
+    }
+  }
+})
+
+test_that("EN VIVO: las tablas de residuos de 2019 con coma decimal se leen como numeros", {
+  en_vivo()
+  for (identificador in gobierno_tablas_coma()) {
+    partes <- strsplit(identificador, "/", fixed = TRUE)[[1]]
+    tabla <- suppressMessages(cngmd(2019, "residuos", partes[3], tabla = partes[4]))
+    numericas <- vapply(tabla, is.numeric, logical(1))
+    con_coma <- names(tabla)[vapply(tabla, function(x) is.character(x) && any(grepl("^-?[0-9]+,[0-9]+$", x)), logical(1))]
+    cat("[en vivo] 2019 ", partes[4], ": ", nrow(tabla), " x ", ncol(tabla), "; columnas numericas = ", sum(numericas),
+        "; de texto con algun numero con coma: ", paste(con_coma, collapse = ", "), "\n", sep = "")
+    expect_true(all(con_coma %in% "SD_N_IN"), info = partes[4])
+    if ("LATITUD" %in% names(tabla)) {
+      expect_type(tabla$LATITUD, "double")
+      cat("[en vivo] 2019 ", partes[4], ": latitud de ", min(tabla$LATITUD, na.rm = TRUE), " a ", max(tabla$LATITUD, na.rm = TRUE),
+          "; longitud de ", min(tabla$LONGITUD, na.rm = TRUE), " a ", max(tabla$LONGITUD, na.rm = TRUE), "\n", sep = "")
+      # El centro del pais queda entre los paralelos 14 y 33 y los meridianos 86 y 119 oeste
+      expect_true(stats::median(tabla$LATITUD, na.rm = TRUE) > 14 && stats::median(tabla$LATITUD, na.rm = TRUE) < 33, info = partes[4])
+      expect_true(stats::median(tabla$LONGITUD, na.rm = TRUE) < -86 && stats::median(tabla$LONGITUD, na.rm = TRUE) > -119, info = partes[4])
+    }
+  }
+})
+
+test_that("EN VIVO: el archivo cortado de 2019 da una advertencia en espa\u00f1ol", {
+  en_vivo()
+  expect_warning(
+    fallecidos <- suppressMessages(cngmd(2019, "seguridad", "falleci_func_policial", tabla = "fallpoed")),
+    "El archivo de la tabla \"fallpoed\" termina con un registro incompleto"
+  )
+  cat("[en vivo] 2019 fallpoed: ", nrow(fallecidos), " x ", ncol(fallecidos), "\n", sep = "")
+  expect_identical(dim(fallecidos), c(12211L, 21L))
+})
+
+test_that("EN VIVO: los catalogos y el diccionario usan los nombres de las columnas, en mayusculas", {
+  en_vivo()
+  tablas <- suppressMessages(cngmd(2025, "ayuntamiento", "ayuntamientos"))
+  catalogos <- suppressMessages(cngmd(2025, "ayuntamiento", "ayuntamientos", tabla = "catalogos"))
+  diccionario <- suppressMessages(cngmd(2025, "ayuntamiento", "ayuntamientos", tabla = "diccionario"))
+  columnas <- unique(unlist(lapply(tablas, names), use.names = FALSE))
+  expect_identical(columnas, toupper(columnas))
+  # Los catalogos conservan su nombre en minusculas; sus columnas van en mayusculas
+  expect_identical(names(catalogos), tolower(names(catalogos)))
+  de_catalogos <- unlist(lapply(catalogos, names), use.names = FALSE)
+  expect_identical(de_catalogos, toupper(de_catalogos))
+  # Cada catalogo trae la columna que describe, con el mismo nombre que en las tablas
+  con_su_columna <- vapply(names(catalogos), function(nombre) toupper(nombre) %in% names(catalogos[[nombre]]), logical(1))
+  en_tablas <- toupper(names(catalogos)) %in% columnas
+  cat("[en vivo] 2025 ayuntamientos: ", length(catalogos), " catalogos; con su columna: ", sum(con_su_columna),
+      "; cuya columna esta en alguna tabla: ", sum(en_tablas), "\n", sep = "")
+  expect_gt(sum(con_su_columna & en_tablas), 0)
+  # El diccionario lista las variables con el nombre que tienen en las tablas
+  expect_identical(names(diccionario)[1:2], c("TABLA", "COLUMNA"))
+  expect_identical(diccionario$COLUMNA, toupper(diccionario$COLUMNA))
+  en_su_tabla <- vapply(seq_len(nrow(diccionario)), function(i) {
+    diccionario$COLUMNA[i] %in% names(tablas[[diccionario$TABLA[i]]])
+  }, logical(1))
+  cat("[en vivo] 2025 ayuntamientos: ", nrow(diccionario), " variables en el diccionario; en su tabla: ", sum(en_su_tabla), "\n", sep = "")
+  expect_gt(mean(en_su_tabla), 0.95)
 })

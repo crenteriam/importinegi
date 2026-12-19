@@ -4,8 +4,9 @@
 #
 # La forma de los archivos se reviso el 24 y el 27 de noviembre de 2026 en el
 # indice de los zip de las 26 ediciones, en los encabezados de sus DBF y en sus
-# archivos .prj, sin descargar los productos. Estas pruebas leen los mapas
-# completos y comprueban lo que quedo por confirmar:
+# archivos .prj, sin descargar los productos; la edicion 2026, que el INEGI
+# publico el 15 de diciembre de 2026, se reviso el 18 de diciembre. Estas
+# pruebas leen los mapas completos y comprueban lo que quedo por confirmar:
 #
 #   - que cada llamada devuelve un solo mapa: un objeto de clase sf;
 #   - que el texto llega como UTF-8 valido con la codificacion que elige la
@@ -25,13 +26,13 @@
 # edicion mas reciente, las entidades de Colima de las diez ediciones de la
 # descarga por capa, un producto completo (1995) y un producto por entidad
 # (febrero de 2018); cerca de 110 MB de descarga. La opcion marcogeo_completo
-# del flujo lee todos los mapas de las 26 ediciones (cerca de 2.2 GB); no corre
+# del flujo lee todos los mapas de las 27 ediciones (cerca de 2.5 GB); no corre
 # en los pull requests.
 
 marcogeo_completo <- function() {
   skip_if_not(
     identical(Sys.getenv("IMPORTINEGI_MARCOGEO_COMPLETO"), "true"),
-    "Las 26 ediciones completas solo corren con IMPORTINEGI_MARCOGEO_COMPLETO=true"
+    "Las 27 ediciones completas solo corren con IMPORTINEGI_MARCOGEO_COMPLETO=true"
   )
 }
 
@@ -62,7 +63,7 @@ proyeccion_documentada <- function(year, mapa) {
   }
 }
 
-# Aviso del sistema de coordenadas que corresponde a cada mapa, segun la
+# Aviso de la proyeccion cartografica que corresponde a cada capa, segun la
 # ayuda: el final del mensaje. NULL en los mapas sin archivo de proyeccion.
 aviso_documentado <- function(year, mapa) {
   proyeccion <- proyeccion_documentada(year, mapa)
@@ -74,16 +75,16 @@ aviso_documentado <- function(year, mapa) {
   }
   # Conica Conforme de Lambert: ITRF92 hasta 2014, salvo las AGEB urbanas de 2000
   if (year <= 2014 && !(year == 2000 && mapa == "ageb_urbana")) {
-    "C\u00f3nica Conforme de Lambert (en metros), datum ITRF92. Equivale a EPSG:6362."
+    "C\u00f3nica Conforme de Lambert (en metros), con datum ITRF92. Equivale a EPSG:6362."
   } else {
-    "C\u00f3nica Conforme de Lambert (en metros), datum ITRF2008. Equivale a EPSG:6372."
+    "C\u00f3nica Conforme de Lambert (en metros), con datum ITRF2008. Equivale a EPSG:6372."
   }
 }
 
 # Comprueba un mapa descargado y lo describe en el registro de la ejecucion.
 # `clave` es la entidad pedida, si se pidio una en la descarga por capa o por
 # entidad: todas las filas deben ser suyas. `aviso` es el final del aviso del
-# sistema de coordenadas que documenta la ayuda (ver aviso_documentado()).
+# de la proyeccion cartografica que documenta la ayuda (ver aviso_documentado()).
 revisar_mapa <- function(etiqueta, resultado, proyeccion, clave = NULL, aviso = NULL) {
   mapa <- resultado$mapa
   # Siempre un solo mapa
@@ -95,8 +96,17 @@ revisar_mapa <- function(etiqueta, resultado, proyeccion, clave = NULL, aviso = 
   texto <- names(datos)[vapply(datos, is.character, logical(1))]
   validos <- vapply(datos[texto], function(x) all(validUTF8(x)), logical(1))
   expect_true(all(validos), info = paste(etiqueta, "texto no valido en:", paste(texto[!validos], collapse = ", ")))
-  # El texto "NULL" llega como NA
-  expect_false(any(vapply(datos[texto], function(x) any(x == "NULL", na.rm = TRUE), logical(1))), info = etiqueta)
+  # El texto "NULL" y las marcas de "no aplica" llegan como NA
+  quedan <- vapply(datos[texto], function(x) {
+    any(toupper(trimws(x[!is.na(x) & validUTF8(x)])) %in% c("NULL", marcas_no_aplica()))
+  }, logical(1))
+  expect_false(any(quedan), info = paste(etiqueta, "marcas en:", paste(texto[quedan], collapse = ", ")))
+  # Un solo tipo de geometria, tambien cuando se combinan entidades
+  expect_false(inherits(sf::st_geometry(mapa), "sfc_GEOMETRY"), info = paste(etiqueta, "geometria mezclada"))
+  # Regla C-2: la columna de geometria se llama GEOMETRY y las demas columnas
+  # van en mayusculas, como las publica el INEGI
+  expect_identical(attr(mapa, "sf_column"), "GEOMETRY", info = etiqueta)
+  expect_identical(names(mapa), toupper(names(mapa)), info = paste(etiqueta, "columnas que no estan en mayusculas"))
   con_acento <- unique(unlist(lapply(datos[texto], function(x) utils::head(grep("[^ -~]", x, value = TRUE), 2))))
 
   crs <- sf::st_crs(mapa)
@@ -113,14 +123,18 @@ revisar_mapa <- function(etiqueta, resultado, proyeccion, clave = NULL, aviso = 
     }
     expect_true(caja[["xmin"]] > 900000 && caja[["xmax"]] < 4200000 && caja[["ymin"]] > 300000 && caja[["ymax"]] < 2500000, info = etiqueta)
   }
-  # Un solo aviso del sistema de coordenadas, que corresponde al mapa
-  avisos <- sub("\n$", "", grep("^Sistema de coordenadas del mapa: ", resultado$mensajes, value = TRUE))
+  # Un solo aviso de la proyeccion cartografica, que corresponde a la capa
+  avisos <- sub("\n$", "", grep("^Proyecci\u00f3n cartogr\u00e1fica de la capa: |^La capa no tiene proyecci\u00f3n cartogr\u00e1fica: ", resultado$mensajes, value = TRUE))
   if (proyeccion == "ninguna") {
     expect_length(avisos, 0)
   } else {
     expect_length(avisos, 1)
-    tipo <- if (proyeccion == "geograficas") "geogr\u00e1ficas (longitud y latitud, en grados)" else "C\u00f3nica Conforme de Lambert (en metros)"
-    expect_match(avisos, paste0("Sistema de coordenadas del mapa: ", tipo, ", datum "), fixed = TRUE, info = etiqueta)
+    inicio <- if (proyeccion == "geograficas") {
+      "La capa no tiene proyecci\u00f3n cartogr\u00e1fica: sus coordenadas son geogr\u00e1ficas (longitud y latitud, en grados), con datum "
+    } else {
+      "Proyecci\u00f3n cartogr\u00e1fica de la capa: C\u00f3nica Conforme de Lambert (en metros), con datum "
+    }
+    expect_true(all(startsWith(avisos, inicio)), info = paste(etiqueta, "aviso:", paste(avisos, collapse = " | ")))
     if (!is.null(aviso)) {
       expect_true(all(endsWith(avisos, aviso)), info = paste(etiqueta, "aviso:", paste(avisos, collapse = " | ")))
     }
@@ -159,7 +173,7 @@ test_that("EN VIVO: descarga por capa, todos los mapas de Colima en la edicion m
   expect_length(mapas, 16L)
   for (mapa in mapas) {
     etiqueta <- paste(marcogeo_nombre_edicion(edicion), mapa, "Colima")
-    resultado <- mapa_en_vivo(edicion$year, mapa, estado = "Colima")
+    resultado <- mapa_en_vivo(edicion$year, mapa, estado = "Colima", version = version_de(edicion))
     revisar_mapa(etiqueta, resultado, proyeccion_documentada(edicion$year, mapa), clave = "06", aviso = aviso_documentado(edicion$year, mapa))
   }
 })
@@ -196,11 +210,14 @@ test_that("EN VIVO: descarga por capa, varias entidades en un solo mapa", {
   skip_if_not_installed("sf")
   dos <- mapa_en_vivo(2025, "municipios", estado = c("Colima", "Aguascalientes"))
   revisar_mapa("2025 municipios Aguascalientes y Colima", dos, "ccl")
+  # Regla C-2: la columna de geometria se llama GEOMETRY
+  expect_identical(attr(dos$mapa, "sf_column"), "GEOMETRY")
+  expect_identical(utils::tail(names(dos$mapa), 1), "GEOMETRY")
   # 11 municipios de Aguascalientes y 10 de Colima
   expect_identical(as.vector(table(substr(dos$mapa$CVEGEO, 1, 2))), c(11L, 10L))
   expect_length(attr(dos$mapa, "fuente"), 2L)
   # Entidad sin el mapa: se sabe sin descargar
-  expect_error(sig_mg(2025, "territorio_insular", estado = "Aguascalientes"), "no publica el mapa")
+  expect_error(sig_mg(2025, "territorio_insular", estado = "Aguascalientes"), "no publica la capa")
 })
 
 test_that("EN VIVO: producto completo de 1995, con el texto en Latin-1 y el filtro por entidad", {
@@ -240,7 +257,39 @@ test_that("EN VIVO: producto por entidad de febrero de 2018, con descarga parcia
   expect_match(islas$mensajes, "Usando la copia local de 06_colima[.]zip", all = FALSE)
 })
 
-# Las 26 ediciones completas (opcion marcogeo_completo) -------------------------------
+test_that("EN VIVO: producto por entidad de 2026, con el zip de cada entidad comprimido dentro del producto", {
+  en_vivo()
+  skip_if_not_installed("sf")
+  # 2026 tiene dos ediciones: la funcion pide la version
+  expect_error(sig_mg(2026, "municipios", estado = "Colima"), "tiene 2 ediciones.*\"encuesta intercensal 2025\", \"2026\"")
+  municipios <- mapa_en_vivo(2026, "municipios", estado = "Colima", version = "2026")
+  revisar_mapa("2026 (2026) municipios Colima", municipios, "ccl", clave = "06", aviso = aviso_documentado(2026, "municipios"))
+  expect_identical(nrow(municipios$mapa), 10L)
+  expect_match(municipios$mensajes, "Descargando 06_colima[.]zip \\(.*es una parte de 794551207543_s[.]zip\\)", all = FALSE)
+  # Se descargo la parte de Colima, no el producto de 2.9 GB, y se conserva descomprimida
+  carpeta <- file.path(getOption("importinegi.cache_dir"), "marcogeo")
+  parte <- file.path(carpeta, "794551207543_06_colima.zip")
+  expect_true(file.exists(parte))
+  expect_false(file.exists(file.path(carpeta, "794551207543_s.zip")))
+  indice <- zip_remoto_indice(marcogeo_url_producto(marcogeo_edicion(2026, "2026")))
+  expect_identical(as.numeric(file.size(parte)), indice$tamano[indice$nombre == "06_colima.zip"])
+  cat("[en vivo] 2026 (2026): parte de Colima de ", tamano_texto(file.size(parte)), "; el producto contiene: ",
+      paste(indice$nombre, zip_metodo(indice$metodo), collapse = " | "), "\n", sep = "")
+  # Si el INEGI vuelve a publicar el producto sin comprimir, la descarga parcial sigue sirviendo
+  expect_true(all(indice$metodo %in% c(0, 8)))
+  expect_identical(substr(indice$nombre[grepl("^[0-9]{2}_", indice$nombre)], 1, 2), marcogeo_todas())
+  expect_identical(sum(grepl("integrad[^/]*[.]zip$", indice$nombre)), 1L)
+  islas <- mapa_en_vivo(2026, "territorio_insular", estado = "Colima", version = "2026")
+  revisar_mapa("2026 (2026) territorio_insular Colima", islas, "ccl", clave = "06")
+  expect_match(islas$mensajes, "Usando la copia local de 06_colima[.]zip", all = FALSE)
+  # La edicion de la Encuesta Intercensal 2025 es otra: se descarga por capa
+  intercensal <- mapa_en_vivo(2026, "municipios", estado = "Colima", version = "encuesta intercensal 2025")
+  revisar_mapa("2026 (encuesta intercensal 2025) municipios Colima", intercensal, "ccl", clave = "06")
+  expect_match(attr(intercensal$mapa, "fuente"), "/MGN2026/06/2026_1_06_MUN[.]zip$")
+  expect_identical(nrow(intercensal$mapa), 10L)
+})
+
+# Las 27 ediciones completas (opcion marcogeo_completo) -------------------------------
 
 test_that("EN VIVO: todos los mapas de los 13 productos completos, de 1995 a junio de 2017", {
   en_vivo()
@@ -294,7 +343,7 @@ test_that("EN VIVO: los municipios de las 32 entidades se combinan en un solo ma
   marcogeo_completo()
   skip_if_not_installed("sf")
   for (year in c(2017, 2026)) {
-    version <- if (year == 2017) "diciembre" else NULL
+    version <- if (year == 2017) "diciembre" else "encuesta intercensal 2025"
     pais <- mapa_en_vivo(year, "municipios", estado = "nacional", version = version)
     revisar_mapa(paste(year, "municipios nacional"), pais, "ccl")
     entidades <- mapa_en_vivo(year, "municipios", estado = marcogeo_todas(), version = version)
@@ -311,7 +360,7 @@ test_that("EN VIVO: los municipios de las 32 entidades se combinan en un solo ma
   }
 })
 
-test_that("EN VIVO: todos los mapas de Colima en los 3 productos por entidad y el zip nacional de 2022", {
+test_that("EN VIVO: todos los mapas de Colima en los 4 productos por entidad y el zip nacional de 2022 y de 2026", {
   en_vivo()
   marcogeo_completo()
   skip_if_not_installed("sf")
@@ -322,7 +371,8 @@ test_that("EN VIVO: todos los mapas de Colima en los 3 productos por entidad y e
     cat("[en vivo] ", nombre, ": ", nrow(indice), " archivos en el producto; por entidad: ", nrow(por_entidad),
         "; metodos: ", paste(unique(zip_metodo(indice$metodo)), collapse = ", "), "\n", sep = "")
     expect_identical(substr(por_entidad$nombre, 1, 2), marcogeo_todas(), info = nombre)
-    expect_true(all(indice$metodo == 0), info = nombre)
+    # El zip de cada entidad esta guardado sin comprimir; en 2026, comprimido
+    expect_true(all(indice$metodo == if (edicion$year == 2026) 8 else 0), info = nombre)
     for (mapa in marcogeo_mapas_edicion(edicion)) {
       etiqueta <- paste(nombre, mapa, "Colima")
       resultado <- mapa_en_vivo(edicion$year, mapa, estado = "Colima", version = edicion$version)
@@ -332,15 +382,18 @@ test_that("EN VIVO: todos los mapas de Colima en los 3 productos por entidad y e
     carpeta <- file.path(getOption("importinegi.cache_dir"), "marcogeo")
     expect_false(file.exists(file.path(carpeta, basename(marcogeo_url_producto(edicion)))), info = nombre)
   }
-  # Censo Agropecuario 2022: cuatro mapas de todo el pais en un solo zip
-  for (mapa in marcogeo_mapas_nacional()) {
-    etiqueta <- paste("2023 (censo agropecuario 2022)", mapa, "nacional")
-    resultado <- mapa_en_vivo(2023, mapa, version = "censo agropecuario 2022")
-    revisar_mapa(etiqueta, resultado, "ccl")
-    if (mapa == "entidades") {
-      expect_identical(nrow(resultado$mapa), 32L)
+  # Censo Agropecuario 2022 y 2026: cuatro mapas de todo el pais en un solo zip
+  for (edicion in list(marcogeo_edicion(2023, "censo agropecuario 2022"), marcogeo_edicion(2026, "2026"))) {
+    for (mapa in marcogeo_mapas_nacional()) {
+      etiqueta <- paste(marcogeo_nombre_edicion(edicion), mapa, "nacional")
+      resultado <- mapa_en_vivo(edicion$year, mapa, version = edicion$version)
+      revisar_mapa(etiqueta, resultado, "ccl")
+      expect_match(resultado$mensajes, "integrado", all = FALSE, info = etiqueta)
+      if (mapa == "entidades") {
+        expect_identical(nrow(resultado$mapa), 32L)
+      }
+      rm(resultado)
+      gc()
     }
-    rm(resultado)
-    gc()
   }
 })

@@ -3,18 +3,26 @@
 #
 # - Manual: pestana Actions > pruebas-en-vivo.yaml > Run workflow. La opcion
 #   medir_memoria agrega mediciones de tiempo y memoria con la muestra nacional
-#   del Conteo 2005 (descarga 121 MB) y con la entidad mas grande de las
+#   del Conteo 2005 (descarga 121 MB), con la muestra del Censo 2020 de todo el
+#   pais (466 MB en 32 archivos) y con la entidad mas grande de las
 #   Encuestas Intercensales 2015 y 2025 (148 MB), y con el primer trimestre de
 #   2024 de la ENOE, y lee las tablas de gastos del hogar de 2016 a 2022 de la
 #   Nueva serie de la ENIGH (180 MB); no corren en los pull requests. La opcion
 #   enoe_serie lee e integra los 86 trimestres de la ENOE (descarga 2.3 GB;
 #   tarda cerca de una hora); tampoco corre en los pull requests. La opcion
-#   marcogeo_completo lee todos los mapas de las 26 ediciones del Marco
-#   Geoestadistico (descarga cerca de 2.2 GB); tampoco corre en los pull
+#   marcogeo_completo lee todos los mapas de las 27 ediciones del Marco
+#   Geoestadistico (descarga cerca de 2.5 GB); tampoco corre en los pull
 #   requests, que leen una muestra. La opcion rnc_completo lee la red vial de
-#   2014 y el GeoPackage de 2025 de la Red Nacional de Caminos (descarga 1 GB,
-#   que ocupa 2.2 GB descomprimido); los pull requests leen las capas pequeñas
+#   2014 y los GeoPackage de 2025 y 2026 de la Red Nacional de Caminos (descarga
+#   2.1 GB, que ocupan 2.2 y 2.7 GB descomprimidos); los pull requests leen las capas pequeñas
 #   de las ediciones en shapefile.
+#   La opcion portabilidad no corre estas pruebas: ejecuta
+#   data-raw/portabilidad.R en Windows (con la version actual de R y con la
+#   4.1), macOS y Ubuntu, con varias configuraciones regionales y con una
+#   carpeta temporal con acentos. Ese script corre la bateria de pruebas sin
+#   red, lee zip sinteticos con cada motor de extraccion y hace una descarga
+#   pequena por funcion contra el INEGI; deja en el registro una linea por
+#   resultado para compararlas entre sistemas.
 # - En pull requests que tocan el codigo del paquete o estas pruebas.
 #
 # Si el sitio del INEGI no responde, esta tarea falla aunque el paquete este
@@ -23,7 +31,7 @@ on:
   workflow_dispatch:
     inputs:
       medir_memoria:
-        description: 'Medir tiempo y memoria con las muestras mas grandes (descarga 449 MB)'
+        description: 'Medir tiempo y memoria con las muestras mas grandes (descarga 915 MB)'
         type: boolean
         default: false
       enoe_serie:
@@ -31,13 +39,29 @@ on:
         type: boolean
         default: false
       marcogeo_completo:
-        description: 'Leer todos los mapas de las 26 ediciones del Marco Geoestadistico (descarga 2.2 GB)'
+        description: 'Leer todos los mapas de las 27 ediciones del Marco Geoestadistico (descarga 2.5 GB)'
         type: boolean
         default: false
       rnc_completo:
-        description: 'Leer la red vial de 2014 y el GeoPackage de 2025 de la Red Nacional de Caminos (descarga 1 GB)'
+        description: 'Leer la red vial de 2014 y los GeoPackage de 2025 y 2026 de la Red Nacional de Caminos (descarga 2.1 GB)'
         type: boolean
         default: false
+      portabilidad:
+        description: 'En lugar de las pruebas en vivo: pruebas de portabilidad en Windows, macOS y Ubuntu (data-raw/portabilidad.R)'
+        type: boolean
+        default: false
+      revision:
+        description: 'En lugar de las pruebas en vivo: "cobertura" (archivos que lee la bateria en vivo) o una familia para data-raw/fidelidad.R ("poblacion", "poblacion_detalle", "poblacion_barrido:censo-2020")'
+        type: string
+        default: ''
+      portabilidad_tareas:
+        description: 'Portabilidad: tareas, separadas por comas (vacio: todas menos "grandes")'
+        type: string
+        default: ''
+      portabilidad_sistemas:
+        description: 'Portabilidad: sistemas, separados por comas, entre win, win41, mac y ubu (vacio: todos)'
+        type: string
+        default: ''
   pull_request:
     paths:
       - 'R/**'
@@ -51,12 +75,13 @@ permissions: read-all
 
 jobs:
   en-vivo:
+    if: ${{ !inputs.portabilidad && !inputs.revision }}
     runs-on: ubuntu-latest
     # Los pull requests tardaban de 15 a 30 minutos antes de agregar la Nueva
     # serie de la ENIGH, que descarga 250 MB mas; la serie completa de la ENOE,
-    # cerca de una hora mas. Las 26 ediciones del Marco Geoestadistico se dejan
+    # cerca de una hora mas. Las 27 ediciones del Marco Geoestadistico se dejan
     # con el mismo margen.
-    timeout-minutes: ${{ (inputs.enoe_serie || inputs.marcogeo_completo || inputs.rnc_completo) && 180 || 60 }}
+    timeout-minutes: ${{ (inputs.enoe_serie || inputs.marcogeo_completo || inputs.rnc_completo || inputs.medir_memoria) && 180 || 60 }}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -85,3 +110,96 @@ jobs:
         run: |
           set -o pipefail
           Rscript -e 'testthat::test_local(filter = "en-vivo", stop_on_failure = TRUE)' 2>&1 | cut -c1-3000
+
+  # Herramientas de la revision funcion por funcion. Con "cobertura", corre la
+  # bateria en vivo y escribe cada archivo del INEGI que pide
+  # (data-raw/cobertura.R). Con el nombre de una familia, lee sus bases y las
+  # compara con cifras publicadas (data-raw/fidelidad.R).
+  revision:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.revision && !inputs.portabilidad }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      NOT_CRAN: "true"
+      REVISION: ${{ inputs.revision }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: r-lib/actions/setup-r@v2
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          dependencies: '"hard"'
+          extra-packages: any::pkgload, any::testthat, any::withr, any::webfakes, any::readxl, any::sf
+
+      - name: Herramienta de revision
+        shell: bash
+        run: |
+          if [ "$REVISION" = "cobertura" ]; then
+            IMPORTINEGI_EN_VIVO=true Rscript data-raw/cobertura.R en-vivo 2>&1 | LC_ALL=C cut -c1-3000
+          else
+            Rscript data-raw/fidelidad.R "$REVISION" 2>&1 | LC_ALL=C cut -c1-3000
+          fi
+
+  portabilidad:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.portabilidad }}
+    runs-on: ${{ matrix.config.os }}
+    name: portabilidad ${{ matrix.config.os }} (${{ matrix.config.r }})
+    timeout-minutes: 150
+
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - {nombre: win,   os: windows-latest, r: 'release', extra: 'any::readxl, any::sf'}
+          # R 4.1 es la version minima declarada y la ultima que en Windows no
+          # usa UTF-8: la sesion trabaja con la pagina de codigos 1252. CRAN ya
+          # no publica paquetes compilados para esa version: todo se compila, y
+          # sf no se instala porque s2, del que depende, no compila con las
+          # herramientas de R 4.1. readxl: la ultima version que admite R 4.1.
+          - {nombre: win41, os: windows-latest, r: '4.1', extra: 'readxl@1.5.0.1'}
+          - {nombre: mac,   os: macos-latest,   r: 'release', extra: 'any::readxl, any::sf'}
+          - {nombre: ubu,   os: ubuntu-latest,  r: 'release', extra: 'any::readxl, any::sf'}
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      NOT_CRAN: "true"
+      IMPORTINEGI_TAREAS: ${{ inputs.portabilidad_tareas }}
+      # Los pasos de un sistema que no se pidio se omiten.
+      CORRER: ${{ (inputs.portabilidad_sistemas == '' || contains(format(',{0},', inputs.portabilidad_sistemas), format(',{0},', matrix.config.nombre))) && 'si' || 'no' }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: r-lib/actions/setup-r@v2
+        if: env.CORRER == 'si'
+        with:
+          r-version: ${{ matrix.config.r }}
+
+      - name: Configuraciones regionales de prueba (Linux)
+        if: env.CORRER == 'si' && runner.os == 'Linux'
+        run: |
+          sudo localedef -i es_MX -f UTF-8 es_MX.UTF-8
+          sudo localedef -i es_MX -f ISO-8859-1 es_MX.ISO-8859-1
+          locale -a | grep -i -E "es_MX|^C" || true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        if: env.CORRER == 'si'
+        with:
+          dependencies: '"hard"'
+          extra-packages: any::pkgload, any::testthat, any::withr, any::webfakes, ${{ matrix.config.extra }}
+          # Sin esto, en Windows la accion revisa si hace falta pandoc con
+          # todas las dependencias del paquete y se detiene con R 4.1, que no
+          # admite la version actual de readxl.
+          install-pandoc: false
+
+      # Las lineas se recortan por bytes (LC_ALL=C): con una sesion de R en
+      # Latin-1, la salida trae bytes que no son UTF-8 y cut se detendria.
+      - name: Pruebas de portabilidad
+        if: env.CORRER == 'si'
+        shell: bash
+        run: |
+          Rscript data-raw/portabilidad.R 2>&1 | LC_ALL=C cut -c1-3000

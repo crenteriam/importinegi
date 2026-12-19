@@ -43,6 +43,59 @@ servidor_prueba <- function(entorno = parent.frame()) {
   app$get("/solicitudes", function(req, res) {
     res$send(as.character(req$app$locals$solicitudes))
   })
+  # Descargas cortadas: el servidor envia solo el principio del zip, con codigo
+  # 200 y el tamaño de lo que envia, como cuando una transferencia llega corta
+  # sin que curl lo note. "/datos/cortado.zip", siempre la mitad;
+  # "/datos/cortado_una_vez.zip", el 95 % la primera vez y completo despues.
+  app$locals$cortados <- 0
+  app$get("/datos/cortado.zip", function(req, res) {
+    locales <- req$app$locals
+    locales$cortados <- locales$cortados + 1
+    archivo <- file.path(locales$carpeta, "muestra_dbf.zip")
+    bytes <- readBin(archivo, what = "raw", n = file.size(archivo))
+    res$set_type("application/zip")
+    res$send(bytes[seq_len(floor(length(bytes) / 2))])
+  })
+  app$get("/datos/cortado_una_vez.zip", function(req, res) {
+    locales <- req$app$locals
+    locales$cortados <- locales$cortados + 1
+    if (locales$cortados == 1) {
+      archivo <- file.path(locales$carpeta, "muestra_dbf.zip")
+      bytes <- readBin(archivo, what = "raw", n = file.size(archivo))
+      res$set_type("application/zip")
+      res$send(bytes[seq_len(floor(length(bytes) * 0.95))])
+    } else {
+      res$send_file("muestra_dbf.zip", root = locales$carpeta)
+    }
+  })
+  app$get("/cortados", function(req, res) {
+    res$send(as.character(req$app$locals$cortados))
+  })
+  # El servidor pide esperar (429 con Retry-After) la primera vez
+  app$locals$esperas <- 0
+  app$get("/datos/espera.zip", function(req, res) {
+    locales <- req$app$locals
+    locales$esperas <- locales$esperas + 1
+    if (locales$esperas == 1) {
+      res$set_header("Retry-After", "1")
+      res$send_status(429L)
+    } else {
+      res$send_file("muestra_dbf.zip", root = locales$carpeta)
+    }
+  })
+  # Respuesta que tarda mas que el tiempo maximo que fija la prueba
+  app$locals$lentos <- 0
+  app$get("/datos/lento.zip", function(req, res) {
+    if (is.null(res$locals$visto)) {
+      res$locals$visto <- TRUE
+      req$app$locals$lentos <- req$app$locals$lentos + 1
+      return(res$delay(5))
+    }
+    res$send_file("muestra_dbf.zip", root = req$app$locals$carpeta)
+  })
+  app$get("/lentos", function(req, res) {
+    res$send(as.character(req$app$locals$lentos))
+  })
   app$get("/agente", function(req, res) {
     res$send(req$get_header("User-Agent"))
   })
@@ -62,6 +115,11 @@ servidor_prueba <- function(entorno = parent.frame()) {
     res$set_header("Content-Encoding", "UTF-8")
     res$set_header("Content-Disposition", "attachment;filename=search.csv")
     res$send_file("catalogo_rnm.csv", root = locales$carpeta)
+  })
+  # Servicio JSON del catalogo: declara cuantos proyectos tiene (los 8 de la
+  # muestra). catalogo_inegi() lo usa para comprobar que el catalogo llego completo.
+  app$get("/rnm/index.php/api/catalog/search", function(req, res) {
+    res$send_json(text = "{\"result\":{\"found\":8,\"total\":8,\"limit\":1,\"offset\":0,\"rows\":[]}}")
   })
   app$get("/datos/codificacion_invalida.csv", function(req, res) {
     res$set_header("Content-Encoding", "UTF-8")
@@ -169,7 +227,9 @@ servidor_prueba <- function(entorno = parent.frame()) {
       entorno = "/urbano/MANZANA_EU_([0-9]{2})_",
       iter2020 = "/datosabiertos/iter/iter_([0-9]{2})_cpv2020_|/microdatos/iter/ITER_([0-9]{2}|NAL)_2020_",
       entorno2020 = "/microdatos/ceu/Censo2020_CEU_([a-z]+)_",
-      asistencia2020 = "/microdatos/caas/Censo2020_CAAS_([a-z]+)_"
+      ageb2020 = "/microdatos/ageb_manzana/RESAGEBURB_([0-9]{2})_2020_",
+      muestra2020 = "/microdatos/Censo2020_CA_([a-z]+)_",
+      localidades2020 = "/microdatos/cl/Censo2020_CL_([a-z]+)_"
     )
     # En 2020 algunos archivos se nombran con la abreviatura de la entidad
     abreviaturas <- c(col = "06", nay = "18", eum = "00")
@@ -208,7 +268,10 @@ servidor_prueba <- function(entorno = parent.frame()) {
       cngmd2019_actividad = "/2019/datosabiertos/m1/actividad_ayuntami_cngmd2019_csv[.]zip$",
       cngmd2015_estructura = "/2015/datosabiertos/m1/conjunto_de_datos_estruct_aytto_cngmd2015_csv[.]zip$",
       cngmd2011_comisiones = "/2011/datosabiertos/ayu_comisiones_cngmd2011_csv[.]zip$",
-      cngmd2011_agua = "/2011/microdatos/agua_cngmd2011_dbf[.]zip$"
+      cngmd2011_agua = "/2011/microdatos/agua_cngmd2011_dbf[.]zip$",
+      cngmd2021_agua = "/2021/datosabiertos/m5/administracion_cngmd2021_csv[.]zip$",
+      cngmd2023_agua = "/2023/datosabiertos/m6/administracion_cngmd2023_csv[.]zip$",
+      cngmd2019_residuos = "/2019/datosabiertos/m6/disp_final_rsu_cngmd2019_csv[.]zip$"
     )
     archivo <- names(reglas)[vapply(reglas, function(regla) grepl(regla, req$path), logical(1))]
     if (length(archivo) == 1) {
@@ -244,7 +307,7 @@ servidor_prueba <- function(entorno = parent.frame()) {
   })
   # Archivos de la serie tradicional de la ENIGH, en las rutas del registro del
   # paquete. Responde con las muestras de fixtures/enigh (algunas tablas de las
-  # ediciones 1984, 1994, 2006, 2008, 2010 y 2014); para el resto, como el INEGI
+  # ediciones 1984, 1994, 1998, 2000, 2006, 2008, 2010 y 2014); para el resto, como el INEGI
   # cuando un archivo no existe. La muestra se elige por la edicion y por el
   # nombre corto del archivo: la de
   # ".../2006/microdatos/Tra_Gastos_2006_concil_2010_dbf.zip" es
