@@ -2,6 +2,8 @@
 
 ## importinegi 2.0.0
 
+Versión CRAN: 2026-12-19
+
 Version reescrita. Descarga mas proyectos y mas años del INEGI, funciona
 en Windows, macOS y Linux, y su documentacion esta en español. Tiene
 cambios incompatibles con la 1.2.1: diez funciones se sustituyeron por

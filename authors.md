@@ -8,7 +8,7 @@
 ## Cita
 
 Código:
-[`inst/CITATION`](https://github.com/crenteriam/importinegi/blob/master/inst/CITATION)
+[`inst/CITATION`](https://github.com/crenteriam/importinegi/blob/v2.0.0/inst/CITATION)
 
 Renteria C (2026). *importinegi: Descargar datos del INEGI (censos,
 encuestas y capas geográficas)*.
