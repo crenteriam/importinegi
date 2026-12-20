@@ -305,6 +305,30 @@ servidor_prueba <- function(entorno = parent.frame()) {
       res$send("<!DOCTYPE html><html><head><title>Pagina no encontrada</title></head></html>")
     }
   })
+  # Archivos del Censo Nacional de Transparencia, Acceso a la Informacion
+  # Publica y Proteccion de Datos Personales Federal. Responde con las muestras
+  # de fixtures/cntaippdpf (un tema y el registro de datos estadisticos de
+  # 2023, un tema de 2017 y uno de 2016) en las rutas que las pruebas agregan
+  # al registro (test-cntaippdpf.R); para el resto, como el INEGI cuando un
+  # archivo no existe.
+  app$get(webfakes::new_regexp("^/contenidos/programas/cntaippdpf/"), function(req, res) {
+    locales <- req$app$locals
+    locales$descargas_censo <- locales$descargas_censo + 1
+    reglas <- c(
+      cntaippdpf2023_archivos = "/2023/datosabiertos/m1/conjunto_de_datos_admon_archivos_cntaippdpf2023_csv[.]zip$",
+      cntaippdpf2023_registro = "/2023/datosabiertos/conjunto_de_datos_rdesotaf_cntaippdpf2023_csv[.]zip$",
+      cntaippdpf2017_denuncias = "/2017/datosabiertos/m2/Denuncias_cntaippdpf2017_csv[.]zip$",
+      cntaippdpf2016_sujetos = "/2016/datosabiertos/m3/Sujetos_obligados_cntaippdpf2016_csv[.]zip$"
+    )
+    archivo <- names(reglas)[vapply(reglas, function(regla) grepl(regla, req$path), logical(1))]
+    if (length(archivo) == 1) {
+      res$send_file(paste0(archivo, ".zip"), root = file.path(locales$carpeta, "cntaippdpf"))
+    } else {
+      res$set_status(200L)
+      res$set_type("text/html")
+      res$send("<!DOCTYPE html><html><head><title>Pagina no encontrada</title></head></html>")
+    }
+  })
   # Archivos de la serie tradicional de la ENIGH, en las rutas del registro del
   # paquete. Responde con las muestras de fixtures/enigh (algunas tablas de las
   # ediciones 1984, 1994, 1998, 2000, 2006, 2008, 2010 y 2014); para el resto, como el INEGI

@@ -3,7 +3,7 @@
 # El INEGI publica cada censo nacional de gobierno por edicion, modulo y tema.
 # Cada tema es un zip con varias tablas, un catalogo por variable codificada y
 # un diccionario de datos. Este archivo reune lo que comparten las funciones de
-# esos censos: cngmd() y cndhf().
+# esos censos: cngmd(), cndhf() y cntaippdpf().
 #
 # Los temas salen del registro de archivos del INEGI: el titulo de cada archivo
 # es "Modulo|Tema". Se leen los archivos de datos abiertos (CSV); los DBF solo
@@ -24,10 +24,12 @@
 # como tablas; antes, el diccionario es un documento.
 gobierno_programas <- function() {
   data.frame(
-    programa = c("cngmd", "cndhf"),
-    proyecto = c("cngmd", "cndhf"),
-    sufijo = c("_cng[a-z]+[0-9]{3,4}$", "_cndhf[0-9]{4}$"),
-    documentado = c(2021L, 2020L),
+    programa = c("cngmd", "cndhf", "cntaippdpf"),
+    proyecto = c("cngmd", "cndhf", "cntaippdpf"),
+    # Los archivos del registro de datos estadisticos de 2023 llevan ademas sus
+    # propias siglas ("eds1_8_rdesotaf_cntaippdpf2023")
+    sufijo = c("_cng[a-z]+[0-9]{3,4}$", "_cndhf[0-9]{4}$", "(_rdesotaf)?_cntaippdpf[0-9]{4}$"),
+    documentado = c(2021L, 2020L, 2020L),
     stringsAsFactors = FALSE
   )
 }
@@ -67,6 +69,17 @@ gobierno_modulos <- function(programa) {
                  "^(ejercicio de la funcion|proteccion de derechos humanos|capacitacion)"),
       stringsAsFactors = FALSE
     ),
+    # Hasta 2019 los titulos de los modulos terminan con el nombre del
+    # instituto, y el tercero se escribe con o sin articulo ("Informacion de
+    # sujetos obligados", "Informacion de los sujetos obligados"). El cuarto
+    # solo existe en 2023: el registro de datos estadisticos de los sujetos
+    # obligados, que el INEGI publica como un tema aparte.
+    cntaippdpf = data.frame(
+      modulo = c("estructura", "garantia", "sujetos", "registro"),
+      patron = c("^estructura organizacional y recursos", "^garantia del acceso",
+                 "^informacion de (los )?sujetos obligados", "^registro de datos estadisticos"),
+      stringsAsFactors = FALSE
+    ),
     detener("No se reconoce el censo de gobierno \"", programa, "\".")
   )
 }
@@ -89,11 +102,21 @@ gobierno_temas <- function(programa, year = NULL) {
   modulos <- gobierno_modulos(programa)
   registro <- registro_inegi()
   filas <- registro[registro$proyecto == proyecto & registro$formato %in% c("csv", "dbf"), ]
-  if (!is.null(year)) {
-    filas <- filas[filas$edicion %in% year, ]
-  }
 
   partes <- strsplit(filas$titulo, "|", fixed = TRUE)
+  # Un titulo que empieza con un año ("2016|Modulo|Tema") dice la edicion del
+  # archivo: asi lista el INEGI, en una misma pagina, las ediciones 2016 y 2017
+  # del censo de transparencia federal. Ese año es la edicion del tema.
+  con_year <- vapply(partes, function(p) length(p) > 2 && grepl("^[0-9]{4}$", trimws(p[1])), logical(1))
+  edicion <- filas$edicion
+  edicion[con_year] <- as.integer(vapply(partes[con_year], function(p) trimws(p[1]), character(1)))
+  partes[con_year] <- lapply(partes[con_year], function(p) p[-1])
+  if (!is.null(year)) {
+    elegidas <- edicion %in% year
+    filas <- filas[elegidas, ]
+    partes <- partes[elegidas]
+    edicion <- edicion[elegidas]
+  }
   primero <- vapply(partes, function(p) p[1], character(1))
   tema <- vapply(partes, function(p) {
     if (length(p) > 1) paste(p[-1], collapse = "|") else sub("^[0-9]+\\.\\s*", "", p[1])
@@ -106,7 +129,7 @@ gobierno_temas <- function(programa, year = NULL) {
 
   archivo <- basename(filas$ruta)
   temas <- data.frame(
-    year = filas$edicion,
+    year = edicion,
     modulo = modulo,
     tema = trimws(tema),
     base = gobierno_identificador(archivo, programa),
@@ -454,6 +477,14 @@ gobierno_claves <- function(programa = "cngmd", modulo = NULL) {
       entidad = list(patron = "^enticve[0-9]*$", ancho = 2),
       mun = list(patron = "^municve[0-9]*$", ancho = 3)
     ),
+    # El censo de transparencia federal tampoco tiene clave del informante (es
+    # uno solo, el INAI). Solo la edicion 2023 trae claves: la de la entidad y
+    # la del municipio donde estan el Instituto y sus archivos (enticve1,
+    # municve1), en 2 y en 3 digitos.
+    cntaippdpf = list(
+      entidad = list(patron = "^enticve[0-9]*$", ancho = 2),
+      mun = list(patron = "^municve[0-9]*$", ancho = 3)
+    ),
     detener("No se reconoce el censo de gobierno \"", programa, "\".")
   )
   if (identical(programa, "cngmd") && !is.null(modulo) && modulo %in% c("agua", "residuos")) {
@@ -461,6 +492,28 @@ gobierno_claves <- function(programa = "cngmd", modulo = NULL) {
     claves$mun$patron <- "^(cve_mun|municipio[0-9]*)$"
   }
   claves
+}
+
+# Columnas que se devuelven siempre como texto, tal como las publica el INEGI
+# y sin completarlas con ceros. Solo las tiene el censo de transparencia
+# federal (decisiones del autor, 27-nov): las coordenadas (latitud1, longitu1),
+# porque la longitud trae un cero a la izquierda ("-099.186492") y la edicion
+# 2020 escribe los decimales con dos puntos; y, en el registro de datos
+# estadisticos de 2023, los identificadores con que se unen sus tablas. Sin
+# esta regla, el tipo de una columna dependeria de los valores de cada tabla:
+# el folio de las solicitudes seria numero en una tabla y texto en otra.
+gobierno_texto <- function(programa = "cngmd", modulo = NULL) {
+  if (!identical(programa, "cntaippdpf")) {
+    return(character())
+  }
+  patrones <- "^(latitud|longitu)[0-9]*$"
+  if (identical(modulo, "registro")) {
+    patrones <- c(
+      patrones,
+      "^(id_sujeto_obligado|ramo|unidad_responsable|folio_solicitud|folio_solicitud_impugnada)$"
+    )
+  }
+  patrones
 }
 
 # Columnas de una tabla que son claves geograficas, por tipo.
@@ -557,6 +610,9 @@ gobierno_preparar <- function(datos, programa = "cngmd", modulo = NULL, coma = F
     }
   }
   protegidas <- unlist(columnas, use.names = FALSE)
+  for (patron in gobierno_texto(programa, modulo)) {
+    protegidas <- c(protegidas, names(datos)[grepl(patron, tolower(names(datos)))])
+  }
   if (coma) {
     datos <- gobierno_coma_decimal(datos, excepto = protegidas)
   }

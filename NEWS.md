@@ -1,3 +1,13 @@
+# importinegi 2.1.0
+
+Version en desarrollo.
+
+Informacion de Gobierno, Seguridad Publica e Imparticion de Justicia:
+
+* `cntaippdpf()`, nueva, descarga el Censo Nacional de Transparencia, Acceso a la Informacion Publica y Proteccion de Datos Personales Federal (CNTAIPPDPF) de 2016 a 2023, por modulo y tema. Se usa como `cndhf()`, sin `estado`: `cntaippdpf(year, modulo, tema, tabla)`. Los modulos son `"estructura"`, `"garantia"`, `"sujetos"` y, solo en 2023, `"registro"`: el registro de datos estadisticos de los sujetos obligados, que se pide sin `tema`.
+* En `cntaippdpf()`, las coordenadas (`LATITUD1` y `LONGITU1`) y, en el modulo `"registro"`, los identificadores (`ID_SUJETO_OBLIGADO`, `RAMO`, `UNIDAD_RESPONSABLE`, `FOLIO_SOLICITUD` y `FOLIO_SOLICITUD_IMPUGNADA`) se devuelven siempre como texto.
+* `bases_importinegi("cntaippdpf")` lista los temas del censo, por edicion y modulo.
+
 # importinegi 2.0.0
 
 Version reescrita. Descarga mas proyectos y mas años del INEGI, funciona en Windows, macOS y Linux, y su documentacion esta en español. Tiene cambios incompatibles con la 1.2.1: diez funciones se sustituyeron por otras, con nombres y argumentos nuevos. La seccion "Migracion desde la 1.2.1" da la llamada equivalente de cada una.

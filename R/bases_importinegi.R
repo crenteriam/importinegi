@@ -4,7 +4,7 @@
 #'
 #' La tabla sale del registro de archivos del INEGI que se distribuye con el paquete, el mismo que usan las funciones de descarga para validar sus argumentos y encontrar la dirección de cada archivo. Por eso, lo que muestra esta función es lo que esas funciones pueden descargar (\code{\link{enoe}} busca, además, los trimestres posteriores al registro). El atributo \code{"registro"} de la tabla indica la fecha en que se generó el registro: los archivos que el INEGI publique después de esa fecha aparecerán al actualizar el paquete.
 #'
-#' La tabla incluye todos los proyectos que descarga el paquete: el Censo de Población y Vivienda (\code{\link{cpv_censo}}), el Conteo de Población y Vivienda (\code{\link{cpv_conteo}}), la Encuesta Intercensal (\code{\link{cpv_intercensal}}), las tres series de la Encuesta Nacional de Ingresos y Gastos de los Hogares (\code{\link{enigh_tradicional}}, \code{\link{enigh_nc}} y \code{\link{enigh_ns}}), la Encuesta Nacional de Ocupación y Empleo (\code{\link{enoe}}), la Encuesta Telefónica de Ocupación y Empleo (\code{\link{etoe}}), el Marco Geoestadístico (\code{\link{sig_mg}}), la Red Nacional de Caminos (\code{\link{sig_rnc}}), el Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (\code{\link{cngmd}}) y el Censo Nacional de Derechos Humanos Federal (\code{\link{cndhf}}). Las filas del Marco Geoestadístico y de la Red Nacional de Caminos no salen del registro de microdatos, sino de las listas de productos de esos dos proyectos del INEGI, que también se distribuyen con el paquete.
+#' La tabla incluye todos los proyectos que descarga el paquete: el Censo de Población y Vivienda (\code{\link{cpv_censo}}), el Conteo de Población y Vivienda (\code{\link{cpv_conteo}}), la Encuesta Intercensal (\code{\link{cpv_intercensal}}), las tres series de la Encuesta Nacional de Ingresos y Gastos de los Hogares (\code{\link{enigh_tradicional}}, \code{\link{enigh_nc}} y \code{\link{enigh_ns}}), la Encuesta Nacional de Ocupación y Empleo (\code{\link{enoe}}), la Encuesta Telefónica de Ocupación y Empleo (\code{\link{etoe}}), el Marco Geoestadístico (\code{\link{sig_mg}}), la Red Nacional de Caminos (\code{\link{sig_rnc}}), el Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (\code{\link{cngmd}}), el Censo Nacional de Derechos Humanos Federal (\code{\link{cndhf}}) y el Censo Nacional de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal (\code{\link{cntaippdpf}}). Las filas del Marco Geoestadístico y de la Red Nacional de Caminos no salen del registro de microdatos, sino de las listas de productos de esos dos proyectos del INEGI, que también se distribuyen con el paquete.
 #'
 #' A diferencia de \code{\link{catalogo_inegi}}, que consulta en línea todos los proyectos estadísticos que documenta el INEGI, esta función muestra solo lo que \code{importinegi} puede descargar.
 #'
@@ -50,14 +50,14 @@
 #' # Consulta la fecha del registro de archivos del que sale la tabla
 #' attr(bases, "registro")
 #'
-#' @return \code{data.frame} con una fila por proyecto, año y base de datos (en \code{"cngmd"} y \code{"cndhf"}, una fila por edición y tema), y las siguientes columnas:
+#' @return \code{data.frame} con una fila por proyecto, año y base de datos (en \code{"cngmd"}, \code{"cndhf"} y \code{"cntaippdpf"}, una fila por edición y tema), y las siguientes columnas:
 #' \describe{
 #'   \item{\code{proyecto}}{Proyecto estadístico. Coincide con el nombre de la función que lo descarga (por ejemplo, \code{"cpv_censo"} se descarga con \code{cpv_censo()}).}
 #'   \item{\code{year}}{Año del levantamiento.}
-#'   \item{\code{modulo}}{Solo en \code{"cngmd"} y \code{"cndhf"}: módulo al que pertenece el tema, como se escribe en el argumento \code{modulo} de la función. En los demás proyectos, \code{NA}.}
-#'   \item{\code{base}}{Nombre de la base de datos, como se escribe en el argumento \code{base} de la función. En \code{"cngmd"} y \code{"cndhf"}, nombre del archivo del tema, que se puede escribir en el argumento \code{tema}.}
-#'   \item{\code{descripcion}}{Descripción de la base de datos. En \code{"cngmd"} y \code{"cndhf"}, título que el INEGI le da al tema, que también se puede escribir en el argumento \code{tema}.}
-#'   \item{\code{tablas}}{Tablas de la base de datos, separadas por comas, cuando se publica en varias tablas. La primera es la que se descarga por omisión. Se eligen con el argumento \code{tabla} de la función de descarga. En las bases de una sola tabla, \code{NA}. En \code{"cngmd"} y \code{"cndhf"}, también \code{NA}: las tablas de un tema se conocen al descargarlo.}
+#'   \item{\code{modulo}}{Solo en \code{"cngmd"}, \code{"cndhf"} y \code{"cntaippdpf"}: módulo al que pertenece el tema, como se escribe en el argumento \code{modulo} de la función. En los demás proyectos, \code{NA}.}
+#'   \item{\code{base}}{Nombre de la base de datos, como se escribe en el argumento \code{base} de la función. En \code{"cngmd"}, \code{"cndhf"} y \code{"cntaippdpf"}, nombre del archivo del tema, que se puede escribir en el argumento \code{tema}.}
+#'   \item{\code{descripcion}}{Descripción de la base de datos. En \code{"cngmd"}, \code{"cndhf"} y \code{"cntaippdpf"}, título que el INEGI le da al tema, que también se puede escribir en el argumento \code{tema}.}
+#'   \item{\code{tablas}}{Tablas de la base de datos, separadas por comas, cuando se publica en varias tablas. La primera es la que se descarga por omisión. Se eligen con el argumento \code{tabla} de la función de descarga. En las bases de una sola tabla, \code{NA}. En \code{"cngmd"}, \code{"cndhf"} y \code{"cntaippdpf"}, también \code{NA}: las tablas de un tema se conocen al descargarlo.}
 #'   \item{\code{cobertura}}{\code{"nacional y por entidad"} si el INEGI publica un archivo nacional además de los archivos por entidad federativa, \code{"por entidad"} si solo publica archivos por entidad, o \code{"nacional"} si solo publica el archivo nacional.}
 #'   \item{\code{formato}}{Formato de los archivos que lee el paquete (\code{"dbf"}, \code{"csv"}, \code{"xlsx"}, \code{"shp"} o \code{"gpkg"}).}
 #'   \item{\code{tamano_mb}}{Tamaño de la descarga de todo el país, en megabytes: el archivo nacional si existe o, si no, la suma de los archivos de todas las entidades.}
@@ -111,7 +111,7 @@ bases_proyectos <- function() {
   c(
     "cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "etoe",
     "sig_mg", "sig_rnc",
-    "cndhf", "cngmd"
+    "cndhf", "cngmd", "cntaippdpf"
   )
 }
 
