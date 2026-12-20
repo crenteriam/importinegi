@@ -1,9 +1,8 @@
 ---
-title: "Censos Nacionales de Gobierno del INEGI en R: CNGMD y CNDHF"
+title: "Censos Nacionales de Gobierno del INEGI en R: CNGMD, CNDHF y CNTAIPPDPF"
 description: >-
-  Cómo descargar en R, con importinegi, las tablas del Censo Nacional de
-  Gobiernos Municipales (CNGMD) y del Censo Nacional de Derechos Humanos Federal
-  (CNDHF).
+  Cómo descargar en R, con importinegi, las tablas de tres Censos Nacionales de
+  Gobierno del INEGI: CNGMD, CNDHF y CNTAIPPDPF.
 author: "Cesar Renteria"
 date: "`r Sys.Date()`"
 output:
@@ -11,7 +10,7 @@ output:
     fig_caption: yes
 vignette: >
   %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteIndexEntry{Censos Nacionales de Gobierno del INEGI en R: CNGMD y CNDHF}
+  %\VignetteIndexEntry{Censos Nacionales de Gobierno del INEGI en R: CNGMD, CNDHF y CNTAIPPDPF}
   %\VignetteEncoding{UTF-8}
 ---
 
@@ -22,7 +21,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las tablas del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD) y del Censo Nacional de Derechos Humanos Federal (CNDHF) del INEGI, con las funciones `cngmd()` y `cndhf()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las tablas del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD), del Censo Nacional de Derechos Humanos Federal (CNDHF) y del Censo Nacional de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal (CNTAIPPDPF) del INEGI, con las funciones `cngmd()`, `cndhf()` y `cntaippdpf()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
 
 # Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México
 
@@ -196,13 +195,13 @@ summary(datos.consejo)
 # Extraer la tabla de las personas consejeras con su nombre
 datos.consejeras = datos.consejo$m1s1p2
 
-# Descargar una sola tabla: personal de las unidades de transparencia, por tipo de sujeto obligado
+# Descargar una sola tabla: personal de la unidad de transparencia de cada sujeto obligado
 datos.personal = cntaippdpf(2023, modulo = "sujetos", tema = "unidad de transparencia", tabla = "m3s4p1cp")
 ```
 
-El nombre de las tablas cambia con la edición. Hasta el CNTAIPPDPF de 2019, tienen nombres cortos (por ejemplo, `denu_act`). Desde el CNTAIPPDPF de 2020, el INEGI publica una tabla por cada pregunta del cuestionario: en 2020, su nombre indica el módulo y la pregunta (`m2p40`) y, desde 2021, el módulo, la sección y la pregunta (`m3s4p1` es la pregunta 1 de la sección 4 del módulo 3). Desde el CNTAIPPDPF de 2020, cada tema incluye también un índice que describe el contenido de cada tabla, y que se obtiene con `tabla = "indice"`. En el módulo `sujetos` de 2023, casi todas las tablas tienen una fila por tipo de sujeto obligado (por ejemplo, Poder Ejecutivo, partidos políticos o sindicatos), y no una fila por institución.
+El nombre de las tablas cambia con la edición. Hasta el CNTAIPPDPF de 2019, tienen nombres cortos (por ejemplo, `denu_act`). Desde el CNTAIPPDPF de 2020, el INEGI publica una tabla por cada pregunta del cuestionario: en 2020, su nombre indica el módulo y la pregunta (`m2p40`) y, desde 2021, el módulo, la sección y la pregunta (`m3s4p1` es la pregunta 1 de la sección 4 del módulo 3). Desde el CNTAIPPDPF de 2020, cada tema incluye también un índice que describe el contenido de cada tabla, y que se obtiene con `tabla = "indice"`. En el módulo `sujetos` de 2023, casi todas las tablas tienen una fila por tipo de sujeto obligado (por ejemplo, Poder Ejecutivo, partidos políticos o sindicatos), y no una fila por institución; la excepción es `m3s4p1cp`, que tiene una fila por cada sujeto obligado (563 filas).
 
-El CNTAIPPDPF de 2023 incluye, además, un registro de datos estadísticos de los sujetos obligados del ámbito federal, con datos desagregados que las ediciones anteriores no tienen. El registro se descarga con `modulo = "registro"`; este módulo tiene un solo tema, por lo que el parámetro `tema` se omite. El registro tiene nueve tablas. Entre ellas, `eds1_so` lista los sujetos obligados que reportaron información durante el año, con su nombre y su tipo; `eds1_3` tiene una fila por cada recurso de revisión (24,925 filas), y `eds1_8`, una fila por cada solicitud de acceso a la información pública o de protección de datos personales (305,550 filas). Las nueve tablas tienen la columna `ID_SUJETO_OBLIGADO`, con la que se pueden unir. Esta columna, `RAMO`, `UNIDAD_RESPONSABLE` y los folios de las solicitudes (`FOLIO_SOLICITUD` y `FOLIO_SOLICITUD_IMPUGNADA`) se devuelven siempre como texto, para conservar sus ceros a la izquierda. El siguiente bloque de código ilustra la descarga del registro.
+El CNTAIPPDPF de 2023 incluye, además, un registro de datos estadísticos de los sujetos obligados del ámbito federal, con datos desagregados que las ediciones anteriores no tienen. El registro se descarga con `modulo = "registro"`; este módulo tiene un solo tema, por lo que el parámetro `tema` se omite. El registro tiene nueve tablas. Siete tienen una fila por sujeto obligado; entre ellas, `eds1_so` lista los 854 sujetos obligados que reportaron información durante el año, con su nombre y su tipo. Las otras dos son `eds1_3`, que tiene una fila por cada recurso de revisión (24,925 filas), y `eds1_8`, que tiene una fila por cada solicitud de acceso a la información pública o de protección de datos personales (305,550 filas). Las nueve tablas tienen la columna `ID_SUJETO_OBLIGADO`, con la que se pueden unir. Además, los recursos de revisión se pueden unir con las solicitudes por el folio (`FOLIO_SOLICITUD_IMPUGNADA` con `FOLIO_SOLICITUD`): 22,409 de los 24,925 recursos impugnan una solicitud de la tabla `eds1_8`. Estas columnas, `RAMO` y `UNIDAD_RESPONSABLE` se devuelven siempre como texto, para conservar sus ceros a la izquierda. El siguiente bloque de código ilustra la descarga del registro.
 
 ```{r, eval = FALSE}
 # Descargar las nueve tablas del registro de 2023, en una lista
@@ -211,14 +210,15 @@ datos.registro = cntaippdpf(2023, modulo = "registro")
 # Descargar dos tablas del registro: sujetos obligados y solicitudes
 tablas.registro = cntaippdpf(2023, modulo = "registro", tabla = c("eds1_so", "eds1_8"))
 
-# Agregar a cada solicitud el nombre y el tipo del sujeto obligado que la recibió
-datos.solicitudes = merge(tablas.registro$eds1_8, tablas.registro$eds1_so, by = "ID_SUJETO_OBLIGADO")
+# Agregar a cada solicitud el nombre del tipo de sujeto obligado que la recibió
+tipos = tablas.registro$eds1_so[, c("ID_SUJETO_OBLIGADO", "NOMBRE_TIPO_SUJETO_OBLIGADO")]
+datos.solicitudes = merge(tablas.registro$eds1_8, tipos, by = "ID_SUJETO_OBLIGADO")
 
 # Solicitudes por materia: 1, acceso a la información pública; 2, protección de datos personales
 table(datos.solicitudes$MATERIA)
 ```
 
-El contenido de las tablas sigue las mismas reglas que en el CNGMD y en el CNDHF. Los nombres de las columnas son los del INEGI, en mayúsculas. La mayoría de las variables de clasificación están codificadas; la función devuelve los códigos, y su descripción está en los catálogos del tema, que se obtienen con `tabla = "catalogos"`. De las siglas que el INEGI escribe en lugar de un dato, la función convierte `NA` (no aplica), `N/A` y `NO APLICA` en el valor perdido de R (`NA`) y conserva como las publica el INEGI `NSS` (el informante no cuenta con elementos para responder), `ND` (información no disponible) y `NP` (no publicable por confidencialidad o por reserva de información). Por lo tanto, las columnas de cantidades que contienen alguna de estas tres siglas se devuelven como texto. El texto `NULL`, que algunos archivos traen en lugar de un dato, también se convierte en `NA`.
+El contenido de las tablas sigue las mismas reglas que en el CNGMD y en el CNDHF. Los nombres de las columnas son los del INEGI, en mayúsculas. La mayoría de las variables de clasificación están codificadas; la función devuelve los códigos, y su descripción está en los catálogos del tema, que se obtienen con `tabla = "catalogos"`. En lugar de un dato, las tablas del CNTAIPPDPF traen la sigla `NA` o la frase `NO APLICA` (no aplica), o la sigla `NSS` (el informante no cuenta con elementos para responder). La función convierte las dos primeras en el valor perdido de R (`NA`) y conserva `NSS` como la publica el INEGI; por lo tanto, las columnas de cantidades que contienen esta sigla se devuelven como texto. La documentación del INEGI define además las siglas `ND` (información no disponible) y `NP` (no publicable por confidencialidad o por reserva de información), que no aparecen en las tablas publicadas. El texto `NULL`, que algunos archivos traen en lugar de un dato, también se convierte en `NA`.
 
 El CNTAIPPDPF tiene un solo informante, el INAI; por lo tanto, la función `cntaippdpf()` no tiene el parámetro `estado`, y casi ninguna tabla tiene contenido geográfico. La excepción son tres tablas de 2023 que indican la ubicación del Instituto y de sus archivos (`m1s3p1cp1`, `m1s7p3` y `m1s7p3cp3`). En ellas, la clave de la entidad federativa viene en la columna `ENTICVE1`, que se devuelve como texto de dos dígitos, y la clave del municipio viene en la columna `MUNICVE1`, que se devuelve como texto de tres dígitos. Las coordenadas (`LATITUD1` y `LONGITU1`; ediciones de 2020, 2021 y 2023) se devuelven como texto, tal como las publica el INEGI. En el CNTAIPPDPF de 2020, el INEGI escribió las coordenadas con dos puntos en lugar del punto decimal (por ejemplo, `19:307540`); la función no las corrige.
 

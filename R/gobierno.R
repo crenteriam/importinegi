@@ -162,7 +162,7 @@ gobierno_bases <- function() {
       tablas = rep(NA_character_, nrow(temas)),
       cobertura = rep("nacional", nrow(temas)),
       formato = temas$formato,
-      tamano_mb = round(round(temas$bytes) / 1024^2, 1),
+      tamano_mb = gobierno_megabytes(temas$bytes),
       stringsAsFactors = FALSE
     )
   })
@@ -492,6 +492,17 @@ gobierno_claves <- function(programa = "cngmd", modulo = NULL) {
     claves$mun$patron <- "^(cve_mun|municipio[0-9]*)$"
   }
   claves
+}
+
+# Tamano de un archivo en megabytes, con un decimal. Un archivo de menos de
+# 50 KB no se redondea a cero: se da con dos decimales (el tema mas pequeno
+# del censo de transparencia federal pesa 44.7 KB, 0.04 MB).
+gobierno_megabytes <- function(bytes) {
+  megabytes <- round(bytes) / 1024^2
+  tamano <- round(megabytes, 1)
+  chicos <- !is.na(tamano) & tamano == 0 & megabytes > 0
+  tamano[chicos] <- round(megabytes[chicos], 2)
+  tamano
 }
 
 # Columnas que se devuelven siempre como texto, tal como las publica el INEGI

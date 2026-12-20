@@ -4,12 +4,10 @@
 # los zip del INEGI; los genera data-raw/muestras_cntaippdpf.R. El servidor de
 # pruebas los entrega en las rutas de filas_muestra() (helper-muestras.R).
 #
-# PENDIENTE: el registro del paquete todavia no tiene las filas de este censo
-# (las genera la tarea registro-inegi.yaml, que consulta el sitio del INEGI).
-# Mientras tanto, las pruebas agregan al registro las filas de filas_muestra(),
-# inventadas con la forma de las del INEGI. Cuando el registro tenga las filas
-# reales, las rutas de las muestras se sustituyen por las reales y se agrega la
-# prueba de los 186 temas por edicion y modulo.
+# Las pruebas de lectura no dependen de las filas que el registro del paquete
+# tenga de este censo: las sustituyen por las de filas_muestra(), inventadas
+# con la forma de las del INEGI. Las filas reales del registro (186 temas) se
+# prueban aparte, en el primer bloque.
 
 instituto <- paste(
   "del Instituto Nacional de Transparencia, Acceso a la Informaci\u00f3n y",
@@ -85,6 +83,50 @@ archivos_2023 <- function(...) {
 registro_2023 <- function(...) {
   suppressMessages(cntaippdpf(2023, "registro", ...))
 }
+
+# Registro del paquete ----------------------------------------------------------------
+
+test_that("el registro tiene los 186 temas del censo, por edicion y modulo", {
+  temas <- gobierno_temas("cntaippdpf")
+  expect_identical(nrow(temas), 186L)
+  expect_false(anyNA(temas))
+  expect_true(all(temas$formato == "csv"))
+  # Temas por modulo en las ediciones 2016, 2017, 2019, 2020, 2021 y 2023
+  modulos <- gobierno_modulos("cntaippdpf")$modulo
+  por_modulo <- table(temas$year, factor(temas$modulo, levels = modulos))
+  expect_identical(rownames(por_modulo), c("2016", "2017", "2019", "2020", "2021", "2023"))
+  expect_identical(as.integer(por_modulo[, "estructura"]), c(16L, 25L, 12L, 9L, 9L, 7L))
+  expect_identical(as.integer(por_modulo[, "garantia"]), c(9L, 9L, 8L, 7L, 7L, 5L))
+  expect_identical(as.integer(por_modulo[, "sujetos"]), c(8L, 12L, 6L, 13L, 13L, 10L))
+  expect_identical(as.integer(por_modulo[, "registro"]), c(0L, 0L, 0L, 0L, 0L, 1L))
+  # El INEGI lista las ediciones 2016 y 2017 en la pagina de 2017: la edicion
+  # sale del titulo, y coincide con la carpeta de cada archivo
+  registro <- registro_inegi()
+  expect_identical(sort(unique(registro$edicion[registro$proyecto == "cntaippdpf"])), c(2017L, 2019L, 2020L, 2021L, 2023L))
+  expect_identical(sub("^.*/programas/cntaippdpf/([0-9]{4})/.*$", "\\1", temas$url), as.character(temas$year))
+  # Un tema no se repite dentro de un modulo; entre modulos de una edicion, si
+  expect_identical(anyDuplicated(temas[c("year", "modulo", "base")]), 0L)
+  expect_identical(anyDuplicated(paste(temas$year, temas$modulo, normalizar_texto(temas$tema))), 0L)
+  y2023 <- temas[temas$year == 2023 & normalizar_texto(temas$tema) == "proteccion de datos personales", ]
+  expect_identical(y2023$modulo, c("garantia", "sujetos"))
+  # El titulo del modulo, con o sin el nombre del instituto, no queda en el tema
+  expect_false(any(grepl("Instituto Nacional de Transparencia", temas$tema)))
+  # El registro de datos estadisticos de 2023
+  registro_2023 <- temas[temas$modulo == "registro", ]
+  expect_identical(registro_2023$base, "reg_datos_est_so_taipd")
+  expect_match(registro_2023$url, "/2023/datosabiertos/rdesotaf/reg_datos_est_so_taipd_rdesotaf_cntaippdpf2023_csv[.]zip$")
+  # Los temas de los ejemplos de la ayuda y de la vineta
+  elegir <- function(modulo, tema) gobierno_elegir_tema("cntaippdpf", 2023, modulo, tema)$base
+  expect_identical(elegir("estructura", "consejo consultivo"), "consejo_consultivo")
+  expect_identical(elegir("sujetos", "unidad de transparencia"), "unidad_transp")
+  expect_identical(elegir("estructura", "estructura organizacional"), "estruc_orga_rec")
+  expect_identical(elegir("registro", NULL), "reg_datos_est_so_taipd")
+  # Ningun tema aparece con cero megabytes (el mas pequeno pesa 44.7 KB)
+  bases <- suppressMessages(bases_importinegi("cntaippdpf"))
+  expect_identical(nrow(bases), 186L)
+  expect_identical(min(bases$tamano_mb), 0.04)
+  expect_identical(gobierno_megabytes(c(45773, 1048576, 104858, NA)), c(0.04, 1, 0.1, NA))
+})
 
 # Interfaz ------------------------------------------------------------------------
 
@@ -220,11 +262,11 @@ test_that("las claves se devuelven como texto con ceros y las coordenadas, como 
   expect_named(ubicacion, c("TIPARCH1", "ENTICVE1", "ENTIFED1", "MUNICVE1", "MUNICIP1", "COLONIA1", "LATITUD1",
                             "LONGITU1", "TOTALCA1"))
   expect_identical(rownames(ubicacion), c("1", "2"))
-  # "NO APLICA", con mayusculas o con minusculas, y la sigla "NA" pasan a ser NA
+  # La frase "NO APLICA" y la sigla "NA" pasan a ser NA
   expect_identical(ubicacion$ENTICVE1, c("09", NA))
   expect_identical(ubicacion$MUNICVE1, c("003", NA))
-  expect_identical(ubicacion$ENTIFED1, c("Ciudad de M\u00e9xico", NA))
-  expect_identical(ubicacion$MUNICIP1, c("Coyoac\u00e1n", NA))
+  expect_identical(ubicacion$ENTIFED1, c("CIUDAD DE M\u00c9XICO", NA))
+  expect_identical(ubicacion$MUNICIP1, c("COYOAC\u00c1N", NA))
   expect_identical(ubicacion$LATITUD1, c("19.307624", NA))
   expect_identical(ubicacion$LONGITU1, c("-099.186492", NA))
   expect_identical(ubicacion$TOTALCA1, c(3250L, NA))
@@ -281,17 +323,24 @@ test_that("el registro de 2023 se pide sin tema y sus identificadores son siempr
   expect_identical(solicitudes$ID_SUJETO_OBLIGADO, c("10001", "10001", "10002", "10002"))
   expect_identical(solicitudes$RAMO, c("12", "12", "20", "20"))
   expect_identical(solicitudes$UNIDAD_RESPONSABLE, c("100", "100", "311", "311"))
-  expect_identical(solicitudes$FOLIO_SOLICITUD[1], "330026222000037")
-  expect_identical(solicitudes$FECHA_RECEPCION, c("28/06/22", "29/06/22", "03/01/22", NA))
+  expect_identical(solicitudes$FOLIO_SOLICITUD[c(1, 4)], c("330026222000037", "3300310220005"))
+  expect_identical(solicitudes$FECHA_RECEPCION, c("28/06/22", "29/06/22", "03/01/22", "04/01/22"))
   expect_identical(solicitudes$MATERIA, c(1L, 1L, 2L, 1L))
-  expect_identical(solicitudes$DIAS_RESPUESTA, c("12", "20", "NSS", "5"))
+  expect_identical(solicitudes$TIPO_SUJETO_OB, c(19L, 19L, 11L, 11L))
+  expect_true(all(is.na(solicitudes$OBSERVACIONES)))
   recursos <- registro$eds1_3
-  expect_identical(recursos$FOLIO_SOLICITUD_IMPUGNADA, c("330026222000037", "033002622000101", "SIN FOLIO"))
-  expect_identical(recursos$ID_EXP_REC_REVISION, 1:3)
-  # Las tablas se unen por el identificador del sujeto obligado y por el folio
-  unidas <- merge(solicitudes, registro$eds1_so, by = "ID_SUJETO_OBLIGADO")
+  expect_identical(recursos$FOLIO_SOLICITUD_IMPUGNADA, c("330026222000037", "0673800012322", "INEXISTENTE"))
+  expect_identical(recursos$ID_EXP_REC_REVISION, c("RRA 10147/22", "RRA 10149/22", "RRD 10401/22"))
+  expect_identical(recursos$RAMO, c("06", "12", "12"))
+  expect_identical(recursos$UNIDAD_RESPONSABLE, c("004", "100", "100"))
+  # El ejemplo de la ayuda: las tablas se unen por el identificador del sujeto
+  # obligado; el nombre del sujeto obligado ya viene en la tabla de solicitudes
+  tipos <- registro$eds1_so[, c("ID_SUJETO_OBLIGADO", "NOMBRE_TIPO_SUJETO_OBLIGADO")]
+  unidas <- merge(solicitudes, tipos, by = "ID_SUJETO_OBLIGADO")
   expect_identical(nrow(unidas), 4L)
-  expect_identical(unique(unidas$NOMBRE_SO), c("Sindicato C", "Fideicomiso D"))
+  expect_identical(unique(unidas$NOMBRE_TIPO_SUJETO_OBLIGADO), c("Sindicatos", "Fideicomisos y fondos p\u00fablicos"))
+  expect_true("NOMBRE_SUJETO_OBLIGADO" %in% names(solicitudes))
+  # Los recursos de revision y las solicitudes se relacionan por el folio
   expect_identical(sum(recursos$FOLIO_SOLICITUD_IMPUGNADA %in% solicitudes$FOLIO_SOLICITUD), 1L)
 
   dos <- registro_2023(tabla = c("eds1_so", "eds1_8"))

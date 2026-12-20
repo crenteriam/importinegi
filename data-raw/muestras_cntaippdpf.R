@@ -11,9 +11,10 @@
 # el índice de los 186 zip del INEGI y en sus diccionarios de datos. De las
 # columnas, son las del INEGI las que la función trata de forma especial
 # (enticve1, municve1, latitud1, longitu1, id_sujeto_obligado, ramo,
-# unidad_responsable, folio_solicitud, folio_solicitud_impugnada) y
-# fecha_recepcion, materia, medio_recep, tipo_sujeto_ob e id_exp_rec_revision;
-# las demás son inventadas. Cada muestra reproduce una de las formas que la
+# unidad_responsable, folio_solicitud, folio_solicitud_impugnada) y las de las
+# tablas del registro de 2023; las demás son inventadas. El 20 de diciembre de
+# 2026 se leyeron completas las 1,319 tablas. Cada muestra reproduce una de las
+# formas que la
 # función debe leer:
 #
 #   cntaippdpf2023_archivos  Edición 2023: una tabla por pregunta, índice,
@@ -76,10 +77,10 @@ escribir_zip_crudo("cntaippdpf2023_archivos.zip", list(
   entrada("conjunto_de_datos/m1s7p3_cntaippdpf2023.csv", tabla(
     tiparch1 = c("1", "2"),
     enticve1 = c("09", "NO APLICA"),
-    entifed1 = c("Ciudad de M\u00e9xico", "NO APLICA"),
+    entifed1 = c("CIUDAD DE M\u00c9XICO", "NO APLICA"),
     municve1 = c("003", "NO APLICA"),
-    municip1 = c("Coyoac\u00e1n", "No Aplica"),
-    colonia1 = c("Insurgentes Cuicuilco", "NO APLICA"),
+    municip1 = c("COYOAC\u00c1N", "NO APLICA"),
+    colonia1 = c("INSURGENTES CUICUILCO", "NO APLICA"),
     latitud1 = c("19.307624", "NO APLICA"),
     longitu1 = c("-099.186492", "NO APLICA"),
     totalca1 = c("3250", "NA")
@@ -124,37 +125,48 @@ escribir_zip(
         "Sobre cada solicitud recibida por los sujetos obligados durante el a\u00f1o 2022."
       )
     ),
+    # Las columnas son las del INEGI. El nombre y el tipo del sujeto obligado se
+    # repiten en las tablas de recursos de revisión y de solicitudes.
     "conjunto_de_datos/eds1_so_rdesotaf_cntaippdpf2023.csv" = tabla(
       id_sujeto_obligado = c("00004", "00015", "10001", "10002"),
-      nombre_so = c("Secretar\u00eda A", "Instituto B", "Sindicato C", "Fideicomiso D"),
-      tipo_sujeto_ob = c("1", "1", "8", "5"),
-      nom_tipo_so = c("Poder Ejecutivo", "Poder Ejecutivo", "Sindicatos", "Fideicomisos y fondos p\u00fablicos")
+      nombre_sujeto_obligado = c("SECRETAR\u00cdA A", "INSTITUTO B", "SINDICATO C", "FIDEICOMISO D"),
+      id_tipo_sujeto_obligado = c("1", "1", "19", "11"),
+      nombre_tipo_sujeto_obligado = c("Poder Ejecutivo", "Poder Ejecutivo", "Sindicatos", "Fideicomisos y fondos p\u00fablicos")
     ),
-    # El folio impugnado trae ceros a la izquierda y un valor que no es número
+    # El folio impugnado puede tener 13 dígitos, ceros a la izquierda o texto
     "conjunto_de_datos/eds1_3_rdesotaf_cntaippdpf2023.csv" = tabla(
-      id_exp_rec_revision = c("1", "2", "3"),
       id_sujeto_obligado = c("00004", "10001", "10001"),
-      folio_solicitud_impugnada = c("330026222000037", "033002622000101", "SIN FOLIO"),
+      id_exp_rec_revision = c("RRA 10147/22", "RRA 10149/22", "RRD 10401/22"),
+      folio_solicitud_impugnada = c("330026222000037", "0673800012322", "INEXISTENTE"),
+      ramo = c("06", "12", "12"),
+      unidad_responsable = c("004", "100", "100"),
+      nombre_sujeto_obligado = c("SECRETAR\u00cdA A", "SINDICATO C", "SINDICATO C"),
+      tipo_sujeto_ob = c("1", "19", "19"),
       fecha_recepcion = c("28/06/22", "03/01/22", "15/11/22"),
-      materia = c("1", "2", "1")
+      materia = c("1", "2", "1"),
+      observaciones = ""
     ),
-    # Ningún identificador de esta tabla tiene ceros a la izquierda
+    # Ningún identificador de esta tabla tiene ceros a la izquierda; un folio
+    # tiene 13 dígitos
     "conjunto_de_datos/eds1_8_rdesotaf_cntaippdpf2023.csv" = tabla(
       id_sujeto_obligado = c("10001", "10001", "10002", "10002"),
+      folio_solicitud = c("330026222000037", "330026222000038", "330031022000004", "3300310220005"),
       ramo = c("12", "12", "20", "20"),
       unidad_responsable = c("100", "100", "311", "311"),
-      folio_solicitud = c("330026222000037", "330026222000038", "330031022000004", "330031022000005"),
-      fecha_recepcion = c("28/06/22", "29/06/22", "03/01/22", "NULL"),
-      medio_recep = c("1", "1", "2", "9"),
+      nombre_sujeto_obligado = c("SINDICATO C", "SINDICATO C", "FIDEICOMISO D", "FIDEICOMISO D"),
+      tipo_sujeto_ob = c("19", "19", "11", "11"),
       materia = c("1", "1", "2", "1"),
-      dias_respuesta = c("12", "20", "NSS", "5")
+      fecha_recepcion = c("28/06/22", "29/06/22", "03/01/22", "04/01/22"),
+      medio_recep = c("1", "1", "2", "9"),
+      estatus_sol = c("1", "1", "2", "1"),
+      observaciones = ""
     ),
     "catalogos/materia_rdesotaf_cntaippdpf2023.csv" = tabla(
       materia = c("1", "2"),
       descrip = c("Acceso a la informaci\u00f3n p\u00fablica", "Protecci\u00f3n de datos personales")
     ),
     "diccionario_de_datos/diccionario_de_datos_eds1_so_rdesotaf_cntaippdpf2023.csv" = diccionario_registro(
-      c("id_sujeto_obligado", "nombre_so", "tipo_sujeto_ob", "nom_tipo_so"),
+      c("id_sujeto_obligado", "nombre_sujeto_obligado", "id_tipo_sujeto_obligado", "nombre_tipo_sujeto_obligado"),
       c("Identificador del sujeto obligado", "Nombre del sujeto obligado", "Tipo de sujeto obligado",
         "Nombre del tipo de sujeto obligado")
     ),
