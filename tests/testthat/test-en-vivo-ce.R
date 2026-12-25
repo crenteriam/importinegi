@@ -158,6 +158,11 @@ test_that("EN VIVO: la edicion de 2019 tiene mas datos y los indicadores", {
     }
     expect_gt(con_datos(2018), 1.1 * con_datos(2023), label = etiqueta)
   }
+  # El ejemplo de la viñeta: clases de actividad por municipio que tienen datos
+  ejemplo <- vapply(c(2018, 2023), function(scian) {
+    sum(!is.na(en_silencio(2014, "Aguascalientes", nivel = c("municipio", "clase"), scian = scian)$H001A))
+  }, integer(1))
+  expect_identical(ejemplo, c(818L, 585L))
 })
 
 test_that("EN VIVO: los catalogos nombran todas las claves y el diccionario, todas las columnas", {

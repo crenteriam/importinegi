@@ -132,7 +132,7 @@ En cada edición, el INEGI vuelve a publicar los censos anteriores con el clasif
 | `2023` | 2024 | 2004, 2009, 2014, 2019 y 2024 | Los cinco censos con el mismo clasificador |
 | `2018` | 2019 | 2004, 2009, 2014 y 2019 | Menos datos omitidos y 84 indicadores |
 
-La selección por omisión es la edición de 2024. La de 2019 es útil para analizar con más detalle un censo anterior, porque omite menos datos. Por ejemplo, el censo de 2014 de Aguascalientes tiene 815 combinaciones de municipio y clase de actividad con datos en la edición de 2019, y 583 en la de 2024. La edición de 2019 incluye, además, 84 indicadores que calculó el INEGI, como promedios y porcentajes, cuya clave también empieza con `A`. Los censos de cada edición se pueden consultar también con `bases_importinegi("ce")`.
+La selección por omisión es la edición de 2024. La de 2019 es útil para analizar con más detalle un censo anterior, porque omite menos datos. Por ejemplo, el censo de 2014 de Aguascalientes tiene 818 combinaciones de municipio y clase de actividad con datos en la edición de 2019, y 585 en la de 2024. La edición de 2019 incluye, además, 84 indicadores que calculó el INEGI, como promedios y porcentajes, cuya clave también empieza con `A`. Los censos de cada edición se pueden consultar también con `bases_importinegi("ce")`.
 
 ```{r, eval = FALSE}
 # Clases de actividad de los municipios de Aguascalientes en el censo de 2014, edición de 2019
