@@ -7,7 +7,7 @@
 cndhf(year, modulo, tema = NULL, tabla = NULL)
 }
 \arguments{
-\item{year}{Año del levantamiento del censo en formato numérico. Es obligatorio. Los años disponibles van de 2017 a 2025.}
+\item{year}{Año del levantamiento del censo en formato numérico. Es obligatorio. Los años disponibles, desde 2017, se consultan con \code{bases_importinegi("cndhf")}: la lista se actualiza sin instalar otra versión del paquete.}
 
 \item{modulo}{Módulo del censo en formato alfanumérico. Es obligatorio. Las opciones son: \code{"estructura"} y \code{"proteccion"}.}
 
@@ -19,7 +19,7 @@ cndhf(year, modulo, tema = NULL, tabla = NULL)
 Si no se indica \code{tabla}, o si se indican varias tablas, una lista con un data.frame por tabla, cada uno con el nombre de su tabla. Si se indica una sola tabla, un data.frame. Con \code{tabla = "indice"}, un data.frame con el nombre de cada tabla y, desde la edición 2020, su contenido. Con \code{tabla = "catalogos"}, una lista con los catálogos del tema. Con \code{tabla = "diccionario"}, un data.frame con la descripción de las variables de cada tabla (ediciones de 2020 en adelante; en las anteriores, el diccionario es un documento que viene dentro del archivo del tema). El atributo \code{"fuente"} contiene la dirección del archivo descargado y, en las listas de tablas, el atributo \code{"indice"} contiene el índice del tema.
 }
 \description{
-Descarga las bases de datos del Censo Nacional de Derechos Humanos Federal (CNDHF), de 2017 a 2025, y devuelve las tablas del tema que se indique.
+Descarga las bases de datos del Censo Nacional de Derechos Humanos Federal (CNDHF), desde 2017, y devuelve las tablas del tema que se indique.
 }
 \details{
 El CNDHF es un proyecto estadístico sobre la gestión y desempeño de la Comisión Nacional de los Derechos Humanos (CNDH). Se levanta cada año y pregunta por el año anterior: la edición 2025 informa de 2024.
@@ -34,7 +34,7 @@ Los temas cambian de una edición a otra: cada edición tiene entre 17 y 22, y e
 
 Cada tema tiene entre 1 y 35 tablas. Hasta la edición 2019 tienen nombres cortos (\code{"partciud"}). Desde la edición 2020 hay una tabla por cada pregunta del cuestionario: en 2020 su nombre indica el módulo y la pregunta (\code{"m1p2"}) y, desde 2021, el módulo, la sección y la pregunta (\code{"m1s1p4"} es la pregunta 4 de la sección 1 del módulo 1). Desde la edición 2020, cada archivo incluye un índice que describe el contenido de cada tabla; se obtiene con \code{tabla = "indice"}. La mayoría de las tablas son pequeñas: un total, las categorías de una clasificación (por ejemplo, el tipo de hecho violatorio) con sus cantidades en columnas, o una lista de personas u órganos.
 
-La función toma la dirección de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga el archivo en una carpeta temporal y lo lee. Usa los archivos de datos abiertos del INEGI, en formato CSV. Requiere conexión a internet.
+La función toma la dirección de cada archivo del registro de bases de datos del paquete, que se actualiza en línea, descarga el archivo en una carpeta temporal y lo lee. Usa los archivos de datos abiertos del INEGI, en formato CSV. Requiere conexión a internet.
 }
 \section{Cómo unir las tablas}{
 

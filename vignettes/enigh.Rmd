@@ -140,7 +140,7 @@ Como en la serie tradicional, los nombres de las variables cambian de una edici�
 
 # Nueva serie
 
-La función `enigh_ns()` descarga las bases de datos de la Nueva serie de la ENIGH, que tiene cinco ediciones: 2016, 2018, 2020, 2022 y 2024. La Nueva serie tiene una muestra mayor que la de las ediciones anteriores (de 70,000 a 91,000 hogares, según la edición) y su cobertura es nacional y por entidad federativa. La sintaxis de la función tiene tres parámetros, de los cuales solo el primero es indispensable. El primer parámetro es el año del levantamiento (`year`) en formato numérico. El segundo parámetro es la entidad federativa (`estado`); la selección por omisión descarga los datos de todo el país. El tercer parámetro es la tabla (`tabla`) en formato alfanumérico. La selección por omisión es `concentrado`, que contiene una fila por hogar, con su factor de expansión y los principales agregados de ingreso y de gasto. Cuando no se indica la tabla, la función avisa con un mensaje que descarga el concentrado y enumera las demás tablas de la edición.
+La función `enigh_ns()` descarga las bases de datos de la Nueva serie de la ENIGH, que se levanta cada dos años desde 2016. Las ediciones disponibles se consultan con `bases_importinegi("enigh_ns")`, que se actualiza sin necesidad de instalar otra versión del paquete. La Nueva serie tiene una muestra mayor que la de las ediciones anteriores (de 70,000 a 91,000 hogares, según la edición) y su cobertura es nacional y por entidad federativa. La sintaxis de la función tiene tres parámetros, de los cuales solo el primero es indispensable. El primer parámetro es el año del levantamiento (`year`) en formato numérico. El segundo parámetro es la entidad federativa (`estado`); la selección por omisión descarga los datos de todo el país. El tercer parámetro es la tabla (`tabla`) en formato alfanumérico. La selección por omisión es `concentrado`, que contiene una fila por hogar, con su factor de expansión y los principales agregados de ingreso y de gasto. Cuando no se indica la tabla, la función avisa con un mensaje que descarga el concentrado y enumera las demás tablas de la edición.
 
 Las tablas continúan la estructura de la Nueva construcción de 2012 y 2014: las ediciones de 2016 y 2018 tienen las mismas doce tablas, con casi las mismas variables, y desde 2020 hay cinco tablas más. Los nombres de las tablas son los mismos que en `enigh_tradicional()` y `enigh_nc()`. Tres de ellos difieren de los que el INEGI da a sus archivos en esta serie: la tabla `concentrado` corresponde al archivo `concentradohogar`; `gastohogar`, a `gastoshogar`, y `gastopersona`, a `gastospersona`. La función solo acepta los nombres del paquete. La siguiente tabla muestra las ediciones en las que existe cada tabla. Esta información se puede consultar también con `bases_importinegi(proyecto = "enigh_ns")`.
 
@@ -152,13 +152,13 @@ Las tablas continúan la estructura de la Nueva construcción de 2012 y 2014: la
 | `poblacion` | Características sociodemográficas de los integrantes del hogar | Todas |
 | `trabajos` | Condición de actividad y trabajos de los integrantes del hogar de 12 años o más | Todas |
 | `ingresos` | Ingresos y percepciones financieras y de capital de cada integrante del hogar | Todas |
-| `ingresos_jcf` | Ingresos del programa Jóvenes Construyendo el Futuro | 2020 a 2024 |
+| `ingresos_jcf` | Ingresos del programa Jóvenes Construyendo el Futuro | Desde 2020 |
 | `gastohogar` y `gastopersona` | Gastos del hogar y gastos de cada uno de sus integrantes | Todas |
 | `gastotarjetas` | Gastos del hogar cubiertos con tarjeta de crédito | Todas |
 | `erogaciones` | Erogaciones de capital del hogar | Todas |
 | `agro` y `noagro` | Negocios agropecuarios y no agropecuarios de los hogares | Todas |
-| `agroproductos`, `agroconsumo` y `agrogasto` | Productos de los negocios agrícolas del hogar; destino, cantidad y valor de esos productos, y gastos del negocio | 2020 a 2024 |
-| `noagroimportes` | Importe de los productos de los negocios no agrícolas del hogar | 2020 a 2024 |
+| `agroproductos`, `agroconsumo` y `agrogasto` | Productos de los negocios agrícolas del hogar; destino, cantidad y valor de esos productos, y gastos del negocio | Desde 2020 |
+| `noagroimportes` | Importe de los productos de los negocios no agrícolas del hogar | Desde 2020 |
 
 Si se indica una sola tabla, la función devuelve una base de datos (data.frame); si se indican varias, devuelve una lista de R con una base de datos por tabla, cada una con el nombre de su tabla. En el siguiente bloque de código se presentan tres ejemplos de descarga.
 
@@ -184,7 +184,7 @@ concentrado24.jal = enigh_ns(year = 2024, estado = "Jalisco")
 poblacion22.occ = enigh_ns(year = 2022, tabla = "poblacion", estado = c("Jalisco", "Colima"))
 ```
 
-Las tablas se unen con las mismas variables en las cinco ediciones: `FOLIOVIV` y `FOLIOHOG` identifican al hogar, y `NUMREN`, a la persona. La tabla de viviendas solo incluye `FOLIOVIV`, y las tablas de trabajos y de negocios incluyen, además, el número del trabajo (`ID_TRABAJO`).
+Las tablas se unen con las mismas variables en todas las ediciones: `FOLIOVIV` y `FOLIOHOG` identifican al hogar, y `NUMREN`, a la persona. La tabla de viviendas solo incluye `FOLIOVIV`, y las tablas de trabajos y de negocios incluyen, además, el número del trabajo (`ID_TRABAJO`).
 
 El factor de expansión se llama `FACTOR` en toda la serie. De 2016 a 2020 se encuentra en la tabla de viviendas y en el concentrado; desde 2022 se encuentra también en las tablas de hogares, población, trabajos, ingresos, `gastohogar` y `gastopersona`. Las variables del diseño muestral (`EST_DIS` y `UPM`), que sirven para calcular la precisión de las estimaciones, se encuentran en las mismas tablas que el factor. Para ponderar una tabla que no incluye el factor, primero hay que unirle el del concentrado con el identificador del hogar, como se ilustra en el siguiente bloque de código. En las ediciones de 2016 y 2018, el factor es el que el INEGI actualizó en noviembre de 2021 con la estimación de población de su Marco de Muestreo de Viviendas.
 

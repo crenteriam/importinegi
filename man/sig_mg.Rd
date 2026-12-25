@@ -7,24 +7,24 @@
 sig_mg(year, capa, estado = NULL, version = NULL)
 }
 \arguments{
-\item{year}{Año de edición del Marco Geoestadístico en formato numérico. Es obligatorio. Los años disponibles son 1995, 2000, 2005, 2007, 2009, 2010, 2013, 2014 y de 2016 a 2026.}
+\item{year}{Año de edición en formato numérico. Es obligatorio. Los años disponibles, desde 1995, se consultan con \code{bases_importinegi("sig_mg")}: la lista se actualiza sin instalar otra versión del paquete.}
 
 \item{capa}{Capa en formato alfanumérico. Es obligatorio. Las opciones se describen en Detalles; de diciembre de 2017 en adelante se acepta también el código que el INEGI le da a cada capa (\code{"MUN"}, \code{"FM"}).}
 
 \item{estado}{Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de México"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayúsculas ni acentos, y varias entidades a la vez. \code{"nacional"} devuelve la capa de todo el país. Por omisión, \code{"nacional"}, con las excepciones de la sección Entidades federativas.}
 
-\item{version}{Versión de la edición en formato alfanumérico, solo para los años que tienen varias. Las opciones son: en 2010, \code{"4.3"}, \code{"5.0"}, \code{"5.0.A"} y \code{"5.0.A 1:20 000"}; en 2017, \code{"junio"} y \code{"diciembre"}; en 2018, \code{"febrero"}, \code{"junio"} y \code{"diciembre"}; en 2023, \code{"censo agropecuario 2022"} y \code{"diciembre"}; en 2026, \code{"encuesta intercensal 2025"} y \code{"2026"}. Si falta en uno de esos años, la función se detiene y lista sus versiones.}
+\item{version}{Versión de la edición, para los años que tienen varias. Las opciones son: en 2010, \code{"4.3"}, \code{"5.0"}, \code{"5.0.A"} y \code{"5.0.A 1:20 000"}; en 2017, \code{"junio"} y \code{"diciembre"}; en 2018, \code{"febrero"}, \code{"junio"} y \code{"diciembre"}; en 2023, \code{"censo agropecuario 2022"} y \code{"diciembre"}; en 2026, \code{"encuesta intercensal 2025"} y \code{"2026"}. Si falta en uno de esos años, la función se detiene y lista sus versiones. En un año que tenía una sola edición y recibe otra, sin \code{version} se descarga la primera, con un aviso.}
 }
 \value{
 Un objeto de clase \code{sf}: un data.frame con una fila por elemento, las columnas que publica el INEGI y la columna \code{GEOMETRY}, con la geometría. El atributo \code{"fuente"} contiene la dirección de los archivos descargados.
 }
 \description{
-Descarga las capas del Marco Geoestadístico del INEGI, de 1995 a 2026, y devuelve cada una como un objeto de clase \code{sf}.
+Descarga las capas del Marco Geoestadístico del INEGI, desde 1995, y devuelve cada una como un objeto de clase \code{sf}.
 }
 \details{
 El Marco Geoestadístico es un proyecto geoestadístico que presenta información sobre la división política del territorio mexicano en sus diferentes niveles de gobierno (nacional, estatal y municipal), así como otras formas de clasificación del territorio nacional.
 
-El INEGI ha publicado 27 ediciones. Cada una se identifica con su año de edición (\code{year}) y, en los cinco años que tienen varias, con su versión (\code{version}). El año es el que el INEGI asigna a cada producto: el Marco Geoestadístico de la Encuesta Intercensal 2025 es \code{year = 2026}. Cada edición se compone de varias capas (\code{capa}):
+Cada edición se identifica con su año (\code{year}) y, en los años que tienen varias, con su versión (\code{version}). El año es el que el INEGI asigna a cada producto: el Marco Geoestadístico de la Encuesta Intercensal 2025 es \code{year = 2026}. Cada edición se compone de varias capas (\code{capa}):
 \describe{
 \item{\code{"entidades"} y \code{"municipios"}}{Áreas geoestadísticas estatales y municipales (polígonos). Todas las ediciones.}
 \item{\code{"ageb_urbana"} y \code{"ageb_rural"}}{Áreas geoestadísticas básicas (polígonos): urbanas (2000, 2005, 2009, 2010, 2013 y desde diciembre de 2017) y rurales (2007, 2010, 2014 y de 2016 en adelante).}
@@ -34,9 +34,9 @@ El INEGI ha publicado 27 ediciones. Cada una se identifica con su año de edici�
 \item{\code{"servicios_area"}, \code{"servicios_linea"} y \code{"servicios_punto"}}{Servicios e información complementaria: áreas verdes y camellones (polígonos); ríos y vías de ferrocarril (líneas); palacios municipales, parques y otros sitios (puntos). Desde diciembre de 2017.}
 \item{\code{"caserio_disperso"}, \code{"poligono_externo"} y \code{"poligono_externo_manzana"}}{Caserío disperso (puntos; desde diciembre de 2017) y polígonos que lo delimitan (desde diciembre de 2018).}
 }
-Dos ediciones de 2010 publican aparte las zonas en disputa entre entidades (\code{"zonas_entidades"}, \code{"zonas_municipios"} y otras tres). No todas las capas existen en todas las ediciones: \code{\link{bases_importinegi}} lista las de cada una, sin descargar nada, con \code{bases_importinegi("sig_mg")}.
+Dos ediciones de 2010 publican aparte las zonas en disputa entre entidades (\code{"zonas_entidades"}, \code{"zonas_municipios"} y otras tres). No todas las capas existen en todas las ediciones: \code{bases_importinegi("sig_mg")} lista las de cada una.
 
-La función toma la dirección de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, lo descarga en una carpeta temporal y lo lee. Requiere conexión a internet y el paquete \code{sf}, que no se instala junto con \code{importinegi}: se instala con \code{install.packages("sf")}. De diciembre de 2017 en adelante, descarga solo el archivo de la capa y de la entidad que se piden. De 1995 a junio de 2017, cada edición es un solo archivo de todo el país, de 35 a 202 MB, que se descarga completo y se conserva durante la sesión de R. Las capas de manzanas, frentes de manzana y vialidades de todo el país son muy grandes. En 2025, las manzanas tienen 2.5 millones de elementos y, ya leídas, ocupan 2.5 GB de memoria; las vialidades, 7.2 millones y 6 GB, y los frentes de manzana, 13.2 millones y cerca de 12 GB. Al leerlas, R usa más del doble de esa memoria.
+La función toma la dirección de cada archivo del registro de bases de datos del paquete, que se actualiza en línea, lo descarga en una carpeta temporal y lo lee. Requiere conexión a internet y el paquete \code{sf}, que no se instala junto con \code{importinegi}: se instala con \code{install.packages("sf")}. De diciembre de 2017 en adelante, descarga solo el archivo de la capa y de la entidad que se piden. De 1995 a junio de 2017, cada edición es un solo archivo de todo el país, de 35 a 202 MB, que se descarga completo y se conserva durante la sesión de R. Las capas de manzanas, frentes de manzana y vialidades de todo el país son muy grandes. En 2025, las manzanas tienen 2.5 millones de elementos y, ya leídas, ocupan 2.5 GB de memoria; las vialidades, 7.2 millones y 6 GB, y los frentes de manzana, 13.2 millones y cerca de 12 GB. Al leerlas, R usa más del doble de esa memoria.
 }
 \section{Entidades federativas}{
 

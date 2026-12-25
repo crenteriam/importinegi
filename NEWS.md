@@ -2,6 +2,15 @@
 
 Version en desarrollo.
 
+Bases de datos disponibles:
+
+* Las ediciones de cada proyecto y la direccion de sus archivos ya no dependen de la version instalada del paquete. Estan en un registro que se publica en el repositorio del paquete en GitHub y que se actualiza por separado: cuando el INEGI publica una edicion nueva o cambia la direccion de un archivo, se puede descargar sin instalar otra version. Otra version solo es necesaria para un proyecto nuevo o para una edicion cuyos archivos cambian de forma.
+* `bases_importinegi()` muestra lo que contiene el registro, que es lo que se puede descargar. Su atributo `"registro"` es la fecha del registro que se uso.
+* El paquete consulta el registro en linea una vez al dia como maximo. Si no lo puede consultar, lo avisa y usa la ultima copia consultada, un archivo de unos 130 KB que se guarda en la carpeta que R asigna al paquete, o la copia que trae el paquete. Con `options(importinegi.registro = "paquete")` usa solo la copia que trae el paquete.
+* El error de un año que no esta disponible dice la fecha del registro consultado. Si una edicion necesita una version posterior del paquete, el error dice cual.
+* En `sig_mg()`, cuando el INEGI publica otra edicion en un año que tenia una sola, la llamada sin `version` sigue descargando la primera y avisa que existe la otra.
+* `vignette("importinegi")` explica el registro en una seccion nueva. La ayuda y las viñetas dicen desde que año hay datos de cada proyecto y remiten a `bases_importinegi()` para los años disponibles.
+
 Informacion Economica:
 
 * `ce()`, nueva, descarga los resultados de los Censos Economicos (CE) de 2004, 2009, 2014, 2019 y 2024: `ce(year, estado, tabla, nivel, scian)`. Sin `estado` devuelve los totales del pais; con una o varias entidades, sus resultados y los de sus municipios.

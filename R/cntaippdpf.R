@@ -12,11 +12,11 @@
 #'   \item{\code{"registro"}}{Registro de datos estadísticos de los sujetos obligados del ámbito federal. Solo existe en la edición 2023 y tiene un solo tema, por lo que \code{tema} se omite.}
 #' }
 #'
-#' Los temas cambian de una edición a otra: cada edición tiene entre 23 y 46. \code{\link{bases_importinegi}} los lista, por ejemplo con \code{bases_importinegi("cntaippdpf", 2023)}. Algunos títulos se repiten en dos módulos de una misma edición ("Protección de datos personales"); el tema se busca solo en el módulo indicado. Si el texto de \code{tema} coincide con varios temas del módulo o con ninguno, la función se detiene y los muestra.
+#' Los temas cambian de una edición a otra: cada edición tiene entre 23 y 46. \code{\link{bases_importinegi}} los lista, por ejemplo con \code{bases_importinegi("cntaippdpf", 2023)}. Algunos títulos se repiten en dos módulos de una edición ("Protección de datos personales"); el tema se busca solo en el módulo indicado. Si el texto de \code{tema} coincide con varios temas del módulo o con ninguno, la función se detiene y los muestra.
 #'
 #' Cada tema tiene entre 1 y 37 tablas. Hasta la edición 2019 tienen nombres cortos (\code{"denu_act"}). Desde la edición 2020 hay una tabla por cada pregunta del cuestionario: en 2020 su nombre indica el módulo y la pregunta (\code{"m2p40"}) y, desde 2021, el módulo, la sección y la pregunta (\code{"m3s4p1"}: módulo 3, sección 4, pregunta 1). Desde la edición 2020, cada archivo incluye un índice que describe el contenido de cada tabla; se obtiene con \code{tabla = "indice"}. En la edición 2023, casi todas las tablas de los tres primeros módulos son cuadros de 40 filas o menos.
 #'
-#' La función toma la dirección de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga el archivo en una carpeta temporal y lo lee. Usa los archivos de datos abiertos del INEGI, en formato CSV. Requiere conexión a internet.
+#' La función toma la dirección de cada archivo del registro de bases de datos del paquete, que se actualiza en línea, descarga el archivo en una carpeta temporal y lo lee. Usa los archivos de datos abiertos del INEGI, en formato CSV. Requiere conexión a internet.
 #'
 #' @section Cómo unir las tablas:
 #' El censo tiene un solo informante, el INAI. Por eso las tablas de los tres primeros módulos no tienen una clave que identifique al informante y la función no tiene el argumento \code{estado}: cada tabla es un cuadro completo, y el índice del tema dice a qué pregunta corresponde. Los catálogos se unen por el código de la variable, que lleva el nombre de su columna.

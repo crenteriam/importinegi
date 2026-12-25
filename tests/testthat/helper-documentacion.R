@@ -35,6 +35,15 @@ codigo_ayuda <- function(raiz) {
   codigo[nzchar(codigo)]
 }
 
+# Texto de un argumento en la pagina de ayuda de una funcion.
+argumento_ayuda <- function(raiz, funcion, argumento) {
+  pagina <- tools::parse_Rd(file.path(raiz, "man", paste0(funcion, ".Rd")), encoding = "UTF-8")
+  de_tipo <- function(partes, tipo) partes[vapply(partes, function(p) identical(attr(p, "Rd_tag"), tipo), logical(1))]
+  entradas <- de_tipo(de_tipo(pagina, "\\arguments")[[1]], "\\item")
+  nombres <- vapply(entradas, function(entrada) paste(unlist(entrada[[1]]), collapse = ""), character(1))
+  gsub("\\s+", " ", paste(unlist(entradas[[match(argumento, nombres)]][[2]]), collapse = ""))
+}
+
 # Bloques de codigo de un archivo Markdown. `apertura` reconoce la linea que
 # abre un bloque: en la vineta, ```{r ...}; en el README, ``` sin lenguaje.
 bloques_markdown <- function(archivo, apertura, etiqueta) {

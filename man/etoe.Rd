@@ -39,7 +39,7 @@ La ETOE usa el mismo diseño conceptual y el mismo cuestionario básico de ocupa
 
 Cada mes se publica en las cinco tablas de la ENOE, que se eligen con el argumento \code{tabla}: \code{"viv"} (vivienda), \code{"hog"} (hogar), \code{"sdem"} (sociodemográfico, una fila por residente), y \code{"coe1"} y \code{"coe2"} (cuestionario básico de ocupación y empleo, una fila por residente de 12 años o más). La ayuda de \code{\link{enoe}} las describe.
 
-La función toma la dirección del archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga el archivo nacional del mes (de 2 a 3 MB) en una carpeta temporal y lee las tablas en formato DBF. La muestra es pequeña para hacer estimaciones por entidad: en algunas entidades tiene unas decenas de viviendas por mes. Requiere conexión a internet.
+La función toma la dirección del archivo del registro de bases de datos del paquete, que se actualiza en línea, descarga el archivo nacional del mes (de 2 a 3 MB) en una carpeta temporal y lee las tablas en formato DBF. La muestra es pequeña para hacer estimaciones por entidad: en algunas entidades tiene unas decenas de viviendas por mes. Requiere conexión a internet.
 }
 \section{Cómo unir las tablas}{
 

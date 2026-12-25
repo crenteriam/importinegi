@@ -44,7 +44,7 @@ La versión `2.0.0` requiere R 4.1 o posterior. Las funciones de información ge
 
 # Configuración de la sesión
 
-Las funciones de descarga comparten cinco opciones de R, que se cambian con `options()` y se aplican a todas las descargas de la sesión. No es necesario cambiarlas para utilizar el paquete.
+Las funciones de descarga comparten seis opciones de R, que se cambian con `options()` y se aplican a todas las descargas de la sesión. No es necesario cambiarlas para utilizar el paquete.
 
 Las tres primeras controlan la conexión con el sitio del INEGI. Cuando una descarga falla o llega incompleta, la función la repite y lo avisa con un mensaje.
 
@@ -52,10 +52,14 @@ Las tres primeras controlan la conexión con el sitio del INEGI. Cuando una desc
 * `importinegi.espera`: segundos de espera antes del segundo intento; la espera se duplica en cada intento siguiente. Por omisión, 2.
 * `importinegi.timeout`: tiempo máximo de cada descarga, en segundos. Por omisión, 7200 (dos horas). Con una conexión lenta o con un archivo muy grande conviene ampliarlo.
 
-Las otras dos controlan la copia local de las descargas. Por omisión, el paquete no conserva los archivos descargados de una sesión de R a otra.
+Las dos siguientes controlan la copia local de las descargas. Por omisión, el paquete no conserva los archivos descargados de una sesión de R a otra.
 
 * `importinegi.cache`: con `TRUE`, los archivos descargados se guardan en una carpeta de la computadora, y las siguientes llamadas, en esa sesión o en otra, utilizan esa copia en lugar de descargarlos de nuevo. Por omisión, `FALSE`.
 * `importinegi.cache_dir`: carpeta de la copia local. Por omisión, la carpeta que R asigna al paquete, que se consulta con `tools::R_user_dir("importinegi", which = "cache")`.
+
+La última indica de dónde se toma la lista de las bases de datos disponibles, que se explica en la sección Registro de bases de datos.
+
+* `importinegi.registro`: con `"github"`, el paquete consulta el registro en línea; con `"paquete"`, utiliza siempre la copia que trae la versión instalada. Por omisión, `"github"`.
 
 ```{r, eval = FALSE}
 # Ampliar a cuatro horas el tiempo máximo de cada descarga
@@ -126,7 +130,7 @@ El catálogo se descarga una sola vez por sesión de R: las consultas posteriore
 
 ## Bases de datos disponibles
 
-La función `bases_importinegi()` muestra las bases de datos que se pueden descargar con las funciones de este paquete. A diferencia de `catalogo_inegi()`, que consulta en línea todos los proyectos estadísticos que documenta el INEGI, esta función muestra solamente lo que `importinegi` puede descargar. La función no descarga ningún archivo ni requiere conexión a internet.
+La función `bases_importinegi()` muestra las bases de datos que se pueden descargar con las funciones de este paquete. A diferencia de `catalogo_inegi()`, que consulta en línea todos los proyectos estadísticos que documenta el INEGI, esta función muestra solamente lo que `importinegi` puede descargar. La lista se actualiza en línea, sin necesidad de instalar otra versión del paquete.
 
 El resultado es una base de datos con una fila por proyecto estadístico, año y base de datos. Para cada base de datos, se indica su nombre (`base`), que es el que se escribe en la función de descarga, su descripción, las tablas que la componen (`tablas`), si el INEGI la publica en un archivo nacional o solamente por entidad federativa (`cobertura`), el formato de los archivos (`formato`) y el tamaño de la descarga de todo el país en megabytes (`tamano_mb`). Este último dato permite conocer el tamaño de una descarga antes de realizarla. En el Censo Nacional de Gobiernos Municipales y en el Censo Nacional de Derechos Humanos Federal, cada fila es un tema del censo y la columna `modulo` indica el módulo al que pertenece. En las tres series de la ENIGH, cada fila es una edición de la encuesta y la columna `tablas` indica las tablas que se pueden descargar. En la ENOE, cada fila es un trimestre: la columna `base` indica el trimestre, como se escribe en la función de descarga (`trim1`), y la columna `descripcion` indica la edición de la encuesta y el cuestionario de ocupación y empleo que se aplicó (básico o ampliado). En la ETOE, cada fila es un mes: la columna `base` indica el mes, como se escribe en la función de descarga (`abril`), y la columna `descripcion` indica las versiones de los ponderadores que se pueden descargar. En el Marco Geoestadístico, cada fila es una edición: la columna `base` indica la versión de la edición, como se escribe en el parámetro `version` de la función de descarga, y la columna `tablas` indica las capas que se pueden descargar. En la Red Nacional de Caminos, cada fila es una edición y la columna `tablas` indica las capas que se pueden descargar.
 
@@ -143,7 +147,31 @@ bases.censo = bases_importinegi(proyecto = "cpv_censo")
 bases.censo2020 = bases_importinegi(proyecto = "cpv_censo", year = 2020)
 ```
 
-La información proviene del registro de archivos del INEGI que se distribuye con el paquete, que es el mismo que utilizan las funciones de descarga. Por lo tanto, la función muestra los archivos que existían cuando se generó el registro; los archivos que el INEGI publique posteriormente aparecerán al actualizar el paquete. En esta versión, la función incluye las bases de datos del Censo y del Conteo de Población y Vivienda, de la Encuesta Intercensal, de la ENIGH (serie tradicional, Nueva construcción y Nueva serie), de la ENOE y de la ETOE; las ediciones del Marco Geoestadístico y de la Red Nacional de Caminos, y las bases de datos del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México y del Censo Nacional de Derechos Humanos Federal.
+La información proviene del registro de bases de datos del paquete, que es el mismo que utilizan las funciones de descarga. Por lo tanto, lo que muestra la función es lo que se puede descargar en ese momento. En esta versión, la función incluye las bases de datos del Censo y del Conteo de Población y Vivienda, de la Encuesta Intercensal, de la ENIGH (serie tradicional, Nueva construcción y Nueva serie), de la ENOE y de la ETOE; las ediciones del Marco Geoestadístico y de la Red Nacional de Caminos, y las bases de datos del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México y del Censo Nacional de Derechos Humanos Federal.
+
+## Registro de bases de datos
+
+Las ediciones de cada proyecto y la dirección de sus archivos no dependen de la versión del paquete que está instalada. Se encuentran en un registro que se publica en el [repositorio del paquete en GitHub](https://github.com/crenteriam/importinegi) y que se actualiza por separado. Cuando el INEGI publica una nueva edición de un proyecto, o cambia la dirección de un archivo, se actualiza el registro; a partir de ese momento, los datos se pueden descargar sin necesidad de instalar otra versión del paquete. Por esa razón, la documentación de cada función indica desde qué año hay datos, y los años disponibles se deben consultar con `bases_importinegi()`, como se muestra en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Ediciones de la Nueva serie de la ENIGH que se pueden descargar
+ediciones = bases_importinegi(proyecto = "enigh_ns")
+ediciones$year
+
+# Fecha del registro que se consultó
+attr(ediciones, "registro")
+```
+
+El paquete consulta el registro en línea la primera vez que hace falta, una vez al día como máximo. Si no lo puede consultar (por ejemplo, porque no hay conexión a internet), lo avisa con un mensaje y utiliza la última copia que consultó o, si no existe, la copia que trae la versión instalada. La última copia es un archivo de unos 130 KB, que se guarda en la carpeta que R asigna al paquete.
+
+Existen dos casos en los que sí es necesario instalar otra versión del paquete: cuando se incorpora un proyecto estadístico, porque requiere una función nueva, y cuando el INEGI cambia la forma de los archivos de un proyecto. En el segundo caso, la función indica qué versión se necesita para descargar esa edición.
+
+Para que un análisis utilice siempre la misma lista de bases de datos, se puede trabajar solamente con la copia que trae la versión instalada.
+
+```{r, eval = FALSE}
+# Utilizar solamente la copia del registro que trae el paquete
+options(importinegi.registro = "paquete")
+```
 
 # Viñetas por familia de proyectos
 

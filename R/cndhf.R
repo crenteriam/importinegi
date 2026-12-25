@@ -1,6 +1,6 @@
 #' Censo Nacional de Derechos Humanos Federal (CNDHF)
 #'
-#' Descarga las bases de datos del Censo Nacional de Derechos Humanos Federal (CNDHF), de 2017 a 2025, y devuelve las tablas del tema que se indique.
+#' Descarga las bases de datos del Censo Nacional de Derechos Humanos Federal (CNDHF), desde 2017, y devuelve las tablas del tema que se indique.
 #'
 #' El CNDHF es un proyecto estadístico sobre la gestión y desempeño de la Comisión Nacional de los Derechos Humanos (CNDH). Se levanta cada año y pregunta por el año anterior: la edición 2025 informa de 2024.
 #'
@@ -14,7 +14,7 @@
 #'
 #' Cada tema tiene entre 1 y 35 tablas. Hasta la edición 2019 tienen nombres cortos (\code{"partciud"}). Desde la edición 2020 hay una tabla por cada pregunta del cuestionario: en 2020 su nombre indica el módulo y la pregunta (\code{"m1p2"}) y, desde 2021, el módulo, la sección y la pregunta (\code{"m1s1p4"} es la pregunta 4 de la sección 1 del módulo 1). Desde la edición 2020, cada archivo incluye un índice que describe el contenido de cada tabla; se obtiene con \code{tabla = "indice"}. La mayoría de las tablas son pequeñas: un total, las categorías de una clasificación (por ejemplo, el tipo de hecho violatorio) con sus cantidades en columnas, o una lista de personas u órganos.
 #'
-#' La función toma la dirección de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga el archivo en una carpeta temporal y lo lee. Usa los archivos de datos abiertos del INEGI, en formato CSV. Requiere conexión a internet.
+#' La función toma la dirección de cada archivo del registro de bases de datos del paquete, que se actualiza en línea, descarga el archivo en una carpeta temporal y lo lee. Usa los archivos de datos abiertos del INEGI, en formato CSV. Requiere conexión a internet.
 #'
 #' @section Cómo unir las tablas:
 #' El censo tiene un solo informante, la CNDH. Por eso las tablas no tienen una clave que identifique al informante y la función no tiene el argumento \code{estado}: cada tabla es un cuadro completo, y el índice del tema dice a qué pregunta corresponde. Los catálogos se unen por el código de la variable, que lleva el nombre de su columna.
@@ -26,7 +26,7 @@
 #'
 #' El INEGI escribe siglas en lugar de un dato: \code{"NA"} (no aplica) y \code{"NSS"} (el informante no cuenta con elementos para responder). Algunas tablas las escriben con palabras (\code{"NO APLICA"}). La función convierte en \code{NA} las que significan "no aplica" (\code{"NA"}, \code{"N/A"} y \code{"NO APLICA"}) y conserva las demás. También convierte en \code{NA} el texto \code{"NULL"}, escrito con mayúsculas o con minúsculas, que los diccionarios de datos del INEGI listan entre los valores válidos sin definirlo. Por eso, las columnas de cantidades que contienen \code{"NSS"} se devuelven como texto; las columnas que solo contienen números se devuelven como número.
 #'
-#' @param year Año del levantamiento del censo en formato numérico. Es obligatorio. Los años disponibles van de 2017 a 2025.
+#' @param year Año del levantamiento del censo en formato numérico. Es obligatorio. Los años disponibles, desde 2017, se consultan con \code{bases_importinegi("cndhf")}: la lista se actualiza sin instalar otra versión del paquete.
 #' @param modulo Módulo del censo en formato alfanumérico. Es obligatorio. Las opciones son: \code{"estructura"} y \code{"proteccion"}.
 #' @param tema Tema del módulo en formato alfanumérico: una parte del título que le da el INEGI (\code{"consejo consultivo"}, \code{"expedientes calificados"}) o del nombre de su archivo (\code{"exped_calificado"}), sin distinguir mayúsculas ni acentos. Si se omite, la función se detiene y muestra los temas del módulo.
 #' @param tabla Tabla o tablas del tema que se devuelven, con el nombre que les da el INEGI (\code{"partciud"}, \code{"m1s1p4"}). Por omisión, todas. Tres valores devuelven la documentación del tema en lugar de sus datos: \code{"indice"}, \code{"catalogos"} y \code{"diccionario"}.

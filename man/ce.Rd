@@ -7,7 +7,7 @@
 ce(year, estado = NULL, tabla = "resultados", nivel = NULL, scian = NULL)
 }
 \arguments{
-\item{year}{Año del censo en formato numérico. Es obligatorio. Los años disponibles son 2004, 2009, 2014, 2019 y 2024.}
+\item{year}{Año del censo en formato numérico. Es obligatorio. Los años disponibles, desde 2004, se consultan con \code{bases_importinegi("ce")}: la lista se actualiza sin instalar otra versión del paquete.}
 
 \item{estado}{Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de México"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayúsculas ni acentos, y varias entidades a la vez. \code{"nacional"} devuelve los totales del país, sin entidades. Por omisión, \code{"nacional"}.}
 
@@ -15,13 +15,13 @@ ce(year, estado = NULL, tabla = "resultados", nivel = NULL, scian = NULL)
 
 \item{nivel}{Nivel o niveles que se conservan: \code{"entidad"}, \code{"municipio"}, \code{"total"}, \code{"sector"}, \code{"subsector"}, \code{"rama"}, \code{"subrama"}, \code{"clase"} y \code{"estrato"} (ver la sección Niveles de agregación), o \code{"todos"} para conservar todas las filas. Por omisión, todas, con un aviso.}
 
-\item{scian}{Año del clasificador de actividades (Sistema de Clasificación Industrial de América del Norte, SCIAN), que identifica la edición de los datos: \code{2023} (por omisión) o \code{2018}.}
+\item{scian}{Año del clasificador de actividades (Sistema de Clasificación Industrial de América del Norte, SCIAN), que identifica la edición de los datos: \code{2023} o \code{2018}. Por omisión, la que \code{bases_importinegi("ce")} lista primero en cada censo: \code{2023} en los de 2004 a 2024.}
 }
 \value{
 Con \code{tabla = "resultados"} o \code{"diccionario"}, un data.frame. Con \code{"catalogos"}, una lista con tres data.frame: \code{actividades}, \code{municipios} y \code{estratos}. El atributo \code{"fuente"} contiene la dirección de los archivos descargados.
 }
 \description{
-Descarga los resultados de los Censos Económicos (CE) de 2004 a 2024, por municipio, actividad económica y estrato de personal ocupado, y los devuelve como data.frame.
+Descarga los resultados de los Censos Económicos (CE), desde el de 2004, por municipio, actividad económica y estrato de personal ocupado, y los devuelve como data.frame.
 }
 \details{
 Los CE se levantan cada cinco años y cubren todas las actividades económicas, salvo las agrícolas, ganaderas y forestales. El INEGI no publica sus microdatos: publica resultados agregados, que son los que descarga la función. Comprenden a las unidades económicas del sector privado y a las empresas paraestatales; no incluyen los establecimientos de las zonas rurales, que el INEGI publica aparte, ni los del sector público. Los datos son del año anterior al censo: los de 2024 son de 2023.
@@ -33,15 +33,15 @@ Cada fila es una combinación de área, actividad y estrato, con 98 variables: u
 \item{\code{"diccionario"}}{La descripción de cada columna de los datos.}
 }
 
-El INEGI publica los censos de 2004 a 2019 en dos ediciones. El argumento \code{scian} elige una por el clasificador de actividades que usa:
+En cada edición, el INEGI vuelve a publicar los censos anteriores. El argumento \code{scian} elige la edición por el clasificador de actividades que usa:
 \describe{
-\item{\code{2023}}{Edición de 2024. Es la más reciente y cubre los cinco censos con el mismo clasificador.}
+\item{\code{2023}}{Edición de 2024. Cubre los censos de 2004 a 2024 con el mismo clasificador.}
 \item{\code{2018}}{Edición de 2019. No tiene el censo de 2024, pero omite menos datos de los anteriores y agrega 84 indicadores (promedios y porcentajes).}
 }
 
 \code{bases_importinegi("ce")} lista los censos y sus ediciones sin descargar nada.
 
-La función toma la dirección de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga solo la tabla que se pide y la lee en formato CSV. Lo descargado se conserva durante la sesión de R: pedir otro desglose de los mismos datos no repite la descarga. Las 32 entidades del censo de 2024 pesan 86 MB; completas ocupan 1.5 GB de memoria, y R usa cerca de 2.6 GB al leerlas. Requiere conexión a internet.
+La función toma la dirección de cada archivo del registro de bases de datos del paquete, que se actualiza en línea, descarga solo la tabla que se pide y la lee en formato CSV. Lo descargado se conserva durante la sesión de R: pedir otro desglose de los mismos datos no repite la descarga. Las 32 entidades del censo de 2024 pesan 86 MB; completas ocupan 1.5 GB de memoria, y R usa cerca de 2.6 GB al leerlas. Requiere conexión a internet.
 }
 \section{Entidades federativas}{
 
