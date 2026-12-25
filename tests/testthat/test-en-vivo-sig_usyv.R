@@ -113,19 +113,31 @@ memoria_maxima_usyv <- function() {
 }
 
 # Llama a la funcion y guarda sus mensajes, el tiempo y la memoria del resultado.
+# Las advertencias se cuentan y se guarda una de cada tipo: si un archivo da una
+# por fila, testthat tarda media hora en anotarlas.
 capa_usyv_en_vivo <- function(year, capa) {
   mensajes <- character()
+  advertencias <- 0
+  tipos <- character()
   inicio <- Sys.time()
   resultado <- withCallingHandlers(
     sig_usyv(year, capa),
     message = function(m) {
       mensajes <<- c(mensajes, sub("\n$", "", conditionMessage(m)))
       invokeRestart("muffleMessage")
+    },
+    warning = function(w) {
+      advertencias <<- advertencias + 1
+      tipo <- gsub("[0-9.]+", "#", conditionMessage(w))
+      if (length(tipos) < 20 && !tipo %in% names(tipos)) {
+        tipos[[tipo]] <<- conditionMessage(w)
+      }
+      invokeRestart("muffleWarning")
     }
   )
   list(
     capa = resultado, mensajes = mensajes, segundos = as.numeric(difftime(Sys.time(), inicio, units = "secs")),
-    memoria = as.numeric(utils::object.size(resultado))
+    memoria = as.numeric(utils::object.size(resultado)), advertencias = advertencias, tipos = unname(tipos)
   )
 }
 
@@ -162,8 +174,11 @@ revisar_usyv <- function(year, capa, resultado) {
   expect_true(all(validos), info = paste(etiqueta, "texto no valido en:", paste(texto[!validos], collapse = ", ")))
   revueltos <- vapply(valores, function(x) any(grepl("\u00c3[^ -~]", x[validUTF8(x)])), logical(1))
   expect_false(any(revueltos), info = paste(etiqueta, "acentos revueltos en:", paste(texto[revueltos], collapse = ", ")))
-  quedan <- vapply(valores, function(x) any(toupper(trimws(x)) %in% c("NULL", usyv_marcas())), logical(1))
-  expect_false(any(quedan), info = paste(etiqueta, "marcas en:", paste(texto[quedan], collapse = ", ")))
+  quedan <- lapply(valores, function(x) x[toupper(trimws(x)) %in% c("NULL", usyv_marcas())])
+  quedan <- vapply(quedan[lengths(quedan) > 0], function(x) paste(encodeString(x, quote = "\""), collapse = ", "), character(1))
+  expect_identical(
+    length(quedan), 0L, info = paste(etiqueta, "marcas en:", paste(names(quedan), quedan, sep = " = ", collapse = "; "))
+  )
   conservadas <- vapply(tabla[texto], function(x) sum(toupper(trimws(x)) %in% c("NO DISPONIBLE", "NINGUNO", "NINGUNA")), numeric(1))
   con_acento <- unique(unlist(lapply(valores, function(x) utils::head(grep("[^ -~]", x, value = TRUE), 2))))
   # sf considera no validas algunas geometrias: se cuentan, sin exigir que no haya
@@ -176,6 +191,12 @@ revisar_usyv <- function(year, capa, resultado) {
     if (length(con_acento) > 0) paste(utils::head(con_acento, 3), collapse = " | ") else "(ninguno)",
     "; ", round(resultado$segundos), " s; memoria: ", round(resultado$memoria / 1024^2), " MB\n", sep = ""
   )
+  # La lectura no da advertencias
+  if (resultado$advertencias > 0) {
+    cat("[en vivo] usyv ", etiqueta, ", advertencias: ", resultado$advertencias, "; ",
+        paste(resultado$tipos, collapse = " | "), "\n", sep = "")
+  }
+  expect_identical(resultado$advertencias, 0, info = etiqueta)
   # Si la descarga tuvo tropiezos, se anota
   tropiezos <- grep("^No se complet\u00f3|no permiti\u00f3", resultado$mensajes, value = TRUE)
   if (length(tropiezos) > 0) {
