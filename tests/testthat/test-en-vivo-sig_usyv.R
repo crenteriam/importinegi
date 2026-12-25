@@ -161,9 +161,10 @@ revisar_usyv <- function(year, capa, resultado) {
       ubicados <- datos[-infinitos, ]
     }
   }
+  # (las de 1985 y 1993 incluyen mar y paises vecinos: de -122.8 a -82.7 y desde 11.1)
   caja <- sf::st_bbox(sf::st_transform(sf::st_as_sfc(sf::st_bbox(ubicados)), 4326))
   expect_true(
-    caja[["xmin"]] > -121 && caja[["xmax"]] < -84 && caja[["ymin"]] > 12 && caja[["ymax"]] < 35,
+    caja[["xmin"]] > -124 && caja[["xmax"]] < -82 && caja[["ymin"]] > 10 && caja[["ymax"]] < 35,
     info = paste(etiqueta, paste(round(caja, 2), collapse = " "))
   )
   tabla <- sf::st_drop_geometry(datos)

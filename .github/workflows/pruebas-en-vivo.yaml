@@ -128,9 +128,8 @@ jobs:
           Rscript -e 'testthat::test_local(filter = "en-vivo", stop_on_failure = TRUE)' 2>&1 | cut -c1-3000
 
   # Todas las capas de Uso del Suelo y Vegetacion, con una tarea por serie. Las
-  # ocho no caben en una sola: el INEGI entrega estos archivos a una velocidad
-  # muy variable (el 25 de diciembre de 2026, una capa de 110 MB tardo 28 minutos
-  # y tres horas alcanzaron para 47 de las 62).
+  # ocho no cabian en una sola: el 25 de diciembre de 2026, tres horas alcanzaron
+  # para 47 de las 62 capas. Por separado, cada serie tarda de 10 a 20 minutos.
   usyv-completo:
     name: usyv ${{ matrix.serie }}
     if: ${{ inputs.usyv_completo && !inputs.portabilidad && !inputs.revision }}
