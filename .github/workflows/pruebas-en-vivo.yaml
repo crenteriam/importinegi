@@ -15,12 +15,14 @@
 #   requests, que leen una muestra. La opcion rnc_completo lee la red vial de
 #   2014 y los GeoPackage de 2025 y 2026 de la Red Nacional de Caminos (descarga
 #   2.1 GB, que ocupan 2.2 y 2.7 GB descomprimidos); los pull requests leen las capas pequeñas
-#   de las ediciones en shapefile. La opcion usyv_completo lee las 62 capas de las
-#   ocho series de Uso del Suelo y Vegetacion (descarga cerca de 5.4 GB); los pull
-#   requests leen las ligeras y la proyeccion de todas. La opcion ce_completo lee
-#   las tablas de las 32 entidades de los cinco Censos Economicos, en sus dos
-#   ediciones (descarga cerca de 750 MB), y mide la memoria de las 32 entidades de
-#   2024 juntas; los pull requests leen las nacionales y las de Colima.
+#   de las ediciones en shapefile. La opcion usyv_completo, en lugar de las
+#   pruebas en vivo, lee todas las capas de las series de Uso del Suelo y
+#   Vegetacion que se indiquen, con una tarea por serie (las ocho son 62 capas y
+#   cerca de 5.4 GB); los pull requests leen las ligeras y la proyeccion de todas.
+#   La opcion ce_completo lee las tablas de las 32 entidades de los cinco Censos
+#   Economicos, en sus dos ediciones (descarga cerca de 750 MB), y mide la memoria
+#   de las 32 entidades de 2024 juntas; los pull requests leen las nacionales y las
+#   de Colima.
 #   La opcion portabilidad no corre estas pruebas: ejecuta
 #   data-raw/portabilidad.R en Windows (con la version actual de R y con la
 #   4.1), macOS y Ubuntu, con varias configuraciones regionales y con una
@@ -52,9 +54,9 @@ on:
         type: boolean
         default: false
       usyv_completo:
-        description: 'Leer las 62 capas de Uso del Suelo y Vegetacion (descarga cerca de 5.4 GB)'
-        type: boolean
-        default: false
+        description: 'En lugar de las pruebas en vivo: leer las capas completas de Uso del Suelo y Vegetacion. "todas" (62 capas, 5.4 GB) o los años base de las series, separados por comas'
+        type: string
+        default: ''
       ce_completo:
         description: 'Leer las tablas de las 32 entidades de los Censos Economicos, en sus dos ediciones (descarga 750 MB)'
         type: boolean
@@ -88,13 +90,13 @@ permissions: read-all
 
 jobs:
   en-vivo:
-    if: ${{ !inputs.portabilidad && !inputs.revision }}
+    if: ${{ !inputs.portabilidad && !inputs.revision && !inputs.usyv_completo }}
     runs-on: ubuntu-latest
     # Los pull requests tardaban de 15 a 30 minutos antes de agregar la Nueva
     # serie de la ENIGH, que descarga 250 MB mas; la serie completa de la ENOE,
     # cerca de una hora mas. Las 27 ediciones del Marco Geoestadistico se dejan
     # con el mismo margen.
-    timeout-minutes: ${{ (inputs.enoe_serie || inputs.marcogeo_completo || inputs.rnc_completo || inputs.usyv_completo || inputs.ce_completo || inputs.medir_memoria) && 180 || 60 }}
+    timeout-minutes: ${{ (inputs.enoe_serie || inputs.marcogeo_completo || inputs.rnc_completo || inputs.ce_completo || inputs.medir_memoria) && 180 || 60 }}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -103,7 +105,6 @@ jobs:
       IMPORTINEGI_ENOE_SERIE: ${{ inputs.enoe_serie && 'true' || 'false' }}
       IMPORTINEGI_MARCOGEO_COMPLETO: ${{ inputs.marcogeo_completo && 'true' || 'false' }}
       IMPORTINEGI_RNC_COMPLETO: ${{ inputs.rnc_completo && 'true' || 'false' }}
-      IMPORTINEGI_USYV_COMPLETO: ${{ inputs.usyv_completo && 'true' || 'false' }}
       IMPORTINEGI_CE_COMPLETO: ${{ inputs.ce_completo && 'true' || 'false' }}
 
     steps:
@@ -125,6 +126,46 @@ jobs:
         run: |
           set -o pipefail
           Rscript -e 'testthat::test_local(filter = "en-vivo", stop_on_failure = TRUE)' 2>&1 | cut -c1-3000
+
+  # Todas las capas de Uso del Suelo y Vegetacion, con una tarea por serie. Las
+  # ocho no caben en una sola: el INEGI entrega estos archivos a una velocidad
+  # muy variable (el 25 de diciembre de 2026, una capa de 110 MB tardo 28 minutos
+  # y tres horas alcanzaron para 47 de las 62).
+  usyv-completo:
+    name: usyv ${{ matrix.serie }}
+    if: ${{ inputs.usyv_completo && !inputs.portabilidad && !inputs.revision }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    strategy:
+      fail-fast: false
+      # Pocas descargas a la vez, para no cargar el servidor del INEGI
+      max-parallel: 3
+      matrix:
+        serie: ${{ fromJSON(inputs.usyv_completo == 'todas' && '[1985, 1993, 2002, 2007, 2011, 2014, 2018, 2023]' || format('[{0}]', inputs.usyv_completo)) }}
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      IMPORTINEGI_EN_VIVO: "true"
+      IMPORTINEGI_USYV_COMPLETO: ${{ matrix.serie }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: r-lib/actions/setup-r@v2
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          dependencies: '"hard"'
+          extra-packages: any::pkgload, any::testthat, any::withr, any::webfakes, any::sf
+
+      - name: Capas completas de la serie
+        # stdbuf: cada linea se escribe en cuanto sale. Sin el, si la tarea se
+        # corta, se pierden las ultimas.
+        shell: bash
+        run: |
+          set -o pipefail
+          Rscript -e 'testthat::test_local(filter = "en-vivo-sig_usyv", stop_on_failure = TRUE)' 2>&1 | stdbuf -oL cut -c1-3000
 
   # Herramientas de la revision funcion por funcion. Con "cobertura", corre la
   # bateria en vivo y escribe cada archivo del INEGI que pide

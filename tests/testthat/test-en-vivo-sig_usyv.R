@@ -23,14 +23,24 @@
 #
 # En los pull requests corren las capas ligeras de las series II a VI (menos de
 # 5 MB) y la proyeccion de las 62 capas, que se lee sin descargarlas. La opcion
-# usyv_completo del flujo lee las 62 capas (descarga cerca de 5.4 GB); no corre en
-# los pull requests.
+# usyv_completo del flujo lee todas las capas de las series que se le indiquen,
+# con una tarea por serie (las ocho descargan cerca de 5.4 GB); no corre en los pull
+# requests.
 
+# Años base de las series que se leen completas: los que da la variable
+# IMPORTINEGI_USYV_COMPLETO, separados por comas, o las ocho con "todas".
 usyv_completo <- function() {
-  skip_if_not(
-    identical(Sys.getenv("IMPORTINEGI_USYV_COMPLETO"), "true"),
-    "Las 62 capas de Uso del Suelo y Vegetacion solo se leen con IMPORTINEGI_USYV_COMPLETO=true"
+  pedidas <- Sys.getenv("IMPORTINEGI_USYV_COMPLETO")
+  skip_if(
+    pedidas %in% c("", "false"),
+    "Las capas completas de Uso del Suelo y Vegetacion solo se leen con IMPORTINEGI_USYV_COMPLETO"
   )
+  if (pedidas == "todas") {
+    return(usyv_productos$year)
+  }
+  series <- suppressWarnings(as.integer(strsplit(pedidas, ",", fixed = TRUE)[[1]]))
+  stopifnot(length(series) > 0, series %in% usyv_productos$year)
+  series
 }
 
 # Registros que declara el DBF de cada capa, leidos en los archivos del INEGI el
@@ -166,6 +176,11 @@ revisar_usyv <- function(year, capa, resultado) {
     if (length(con_acento) > 0) paste(utils::head(con_acento, 3), collapse = " | ") else "(ninguno)",
     "; ", round(resultado$segundos), " s; memoria: ", round(resultado$memoria / 1024^2), " MB\n", sep = ""
   )
+  # Si la descarga tuvo tropiezos, se anota
+  tropiezos <- grep("^No se complet\u00f3|no permiti\u00f3", resultado$mensajes, value = TRUE)
+  if (length(tropiezos) > 0) {
+    cat(paste0("[en vivo] usyv ", etiqueta, ", aviso: ", tropiezos, "\n"), sep = "")
+  }
   # Lo que dice la ayuda de las areas agricolas en la capa "vegetacion": en las
   # series I y II se distinguen; desde la III son la clase IAPF
   if (capa == "vegetacion" && year <= 1993) {
@@ -247,7 +262,7 @@ test_that("en vivo: las capas ligeras de las series II a VI", {
 test_that("en vivo: los ejemplos de la ayuda y de la vi\u00f1eta con las capas uni\u00f3n de 2014 y 2018", {
   en_vivo()
   skip_if_not_installed("sf")
-  usyv_completo()
+  skip_if_not(2018 %in% usyv_completo(), "Los ejemplos se prueban con la serie de 2018")
   usos <- suppressMessages(sig_usyv(2018, "union"))
   colima <- suppressMessages(sig_mg(2020, "entidades", estado = "Colima"))
   colima <- sf::st_transform(colima, sf::st_crs(usos))
@@ -259,6 +274,28 @@ test_that("en vivo: los ejemplos de la ayuda y de la vi\u00f1eta con las capas u
   # el terreno aunque el archivo de la carta no declare el datum
   caja <- function(x) as.numeric(sf::st_bbox(x))
   expect_true(all((caja(usos_colima) - caja(colima)) * c(1, 1, -1, -1) < 5000))
+  # Tamaño del mapa que dibujan los ejemplos: un poligono de la carta puede ser
+  # mucho mayor que el estado que toca
+  medidas <- function(x) paste(round((caja(x)[3:4] - caja(x)[1:2]) / 1000), collapse = " x ")
+  for (estado in c("Colima", "Aguascalientes")) {
+    entidad <- sf::st_transform(suppressMessages(sig_mg(2020, "entidades", estado = estado)), sf::st_crs(usos))
+    tocan <- usos[entidad, ]
+    anchos <- vapply(sf::st_geometry(tocan), function(g) diff(as.numeric(sf::st_bbox(g))[c(1, 3)]), numeric(1)) / 1000
+    mayores <- utils::head(order(-anchos), 4)
+    inicio <- Sys.time()
+    recorte <- tryCatch(
+      sf::st_intersection(sf::st_geometry(tocan), sf::st_geometry(entidad)),
+      error = function(e) conditionMessage(e)
+    )
+    cat(
+      "[en vivo] usyv ejemplo ", estado, ": ", nrow(tocan), " poligonos de ", medidas(tocan), " km; el estado mide ",
+      medidas(entidad), " km. Los mas anchos: ",
+      paste0(tocan$CLAVE[mayores], " ", tocan$DESCRIPCIO[mayores], " (", round(anchos[mayores]), " km)", collapse = ", "),
+      ". Recortados al estado: ",
+      if (is.character(recorte)) recorte else paste0(length(recorte), " de ", medidas(recorte), " km"), ", en ",
+      round(as.numeric(difftime(Sys.time(), inicio, units = "secs"))), " s\n", sep = ""
+    )
+  }
   rm(usos)
   usos14 <- sf::st_transform(suppressMessages(sig_usyv(2014, "union")), sf::st_crs(usos_colima))
   expect_identical(sf::st_crs(usos14), sf::st_crs(usos_colima))
@@ -269,11 +306,10 @@ test_that("en vivo: los ejemplos de la ayuda y de la vi\u00f1eta con las capas u
   expect_gt(nrow(colima14), 50)
 })
 
-test_that("en vivo: las 62 capas completas", {
+test_that("en vivo: las capas completas de las series", {
   en_vivo()
   skip_if_not_installed("sf")
-  usyv_completo()
-  for (year in usyv_productos$year) {
+  for (year in usyv_completo()) {
     for (capa in usyv_capas_edicion(year)$capa) {
       resultado <- capa_usyv_en_vivo(year, capa)
       datos <- revisar_usyv(year, capa, resultado)
