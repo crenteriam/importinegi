@@ -151,18 +151,14 @@ revisar_usyv <- function(year, capa, resultado) {
   expect_identical(attr(datos, "sf_column"), "GEOMETRY", info = etiqueta)
   expect_match(attr(datos, "fuente"), "^https://www[.]inegi[.]org[.]mx/.*/tematicas/uso_suelo/", info = etiqueta)
   expect_identical(resultado$mensajes[length(resultado$mensajes)], aviso_usyv_en_vivo(year), info = etiqueta)
-  # Dentro de Mexico, en longitud y latitud, sin contar los puntos que el INEGI
-  # publica sin coordenadas
-  ubicados <- datos
-  if (inherits(sf::st_geometry(datos), "sfc_POINT")) {
-    infinitos <- unname(which(rowSums(!is.finite(sf::st_coordinates(datos))) > 0))
-    expect_identical(infinitos, sin_coordenadas_usyv(year, capa), info = etiqueta)
-    if (length(infinitos) > 0) {
-      ubicados <- datos[-infinitos, ]
-    }
-  }
-  # (las de 1985 y 1993 incluyen mar y paises vecinos: de -122.8 a -82.7 y desde 11.1)
-  caja <- sf::st_bbox(sf::st_transform(sf::st_as_sfc(sf::st_bbox(ubicados)), 4326))
+  # Los puntos que el INEGI publica sin coordenadas validas quedan vacios, con un
+  # aviso; ninguna otra geometria esta vacia
+  vacios <- sin_coordenadas_usyv(year, capa)
+  expect_identical(which(sf::st_is_empty(datos)), vacios, info = etiqueta)
+  expect_identical(sum(grepl("no tienen? coordenadas v\u00e1lidas", resultado$mensajes)), min(length(vacios), 1L), info = etiqueta)
+  # Dentro de Mexico, en longitud y latitud. Las capas de 1985 y 1993 incluyen mar
+  # y paises vecinos: van de -122.8 a -82.7 y empiezan en 11.1
+  caja <- sf::st_bbox(sf::st_transform(sf::st_as_sfc(sf::st_bbox(datos)), 4326))
   expect_true(
     caja[["xmin"]] > -124 && caja[["xmax"]] < -82 && caja[["ymin"]] > 10 && caja[["ymax"]] < 35,
     info = paste(etiqueta, paste(round(caja, 2), collapse = " "))

@@ -39,7 +39,7 @@ La función toma la dirección de cada serie del registro de archivos del INEGI 
 }
 \section{Contenido de las tablas}{
 
-La función devuelve cada capa como la publica el INEGI: conserva sus columnas, con los nombres en mayúsculas, y la geometría. Convierte en \code{NA} el texto \code{"NULL"} y las marcas \code{"No aplicable"}, \code{"No aplica"} y \code{"N/A"}, con mayúsculas o minúsculas. Conserva como texto \code{"No disponible"}, \code{"Ninguno"} y \code{"Ninguna"}.
+La función devuelve cada capa como la publica el INEGI: conserva sus columnas, con los nombres en mayúsculas, y la geometría. Convierte en \code{NA} el texto \code{"NULL"} y las marcas \code{"No aplicable"}, \code{"No aplica"} y \code{"N/A"}, con mayúsculas o minúsculas. Conserva como texto \code{"No disponible"}, \code{"Ninguno"} y \code{"Ninguna"}. En las especies de 2002, dos puntos no tienen coordenadas válidas en el archivo del INEGI: la función los conserva con sus datos y con la geometría vacía, y lo avisa.
 
 Las columnas y las clases cambian entre series, y la función no las equipara. La clave de la clase, por ejemplo, tiene 155 valores distintos en la vegetación de 2007, 183 en la unión de 2018 y 199 en la de 2023. En 1985 y 1993, la columna \code{ENTIDAD} es la clase del polígono (\code{"BOSQUE"}, \code{"AREA AGRICOLA"}), no la entidad federativa.
 

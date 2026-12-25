@@ -31,7 +31,7 @@ muestras_usyv <- list(
   list(1985, "vegetacion", "I"), list(1993, "vegetacion", "II"), list(1993, "nomadismo", "II"),
   list(1993, "especies", "II"), list(1993, "cultivos", "II"), list(1993, "actividades", "II"),
   list(2002, "vegetacion", "III"), list(2002, "aspecto_matorral", "III"), list(2002, "cobertura_arborea", "III"),
-  list(2002, "erosion", "III"), list(2002, "actividades_pecuarias", "III"),
+  list(2002, "erosion", "III"), list(2002, "especies", "III"), list(2002, "actividades_pecuarias", "III"),
   list(2002, "lineas_importancia_ecologica", "III"), list(2007, "vegetacion", "IV"),
   list(2007, "actividades_pecuarias", "IV"), list(2011, "vegetacion", "V"), list(2014, "union", "VI"),
   list(2014, "vegetacion", "VI"), list(2014, "cultivos", "VI"), list(2018, "union", "VII"), list(2023, "union", "VIII")
@@ -521,6 +521,69 @@ test_that("el texto se lee bien en todas las codificaciones de las series", {
   expect_identical(pecuarias$GANADO, c("Bovino", "Ovino"))
   # El nombre de la columna es el del INEGI
   expect_true("LOGITUD" %in% names(pecuarias))
+})
+
+test_that("los puntos sin coordenadas v\u00e1lidas quedan con la geometr\u00eda vac\u00eda y se avisa cu\u00e1ntos son", {
+  servidor <- usyv_local()
+  mensajes <- mensajes_usyv(2002, "especies")
+  expect_length(mensajes, 3)
+  expect_identical(
+    mensajes[2],
+    paste0(
+      "2 de los 5 puntos de la capa no tienen coordenadas v\u00e1lidas en el archivo del INEGI: se conservan con sus ",
+      "datos y con la geometr\u00eda vac\u00eda."
+    )
+  )
+  especies <- suppressMessages(sig_usyv(2002, "especies"))
+  expect_identical(sf::st_is_empty(especies), c(FALSE, FALSE, TRUE, TRUE, FALSE))
+  # Con sus datos, y los demas puntos en su lugar
+  expect_identical(especies$ESPECIE1, c("57.6", "73", "242.2", "272.37", "3"))
+  expect_equal(unname(sf::st_coordinates(especies[c(1, 2, 5), ])[, "X"]), 2400000 + c(1, 2, 5) * 5000)
+  expect_identical(names(especies), c("CLAVE_CONJ", "ESPECIE1", "PTOVERIF", "LONGITUD", "GEOMETRY"))
+  expect_identical(attr(especies, "sf_column"), "GEOMETRY")
+  expect_match(attr(especies, "fuente"), "serie_III/702825007022_s[.]zip$")
+  # La capa se dibuja, se transforma y se guarda. Leido con sf, el archivo no
+  expect_equal(as.numeric(sf::st_bbox(especies)), c(2405000, 1110000, 2425000, 1110000))
+  dibujar <- function(capa) {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off())
+    plot(sf::st_geometry(capa))
+  }
+  expect_no_error(dibujar(especies))
+  expect_true(all(is.finite(sf::st_bbox(sf::st_transform(especies, 4326)))))
+  carpeta <- withr::local_tempdir()
+  sf::st_write(especies, file.path(carpeta, "salida.shp"), quiet = TRUE)
+  expect_identical(sum(sf::st_is_empty(sf::st_read(file.path(carpeta, "salida.shp"), quiet = TRUE))), 2L)
+  utils::unzip(file.path(tempdir(), "importinegi", "usyv", "usyv_2002_especies.zip"), exdir = carpeta)
+  cruda <- sf::st_read(file.path(carpeta, "especies.shp"), quiet = TRUE)
+  expect_false(all(is.finite(sf::st_bbox(cruda))))
+  expect_error(dibujar(cruda))
+})
+
+test_that("las dem\u00e1s capas conservan la geometr\u00eda del archivo", {
+  usyv_local()
+  # Sin avisos, y sin tocar el objeto
+  capa <- suppressMessages(sig_usyv(2014, "cultivos"))
+  expect_message(igual <- usyv_vaciar_puntos(capa), NA)
+  expect_identical(igual, capa)
+  union <- suppressMessages(sig_usyv(2018, "union"))
+  expect_message(igual <- usyv_vaciar_puntos(union), NA)
+  expect_identical(igual, union)
+  # Un punto que ya venia vacio no se cuenta
+  capa <- sf::st_sf(A = 1:2, GEOMETRY = sf::st_sfc(sf::st_point(c(1, 2)), sf::st_point(), crs = 6362))
+  expect_message(igual <- usyv_vaciar_puntos(capa), NA)
+  expect_identical(igual, capa)
+  vacios <- sf::st_sf(A = 1L, GEOMETRY = sf::st_sfc(sf::st_point(), crs = 6362))
+  expect_message(igual <- usyv_vaciar_puntos(vacios), NA)
+  expect_identical(igual, vacios)
+  # Uno solo, y en una capa grande
+  capa <- sf::st_sf(A = 1:1200, GEOMETRY = sf::st_sfc(c(rep(list(sf::st_point(c(1, 2))), 1199), list(sf::st_point(c(3, -Inf)))), crs = 6362))
+  expect_message(
+    sin_uno <- usyv_vaciar_puntos(capa),
+    "^1 de los 1,200 puntos de la capa no tiene coordenadas v\u00e1lidas en el archivo del INEGI: se conserva con sus datos"
+  )
+  expect_identical(which(sf::st_is_empty(sin_uno)), 1200L)
+  expect_identical(sf::st_crs(sin_uno), sf::st_crs(capa))
 })
 
 # Proyeccion cartografica -----------------------------------------------------------------------

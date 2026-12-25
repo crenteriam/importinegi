@@ -23,8 +23,9 @@
 #
 # La funcion devuelve cada capa como la publica el INEGI: no cambia la geometria
 # ni las coordenadas, ni equipara las clases de una serie con las de otra. Pasa
-# a mayusculas los nombres de las columnas, que cambian de forma entre series, y
-# convierte en NA el texto "NULL" y las marcas de usyv_marcas().
+# a mayusculas los nombres de las columnas, que cambian de forma entre series,
+# convierte en NA el texto "NULL" y las marcas de usyv_marcas(), y deja vacios
+# los puntos sin coordenadas validas (ver usyv_vaciar_puntos()).
 
 # Series y capas ---------------------------------------------------------------------
 
@@ -348,6 +349,31 @@ usyv_leer <- function(edicion, capa) {
   list(datos = datos, asignada = asignada)
 }
 
+# Deja con la geometria vacia los puntos sin coordenadas validas, y avisa cuantos
+# son. El INEGI publica asi dos puntos de las especies de 2002: en su archivo
+# tienen -Inf en lugar de coordenadas. Con ellos, sf no puede dibujar la capa ni
+# guardarla en un shapefile. No se toman las coordenadas de la tabla (COORD_X y
+# COORD_Y), porque en esa capa no siempre estan en la proyeccion del archivo.
+usyv_vaciar_puntos <- function(datos) {
+  puntos <- sf::st_geometry(datos)
+  if (!inherits(puntos, "sfc_POINT") || all(is.finite(sf::st_bbox(puntos)))) {
+    return(datos)
+  }
+  validos <- vapply(puntos, function(punto) all(is.finite(punto)), logical(1)) | sf::st_is_empty(puntos)
+  n <- sum(!validos)
+  if (n == 0) {
+    return(datos)
+  }
+  nuevos <- lapply(seq_along(puntos), function(i) if (validos[i]) puntos[[i]] else sf::st_point())
+  sf::st_geometry(datos) <- sf::st_sfc(nuevos, crs = sf::st_crs(puntos))
+  message(
+    n, " de los ", format(nrow(datos), big.mark = ","), " puntos de la capa no ", if (n == 1) "tiene" else "tienen",
+    " coordenadas v\u00e1lidas en el archivo del INEGI: se ", if (n == 1) "conserva" else "conservan",
+    " con sus datos y con la geometr\u00eda vac\u00eda."
+  )
+  datos
+}
+
 # Texto del mensaje final, que describe la proyeccion cartografica de la capa.
 usyv_mensaje <- function(datos, asignada = FALSE) {
   if (asignada) {
@@ -378,7 +404,7 @@ usyv_obtener <- function(year, capa) {
   capa <- usyv_capa(capa, edicion)
   requiere_paquete("sf")
   leida <- usyv_leer(edicion, capa)
-  datos <- nombrar_geometria(nombres_en_mayusculas(leida$datos))
+  datos <- usyv_vaciar_puntos(nombrar_geometria(nombres_en_mayusculas(leida$datos)))
   attr(datos, "fuente") <- inegi_url(edicion$ruta)
   message(usyv_mensaje(datos, leida$asignada))
   datos

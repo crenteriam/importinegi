@@ -26,7 +26,9 @@
 #                   metadatos con un nombre que no es UTF-8.
 #   702825007022_s  Serie III. Cada capa en su carpeta. La cobertura arborea tiene
 #                   dos campos con el mismo nombre, y la erosion solo existe en
-#                   esta serie. Paginas de codigos 0x57 y 0x59.
+#                   esta serie. En las especies, dos puntos tienen -Inf en lugar
+#                   de coordenadas (revisado el 25 de diciembre de 2026).
+#                   Paginas de codigos 0x57 y 0x59.
 #   702825007023_s  Serie IV. El DBF declara la pagina de codigos 0x14, de DOS,
 #                   pero su texto es ASCII. La capa de actividades pecuarias tiene
 #                   el campo LOGITUD.
@@ -260,6 +262,13 @@ en_carpeta("us250s3a", capa(
   data.frame(CLAVE = c("MC", "MX"), ASPECTO = c("Crasicaule", "No aplicable"), stringsAsFactors = FALSE), cuadros(2)
 ))
 en_carpeta("us250s3p", sitios(2, "GANADO", c("Bovino", "Caprino")), 0x59)
+# Dos puntos sin coordenadas validas, como en el archivo del INEGI: -Inf. GDAL no
+# los escribe, asi que se cambian en el .shp (100 bytes de encabezado y 28 por
+# punto; las coordenadas son los ultimos 16)
+especies <- en_carpeta("us250s3e", sitios(5, "ESPECIE1", c("57.6", "73", "242.2", "272.37", "3")))
+for (punto in 3:4) {
+  escribir_bytes(paste0(especies, ".shp"), 100 + 28 * punto - 16, writeBin(c(-Inf, -Inf), raw(), endian = "little"))
+}
 en_carpeta("us250s3l", capa(data.frame(CLAVE_CONJ = "F1411", TIPO = c("Manglar", "Galeria"), stringsAsFactors = FALSE), lineas(2)))
 metadatos(carpeta, "III")
 comprimir(carpeta, "702825007022")
