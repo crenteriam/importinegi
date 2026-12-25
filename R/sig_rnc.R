@@ -67,7 +67,7 @@
 #' }
 #'
 #' @return Un objeto de clase \code{sf} en las diez capas con geometría: un data.frame con una fila por elemento, las columnas que publica el INEGI y una columna con la geometría. Un data.frame en las tres tablas sin geometría. El atributo \code{"fuente"} contiene la dirección del archivo descargado.
-#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, las ediciones y las capas disponibles. \code{\link{sig_mg}} para las capas del Marco Geoestadístico. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("capas-geograficas")} explica la función con ejemplos.
+#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, las ediciones y las capas disponibles. \code{\link{sig_mg}} para las capas del Marco Geoestadístico y \code{\link{sig_usyv}} para las de Uso del Suelo y Vegetación. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("capas-geograficas")} explica la función con ejemplos.
 #' @export
 sig_rnc <- function(year, capa) {
   if (missing(year)) {

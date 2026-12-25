@@ -1,0 +1,268 @@
+{
+  "success": true,
+  "list": {
+    "columnas": [],
+    "mapas": [
+      {
+        "key": "794551207529",
+        "titulo": "Conjunto de datos vectoriales de Uso del Suelo y Vegetación. Escala 1:250 000. Serie VIII. Capa unión",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2026,
+        "escala": "1:250 000",
+        "serie": "VIII",
+        "cobertura_temp": "2023",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 589.58,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/uso_suelo/794551207529_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "794551100001",
+        "titulo": "Mapa municipal de uso del suelo y vegetación. Aguascalientes, Aguascalientes",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2025,
+        "escala": "1:55 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "GeoPDF",
+            "siglas": "MB",
+            "peso": 20.1,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/mapas_municipales/794551100001.zip"
+            }
+          },
+          {
+            "extension": "GIF",
+            "siglas": "MB",
+            "peso": 20.1,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/mapas_municipales/794551100001.zip"
+            }
+          },
+          {
+            "extension": "TIF",
+            "siglas": "MB",
+            "peso": 20.1,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/mapas_municipales/794551100001.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "794551100002",
+        "titulo": "Mapa municipal de uso del suelo y vegetación. Colima, Colima",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2025,
+        "escala": "1:40 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "GeoPDF",
+            "siglas": "MB",
+            "peso": 18.4,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/mapas_municipales/794551100002.zip"
+            }
+          },
+          {
+            "extension": "GIF",
+            "siglas": "MB",
+            "peso": 18.4,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/mapas_municipales/794551100002.zip"
+            }
+          },
+          {
+            "extension": "TIF",
+            "siglas": "MB",
+            "peso": 18.4,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/mapas_municipales/794551100002.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "889463842781",
+        "titulo": "Conjunto de datos vectoriales de uso del suelo y vegetación. Escala 1:250 000. Serie VII. Conjunto Nacional",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2018,
+        "escala": "1:250 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 293.55,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/uso_suelo/1_250_000/serie_VII/889463842781_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "889463598459",
+        "titulo": "Conjunto de datos vectoriales de la carta de Uso del suelo y vegetación. Escala 1:250 000. Serie VI. Conjunto Nacional",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2017,
+        "escala": "1:250 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 1053.75,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/uso_suelo/1_250_000/serie_VI/889463598459_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "889463173359",
+        "titulo": "Conjunto de datos vectoriales de Uso del Suelo y Vegetación. Escala 1:250 000. Serie VI. Capa unión",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2016,
+        "escala": "1:250 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 221.96,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/uso_suelo/889463173359_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825007024",
+        "titulo": "Conjunto de datos vectoriales de la carta de Uso del suelo y vegetación. Escala 1:250 000. Serie V. Conjunto Nacional",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2013,
+        "escala": "1:250 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 848,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/uso_suelo/1_250_000/serie_V/702825007024_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825007023",
+        "titulo": "Conjunto de datos vectoriales de la carta de Uso del suelo y vegetación. Escala 1:250 000. Serie IV. Conjunto Nacional",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2009,
+        "escala": "1:250 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 1008.58,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/uso_suelo/1_250_000/serie_IV/702825007023_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825007022",
+        "titulo": "Conjunto de datos vectoriales de la carta de Uso del suelo y vegetación. Escala 1:250 000. Serie III. Continuo Nacional",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2005,
+        "escala": "1:250 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 1227.59,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/uso_suelo/1_250_000/serie_III/702825007022_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825007021",
+        "titulo": "Conjunto de datos vectoriales de la carta de Uso del suelo y vegetación. Escala 1:250 000. Serie II. Continuo Nacional",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2001,
+        "escala": "1:250 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 13.82,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/uso_suelo/1_250_000/serie_II/702825007021_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825293246",
+        "titulo": "Conjunto de datos vectoriales de Vegetación primaria. Escala 1:1 000 000",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2003,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 17.41,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/veg_prim/702825293246_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825007020",
+        "titulo": "Conjunto de datos vectoriales de la carta de Uso del suelo y vegetación. Escala 1:250 000. Serie I. Continuo Nacional",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 1992,
+        "escala": "1:250 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 205.72,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/uso_suelo/1_250_000/serie_I/702825007020_s.zip"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

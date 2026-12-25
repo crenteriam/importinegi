@@ -9,6 +9,14 @@ Informacion Economica:
 * `bases_importinegi("ce")` lista los censos y sus ediciones.
 * `vignette("censos-economicos")`, nueva, explica la funcion con ejemplos.
 
+Informacion Geografica, Medio Ambiente, Ordenamiento Territorial y Urbano:
+
+* `sig_usyv()`, nueva, descarga las capas de la Informacion de la Carta de Uso del Suelo y Vegetacion a escala 1:250 000 (USYV): las ocho series publicadas, de la serie I (1985) a la serie VIII (2023), con 62 capas.
+    * `sig_usyv(year, capa)`: los dos argumentos son obligatorios. `year` es el año base de la serie, que no es el de su publicacion. Los nombres de `capa` son iguales en todas las series.
+    * Descarga solo los archivos de la capa que se pide y la devuelve como un objeto de clase `sf`, con los nombres de las columnas en mayusculas. Convierte en `NA` las marcas `"No aplicable"`, `"No aplica"` y `"N/A"`.
+    * De la serie VI descarga la capa union del Conjunto Nacional de 2017. La que el INEGI publico aparte en 2016 no esta en el paquete; la ayuda y la viñeta dicen donde obtenerla.
+    * `bases_importinegi("sig_usyv")` lista las series y las capas de cada una. `vignette("capas-geograficas")` explica la funcion con ejemplos.
+
 Informacion de Gobierno, Seguridad Publica e Imparticion de Justicia:
 
 * `cntaippdpf()`, nueva, descarga el Censo Nacional de Transparencia, Acceso a la Informacion Publica y Proteccion de Datos Personales Federal (CNTAIPPDPF) de 2016 a 2023, por modulo y tema. Se usa como `cndhf()`, sin `estado`: `cntaippdpf(year, modulo, tema, tabla)`. Los modulos son `"estructura"`, `"garantia"`, `"sujetos"` y, solo en 2023, `"registro"`: el registro de datos estadisticos de los sujetos obligados, que se pide sin `tema`.

@@ -146,7 +146,13 @@ test_that("sig_caminos_descarga() y sig_caminos_extrae() ya no se exportan y sig
 
 test_that("las funciones de informacion georreferenciada se llaman sig_ y las siglas del proyecto", {
   exportadas <- getNamespaceExports("importinegi")
-  expect_identical(sort(grep("^sig_", exportadas, value = TRUE)), c("sig_mg", "sig_rnc"))
+  expect_identical(sort(grep("^sig_", exportadas, value = TRUE)), c("sig_mg", "sig_rnc", "sig_usyv"))
+})
+
+test_that("sig_usyv() tiene los argumentos de sig_rnc(), los dos obligatorios", {
+  # Sin `estado`: ninguna capa trae la clave de la entidad federativa
+  expect_identical(formals(sig_usyv), formals(sig_rnc))
+  expect_identical(names(formals(sig_usyv)), c("year", "capa"))
 })
 
 # Regla I-14 (decision del autor, 29-nov-2026): en las funciones que tienen los
