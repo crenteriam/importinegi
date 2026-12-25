@@ -250,6 +250,7 @@ servidor_local <- function(familia, entorno) {
     censo = censo_local(entorno),
     mg = marcogeo_local(entorno),
     rnc = rnc_local(entorno),
+    ce = ce_local(entorno),
     cat = {
       censo_local(entorno)
       interno("memoria_borrar")("catalogo_rnm")
@@ -467,6 +468,12 @@ contrato_llamadas <- function() {
     censo = quote(etoe(2020, "abril", tabla = "sdem", estado = "Jalisco")),
     censo = quote(etoe(2020, "abril", integrar = TRUE)),
     censo = quote(etoe(2020, "abril", poblacion = "CONAPO")),
+    ce = quote(ce(2024)),
+    ce = quote(ce(2024, c("Colima", "Aguascalientes"), nivel = c("municipio", "sector"))),
+    ce = quote(ce(2004, "Aguascalientes", scian = 2018)),
+    ce = quote(ce(2019, "Colima", nivel = "clase", scian = 2018)),
+    ce = quote(ce(2024, tabla = "catalogos")),
+    ce = quote(ce(2004, tabla = "diccionario", scian = 2018)),
     mg = quote(sig_mg(2025, "municipios")),
     mg = quote(sig_mg(2025, "municipios", estado = "Colima")),
     mg = quote(sig_mg(2025, "manzanas")),
@@ -543,6 +550,7 @@ rutas_caso <- function(nombre, carpeta) {
     censo = quote(cpv_censo(2020, estado = "Colima")),
     censo = quote(enigh_ns(2024, estado = "Colima")),
     censo = quote(cngmd(2021, "ayuntamiento", "alcaldias")),
+    ce = quote(ce(2024, "Colima")),
     mg = quote(sig_mg(2025, "municipios", estado = "Colima")),
     rnc = quote(sig_rnc(2024, "puente"))
   )
@@ -642,6 +650,11 @@ vivo_llamadas <- function() {
     quote(enigh_ns(2024, estado = "Colima")),
     quote(enoe(2024, 1, estado = "Colima", tabla = "viv")),
     quote(etoe(2020, "abril", tabla = "viv")),
+    # Las dos formas de los Censos Economicos: sin y con marca de orden de bytes,
+    # tabuladores en las claves y una coma de mas en cada fila
+    quote(ce(2024, "Colima", nivel = "sector")),
+    quote(ce(2004, "Colima", scian = 2018)),
+    quote(ce(2024, tabla = "catalogos")),
     quote(sig_mg(2025, "municipios", estado = "Colima")),
     quote(sig_mg(2018, "municipios", estado = "Colima", version = "febrero")),
     # Producto con zip anidados y comprimidos, nombres que no son ASCII y

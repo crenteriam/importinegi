@@ -34,9 +34,8 @@ reference:
   - enoe
   - etoe
 - title: Información Económica
-  desc: >
-    Todavía no hay funciones para los proyectos de este programa. Se
-    incorporarán en la versión `2.1.0` del paquete.
+  contents:
+  - ce
 - title: Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano
   contents:
   - sig_mg
@@ -57,6 +56,10 @@ articles:
   - censo-poblacion-vivienda
   - enigh
   - enoe-etoe
+- title: Información Económica
+  navbar: ~
+  contents:
+  - censos-economicos
 - title: Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano
   navbar: ~
   contents:

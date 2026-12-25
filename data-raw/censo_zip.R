@@ -334,7 +334,7 @@ censo_formatos_leidos <- list(
   ccpv = c("csv", "dbf", "xlsx"), eic = c("csv", "dbf", "xlsx"),
   cngmd = c("csv", "dbf"), cndhf = c("csv", "dbf"), cntaippdpf = "csv",
   enigh_trad = c("csv", "dbf"), enigh_nc = c("csv", "dbf"), enigh_ns = c("csv", "dbf"),
-  enoe = "dbf", etoe = "dbf"
+  enoe = "dbf", etoe = "dbf", ce = "csv"
 )
 censo_mapas <- c("marco geoestadistico", "red de caminos")
 censo_por_nombre <- c("ccpv", "eic", "enoe", "etoe", censo_mapas)

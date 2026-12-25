@@ -146,11 +146,19 @@ test_that("la guia general, el README y el sitio enlazan a todas las vinetas", {
   skip_if(is.null(raiz), "El codigo fuente del paquete no esta disponible")
   vinetas <- vapply(vinetas_fuente(raiz), paste, character(1), collapse = "\n")
   familias <- setdiff(names(vinetas), "importinegi")
+  # Cada vineta de familia remite a la guia general
+  for (nombre in familias) {
+    expect_match(vinetas[[nombre]], "](importinegi.html)", fixed = TRUE, info = nombre)
+  }
+  # La guia general y el README no nombran lo que esta en desarrollo hasta que
+  # se publica la version (decision del autor, 24-dic-2026). El enlace a una
+  # vineta nueva se exige en cuanto DESCRIPTION lleva el numero de su version.
+  version <- package_version(read.dcf(file.path(raiz, "DESCRIPTION"), fields = "Version")[1, 1])
+  desde <- c("censos-economicos" = "2.1.0")
+  familias <- setdiff(familias, names(desde)[package_version(desde) > version])
   for (nombre in familias) {
     expect_match(vinetas[["importinegi"]], paste0("](", nombre, ".html)"), fixed = TRUE, info = nombre)
     expect_match(vinetas[["importinegi"]], paste0('vignette("', nombre, '")'), fixed = TRUE, info = nombre)
-    # Cada vineta de familia remite a la guia general
-    expect_match(vinetas[[nombre]], "](importinegi.html)", fixed = TRUE, info = nombre)
   }
   readme <- file.path(raiz, "README.md")
   if (file.exists(readme)) {

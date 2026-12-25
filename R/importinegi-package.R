@@ -19,8 +19,9 @@
 #' }
 #'
 #' Información Económica:
-#'
-#' Todavía no hay funciones para los proyectos de este programa. Se incorporarán en la versión \code{2.1.0} del paquete.
+#' \itemize{
+#'   \item \code{\link{ce}}: Censos Económicos, de 2004 a 2024, por entidad, municipio, actividad económica y estrato de personal ocupado.
+#' }
 #'
 #' Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano:
 #' \itemize{
@@ -53,7 +54,7 @@
 #'
 #' @section Guía de uso:
 #'
-#' La guía general del paquete, \code{vignette("importinegi")}, explica la configuración de la sesión y la sintaxis de las funciones. Cada familia de proyectos tiene su propia viñeta, con ejemplos: \code{vignette("censo-poblacion-vivienda")}, \code{vignette("enigh")}, \code{vignette("enoe-etoe")}, \code{vignette("capas-geograficas")} y \code{vignette("censos-gobierno")}.
+#' La guía general del paquete, \code{vignette("importinegi")}, explica la configuración de la sesión y la sintaxis de las funciones. Cada familia de proyectos tiene su propia viñeta, con ejemplos: \code{vignette("censo-poblacion-vivienda")}, \code{vignette("enigh")}, \code{vignette("enoe-etoe")}, \code{vignette("censos-economicos")}, \code{vignette("capas-geograficas")} y \code{vignette("censos-gobierno")}.
 #'
 #' @keywords internal
 "_PACKAGE"

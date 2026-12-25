@@ -22,7 +22,8 @@
 # etoe(); por ejemplo, ocupacion:enoe-2005-2006,etoe), ocupacion_ejemplos y
 # ocupacion_detalle, mapas (sig_mg() y sig_rnc(); por ejemplo, mapas:mg-1995-2000,rnc-2014),
 # mapas_ejemplos y mapas_detalle, consulta (catalogo_inegi() contra la Red Nacional
-# de Metadatos), consulta_ejemplos y consulta_detalle.
+# de Metadatos), consulta_ejemplos y consulta_detalle, y ce_ejemplos (los de la
+# ayuda y la viñeta de ce(); los datos los comprueba test-en-vivo-ce.R).
 #
 # Bloques de la familia poblacion:
 #   estructura  cada edicion, base y tabla, con la entidad de archivo mas chico:
@@ -1336,14 +1337,14 @@ fidelidad_poblacion_muestra2020 <- function() {
   emitir("fin", "poblacion_muestra2020")
 }
 
-# Censos nacionales de gobierno: cngmd() y cndhf(). Lee todas las tablas de
+# Censos nacionales de gobierno: cngmd(), cndhf() y cntaippdpf(). Lee todas las tablas de
 # cada tema del registro y escribe una linea por tema (bloque "gtema") y un
 # resumen por edicion (bloque "gresumen"). Despues de dos puntos se pueden
 # indicar el censo y las ediciones: gobierno:cndhf, gobierno:cngmd-2023,cngmd-2025.
 fidelidad_gobierno <- function() {
   emitir("inicio", "gobierno", R.version.string, paste0("filtro=", filtro))
   options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_gobierno"))
-  pedidos <- if (is.na(filtro)) c("cngmd", "cndhf") else strsplit(filtro, ",", fixed = TRUE)[[1]]
+  pedidos <- if (is.na(filtro)) c("cngmd", "cndhf", "cntaippdpf") else strsplit(filtro, ",", fixed = TRUE)[[1]]
   siglas <- c("NA", "NSS", "ND", "NP", "NULL", "N/A", "N/D", "NS", "NE", "-", "*")
   contar <- function(x, sep = ":") if (length(x) == 0) "" else paste(names(x), as.vector(x), sep = sep, collapse = " ")
   resumenes <- list()
@@ -2882,8 +2883,9 @@ fidelidad_enigh <- function() {
 # bloques de codigo de la seccion de la ENIGH de la viñeta. Una linea por
 # expresion: que se ejecuto, si termino bien y que forma tiene el resultado.
 # Ejecuta los ejemplos de las paginas de ayuda `paginas` y los bloques de codigo
-# de las secciones de la viñeta cuyo titulo cumple con `titulos`.
-ejemplos_de <- function(familia, paginas, titulos, cache = "cache_ejemplos") {
+# de las secciones de la viñeta cuyo titulo cumple con `titulos` (sin ellos, los
+# de toda la viñeta).
+ejemplos_de <- function(familia, paginas, titulos = NULL, cache = "cache_ejemplos", vineta = "importinegi") {
   emitir("inicio", familia, R.version.string)
   options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), cache))
   forma <- function(x) {
@@ -2915,13 +2917,13 @@ ejemplos_de <- function(familia, paginas, titulos, cache = "cache_ejemplos") {
     }, error = function(e) emitir("ej", paste0("ayuda:", pagina), "ERROR", recortar(conditionMessage(e), 300)))
   }
   tryCatch({
-    lineas <- readLines(file.path("vignettes", "importinegi.Rmd"), encoding = "UTF-8", warn = FALSE)
+    lineas <- readLines(file.path("vignettes", paste0(vineta, ".Rmd")), encoding = "UTF-8", warn = FALSE)
     siguientes <- grep("^## ", lineas)
-    seccion <- unlist(lapply(titulos, function(titulo) {
+    seccion <- if (is.null(titulos)) lineas else unlist(lapply(titulos, function(titulo) {
       desde <- grep(titulo, lineas)[1]
       lineas[desde:min(c(siguientes[siguientes > desde] - 1, length(lineas)))]
     }))
-    abre <- grep("^```\\{r", seccion)
+    abre <- grep("^```\\{r(?! setup)", seccion, perl = TRUE)
     cierra <- grep("^```\\s*$", seccion)
     entorno <- new.env(parent = globalenv())
     for (i in seq_along(abre)) {
@@ -2947,6 +2949,23 @@ fidelidad_gobierno_ejemplos <- function() {
   ejemplos_de("gobierno_ejemplos", c("cngmd", "cndhf"),
               c("^## Censo Nacional de Gobiernos Municipales", "^## Censo Nacional de Derechos Humanos Federal"),
               cache = "cache_gobierno")
+}
+
+# Familia: ce_ejemplos -------------------------------------------------------------------
+#
+# Los ejemplos de la ayuda y de la vineta de ce(), con los archivos reales, y las
+# clases de actividad por municipio que tienen datos en cada edicion: la vineta
+# da el caso de Aguascalientes en 2014.
+fidelidad_ce_ejemplos <- function() {
+  ejemplos_de("ce_ejemplos", "ce", cache = "cache_ce", vineta = "censos-economicos")
+  casos <- list(list(2014, "Aguascalientes"), list(2019, "Aguascalientes"), list(2019, "Colima"), list(2019, "Tlaxcala"))
+  for (caso in casos) {
+    for (scian in c(2018, 2023)) {
+      r <- tryCatch(suppressMessages(ce(caso[[1]], caso[[2]], nivel = c("municipio", "clase"), scian = scian)), error = function(e) NULL)
+      emitir("ediciones", caso[[2]], caso[[1]], paste0("scian=", scian), paste0("filas=", NROW(r)),
+             paste0("con datos=", if (is.null(r)) NA else sum(!is.na(r$H001A))))
+    }
+  }
 }
 
 fidelidad_enigh_ejemplos <- function() {
@@ -5209,7 +5228,8 @@ fidelidad_consulta <- function() {
          paste0("titulos_con_ene=", sum(grepl(ene, tolower(catalogo$title), fixed = TRUE))))
   proyectos <- c(cpv_censo = "censo de poblacion y vivienda", cpv_conteo = "conteo de poblacion y vivienda", cpv_intercensal = "encuesta intercensal",
                  enigh = "ingresos y gastos de los hogares", enoe = "encuesta nacional de ocupacion y empleo", etoe = "telefonica de ocupacion y empleo",
-                 cngmd = "gobiernos municipales", cndhf = "derechos humanos federal", sig_mg = "marco geoestadistico", sig_rnc = "red nacional de caminos")
+                 cngmd = "gobiernos municipales", cndhf = "derechos humanos federal", sig_mg = "marco geoestadistico", sig_rnc = "red nacional de caminos",
+                 ce = "censos economicos")
   for (nombre in names(proyectos)) {
     r <- tryCatch(suppressMessages(catalogo_inegi(buscar = proyectos[[nombre]])), error = function(e) NULL)
     emitir("c5", "proyecto", nombre, proyectos[[nombre]], paste0("proyectos=", if (is.null(r)) NA else nrow(r)),
@@ -5537,6 +5557,7 @@ familias <- list(poblacion_ejemplos = fidelidad_poblacion_ejemplos, gobierno_eje
                  gobierno_columnas = fidelidad_gobierno_columnas,
                  gobierno_explora = fidelidad_gobierno_explora,
                  gobierno_correcciones = fidelidad_gobierno_correcciones,
+                 ce_ejemplos = fidelidad_ce_ejemplos,
                  enigh = fidelidad_enigh, enigh_ejemplos = fidelidad_enigh_ejemplos,
                  enigh_detalle = fidelidad_enigh_detalle,
                  ocupacion = fidelidad_ocupacion, ocupacion_ejemplos = fidelidad_ocupacion_ejemplos,

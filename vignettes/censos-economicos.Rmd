@@ -1,0 +1,191 @@
+---
+title: "Censos Económicos del INEGI en R: resultados por municipio y actividad"
+description: >-
+  Cómo descargar en R, con importinegi, los resultados de los Censos Económicos
+  del INEGI de 2004 a 2024, por entidad, municipio y actividad económica.
+author: "Cesar Renteria"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_vignette:
+    fig_caption: yes
+vignette: >
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteIndexEntry{Censos Económicos del INEGI en R: resultados por municipio y actividad}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` los resultados de los Censos Económicos (CE) del INEGI, con la función `ce()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+
+# Censos Económicos
+
+La función `ce()` descarga los resultados de los Censos Económicos de 2004, 2009, 2014, 2019 y 2024. Estos censos se levantan cada cinco años y cubren todas las actividades económicas, salvo las agrícolas, ganaderas y forestales. El INEGI no publica sus microdatos, que solo se pueden consultar en su Laboratorio de Microdatos. Publica resultados agregados por entidad federativa, municipio, actividad económica y personal ocupado, que son los que descarga la función.
+
+La sintaxis de la función tiene cinco parámetros, de los cuales solo el primero es indispensable. El primer parámetro es el año del censo (`year`) en formato numérico. El segundo parámetro es la entidad federativa (`estado`); la selección por omisión es `nacional`. El tercer parámetro es la tabla (`tabla`), que puede ser `resultados`, la selección por omisión, `catalogos` o `diccionario`. El cuarto parámetro es el nivel de agregación (`nivel`) y el quinto, el clasificador de actividades (`scian`), que identifica la edición de los datos.
+
+El año del censo no es el año de los datos: los resultados corresponden al año anterior al levantamiento. Por ejemplo, el siguiente bloque de código descarga los resultados de 2023.
+
+```{r, eval = FALSE}
+# Descargar los resultados nacionales del censo de 2024
+nacional24 = ce(year = 2024)
+```
+
+## Contenido de la tabla
+
+Cada fila de la tabla es la combinación de un área geográfica, una actividad económica y un estrato de personal ocupado; por ejemplo, el comercio al por menor de Calvillo, Aguascalientes, en las unidades económicas de hasta 10 personas. La primera variable es el número de unidades económicas (`UE`). La siguiente tabla muestra los grupos de las otras 97 variables, que se distinguen por la letra inicial de su clave.
+
+| Clave | Contenido | Variable principal |
+|:------|:----------|:-------------------|
+| `H`, `I` | Personal ocupado y horas trabajadas | `H001A`, personal ocupado total |
+| `J` | Remuneraciones | `J000A`, total de remuneraciones |
+| `K` | Gastos | `K000A`, gastos por consumo de bienes y servicios |
+| `M` | Ingresos | `M000A`, ingresos por suministro de bienes y servicios |
+| `A`, `O` | Producción, valor agregado, inversión y total de gastos y de ingresos | `A131A`, valor agregado censal bruto |
+| `P` | Existencias | `P000C`, variación total de existencias |
+| `Q` | Activos fijos | `Q000A`, acervo total de activos fijos |
+
+Los valores monetarios están en millones de pesos corrientes del año de los datos y las horas trabajadas, en miles.
+
+Los resultados comprenden a las unidades económicas del sector privado y a las empresas paraestatales. No incluyen los establecimientos de las zonas rurales, que el INEGI publica en tabulados aparte, ni los del sector público. En el censo de 2024 suman 5,468,180 unidades económicas, mientras que el INEGI contó 7,093,631 establecimientos en todo el país.
+
+## Niveles de agregación
+
+La tabla contiene los resultados más detallados y también los totales de cada área, de cada nivel de actividad y del conjunto de los estratos. Por esa razón, sumar una columna completa cuenta varias veces las mismas unidades económicas; en la tabla de una entidad del censo de 2024, 24 veces. El parámetro `nivel` conserva solamente un desglose. Para indicarlo, se escriben los niveles que se necesitan; lo que no se menciona aparece en su total.
+
+| Dimensión | Niveles | Si no se menciona |
+|:----------|:--------|:------------------|
+| Área geográfica | `entidad`, `municipio` | Total de la entidad o, en el archivo nacional, del país |
+| Actividad económica | `total`, `sector`, `subsector`, `rama`, `subrama`, `clase` | Total de las actividades |
+| Personal ocupado | `estrato` | Suma de los estratos |
+
+En el siguiente bloque de código se presentan cuatro desgloses de los mismos datos.
+
+```{r, eval = FALSE}
+# Sectores de Jalisco
+sectores.jal = ce(year = 2024, estado = "Jalisco", nivel = "sector")
+
+# Sectores de cada municipio de Jalisco
+municipios.jal = ce(year = 2024, estado = "Jalisco", nivel = c("municipio", "sector"))
+
+# Sectores de Jalisco por estrato de personal ocupado
+estratos.jal = ce(year = 2024, estado = "Jalisco", nivel = c("sector", "estrato"))
+
+# Totales de Jalisco y de cada uno de sus municipios
+totales.jal = ce(year = 2024, estado = "Jalisco", nivel = c("entidad", "municipio"))
+```
+
+La función conserva durante la sesión de R los archivos que descarga, por lo que pedir otro nivel de la misma entidad no repite la descarga. Si no se indica el nivel, la función devuelve la tabla completa y lo avisa con un mensaje; con `nivel = "todos"`, la devuelve sin el mensaje.
+
+Los niveles de actividad son los del Sistema de Clasificación Industrial de América del Norte (SCIAN). La clave del sector tiene dos dígitos; la del subsector, tres; la de la rama, cuatro; la de la subrama, cinco, y la de la clase, seis. Dos sectores reúnen varias claves: `31-33` (industrias manufactureras) y `48-49` (transportes, correos y almacenamiento).
+
+## Entidades y municipios
+
+El archivo nacional, que es la selección por omisión, contiene solamente los totales del país, no los de sus entidades. Para obtener datos por entidad o por municipio, se indican una o varias entidades con su nombre, su abreviatura o su clave del INEGI. La función descarga el archivo de cada entidad, que contiene sus totales y los de sus municipios, y los combina en una sola tabla. Las 32 entidades se piden con `estado = 1:32`.
+
+```{r, eval = FALSE}
+# Sectores de las 32 entidades, en una sola tabla
+sectores24 = ce(year = 2024, estado = 1:32, nivel = "sector")
+
+# Totales de los municipios de Jalisco y de Colima
+occidente24 = ce(year = 2024, estado = c("Jalisco", "Colima"), nivel = "municipio")
+```
+
+Los archivos de las 32 entidades del censo de 2024 pesan 86 MB en total. La tabla con todas las filas ocupa 1.5 GB de memoria, por lo que conviene indicar el nivel. Con las clases de actividad de cada municipio, por ejemplo, ocupa unos 280 MB.
+
+## Nombres de las claves y de las variables
+
+La tabla identifica las áreas, las actividades y los estratos con claves. Los nombres están en los catálogos, que se descargan con `tabla = "catalogos"`. En este caso, la función devuelve una lista de R con tres tablas: `actividades`, `municipios` y `estratos`. El siguiente bloque de código agrega los nombres a las tablas del bloque anterior.
+
+```{r, eval = FALSE}
+# Descargar los catálogos del censo de 2024
+catalogos24 = ce(year = 2024, tabla = "catalogos")
+
+# Agregar el nombre de cada sector
+sectores24 = merge(sectores24, catalogos24$actividades, by = "CODIGO")
+
+# Agregar el nombre de cada municipio
+occidente24 = merge(occidente24, catalogos24$municipios, by = c("E03", "E04"))
+```
+
+La descripción de las variables está en el diccionario, que tiene una fila por columna de los datos. Los catálogos y el diccionario son iguales en todas las entidades, por lo que no es necesario indicar `estado`.
+
+```{r, eval = FALSE}
+# Descargar el diccionario del censo de 2024
+diccionario24 = ce(year = 2024, tabla = "diccionario")
+
+# Consultar la descripción de una variable
+diccionario24$DESCRIPCION[diccionario24$COLUMNA == "A131A"]
+```
+
+## Las dos ediciones de los datos
+
+En cada edición, el INEGI vuelve a publicar los censos anteriores con el clasificador de actividades vigente. Por eso, los censos de 2004 a 2019 están en dos ediciones, que se eligen con el parámetro `scian`.
+
+| `scian` | Edición | Censos | Características |
+|:--------|:--------|:-------|:----------------|
+| `2023` | 2024 | 2004, 2009, 2014, 2019 y 2024 | Los cinco censos con el mismo clasificador |
+| `2018` | 2019 | 2004, 2009, 2014 y 2019 | Menos datos omitidos y 84 indicadores |
+
+La selección por omisión es la edición de 2024. La de 2019 es útil para analizar con más detalle un censo anterior, porque omite menos datos. Por ejemplo, el censo de 2014 de Aguascalientes tiene 818 combinaciones de municipio y clase de actividad con datos en la edición de 2019, y 585 en la de 2024. La edición de 2019 incluye, además, 84 indicadores que calculó el INEGI, como promedios y porcentajes, cuya clave también empieza con `A`. Los censos de cada edición se pueden consultar también con `bases_importinegi("ce")`.
+
+```{r, eval = FALSE}
+# Clases de actividad de los municipios de Aguascalientes en el censo de 2014, edición de 2019
+clases14 = ce(year = 2014, estado = "Aguascalientes",
+              nivel = c("municipio", "clase"), scian = 2018)
+```
+
+La función devuelve las columnas con los nombres que utiliza el INEGI. Las variables se llaman igual en las dos ediciones, pero las claves no, como se muestra en la siguiente tabla.
+
+| Clave | `scian = 2023` | `scian = 2018` |
+|:------|:---------------|:---------------|
+| Entidad | `E03` | `ENTIDAD` |
+| Municipio | `E04` | `MUNICIPIO` |
+| Actividad | `CODIGO` y una columna por nivel, de `SECTOR` a `CLASE` | `CODIGO` |
+| Estrato | `ID_ESTRATO` | `ID_ESTRATO` |
+
+## Totales y datos omitidos
+
+Las claves se almacenan como texto, para conservar los ceros a la izquierda, y las demás columnas, como números. El valor perdido (`NA`) tiene dos significados. En una clave indica un total: por ejemplo, una fila con `NA` en `E04` corresponde a toda la entidad. En una variable indica un dato que el INEGI omite por confidencialidad.
+
+El INEGI omite las variables de las filas con una o dos unidades económicas y las de otras filas que permitirían deducirlas. El número de unidades económicas siempre se publica. Por esa razón, sumar las demás variables del detalle puede dar un resultado menor que el total: para conocer el total de un municipio o de una actividad se debe pedir su nivel, en lugar de sumar los niveles inferiores. En la edición de 2019, las filas omitidas conservan los indicadores, salvo las que tienen una sola unidad económica.
+
+La columna `ID_ESTRATO` indica el estrato de personal ocupado: `1`, hasta 10 personas; `2`, de 11 a 50; `3`, de 51 a 250, y `4`, 251 o más. El valor `99` reúne los estratos que el INEGI agrupa por confidencialidad; cuando aparece, es el único estrato de la combinación y repite su total. En la edición de 2024, cerca de un tercio de las combinaciones de área y actividad de los censos de 2004 a 2019 no tiene estratos. Esas combinaciones no aparecen en el nivel `estrato`, y la función lo avisa con un mensaje; para analizarlas conviene la edición de 2019.
+
+## Comparación entre censos
+
+La edición de 2024 permite comparar los cinco censos, porque el INEGI homologó en ella las actividades y los municipios. La tabla no incluye el año del censo, así que se debe agregar antes de juntar varios. El siguiente bloque de código junta los totales nacionales de los cinco censos.
+
+```{r, eval = FALSE}
+# Descargar los totales nacionales de los cinco censos y agregar el año de cada uno
+censos = lapply(c(2004, 2009, 2014, 2019, 2024), function(censo) {
+  total = ce(year = censo, nivel = "total")
+  total$CENSO = censo
+  total
+})
+
+# Juntar los cinco censos en una sola tabla
+censos = do.call(rbind, censos)
+
+# Consultar las unidades económicas, el personal ocupado y el valor agregado de cada censo
+censos[, c("CENSO", "UE", "H001A", "A131A")]
+```
+
+El número de unidades económicas pasa de 3,005,157 en el censo de 2004 a 5,468,180 en el de 2024, que registró 27,965,433 personas ocupadas. Los valores monetarios no se pueden comparar directamente, porque están en pesos corrientes de cada año.
+
+Al comparar los censos conviene tomar en cuenta dos particularidades. Los municipios que se crearon después de un censo no aparecen en sus resultados. En los censos de 2004 y 2009, el INEGI no desglosa la rama 7225, que comprende a los restaurantes; la función conserva la fila de esa rama también en los niveles `subrama` y `clase`, para que sumen el total.
+
+La dirección de los archivos descargados queda almacenada en el objeto. La documentación de los censos se puede buscar en el catálogo de proyectos del INEGI, como se muestra en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Consultar la dirección del archivo descargado
+attr(clases14, "fuente")
+
+# Buscar la documentación de los censos en el catálogo de proyectos del INEGI
+catalogo_inegi(buscar = "censos economicos")
+```

@@ -101,6 +101,19 @@ test_that("enigh_ns() tiene los argumentos de las otras funciones de la ENIGH", 
   expect_identical(argumentos["estado"], formals(enoe)["estado"])
 })
 
+test_that("ce() tiene los argumentos de las funciones cpv_*() y agrega `scian`", {
+  expect_true("ce" %in% getNamespaceExports("importinegi"))
+  argumentos <- formals(ce)
+  expect_identical(names(argumentos), c("year", "estado", "tabla", "nivel", "scian"))
+  expect_identical(names(argumentos)[1:4], setdiff(names(formals(cpv_censo)), "base"))
+  expect_null(argumentos$estado)
+  expect_null(argumentos$nivel)
+  expect_identical(argumentos$tabla, "resultados")
+  # Por omision, la edicion mas reciente de los datos abiertos
+  expect_identical(argumentos$scian, 2023)
+  expect_identical(ce_ediciones()$scian[1], 2023L)
+})
+
 test_that("enigh_tradicional() se exporta con sus tres argumentos", {
   expect_true("enigh_tradicional" %in% getNamespaceExports("importinegi"))
   argumentos <- formals(enigh_tradicional)
@@ -150,6 +163,7 @@ test_that("`estado` va antes de `tabla` en todas las funciones que tienen los do
   }
   expect_setequal(
     con_los_dos,
-    c("cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_tradicional", "enigh_nc", "enigh_ns", "enoe", "etoe", "cngmd")
+    c("cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_tradicional", "enigh_nc", "enigh_ns", "enoe", "etoe", "ce",
+      "cngmd")
   )
 })
