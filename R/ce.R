@@ -19,7 +19,7 @@
 #'
 #' \code{bases_importinegi("ce")} lista los censos y sus ediciones sin descargar nada.
 #'
-#' La función toma la dirección de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga solo la tabla que se pide y la lee en formato CSV. Lo descargado se conserva durante la sesión de R: pedir otro desglose de los mismos datos no repite la descarga. Las 32 entidades del censo de 2024 pesan 86 MB; completas ocupan 1.4 GB de memoria, y R usa cerca de 2.5 GB al leerlas. Requiere conexión a internet.
+#' La función toma la dirección de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga solo la tabla que se pide y la lee en formato CSV. Lo descargado se conserva durante la sesión de R: pedir otro desglose de los mismos datos no repite la descarga. Las 32 entidades del censo de 2024 pesan 86 MB; completas ocupan 1.5 GB de memoria, y R usa cerca de 2.6 GB al leerlas. Requiere conexión a internet.
 #'
 #' @section Entidades federativas:
 #' El archivo nacional, que se descarga por omisión, trae solo los totales del país, sin entidades ni municipios. Con una o varias entidades, la función descarga el archivo de cada una, que trae sus totales y los de sus municipios, y los combina en una sola tabla. Las 32 entidades se piden con \code{estado = 1:32}.
@@ -424,7 +424,7 @@ ce_paquete <- function(archivo, tabla, que) {
   url <- inegi_url(archivo$url)
   destino <- ce_destino(url, tabla)
   if (file.exists(destino) && zip_completo(destino)) {
-    message("Usando la copia local de ", que, ".")
+    message("Usando la copia local ", sub("^de el ", "del ", paste("de", que)), ".")
     return(destino)
   }
   completo <- ce_ruta_local(basename(url))
@@ -671,10 +671,10 @@ ce_avisar_estratos <- function(conteo, seleccion, archivos) {
 # archivo, para los mensajes.
 #
 # Todas las tablas de una edicion tienen las mismas columnas. Se unen columna por
-# columna, y cada una se suelta de sus tablas al unirla. Medido con tablas
-# inventadas del tamaño de las 32 entidades del censo de 2024 (1.74 millones de
-# filas, 1.4 GB): R usa 2.4 GB como maximo; con rbind(), que copia las tablas
-# completas, usaba 4.1.
+# columna, y cada una se suelta de sus tablas al unirla. Las 32 entidades del censo
+# de 2024 son 1.92 millones de filas y 1.5 GB, y R usa 2.6 GB como maximo (medido
+# con los archivos del INEGI el 25 de diciembre de 2026). En una prueba con tablas
+# inventadas, rbind(), que copia las tablas completas, usaba 4.1 GB en lugar de 2.4.
 ce_leer_entidades <- function(seleccion, que, nivel) {
   tablas <- vector("list", nrow(seleccion))
   conteo <- c(sin_estratos = 0L, pedidas = 0L)

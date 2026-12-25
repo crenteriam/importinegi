@@ -2953,9 +2953,19 @@ fidelidad_gobierno_ejemplos <- function() {
 
 # Familia: ce_ejemplos -------------------------------------------------------------------
 #
-# Los ejemplos de la ayuda y de la vineta de ce(), con los archivos reales.
+# Los ejemplos de la ayuda y de la vineta de ce(), con los archivos reales, y las
+# clases de actividad por municipio que tienen datos en cada edicion: la vineta
+# da el caso de Aguascalientes en 2014.
 fidelidad_ce_ejemplos <- function() {
   ejemplos_de("ce_ejemplos", "ce", cache = "cache_ce", vineta = "censos-economicos")
+  casos <- list(list(2014, "Aguascalientes"), list(2019, "Aguascalientes"), list(2019, "Colima"), list(2019, "Tlaxcala"))
+  for (caso in casos) {
+    for (scian in c(2018, 2023)) {
+      r <- tryCatch(suppressMessages(ce(caso[[1]], caso[[2]], nivel = c("municipio", "clase"), scian = scian)), error = function(e) NULL)
+      emitir("ediciones", caso[[2]], caso[[1]], paste0("scian=", scian), paste0("filas=", NROW(r)),
+             paste0("con datos=", if (is.null(r)) NA else sum(!is.na(r$H001A))))
+    }
+  }
 }
 
 fidelidad_enigh_ejemplos <- function() {

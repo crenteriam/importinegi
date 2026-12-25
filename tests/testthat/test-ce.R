@@ -416,6 +416,10 @@ test_that("los cat\u00e1logos y el diccionario no dependen de la entidad ni del 
   expect_identical(suppressMessages(ce(2024, tabla = "catalogos", nivel = "municipio")), catalogos)
   expect_identical(descargas_sig(servidor)$solicitudes, antes)
   expect_error(ce(2024, "Jalizco", "catalogos"), "No se reconoce la entidad")
+  # El mensaje de lo que ya se descargo
+  expect_message(ce(2024, tabla = "catalogos"), "Usando la copia local de los cat\u00e1logos del censo de 2024.", fixed = TRUE)
+  suppressMessages(ce(2024, tabla = "diccionario"))
+  expect_message(ce(2024, tabla = "diccionario"), "Usando la copia local del diccionario del censo de 2024.", fixed = TRUE)
 })
 
 # Descargas --------------------------------------------------------------------------

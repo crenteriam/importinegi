@@ -41,7 +41,7 @@ El INEGI publica los censos de 2004 a 2019 en dos ediciones. El argumento \code{
 
 \code{bases_importinegi("ce")} lista los censos y sus ediciones sin descargar nada.
 
-La función toma la dirección de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga solo la tabla que se pide y la lee en formato CSV. Lo descargado se conserva durante la sesión de R: pedir otro desglose de los mismos datos no repite la descarga. Las 32 entidades del censo de 2024 pesan 86 MB; completas ocupan 1.4 GB de memoria, y R usa cerca de 2.5 GB al leerlas. Requiere conexión a internet.
+La función toma la dirección de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga solo la tabla que se pide y la lee en formato CSV. Lo descargado se conserva durante la sesión de R: pedir otro desglose de los mismos datos no repite la descarga. Las 32 entidades del censo de 2024 pesan 86 MB; completas ocupan 1.5 GB de memoria, y R usa cerca de 2.6 GB al leerlas. Requiere conexión a internet.
 }
 \section{Entidades federativas}{
 

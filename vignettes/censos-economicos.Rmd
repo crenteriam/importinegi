@@ -96,7 +96,7 @@ sectores24 = ce(year = 2024, estado = 1:32, nivel = "sector")
 occidente24 = ce(year = 2024, estado = c("Jalisco", "Colima"), nivel = "municipio")
 ```
 
-Los archivos de las 32 entidades del censo de 2024 pesan 86 MB en total. La tabla con todas las filas ocupa 1.4 GB de memoria, por lo que conviene indicar el nivel. Con las clases de actividad de cada municipio, por ejemplo, ocupa unos 230 MB.
+Los archivos de las 32 entidades del censo de 2024 pesan 86 MB en total. La tabla con todas las filas ocupa 1.5 GB de memoria, por lo que conviene indicar el nivel. Con las clases de actividad de cada municipio, por ejemplo, ocupa unos 280 MB.
 
 ## Nombres de las claves y de las variables
 
