@@ -27,7 +27,8 @@
 #   702825007022_s  Serie III. Cada capa en su carpeta. La cobertura arborea tiene
 #                   dos campos con el mismo nombre, y la erosion solo existe en
 #                   esta serie. En las especies, dos puntos tienen -Inf en lugar
-#                   de coordenadas (revisado el 25 de diciembre de 2026).
+#                   de coordenadas y, en el nomadismo, los campos numericos
+#                   llevan coma decimal (revisado el 25 de diciembre de 2026).
 #                   Paginas de codigos 0x57 y 0x59.
 #   702825007023_s  Serie IV. El DBF declara la pagina de codigos 0x14, de DOS,
 #                   pero su texto es ASCII. La capa de actividades pecuarias tiene
@@ -152,6 +153,12 @@ renombrar_campo <- function(dbf, campo, nombre) {
   bytes <- c(charToRaw(nombre), raw(11 - nchar(nombre)))
   escribir_bytes(dbf, 32 * campo, bytes)
 }
+# Declara como numerico, con tres decimales, el campo numero `campo` de un DBF. sf
+# no escribe numeros con coma decimal: se escriben como texto y se cambia su tipo.
+declarar_numerico <- function(dbf, campo) {
+  escribir_bytes(dbf, 32 * campo + 11, charToRaw("N"))
+  escribir_bytes(dbf, 32 * campo + 17, as.raw(3))
+}
 comprimir <- function(carpeta, producto, archivos = sort(list.files(carpeta, recursive = TRUE))) {
   zip <- file.path(destino, paste0("producto_", producto, "_s.zip"))
   unlink(zip)
@@ -262,6 +269,19 @@ en_carpeta("us250s3a", capa(
   data.frame(CLAVE = c("MC", "MX"), ASPECTO = c("Crasicaule", "No aplicable"), stringsAsFactors = FALSE), cuadros(2)
 ))
 en_carpeta("us250s3p", sitios(2, "GANADO", c("Bovino", "Caprino")), 0x59)
+# Numeros con coma decimal, escritos como en el archivo del INEGI. El texto tambien
+# puede llevar comas
+nomadismo <- en_carpeta("us250s3n", capa(
+  data.frame(
+    AREA = c("2,08E+011", "171213,53", "10140180,"), NOMA_ID = c("2,000", "25439,000", NA),
+    CLAVE = c("NA", "NNA", "AGUA"), NOMA_AGR = c("Nomadismo agricola, apreciable", "No aplicable", "No aplicable"),
+    stringsAsFactors = FALSE
+  ),
+  cuadros(3)
+))
+for (campo in 1:2) {
+  declarar_numerico(paste0(nomadismo, ".dbf"), campo)
+}
 # Dos puntos sin coordenadas validas, como en el archivo del INEGI: -Inf. GDAL no
 # los escribe, asi que se cambian en el .shp (100 bytes de encabezado y 28 por
 # punto; las coordenadas son los ultimos 16)

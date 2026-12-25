@@ -30,7 +30,8 @@ aviso_usyv <- function(serie) {
 muestras_usyv <- list(
   list(1985, "vegetacion", "I"), list(1993, "vegetacion", "II"), list(1993, "nomadismo", "II"),
   list(1993, "especies", "II"), list(1993, "cultivos", "II"), list(1993, "actividades", "II"),
-  list(2002, "vegetacion", "III"), list(2002, "aspecto_matorral", "III"), list(2002, "cobertura_arborea", "III"),
+  list(2002, "vegetacion", "III"), list(2002, "aspecto_matorral", "III"), list(2002, "nomadismo", "III"),
+  list(2002, "cobertura_arborea", "III"),
   list(2002, "erosion", "III"), list(2002, "especies", "III"), list(2002, "actividades_pecuarias", "III"),
   list(2002, "lineas_importancia_ecologica", "III"), list(2007, "vegetacion", "IV"),
   list(2007, "actividades_pecuarias", "IV"), list(2011, "vegetacion", "V"), list(2014, "union", "VI"),
@@ -521,6 +522,40 @@ test_that("el texto se lee bien en todas las codificaciones de las series", {
   expect_identical(pecuarias$GANADO, c("Bovino", "Ovino"))
   # El nombre de la columna es el del INEGI
   expect_true("LOGITUD" %in% names(pecuarias))
+})
+
+test_that("la coma decimal de los campos num\u00e9ricos se lee como punto", {
+  servidor <- usyv_local()
+  expect_no_warning(nomadismo <- suppressMessages(sig_usyv(2002, "nomadismo")))
+  expect_identical(nomadismo$AREA, c(2.08e11, 171213.53, 10140180))
+  expect_identical(nomadismo$NOMA_ID, c(2, 25439, NA))
+  # Las comas del texto no cambian
+  expect_identical(nomadismo$NOMA_AGR, c("Nomadismo agricola, apreciable", NA, NA))
+  # Leido con sf, el archivo da otros numeros
+  carpeta <- withr::local_tempdir()
+  utils::unzip(file.path(tempdir(), "importinegi", "usyv", "usyv_2002_nomadismo.zip"), exdir = carpeta)
+  leer <- function() suppressWarnings(sf::st_read(file.path(carpeta, "nomadismo.shp"), quiet = TRUE))
+  expect_identical(leer()$AREA, c(2, 171213, 10140180))
+  # Solo se toca el archivo que las trae, y una sola vez
+  dbf <- file.path(carpeta, "nomadismo.dbf")
+  antes <- readBin(dbf, "raw", file.size(dbf))
+  expect_true(dbf_coma_decimal(dbf))
+  despues <- readBin(dbf, "raw", file.size(dbf))
+  expect_length(despues, length(antes))
+  expect_true(all(antes[antes != despues] == charToRaw(",")) && all(despues[antes != despues] == charToRaw(".")))
+  expect_identical(sum(antes != despues), 5L)
+  expect_false(dbf_coma_decimal(dbf))
+  expect_identical(leer()$AREA, c(2.08e11, 171213.53, 10140180))
+  # Un archivo sin campos numericos, o que no es un DBF, queda igual
+  suppressMessages(sig_usyv(2002, "vegetacion"))
+  utils::unzip(file.path(tempdir(), "importinegi", "usyv", "usyv_2002_vegetacion.zip"), exdir = carpeta)
+  otro <- file.path(carpeta, "vegetacion.dbf")
+  antes <- tools::md5sum(otro)
+  expect_false(dbf_coma_decimal(otro))
+  expect_identical(tools::md5sum(otro), antes)
+  corto <- file.path(carpeta, "corto.dbf")
+  writeBin(as.raw(1:9), corto)
+  expect_false(dbf_coma_decimal(corto))
 })
 
 test_that("los puntos sin coordenadas v\u00e1lidas quedan con la geometr\u00eda vac\u00eda y se avisa cu\u00e1ntos son", {

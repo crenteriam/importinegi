@@ -144,7 +144,7 @@ test_that("usyv_registro_capas() lee las capas de cada serie en el \u00edndice d
   expect_identical(
     por_serie[["2002"]],
     c(
-      "vegetacion", "aspecto_matorral", "cobertura_arborea", "erosion", "especies", "actividades_pecuarias",
+      "vegetacion", "aspecto_matorral", "nomadismo", "cobertura_arborea", "erosion", "especies", "actividades_pecuarias",
       "lineas_importancia_ecologica"
     )
   )

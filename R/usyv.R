@@ -337,6 +337,8 @@ usyv_leer <- function(edicion, capa) {
       sub("[.]$", "", conditionMessage(extraido)), "). Intenta de nuevo."
     )
   }
+  # En la capa de nomadismo de 2002, el INEGI escribio los numeros con coma decimal
+  dbf_coma_decimal(file.path(carpeta, paste0(capa, ".dbf")))
   datos <- marcogeo_leer(file.path(carpeta, paste0(capa, ".shp")), marcas = c("NULL", usyv_marcas()))
   asignada <- FALSE
   if (is.na(sf::st_crs(datos))) {

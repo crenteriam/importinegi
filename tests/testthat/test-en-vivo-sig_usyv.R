@@ -331,6 +331,10 @@ test_that("en vivo: las capas completas de las series", {
         cat("[en vivo] usyv 2023 union, memoria: ", round(resultado$memoria / 1024^2), " MB; maxima del proceso: ",
             round(memoria_maxima_usyv()), " MB\n", sep = "")
       }
+      if (year == 2002 && capa == "nomadismo") {
+        # El poligono mas grande: "1,15E+012" en el archivo, con coma decimal
+        expect_identical(max(datos$AREA), 1.15e12)
+      }
       if (year == 2002 && capa == "cobertura_arborea") {
         expect_true(all(c("US250S3D_O", "US250S3D_O.1") %in% names(datos)))
       }
