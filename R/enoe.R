@@ -324,7 +324,7 @@ enoe_entidades <- function(estado) {
 enoe_elegir <- function(year, trimestre) {
   trimestres <- enoe_trimestres()
   if (nrow(trimestres) == 0) {
-    detener("El registro de archivos del paquete no tiene los trimestres de la ENOE.")
+    detener("El registro de bases de datos no tiene los trimestres de la ENOE.")
   }
   year <- enoe_validar_year(year, trimestres)
   trimestre <- enoe_validar_trimestre(trimestre)
@@ -339,7 +339,7 @@ enoe_elegir <- function(year, trimestre) {
   primero <- trimestres[1, ]
   ultimo <- trimestres[nrow(trimestres), ]
   serie <- paste0(
-    "El registro de archivos del paquete (", registro_generado(), ") va del ",
+    "El registro de bases de datos (", registro_generado(), ") va del ",
     enoe_etiqueta(primero$year, primero$trimestre), " al ", enoe_etiqueta(ultimo$year, ultimo$trimestre), "."
   )
   posicion <- function(year, trimestre) year * 4L + trimestre
@@ -376,7 +376,7 @@ enoe_descargar <- function(elegido) {
     return(inegi_descargar(elegido$url, tamano = elegido$tamano))
   }
   message(
-    "El ", elegido$etiqueta, " es posterior al registro de archivos del paquete (", registro_generado(),
+    "El ", elegido$etiqueta, " es posterior al registro de bases de datos (", registro_generado(),
     "): se busca en la direcci\u00f3n que usa el INEGI desde 2023."
   )
   tryCatch(

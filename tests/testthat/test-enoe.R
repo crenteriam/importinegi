@@ -688,7 +688,7 @@ test_that("un trimestre posterior al registro se busca en la direccion que usa e
   expect_identical(elegido$url, ruta_enoe(servidor, "enoe_2026_trim2_dbf.zip"))
   suppressMessages(expect_message(
     viv <- enoe(2026, 2, tabla = "viv"),
-    "El segundo trimestre de 2026 es posterior al registro de archivos del paquete \\(2026-02-15\\)"
+    "El segundo trimestre de 2026 es posterior al registro de bases de datos \\(2026-02-15\\)"
   ))
   expect_identical(nrow(viv), 5L)
   expect_identical(attr(viv, "fuente"), ruta_enoe(servidor, "enoe_2026_trim2_dbf.zip"))
@@ -706,5 +706,5 @@ test_that("enoe() avisa cuando el INEGI no tiene el archivo del registro", {
   expect_error(suppressMessages(enoe(2019, 4)), "El INEGI no tiene publicado el archivo .*2019trim4_dbf.zip")
   # Sin los trimestres de la ENOE en el registro
   withr::local_options(importinegi.registro_archivos = registro_paquete()$archivos[registro_paquete()$archivos$proyecto != "enoe", ])
-  expect_error(enoe(2024, 1), "El registro de archivos del paquete no tiene los trimestres de la ENOE")
+  expect_error(enoe(2024, 1), "El registro de bases de datos no tiene los trimestres de la ENOE")
 })

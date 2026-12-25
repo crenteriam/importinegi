@@ -573,7 +573,7 @@ test_that("cpv_censo() explica cuando el registro no incluye una base", {
   registro <- registro_paquete()$archivos[!(registro_paquete()$archivos$proyecto == "ccpv" & registro_paquete()$archivos$edicion %in% 2020L), ]
   attr(registro, "generado") <- "2026-11-11"
   withr::local_options(importinegi.registro_archivos = registro)
-  expect_error(cpv_censo(2020), "El registro de archivos del paquete \\(2026-11-11\\) no incluye los archivos de los principales resultados por localidad \\(ITER\\) de 2020")
+  expect_error(cpv_censo(2020), "El registro de bases de datos \\(2026-11-11\\) no incluye los archivos de los principales resultados por localidad \\(ITER\\) de 2020")
   expect_error(cpv_censo(2020, "muestra", estado = "Colima"), "no incluye los archivos de la muestra de 2020")
 })
 
@@ -604,7 +604,7 @@ test_that("cpv_censo() lee archivos CSV de datos abiertos cuando el registro los
   expect_identical(iter$POBTOT, c(240L, 3L, 7L, 400L))
   expect_identical(iter$POBMAS, c(119L, NA, NA, 195L))
   expect_identical(iter$NOM_LOC[1], "Ciudad de Armer\u00eda")
-  expect_error(cpv_censo(2020, estado = "Nayarit"), "El registro del paquete no tiene el archivo de .* para: \"Nayarit\"")
+  expect_error(cpv_censo(2020, estado = "Nayarit"), "El registro de bases de datos no tiene el archivo de .* para: \"Nayarit\"")
   # Sin archivo nacional en el registro, "nacional" combina las entidades que
   # tiene (aqui, solo Colima) y, sin `estado`, se pide Aguascalientes
   expect_identical(suppressMessages(cpv_censo(2020, estado = "nacional")), iter)

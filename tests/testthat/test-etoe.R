@@ -501,11 +501,11 @@ test_that("etoe() avisa cuando el INEGI o el registro no tienen el archivo", {
   expect_identical(nrow(etoe_silencio(2020, "abril", tabla = "viv")), 5L)
   expect_error(
     etoe(2020, "abril", poblacion = "conapo"),
-    "El registro de archivos del paquete \\(2026-11-23\\) no tiene la ETOE de abril de 2020 con los ponderadores \"conapo\""
+    "El registro de bases de datos \\(2026-11-23\\) no tiene la ETOE de abril de 2020 con los ponderadores \"conapo\""
   )
   # Sin los archivos de la ETOE en el registro
   withr::local_options(importinegi.registro_archivos = registro_paquete()$archivos[registro_paquete()$archivos$proyecto != "etoe", ])
-  expect_error(etoe(2020, "abril"), "El registro de archivos del paquete no tiene los archivos de la ETOE")
+  expect_error(etoe(2020, "abril"), "El registro de bases de datos no tiene los archivos de la ETOE")
   expect_identical(nrow(etoe_bases()), 0L)
   expect_named(etoe_bases(), names(enoe_bases()))
 })

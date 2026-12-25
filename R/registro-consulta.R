@@ -1,4 +1,4 @@
-# Consulta del registro de archivos del INEGI -----------------------------------
+# Consulta del registro de bases de datos ---------------------------------------
 #
 # El registro dice que ediciones hay, donde estan y como se llaman sus archivos
 # y sus tablas. Las funciones de descarga y bases_importinegi() toman de ahi

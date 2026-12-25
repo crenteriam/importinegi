@@ -436,7 +436,7 @@ poblacion_claves <- function(estado, archivos, descripcion) {
   if (length(faltan) > 0 && !identical(archivos$clave, "00")) {
     tabla <- inegi_estados()
     detener(
-      "El registro del paquete no tiene el archivo de ", descripcion, " para: ",
+      "El registro de bases de datos no tiene el archivo de ", descripcion, " para: ",
       enumerar(tabla$nombre[match(faltan, tabla$clave)]), "."
     )
   }
@@ -996,7 +996,7 @@ poblacion_obtener <- function(programa, year, base, estado, tabla, nivel) {
   archivos <- poblacion_archivos(programa, year, base)
   if (nrow(archivos) == 0) {
     detener(
-      "El registro de archivos del paquete (", registro_generado(), ") no incluye los archivos de ", descripcion, " (",
+      "El registro de bases de datos (", registro_generado(), ") no incluye los archivos de ", descripcion, " (",
       nombre_programa, "). Puedes reportarlo en https://github.com/crenteriam/importinegi/issues"
     )
   }

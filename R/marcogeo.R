@@ -219,7 +219,7 @@ marcogeo_producto <- function(edicion) {
   producto <- registro_tabla("mg_productos")
   producto <- producto[producto$clave == edicion$clave, ]
   if (nrow(producto) != 1) {
-    detener("El registro del paquete no tiene el producto ", edicion$clave, " del Marco Geoestad\u00edstico.")
+    detener("El registro de bases de datos no tiene el producto ", edicion$clave, " del Marco Geoestad\u00edstico.")
   }
   producto
 }

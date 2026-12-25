@@ -622,7 +622,7 @@ ce_sin_estratos <- function(datos, nivel) {
 ce_obtener <- function(year, estado, tabla, nivel, scian) {
   archivos <- ce_archivos()
   if (nrow(archivos) == 0) {
-    detener("El registro de archivos del paquete no tiene los archivos de los Censos Econ\u00f3micos.")
+    detener("El registro de bases de datos no tiene los archivos de los Censos Econ\u00f3micos.")
   }
   year <- ce_validar_year(year, archivos)
   claves <- ce_claves(estado)
@@ -637,7 +637,7 @@ ce_obtener <- function(year, estado, tabla, nivel, scian) {
   seleccion <- propios[match(claves, propios$clave), , drop = FALSE]
   if (anyNA(seleccion$url)) {
     detener(
-      "El registro de archivos del paquete (", registro_generado(), ") no tiene el censo de ", year, " de ",
+      "El registro de bases de datos (", registro_generado(), ") no tiene el censo de ", year, " de ",
       enumerar(estados$nombre[match(claves[is.na(seleccion$url)], estados$clave)]), "."
     )
   }
@@ -738,7 +738,7 @@ ce_leer_entidades <- function(seleccion, que, nivel) {
 ce_documentacion <- function(propios, tabla) {
   nacional <- propios[propios$clave == "00", , drop = FALSE]
   if (nrow(nacional) != 1) {
-    detener("El registro de archivos del paquete (", registro_generado(), ") no tiene el archivo nacional del censo.")
+    detener("El registro de bases de datos (", registro_generado(), ") no tiene el archivo nacional del censo.")
   }
   que <- if (tabla == "catalogos") "los cat\u00e1logos" else "el diccionario"
   zip <- ce_paquete(nacional, tabla, paste(que, "del censo de", nacional$year))

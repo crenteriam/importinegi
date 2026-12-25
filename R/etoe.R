@@ -259,7 +259,7 @@ etoe_validar_poblacion <- function(poblacion) {
 etoe_elegir <- function(year, mes, poblacion) {
   meses <- etoe_meses()
   if (nrow(meses) == 0) {
-    detener("El registro de archivos del paquete no tiene los archivos de la ETOE.")
+    detener("El registro de bases de datos no tiene los archivos de la ETOE.")
   }
   year <- etoe_validar_year(year, meses)
   mes <- etoe_validar_mes(mes, year, meses)
@@ -268,7 +268,7 @@ etoe_elegir <- function(year, mes, poblacion) {
   fila <- meses[meses$year == year & meses$mes == mes & meses$poblacion == poblacion, , drop = FALSE]
   if (nrow(fila) != 1) {
     detener(
-      "El registro de archivos del paquete (", registro_generado(), ") no tiene la ETOE de ", etiqueta,
+      "El registro de bases de datos (", registro_generado(), ") no tiene la ETOE de ", etiqueta,
       " con los ponderadores \"", poblacion, "\". Los archivos disponibles se consultan con ",
       "bases_importinegi(\"etoe\")."
     )

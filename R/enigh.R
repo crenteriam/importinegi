@@ -635,7 +635,7 @@ enigh_obtener <- function(programa, year, tabla, omision = FALSE, estado = NULL)
     del_concentrado <- archivos[archivos$tabla == "concentrado", , drop = FALSE]
     if (nrow(del_concentrado) != 1) {
       detener(
-        "`estado` no se puede usar en la edici\u00f3n ", year, ": el registro de archivos no tiene el concentrado, ",
+        "`estado` no se puede usar en la edici\u00f3n ", year, ": el registro de bases de datos no tiene el concentrado, ",
         "la tabla que dice de qu\u00e9 entidad es cada hogar."
       )
     }
