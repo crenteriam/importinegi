@@ -424,7 +424,8 @@ servidor_prueba <- function(entorno = parent.frame()) {
   # Archivos del Marco Geoestadistico, con las muestras de fixtures/sig: los
   # productos completos ("producto_" mas el nombre del archivo) y la descarga
   # por capa ("capa_" mas el nombre del archivo). Los productos de la Red
-  # Nacional de Caminos (carpeta "caminos" del sitio) salen de fixtures/rnc.
+  # Nacional de Caminos (carpeta "caminos" del sitio) salen de fixtures/rnc, y
+  # los de Uso del Suelo y Vegetacion ("tematicas/uso_suelo"), de fixtures/usyv.
   # Como el servidor del INEGI, atiende las solicitudes parciales (cabecera
   # Range) con el codigo 206 y la cabecera Content-Range, y responde con una
   # pagina HTML y el codigo 200 cuando el archivo no existe. Lleva la cuenta
@@ -475,7 +476,13 @@ servidor_prueba <- function(entorno = parent.frame()) {
   app$get(
     webfakes::new_regexp("^/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/"),
     function(req, res) {
-      carpeta <- if (grepl("/geografia/caminos/", req$path, fixed = TRUE)) "rnc" else "sig"
+      carpeta <- if (grepl("/geografia/caminos/", req$path, fixed = TRUE)) {
+        "rnc"
+      } else if (grepl("/geografia/tematicas/uso_suelo/", req$path, fixed = TRUE)) {
+        "usyv"
+      } else {
+        "sig"
+      }
       req$app$locals$enviar_sig(req, res, paste0("producto_", basename(req$path)), carpeta)
     }
   )
@@ -489,16 +496,28 @@ servidor_prueba <- function(entorno = parent.frame()) {
     req$app$locals$enviar_sig(req, res, basename(req$path), "ce")
   })
   # Servicio de productos del INEGI: responde con la muestra a la consulta de
-  # la coleccion del Marco Geoestadistico y a la del programa de la Red
-  # Nacional de Caminos y, a cualquier otra, como el servicio real cuando
-  # faltan parametros. El servicio distingue los campos nulos de los vacios:
-  # la consulta de la Red Nacional de Caminos lleva `tema` nulo.
+  # la coleccion del Marco Geoestadistico y a las de los programas de la Red
+  # Nacional de Caminos y de Uso del Suelo y Vegetacion y, a cualquier otra,
+  # como el servicio real cuando faltan parametros. El servicio distingue los
+  # campos nulos de los vacios: las consultas por programa llevan `tema` nulo.
+  # Los productos de Uso del Suelo y Vegetacion se entregan por paginas, como
+  # los pide la consulta (`pag`, desde 0, y `tam`).
   app$post("/app/api/productos/interna_v2/componente/mapas/lista/resultados/", function(req, res) {
     consulta <- req$json
     if (identical(consulta$tema, "213") && identical(consulta$titg, "4328")) {
       res$send_file(file.path("sig", "api_productos.json"), root = req$app$locals$carpeta)
     } else if (identical(consulta$prog, "3221") && "tema" %in% names(consulta) && is.null(consulta$tema)) {
       res$send_file(file.path("rnc", "api_productos.json"), root = req$app$locals$carpeta)
+    } else if (identical(consulta$prog, "3220") && "tema" %in% names(consulta) && is.null(consulta$tema)) {
+      respuesta <- jsonlite::fromJSON(
+        file.path(req$app$locals$carpeta, "usyv", "api_productos.json"), simplifyVector = FALSE
+      )
+      tam <- as.integer(consulta$tam)
+      desde <- as.integer(consulta$pag) * tam
+      total <- length(respuesta$list$mapas)
+      respuesta$list$mapas <- if (desde < total) respuesta$list$mapas[(desde + 1):min(desde + tam, total)] else list()
+      res$set_type("application/json")
+      res$send(as.character(jsonlite::toJSON(respuesta, auto_unbox = TRUE)))
     } else {
       res$set_type("application/json")
       res$send("{\"success\":false,\"error\":true,\"message\":\"Par\u00e1metros de consulta nulos.\"}")
@@ -622,6 +641,27 @@ rnc_local <- function(entorno = parent.frame()) {
   servidor
 }
 
+# Servidor local con las muestras de Uso del Suelo y Vegetacion. Empieza y
+# termina sin las descargas que sig_usyv() conserva durante la sesion y sin lo
+# que guarda en la memoria.
+usyv_local <- function(entorno = parent.frame()) {
+  testthat::skip_if_not_installed("sf")
+  limpiar <- function() {
+    unlink(file.path(tempdir(), "importinegi", "usyv"), recursive = TRUE)
+    memoria_borrar()
+  }
+  limpiar()
+  withr::defer(limpiar(), envir = entorno)
+  servidor <- servidor_prueba(entorno)
+  withr::local_options(
+    importinegi.base = sub("/$", "", servidor$url("/")),
+    importinegi.espera = 0,
+    importinegi.cache = FALSE,
+    .local_envir = entorno
+  )
+  servidor
+}
+
 # Servidor local con las muestras de los Censos Economicos. Empieza y termina sin
 # las descargas que ce() conserva durante la sesion y sin lo que guarda en la
 # memoria. `cola` son los bytes del final de cada zip que se piden para leer su
@@ -661,8 +701,8 @@ atender_rango <- function(servidor, atender = TRUE) {
 }
 
 # Solicitudes atendidas y bytes enviados por el servidor local en los archivos
-# del Marco Geoestadistico, de la Red Nacional de Caminos y de los Censos
-# Economicos.
+# del Marco Geoestadistico, de la Red Nacional de Caminos, de Uso del Suelo y
+# Vegetacion y de los Censos Economicos.
 descargas_sig <- function(servidor) {
   texto <- httr2::resp_body_string(httr2::req_perform(httr2::request(servidor$url("/sig/descargas"))))
   valores <- as.numeric(strsplit(texto, " ", fixed = TRUE)[[1]])

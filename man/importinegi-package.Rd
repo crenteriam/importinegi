@@ -38,6 +38,7 @@ Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano:
 \itemize{
 \item \code{\link{sig_mg}}: Marco Geoestadístico, de 1995 a 2026, por edición, capa y entidad.
 \item \code{\link{sig_rnc}}: Red Nacional de Caminos, de 2014 a 2026, por capa.
+\item \code{\link{sig_usyv}}: Información de la Carta de Uso del Suelo y Vegetación a escala 1:250 000, de la serie I (1985) a la serie VIII (2023), por capa.
 }
 
 Información de Gobierno, Seguridad Pública e Impartición de Justicia:
@@ -65,7 +66,7 @@ Por ejemplo, \code{options(importinegi.timeout = 14400)} amplía a cuatro horas 
 \section{Paquetes opcionales}{
 
 
-Las funciones \code{\link{sig_mg}} y \code{\link{sig_rnc}} requieren el paquete \code{sf}, que no se instala junto con \code{importinegi}. Se instala con \code{install.packages("sf")}. La base \code{"resultados"} de \code{\link{cpv_intercensal}} requiere el paquete \code{readxl}, que se instala con \code{install.packages("readxl")}.
+Las funciones \code{\link{sig_mg}}, \code{\link{sig_rnc}} y \code{\link{sig_usyv}} requieren el paquete \code{sf}, que no se instala junto con \code{importinegi}. Se instala con \code{install.packages("sf")}. La base \code{"resultados"} de \code{\link{cpv_intercensal}} requiere el paquete \code{readxl}, que se instala con \code{install.packages("readxl")}.
 }
 
 \section{Guía de uso}{

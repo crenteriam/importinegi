@@ -1,9 +1,9 @@
 # Utilidades internas: proyeccion cartografica de una capa ----------------------
 #
-# sig_mg() y sig_rnc() devuelven cada capa con las coordenadas que declara su
-# archivo, sin transformarlas, y al terminar las describen en un mensaje: la
-# proyeccion cartografica o, si la capa no tiene, que sus coordenadas son
-# geograficas; el datum, y el codigo EPSG equivalente.
+# sig_mg(), sig_rnc() y sig_usyv() devuelven cada capa con las coordenadas que
+# declara su archivo, sin transformarlas, y al terminar las describen en un
+# mensaje: la proyeccion cartografica o, si la capa no tiene, que sus
+# coordenadas son geograficas; el datum, y el codigo EPSG equivalente.
 #
 # La descripcion sale de lo que declara el archivo, no de una tabla por
 # edicion. El codigo EPSG no se toma del que reconozca sf: el INEGI escribe un
@@ -24,7 +24,9 @@
 # cuando el archivo declara uno de los tres que usa el INEGI, escrito de
 # cualquier manera ("D_ITRF_2008", "Mexico ITRF2008", "International
 # Terrestrial Reference Frame 2008"...); si declara otro, su nombre tal cual, y
-# NA si no declara ninguno.
+# NA si no declara ninguno. Un datum desconocido ("D_unknown", en la serie VII
+# de Uso del Suelo y Vegetacion; "Unknown based on GRS 1980 ellipsoid", cuando
+# el sistema sale de un texto de PROJ) es un datum que no se declara.
 crs_datum <- function(crs) {
   wkt <- crs$wkt
   if (is.null(wkt) || is.na(wkt)) {
@@ -46,6 +48,9 @@ crs_datum <- function(crs) {
   }
   if (grepl("wgs ?(19)?84|world geodetic system 1984", clave)) {
     return("WGS 84")
+  }
+  if (grepl("^(d )?(unknown|not specified)( |$)", clave)) {
+    return(NA_character_)
   }
   nombre
 }
@@ -78,6 +83,13 @@ crs_es_ccl_inegi <- function(parametros) {
   !anyNA(valores) && all(abs(valores - c(12, -102, 17.5, 29.5, 2500000, 0)) < 1e-6)
 }
 
+# Indica si los parametros son los de una proyeccion de Albers en metros, la
+# que usa el INEGI desde la serie VII de Uso del Suelo y Vegetacion. El
+# registro EPSG no tiene un codigo con sus parametros.
+crs_es_albers <- function(parametros) {
+  identical(parametros$proj, "aea") && identical(parametros$units %||% "m", "m")
+}
+
 # Describe las coordenadas de una capa: `geografica` (TRUE si no tiene
 # proyeccion cartografica), `tipo` (el nombre de la proyeccion, o NA si es
 # geografica), `datum` y `epsg`, el codigo EPSG equivalente, o NA si no es una
@@ -86,12 +98,16 @@ crs_describir <- function(crs) {
   datum <- crs_datum(crs)
   conocido <- if (is.na(datum)) "" else datum
   geografica <- isTRUE(sf::st_is_longlat(crs))
+  parametros <- crs_parametros(crs)
   if (geografica) {
     tipo <- NA_character_
     epsg <- switch(conocido, "ITRF2008" = 6365L, "ITRF92" = 4483L, "WGS 84" = 4326L, NA_integer_)
-  } else if (crs_es_ccl_inegi(crs_parametros(crs))) {
+  } else if (crs_es_ccl_inegi(parametros)) {
     tipo <- "C\u00f3nica Conforme de Lambert (en metros)"
     epsg <- switch(conocido, "ITRF2008" = 6372L, "ITRF92" = 6362L, NA_integer_)
+  } else if (crs_es_albers(parametros)) {
+    tipo <- "C\u00f3nica Equivalente de Albers (en metros)"
+    epsg <- NA_integer_
   } else {
     nombre <- crs$Name
     tipo <- if (!is.null(nombre) && !is.na(nombre)) nombre else "sin nombre"
@@ -107,7 +123,8 @@ crs_describir <- function(crs) {
 }
 
 # Texto del mensaje que describe la proyeccion cartografica de una capa o, si
-# no tiene, sus coordenadas geograficas. NULL si la capa no declara nada.
+# no tiene, sus coordenadas geograficas. NULL si la capa no declara nada. Si
+# solo falta el datum, lo dice.
 crs_mensaje <- function(datos) {
   crs <- sf::st_crs(datos)
   if (is.na(crs)) {
@@ -123,9 +140,59 @@ crs_mensaje <- function(datos) {
     } else {
       paste0("Proyecci\u00f3n cartogr\u00e1fica de la capa: ", descripcion$tipo)
     },
-    if (!is.na(descripcion$datum)) paste0(", con datum ", descripcion$datum), ".",
+    if (is.na(descripcion$datum)) {
+      "; el archivo no declara el datum."
+    } else {
+      paste0(", con datum ", descripcion$datum, ".")
+    },
     if (!is.na(descripcion$epsg)) paste0(" Equivale a EPSG:", descripcion$epsg, ".")
   )
+}
+
+# Sistema de coordenadas que declara un .prj escrito como texto de PROJ
+# ("+proj=lcc +ellps=GRS80 ...") y no en WKT, que es como se escribe un .prj. sf
+# no lee esos archivos: la capa queda sin sistema de coordenadas. Es el caso de
+# las series I y II de Uso del Suelo y Vegetacion. Devuelve NULL si el archivo
+# no existe, si esta escrito de otra manera o si PROJ no reconoce el texto.
+crs_texto_proj <- function(prj) {
+  if (!file.exists(prj)) {
+    return(NULL)
+  }
+  bytes <- readBin(prj, what = "raw", n = 4096)
+  if (length(bytes) == 0 || any(bytes == as.raw(0) | bytes >= as.raw(0x80))) {
+    return(NULL)
+  }
+  texto <- trimws(gsub("[[:space:]]+", " ", rawToChar(bytes)))
+  if (!grepl("^[+]proj=[a-z]+( [+][A-Za-z0-9_]+(=[-+A-Za-z0-9.,_]+)?)*$", texto)) {
+    return(NULL)
+  }
+  crs <- tryCatch(suppressWarnings(sf::st_crs(texto)), error = function(e) sf::NA_crs_)
+  if (is.na(crs)) NULL else crs
+}
+
+# Nombres de las columnas --------------------------------------------------------------
+
+# Deja en mayusculas los nombres de las columnas de una capa (regla C-2). Las
+# capas del Marco Geoestadistico y de la Red Nacional de Caminos ya vienen asi;
+# las de Uso del Suelo y Vegetacion, en mayusculas, en minusculas o mezclados
+# segun la serie. La columna de geometria no cambia: la nombra
+# nombrar_geometria(). Como en esa funcion, se cambian los atributos del
+# objeto, sin pasar por los metodos de sf, que cambian con su version; `agr`
+# lleva los nombres de las columnas y tiene que coincidir con ellos.
+nombres_en_mayusculas <- function(datos) {
+  atributos <- attributes(datos)
+  propias <- !atributos$names %in% attr(datos, "sf_column")
+  nuevos <- atributos$names
+  nuevos[propias] <- make.unique(toupper(nuevos[propias]))
+  if (identical(nuevos, atributos$names)) {
+    return(datos)
+  }
+  if (length(atributos$agr) > 0) {
+    names(atributos$agr) <- nuevos[match(names(atributos$agr), atributos$names)]
+  }
+  atributos$names <- nuevos
+  attributes(datos) <- atributos
+  datos
 }
 
 # Nombre de la columna de geometria ---------------------------------------------------

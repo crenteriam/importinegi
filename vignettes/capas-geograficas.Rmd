@@ -1,8 +1,9 @@
 ---
-title: "Mapas de México en R: Marco Geoestadístico y Red Nacional de Caminos del INEGI"
+title: "Mapas de México en R: Marco Geoestadístico, Red Nacional de Caminos y Uso del Suelo y Vegetación del INEGI"
 description: >-
   Cómo descargar en R, con importinegi, las capas geográficas del INEGI para
-  hacer mapas de México: entidades, municipios, AGEB, manzanas y caminos.
+  hacer mapas de México: entidades, municipios, AGEB, manzanas, caminos y
+  vegetación.
 author: "Cesar Renteria"
 date: "`r Sys.Date()`"
 output:
@@ -10,7 +11,7 @@ output:
     fig_caption: yes
 vignette: >
   %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteIndexEntry{Mapas de México en R: Marco Geoestadístico y Red Nacional de Caminos del INEGI}
+  %\VignetteIndexEntry{Mapas de México en R: Marco Geoestadístico, Red Nacional de Caminos y Uso del Suelo y Vegetación del INEGI}
   %\VignetteEncoding{UTF-8}
 ---
 
@@ -21,7 +22,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las capas geográficas del INEGI para hacer mapas de México: las del Marco Geoestadístico, con la función `sig_mg()`, y las de la Red Nacional de Caminos, con la función `sig_rnc()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las capas geográficas del INEGI para hacer mapas de México: las del Marco Geoestadístico, con la función `sig_mg()`; las de la Red Nacional de Caminos, con la función `sig_rnc()`, y las de la Carta de Uso del Suelo y Vegetación, con la función `sig_usyv()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
 
 # Marco Geoestadístico
 
@@ -70,4 +71,54 @@ mapa.municipios = sig_mg(year = 2024, capa = "municipios")
 mapa.puentes = sf::st_transform(mapa.puentes, sf::st_crs(mapa.municipios))
 plot(sf::st_geometry(mapa.municipios))
 plot(sf::st_geometry(mapa.puentes), add = TRUE, col = "red", pch = 20)
+```
+
+# Información de la Carta de Uso del Suelo y Vegetación
+
+La función `sig_usyv()` descarga las capas de la Información de la Carta de Uso del Suelo y Vegetación a escala 1:250 000 (USYV). La carta muestra cómo se distribuyen en el país la vegetación natural e inducida y los usos agrícola, pecuario y forestal del suelo. El INEGI la publica por series, desde la serie I, elaborada en la década de 1980, hasta la serie VIII, que describe la situación de 2023. Esta función utiliza el paquete `sf`, que se instala aparte. Las series y las capas de cada una se consultan con `bases_importinegi("sig_usyv")`.
+
+La sintaxis de la función tiene dos parámetros, ambos indispensables. Primero, se debe especificar en formato numérico el año base de la serie, que es el año cuya situación describe y no el año en que el INEGI la publicó. Por ejemplo, la serie VIII se publicó en 2026, pero se pide con `year = 2023`. El segundo parámetro es la capa. La siguiente tabla presenta el año base y las capas de cada serie.
+
+| Serie | `year` | Capas |
+|:------|:-------|:--------------------------------------------|
+| I | 1985 | `vegetacion` |
+| II | 1993 | `vegetacion`, `nomadismo`, `especies`, `cultivos` y `actividades` |
+| III | 2002 | `vegetacion`, `agricultura`, `aspecto_matorral`, `nomadismo`, `altura_vegetacion`, `cobertura_arborea`, `erosion`, `especies`, `cultivos`, `actividades_pecuarias`, `actividades_forestales`, `otras_actividades`, `sitios_importancia_ecologica` y `lineas_importancia_ecologica` |
+| IV | 2007 | Las de la serie III, salvo `erosion` |
+| V | 2011 | Las de la serie IV |
+| VI | 2014 | Las de la serie IV y `union` |
+| VII | 2018 | `union` |
+| VIII | 2023 | `union` |
+
+La capa `union` reúne la vegetación y el uso del suelo en una sola capa, y es la única de las series VII y VIII. Por lo tanto, una comparación a lo largo del tiempo puede utilizar la capa `vegetacion` de 1985 a 2014 y la capa `union` de 2014 a 2023. Las clases de vegetación y de uso del suelo cambian entre series y la función no las equipara. El cambio mayor de la capa `vegetacion` está en las áreas agrícolas: en las series I y II distingue los tipos de agricultura y, desde la serie III, las reúne con las áreas pecuarias y forestales en una sola clase (`IAPF`), cuyo detalle se encuentra en la capa `agricultura`. Antes de comparar dos series, conviene revisar sus diccionarios de datos en el sitio del INEGI.
+
+La capa `union` de la serie VI tiene una versión anterior, que la función no descarga. El INEGI la publicó en 2016, antes que las demás capas de la serie, como un producto aparte: el [conjunto de datos con clave 889463173359](https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463173359), que tiene 142,760 polígonos. En 2017 publicó el Conjunto Nacional de la serie, con trece capas temáticas y otra versión de la capa unión, de 148,294 polígonos. Esta última es la que se descarga con `sig_usyv(year = 2014, capa = "union")`. Si se necesita la versión de 2016 (por ejemplo, para replicar un análisis que la utilizó), se puede descargar del sitio del INEGI y leer con `sf::st_read()`.
+
+La función tampoco descarga otros dos productos del mismo programa del INEGI: la vegetación primaria a escala 1:1 000 000 ([clave 702825293246](https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=702825293246)), que no pertenece a ninguna serie, y los mapas municipales de uso del suelo y vegetación, que se publican como imágenes.
+
+El resultado es un objeto espacial de la clase `sf`. La función conserva las columnas con las que el INEGI publica cada capa y devuelve sus nombres en mayúsculas; la columna con la geometría se llama `GEOMETRY`. Convierte en `NA` los valores que el INEGI marca como no aplicables (`No aplicable`, `No aplica` y `N/A`) y conserva como texto los que marca como `No disponible` o `Ninguno`. En las series I y II, la columna `ENTIDAD` no es la entidad federativa, sino la clase del polígono (por ejemplo, `BOSQUE`). Ninguna capa trae la clave de la entidad ni la del municipio; para limitar una capa a una entidad, se utiliza el polígono de la entidad en el Marco Geoestadístico, como se muestra en el ejemplo.
+
+La función descarga solamente los archivos de la capa que se pide: por ejemplo, la capa `cultivos` de la serie VI pesa menos de 1 MB, mientras que el conjunto completo de la serie pesa 1 GB. Las capas más grandes son la `union` de 2023 (583 MB), la `vegetacion` de 1993 (309 MB) y la `union` de 2018 (278 MB); la función avisa antes de las descargas de más de 50 MB. La capa `union` de 2023 ocupa 2.8 GB en el disco mientras se lee y, ya leída, cerca de 1.3 GB de memoria; al leerla, R usa unos 4 GB.
+
+La proyección cartográfica cambia entre series: de 1985 a 2014 es la Cónica Conforme de Lambert, y en 2018 y 2023, la Cónica Equivalente de Albers. Aunque las dos utilizan los mismos parámetros, sus coordenadas no son intercambiables: en el centro del país, las coordenadas de un mismo lugar difieren unos 7 km entre una y otra. Para comparar dos capas con distinta proyección, o para sobreponerlas a las del Marco Geoestadístico, primero hay que transformar una de ellas con `sf::st_transform()`. Al terminar la descarga, la función describe en un mensaje la proyección cartográfica de la capa. En las series I y II, el archivo del INEGI la declara en un formato que `sf` no reconoce; la función asigna la que declara el archivo y lo avisa en ese mensaje.
+
+En el siguiente bloque de código se descargan una capa de puntos y la capa `union` de la serie VII, de la que se conservan los polígonos que tocan el estado de Aguascalientes. Después, se transforma la capa `union` de la serie VI para compararla con la de la serie VII. En un estado con litoral, la selección incluye también el polígono del mar (`H2O`), que es mucho más grande que el estado.
+
+```{r, eval = FALSE}
+# Obtener los cultivos de la serie VI
+mapa.cultivos = sig_usyv(year = 2014, capa = "cultivos")
+
+# Obtener la capa unión de la serie VII
+mapa.usos18 = sig_usyv(year = 2018, capa = "union")
+
+# Conservar los polígonos que tocan el estado de Aguascalientes
+mapa.ags = sig_mg(year = 2020, capa = "entidades", estado = "Aguascalientes")
+mapa.ags = sf::st_transform(mapa.ags, sf::st_crs(mapa.usos18))
+mapa.usos18 = mapa.usos18[mapa.ags, ]
+plot(sf::st_geometry(mapa.usos18))
+plot(sf::st_geometry(mapa.ags), add = TRUE, border = "red")
+
+# Llevar la capa unión de la serie VI a la proyección cartográfica de la VII
+mapa.usos14 = sig_usyv(year = 2014, capa = "union")
+mapa.usos14 = sf::st_transform(mapa.usos14, sf::st_crs(mapa.usos18))
 ```

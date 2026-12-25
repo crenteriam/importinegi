@@ -190,6 +190,46 @@ dbf_quitar_sobrantes <- function(datos, archivo, mensajes) {
   datos
 }
 
+# Cambia por punto la coma decimal de los campos numericos de un DBF. El formato
+# pide punto, y GDAL deja de leer un numero en la coma: "171213,53" llega como
+# 171213, y "2,08E+011", como 2. Se revisan los primeros registros y solo si hay
+# comas se corrige el archivo, que debe ser una copia propia; la coma y el punto
+# ocupan lo mismo. Los campos de texto no cambian. Devuelve TRUE si lo corrigio.
+dbf_coma_decimal <- function(archivo, registros = 200) {
+  campos <- dbf_campos(archivo)
+  if (is.na(campos) || campos == 0) {
+    return(invisible(FALSE))
+  }
+  inicio <- readBin(archivo, what = "raw", n = 12)
+  entero <- function(bytes) sum(as.numeric(bytes) * 256^(seq_along(bytes) - 1))
+  largo_encabezado <- entero(inicio[9:10])
+  largo_registro <- entero(inicio[11:12])
+  # Cada campo se describe en 32 bytes: el 12 es su tipo y el 17, su ancho
+  encabezado <- readBin(archivo, what = "raw", n = largo_encabezado)
+  descriptor <- function(byte) encabezado[32 * seq_len(campos) + byte]
+  numericos <- which(descriptor(12) %in% charToRaw("NF"))
+  anchos <- as.integer(descriptor(17))
+  if (length(numericos) == 0 || largo_registro == 0) {
+    return(invisible(FALSE))
+  }
+  # El primer byte de un registro es la marca de borrado
+  inicios <- 2 + cumsum(c(0, anchos[-campos]))
+  posiciones <- unlist(lapply(numericos, function(campo) inicios[campo] + seq_len(anchos[campo]) - 1))
+  comas <- function(bytes) {
+    donde <- which(bytes == as.raw(0x2c))
+    donde <- donde[donde > largo_encabezado]
+    en_registro <- (donde - largo_encabezado - 1) %% largo_registro + 1
+    donde[en_registro %in% posiciones]
+  }
+  if (length(comas(readBin(archivo, what = "raw", n = largo_encabezado + registros * largo_registro))) == 0) {
+    return(invisible(FALSE))
+  }
+  bytes <- readBin(archivo, what = "raw", n = file.size(archivo))
+  bytes[comas(bytes)] <- as.raw(0x2e)
+  writeBin(bytes, archivo)
+  invisible(TRUE)
+}
+
 # Pagina de codigos que declara un DBF en el byte 29 de su encabezado, o NA.
 dbf_codificacion <- function(archivo) {
   encabezado <- readBin(archivo, what = "raw", n = 32)

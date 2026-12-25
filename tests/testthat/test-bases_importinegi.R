@@ -169,7 +169,7 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   # Por programa del INEGI y, dentro de cada uno, en orden alfabetico (H-78)
   proyectos <- c(
     "cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "etoe",
-    "ce", "sig_mg", "sig_rnc", "cndhf", "cngmd", "cntaippdpf"
+    "ce", "sig_mg", "sig_rnc", "sig_usyv", "cndhf", "cngmd", "cntaippdpf"
   )
   expect_identical(unique(bases_importinegi()$proyecto), proyectos)
   expect_identical(bases_importinegi(proyectos), bases_importinegi())
@@ -241,7 +241,7 @@ test_that("bases_importinegi() valida sus argumentos", {
 test_that("bases_importinegi() acepta una parte del nombre del proyecto", {
   expect_identical(unique(bases_importinegi("enigh")$proyecto), c("enigh_nc", "enigh_ns", "enigh_tradicional"))
   expect_identical(unique(bases_importinegi("cpv")$proyecto), c("cpv_censo", "cpv_conteo", "cpv_intercensal"))
-  expect_identical(unique(bases_importinegi("SIG")$proyecto), c("sig_mg", "sig_rnc"))
+  expect_identical(unique(bases_importinegi("SIG")$proyecto), c("sig_mg", "sig_rnc", "sig_usyv"))
   expect_identical(bases_importinegi("censo"), bases_importinegi("cpv_censo"))
   expect_identical(bases_importinegi("rnc"), bases_importinegi("sig_rnc"))
   expect_identical(bases_importinegi("tradicional"), bases_importinegi("enigh_tradicional"))
@@ -261,13 +261,14 @@ test_that("los proyectos van por programa del INEGI y, dentro de cada uno, en or
   bases <- bases_importinegi()
   expect_identical(unique(bases$proyecto), orden)
   # Demografica y Social; Economica; Geografica; Gobierno
-  for (programa in list(orden[1:8], orden[9], orden[10:11], orden[12:14])) {
+  for (programa in list(orden[1:8], orden[9], orden[10:12], orden[13:15])) {
     expect_identical(programa, sort(programa, method = "radix"))
   }
-  # Son los proyectos de las catorce funciones de descarga
+  # Son los proyectos de las quince funciones de descarga
   funciones <- c(
     vapply(poblacion_programas(), function(programa) programa$funcion, character(1)),
-    gobierno_programas()$programa, names(enigh_programas()), "enoe", "etoe", "ce", "sig_mg", "sig_rnc"
+    gobierno_programas()$programa, names(enigh_programas()), "enoe", "etoe", "ce", "sig_mg", "sig_rnc",
+    "sig_usyv"
   )
   expect_setequal(orden, funciones)
   expect_true(all(orden %in% getNamespaceExports("importinegi")))

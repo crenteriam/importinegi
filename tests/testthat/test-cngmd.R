@@ -595,6 +595,6 @@ test_that("bases_importinegi() lista los temas del censo municipal", {
   expect_identical(nrow(bases_importinegi("cpv_censo", 2020)), 5L)
   expect_identical(unique(bases_importinegi()$proyecto),
                    c("cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "etoe",
-                     "ce", "sig_mg", "sig_rnc", "cndhf", "cngmd", "cntaippdpf"))
+                     "ce", "sig_mg", "sig_rnc", "sig_usyv", "cndhf", "cngmd", "cntaippdpf"))
   expect_error(bases_importinegi("censo_municipal"), "Proyectos disponibles: .*\"cngmd\"")
 })
