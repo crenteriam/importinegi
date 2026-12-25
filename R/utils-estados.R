@@ -119,17 +119,18 @@ estado_clave <- function(estado, nacional = TRUE, argumento = "estado") {
 # un error cuando "nacional" se combina con otras entidades, porque ya las
 # incluye a todas (regla X-1). `resolver` convierte cada valor en su clave; las
 # funciones que dan una pista cuando el valor es de otro argumento pasan la
-# suya.
-estados_claves <- function(estado, resolver = estado_clave) {
+# suya. `combinada` sustituye el texto de ese error donde el archivo nacional no
+# trae a las entidades (ce()).
+estados_claves <- function(estado, resolver = estado_clave, combinada = NULL) {
   if (is.null(estado) || length(estado) == 0 || anyNA(estado)) {
     detener("`estado` debe ser una o varias entidades (nombre, abreviatura o clave) o \"nacional\".")
   }
   claves <- unique(vapply(as.list(estado), resolver, character(1)))
   if ("00" %in% claves && length(claves) > 1) {
-    detener(
+    detener(combinada %||% paste0(
       "`estado = \"nacional\"` ya incluye a todas las entidades y no se combina con otras. ",
       "Usa `estado = \"nacional\"` para todo el pa\u00eds, o indica solo las entidades que necesitas."
-    )
+    ))
   }
   claves
 }

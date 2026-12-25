@@ -482,6 +482,12 @@ servidor_prueba <- function(entorno = parent.frame()) {
   app$get(webfakes::new_regexp("^/contenidos/descargadenue/MGdescarga/MGN[0-9]{4}/"), function(req, res) {
     req$app$locals$enviar_sig(req, res, paste0("capa_", basename(req$path)))
   })
+  # Datos abiertos de los Censos Economicos, con las muestras de fixtures/ce, que
+  # se llaman como los archivos del INEGI. ce() descarga solo una parte de cada
+  # zip: las solicitudes se atienden y se cuentan como las de los mapas.
+  app$get(webfakes::new_regexp("^/contenidos/programas/ce/(2019|2024)/[Dd]atosabiertos/"), function(req, res) {
+    req$app$locals$enviar_sig(req, res, basename(req$path), "ce")
+  })
   # Servicio de productos del INEGI: responde con la muestra a la consulta de
   # la coleccion del Marco Geoestadistico y a la del programa de la Red
   # Nacional de Caminos y, a cualquier otra, como el servicio real cuando
@@ -616,6 +622,37 @@ rnc_local <- function(entorno = parent.frame()) {
   servidor
 }
 
+# Servidor local con las muestras de los Censos Economicos. Empieza y termina sin
+# las descargas que ce() conserva durante la sesion y sin lo que guarda en la
+# memoria. `cola` son los bytes del final de cada zip que se piden para leer su
+# indice: con los 66 000 de siempre se recibirian enteras las muestras, que son
+# mas pequeñas.
+ce_local <- function(entorno = parent.frame(), cola = 1500) {
+  limpiar <- function() {
+    unlink(file.path(tempdir(), "importinegi", "ce"), recursive = TRUE)
+    memoria_borrar()
+  }
+  limpiar()
+  withr::defer(limpiar(), envir = entorno)
+  servidor <- servidor_prueba(entorno)
+  withr::local_options(
+    importinegi.base = sub("/$", "", servidor$url("/")),
+    importinegi.espera = 0,
+    importinegi.cache = FALSE,
+    .local_envir = entorno
+  )
+  testthat::local_mocked_bindings(zip_tamano_cola = function() cola, .package = "importinegi", .env = entorno)
+  servidor
+}
+
+# Direcciones de los archivos de un censo en una edicion de los Censos
+# Economicos, segun el registro del paquete.
+ce_archivos_url <- function(year, scian, claves) {
+  archivos <- ce_archivos()
+  archivos <- archivos[archivos$year == year & archivos$scian == scian, ]
+  archivos$url[match(claves, archivos$clave)]
+}
+
 # Indica al servidor local si debe atender las solicitudes parciales (cabecera
 # Range) o enviar siempre el archivo completo.
 atender_rango <- function(servidor, atender = TRUE) {
@@ -624,7 +661,8 @@ atender_rango <- function(servidor, atender = TRUE) {
 }
 
 # Solicitudes atendidas y bytes enviados por el servidor local en los archivos
-# del Marco Geoestadistico y de la Red Nacional de Caminos.
+# del Marco Geoestadistico, de la Red Nacional de Caminos y de los Censos
+# Economicos.
 descargas_sig <- function(servidor) {
   texto <- httr2::resp_body_string(httr2::req_perform(httr2::request(servidor$url("/sig/descargas"))))
   valores <- as.numeric(strsplit(texto, " ", fixed = TRUE)[[1]])

@@ -4,7 +4,7 @@
 #'
 #' La tabla sale del registro de archivos del INEGI que se distribuye con el paquete, el mismo que usan las funciones de descarga para validar sus argumentos y encontrar la dirección de cada archivo. Por eso, lo que muestra esta función es lo que esas funciones pueden descargar (\code{\link{enoe}} busca, además, los trimestres posteriores al registro). El atributo \code{"registro"} de la tabla indica la fecha en que se generó el registro: los archivos que el INEGI publique después de esa fecha aparecerán al actualizar el paquete.
 #'
-#' La tabla incluye todos los proyectos que descarga el paquete: el Censo de Población y Vivienda (\code{\link{cpv_censo}}), el Conteo de Población y Vivienda (\code{\link{cpv_conteo}}), la Encuesta Intercensal (\code{\link{cpv_intercensal}}), las tres series de la Encuesta Nacional de Ingresos y Gastos de los Hogares (\code{\link{enigh_tradicional}}, \code{\link{enigh_nc}} y \code{\link{enigh_ns}}), la Encuesta Nacional de Ocupación y Empleo (\code{\link{enoe}}), la Encuesta Telefónica de Ocupación y Empleo (\code{\link{etoe}}), el Marco Geoestadístico (\code{\link{sig_mg}}), la Red Nacional de Caminos (\code{\link{sig_rnc}}), el Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (\code{\link{cngmd}}), el Censo Nacional de Derechos Humanos Federal (\code{\link{cndhf}}) y el Censo Nacional de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal (\code{\link{cntaippdpf}}). Las filas del Marco Geoestadístico y de la Red Nacional de Caminos no salen del registro de microdatos, sino de las listas de productos de esos dos proyectos del INEGI, que también se distribuyen con el paquete.
+#' La tabla incluye todos los proyectos que descarga el paquete: el Censo de Población y Vivienda (\code{\link{cpv_censo}}), el Conteo de Población y Vivienda (\code{\link{cpv_conteo}}), la Encuesta Intercensal (\code{\link{cpv_intercensal}}), las tres series de la Encuesta Nacional de Ingresos y Gastos de los Hogares (\code{\link{enigh_tradicional}}, \code{\link{enigh_nc}} y \code{\link{enigh_ns}}), la Encuesta Nacional de Ocupación y Empleo (\code{\link{enoe}}), la Encuesta Telefónica de Ocupación y Empleo (\code{\link{etoe}}), los Censos Económicos (\code{\link{ce}}), el Marco Geoestadístico (\code{\link{sig_mg}}), la Red Nacional de Caminos (\code{\link{sig_rnc}}), el Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (\code{\link{cngmd}}), el Censo Nacional de Derechos Humanos Federal (\code{\link{cndhf}}) y el Censo Nacional de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal (\code{\link{cntaippdpf}}). Las filas del Marco Geoestadístico y de la Red Nacional de Caminos no salen del registro de microdatos, sino de las listas de productos de esos dos proyectos del INEGI, que también se distribuyen con el paquete.
 #'
 #' A diferencia de \code{\link{catalogo_inegi}}, que consulta en línea todos los proyectos estadísticos que documenta el INEGI, esta función muestra solo lo que \code{importinegi} puede descargar.
 #'
@@ -71,6 +71,8 @@
 #'
 #' En \code{"etoe"} hay una fila por mes: \code{base} es el mes, como se escribe en el argumento \code{mes} de la función (\code{"abril"}); \code{descripcion} indica las versiones de los ponderadores en que se publica el mes, como se escriben en el argumento \code{poblacion} (\code{"cpv2020"} y \code{"conapo"}); \code{tablas} lista las cinco tablas del mes, que se descargan todas por omisión, y \code{tamano_mb} es el tamaño del archivo de la versión que se descarga por omisión.
 #'
+#' En \code{"ce"} hay una fila por censo y edición: \code{base} es el clasificador de actividades de la edición, como se escribe en el argumento \code{scian} de la función (en cada censo, la primera es la que se descarga por omisión); \code{tablas} lista lo que se pide con el argumento \code{tabla}, y \code{tamano_mb} es el peso del archivo nacional, que trae solo los totales del país.
+#'
 #' En \code{"sig_mg"} hay una fila por edición del Marco Geoestadístico: \code{year} es el año de edición; \code{base} es la versión de la edición, como se escribe en el argumento \code{version} de la función (solo hace falta indicarla en los años que tienen varias ediciones); \code{tablas} lista las capas de la edición, que se piden con el argumento \code{capa}, y \code{tamano_mb} es el peso de todas las capas de la edición para todo el país.
 #'
 #' En \code{"sig_rnc"} hay una fila por edición de la Red Nacional de Caminos: \code{year} es el año de edición; \code{base} vale \code{"rnc"}; \code{tablas} lista las capas de la edición, que se piden con el argumento \code{capa}; \code{formato} es \code{"shp"} de 2014 a 2024 y \code{"gpkg"} en 2025, y \code{tamano_mb} es el peso del archivo de la edición, con todas sus capas (la función descarga solo la capa que se pide, salvo en 2025).
@@ -103,13 +105,14 @@ bases_importinegi <- function(proyecto = NULL, year = NULL) {
 
 # Proyectos de la tabla, en el orden en que se presentan (decision del autor,
 # 11-dic): por programa de informacion del INEGI, en el orden de su sitio
-# (Demografica y Social; Geografica, Medio Ambiente, Ordenamiento Territorial y
-# Urbano; Gobierno, Seguridad Publica e Imparticion de Justicia), y dentro de
-# cada programa, por orden alfabetico. Cada proyecto se llama como la funcion
-# que lo descarga.
+# (Demografica y Social; Economica; Geografica, Medio Ambiente, Ordenamiento
+# Territorial y Urbano; Gobierno, Seguridad Publica e Imparticion de Justicia),
+# y dentro de cada programa, por orden alfabetico. Cada proyecto se llama como
+# la funcion que lo descarga.
 bases_proyectos <- function() {
   c(
     "cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "etoe",
+    "ce",
     "sig_mg", "sig_rnc",
     "cndhf", "cngmd", "cntaippdpf"
   )
@@ -206,9 +209,11 @@ bases_tabla <- function(pedidos = NULL, years = NULL) {
       stringsAsFactors = FALSE
     )
   })
-  # Censos de gobierno, ENIGH, ocupacion e informacion georreferenciada (Marco
-  # Geoestadistico y Red Nacional de Caminos)
-  partes <- c(poblacion, list(gobierno_bases(), enigh_bases(), enoe_bases(), etoe_bases(), marcogeo_bases(), rnc_bases()))
+  # Censos de gobierno, ENIGH, ocupacion, Censos Economicos e informacion
+  # georreferenciada (Marco Geoestadistico y Red Nacional de Caminos)
+  partes <- c(poblacion, list(
+    gobierno_bases(), enigh_bases(), enoe_bases(), etoe_bases(), ce_bases(), marcogeo_bases(), rnc_bases()
+  ))
   partes <- partes[vapply(partes, function(parte) is.data.frame(parte) && nrow(parte) > 0, logical(1))]
   if (length(partes) == 0) {
     return(data.frame(

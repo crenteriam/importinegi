@@ -2,6 +2,13 @@
 
 Version en desarrollo.
 
+Informacion Economica:
+
+* `ce()`, nueva, descarga los resultados de los Censos Economicos (CE) de 2004, 2009, 2014, 2019 y 2024: `ce(year, estado, tabla, nivel, scian)`. Sin `estado` devuelve los totales del pais; con una o varias entidades, sus resultados y los de sus municipios.
+* En `ce()`, `nivel` elige el desglose por area, actividad economica y estrato de personal ocupado; `scian`, la edicion de los datos (la de 2024, con el SCIAN 2023, o la de 2019, con el SCIAN 2018), y `tabla`, los datos, los catalogos o el diccionario.
+* `bases_importinegi("ce")` lista los censos y sus ediciones.
+* `vignette("censos-economicos")`, nueva, explica la funcion con ejemplos.
+
 Informacion de Gobierno, Seguridad Publica e Imparticion de Justicia:
 
 * `cntaippdpf()`, nueva, descarga el Censo Nacional de Transparencia, Acceso a la Informacion Publica y Proteccion de Datos Personales Federal (CNTAIPPDPF) de 2016 a 2023, por modulo y tema. Se usa como `cndhf()`, sin `estado`: `cntaippdpf(year, modulo, tema, tabla)`. Los modulos son `"estructura"`, `"garantia"`, `"sujetos"` y, solo en 2023, `"registro"`: el registro de datos estadisticos de los sujetos obligados, que se pide sin `tema`.
