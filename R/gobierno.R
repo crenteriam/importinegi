@@ -556,8 +556,18 @@ gobierno_rellenar <- function(valores, ancho) {
 # 2026, para la version 2.1.0. Aqui la convierte solo el censo de transparencia
 # federal, que es de esa version: en los otros dos no se ha comprobado si sus
 # tablas la traen, y no cambian.
-gobierno_no_aplica <- function(datos, programa = "cngmd") {
+#
+# En un catalogo, "No aplica" no es un dato que falta, sino el significado de un
+# codigo (el 0, en casi todos): se conserva, y solo las celdas sin texto pasan a
+# ser NA. Lo traen 2,952 de los 7,442 catalogos en CSV de los tres censos
+# (leidos el 24 de diciembre de 2026).
+gobierno_no_aplica <- function(datos, programa = "cngmd", catalogo = FALSE) {
+  siglas <- c("", "NA")
   palabras <- c("N/A", "NO APLICA", if (identical(programa, "cntaippdpf")) "NO APLICABLE")
+  if (catalogo) {
+    siglas <- ""
+    palabras <- character()
+  }
   for (columna in names(datos)) {
     valores <- datos[[columna]]
     if (!is.character(valores)) {
@@ -566,7 +576,7 @@ gobierno_no_aplica <- function(datos, programa = "cngmd") {
     unicos <- unique(valores)
     unicos <- unicos[!is.na(unicos)]
     limpios <- trimws(unicos)
-    marcas <- unicos[limpios %in% c("", "NA") | toupper(limpios) %in% palabras]
+    marcas <- unicos[limpios %in% siglas | toupper(limpios) %in% palabras]
     if (length(marcas) > 0) {
       valores[valores %in% marcas] <- NA_character_
       datos[[columna]] <- valores
@@ -616,9 +626,9 @@ gobierno_coma_decimal <- function(datos, excepto = NULL) {
 # se pasan a mayusculas despues, en gobierno_leer_tabla(). Las siglas "NSS", "ND" y "NS" se conservan, asi que las columnas que
 # las contienen quedan como texto. El texto "NULL" ya llega convertido en NA
 # desde la lectura (ver nulos_a_na()). `coma` indica que la tabla escribe los
-# decimales con coma.
-gobierno_preparar <- function(datos, programa = "cngmd", modulo = NULL, coma = FALSE) {
-  datos <- gobierno_no_aplica(datos, programa)
+# decimales con coma, y `catalogo`, que es un catalogo y no una tabla de datos.
+gobierno_preparar <- function(datos, programa = "cngmd", modulo = NULL, coma = FALSE, catalogo = FALSE) {
+  datos <- gobierno_no_aplica(datos, programa, catalogo)
   columnas <- gobierno_columnas_clave(datos, programa, modulo)
   claves <- gobierno_claves(programa, modulo)
   for (tipo in names(columnas)) {
@@ -696,7 +706,7 @@ comillas_sin_cerrar <- function(archivo) {
 # solo se distingan por las mayusculas. Vale para las tablas y para los
 # catalogos, que se leen con esta funcion.
 gobierno_leer_tabla <- function(archivo, formato, programa = "cngmd", modulo = NULL, tabla = NULL,
-                                coma = FALSE, acentos = FALSE) {
+                                coma = FALSE, acentos = FALSE, catalogo = FALSE) {
   datos <- if (identical(formato, "dbf")) {
     reparado <- gobierno_reparar_dbf(archivo)
     if (!identical(reparado, archivo)) {
@@ -711,7 +721,7 @@ gobierno_leer_tabla <- function(archivo, formato, programa = "cngmd", modulo = N
       datos[[columna]] <- reparar_acentos(datos[[columna]])
     }
   }
-  nombres_mayusculas(gobierno_preparar(datos, programa, modulo, coma = coma))
+  nombres_mayusculas(gobierno_preparar(datos, programa, modulo, coma = coma, catalogo = catalogo))
 }
 
 # Algunos DBF del censo municipal de 2011 declaran en su encabezado mas
@@ -887,9 +897,10 @@ gobierno_obtener <- function(programa, year, modulo, tema, tabla, estado = NULL)
   }
   # Los DBF de agua y de residuos de 2011 traen letras con acento danadas
   acentos <- identical(programa, "cngmd") && year == 2011 && modulo %in% c("agua", "residuos")
-  leer <- function(archivo, tabla) {
+  leer <- function(archivo, tabla, catalogo = FALSE) {
     coma <- paste(programa, year, elegido$archivo, tabla, sep = "/") %in% gobierno_tablas_coma()
-    gobierno_leer_tabla(archivo, elegido$formato, programa, modulo, tabla = tabla, coma = coma, acentos = acentos)
+    gobierno_leer_tabla(archivo, elegido$formato, programa, modulo, tabla = tabla, coma = coma, acentos = acentos,
+                        catalogo = catalogo)
   }
   indice_del_tema <- function() {
     fila <- contenido[contenido$tipo == "indice", ]
@@ -906,7 +917,7 @@ gobierno_obtener <- function(programa, year, modulo, tema, tabla, estado = NULL)
       detener("El archivo del tema ", etiqueta, " no incluye cat\u00e1logos.")
     }
     archivos <- extraer(filas)
-    catalogos <- lapply(seq_len(nrow(filas)), function(i) leer(archivos[i], filas$tabla[i]))
+    catalogos <- lapply(seq_len(nrow(filas)), function(i) leer(archivos[i], filas$tabla[i], catalogo = TRUE))
     names(catalogos) <- filas$tabla
     return(con_fuente(catalogos))
   }

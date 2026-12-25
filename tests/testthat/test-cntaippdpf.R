@@ -348,7 +348,12 @@ test_that("el registro de 2023 se pide sin tema y sus identificadores son siempr
   indice <- registro_2023(tabla = "indice")
   expect_identical(indice$TABLA, c("eds1_3", "eds1_8", "eds1_so"))
   expect_match(indice$CONTENIDO[3], "^Sujetos obligados del .mbito federal")
-  expect_named(registro_2023(tabla = "catalogos"), "materia")
+  # El codigo 0 conserva su descripcion: en un catalogo, "No aplica" no es un
+  # dato que falta
+  catalogos <- registro_2023(tabla = "catalogos")
+  expect_named(catalogos, "materia")
+  expect_identical(catalogos$materia$MATERIA, 0:2)
+  expect_identical(catalogos$materia$DESCRIP[1], "No aplica")
   # Los diccionarios del registro no tienen la columna ORIGEN
   diccionario <- registro_2023(tabla = "diccionario")
   expect_identical(unique(diccionario$TABLA), c("eds1_8", "eds1_so"))

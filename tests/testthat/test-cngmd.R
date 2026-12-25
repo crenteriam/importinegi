@@ -194,6 +194,14 @@ test_that("las claves se completan con ceros y las marcas de no aplica pasan a s
   ))
   expect_identical(marcas$cantidad, c(7L, NA, NA, NA, NA))
   expect_identical(marcas$nota, c(NA, "NS", "NO SE SABE", "NO APLICA EN 2020", "x"))
+  # En un catalogo, "No aplica" es la descripcion de un codigo y se conserva;
+  # solo las celdas sin texto pasan a ser NA
+  catalogo <- gobierno_preparar(data.frame(
+    sexo_i = c("0", "1", "2", "3"), descrip = c("No aplica", "Hombre", "N/A", "  "),
+    stringsAsFactors = FALSE
+  ), catalogo = TRUE)
+  expect_identical(catalogo$sexo_i, 0:3)
+  expect_identical(catalogo$descrip, c("No aplica", "Hombre", "N/A", NA))
   # Las claves numericas de los DBF tambien quedan como texto
   expect_identical(gobierno_preparar(data.frame(UBIC_GEO = c(1001, 14039)))$UBIC_GEO, c("01001", "14039"))
   expect_identical(gobierno_rellenar(c("Jalisco", "7", NA), 2), c("Jalisco", "07", NA))

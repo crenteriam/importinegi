@@ -153,6 +153,11 @@ test_that("EN VIVO: el registro de datos estadisticos de 2023 se lee completo y 
   expect_identical(nrow(pedir(2023, "registro", tabla = "indice")), 9L)
   catalogos <- pedir(2023, "registro", tabla = "catalogos")
   expect_gt(length(catalogos), 0)
+  # El INEGI llama "No aplica" al codigo 0 de los 15 catalogos: se conserva
+  for (nombre in names(catalogos)) {
+    catalogo <- catalogos[[nombre]]
+    expect_identical(catalogo$DESCRIP[catalogo[[1]] %in% 0], "No aplica", info = nombre)
+  }
   sin_descripcion <- vapply(catalogos, function(x) sum(is.na(x[[ncol(x)]])), integer(1))
   cat("[en vivo] registro 2023: ", length(catalogos), " catalogos; con descripciones NA: ",
       if (sum(sin_descripcion) > 0) paste(names(sin_descripcion)[sin_descripcion > 0], collapse = ", ") else "ninguno", "\n", sep = "")

@@ -162,8 +162,8 @@ escribir_zip(
       observaciones = ""
     ),
     "catalogos/materia_rdesotaf_cntaippdpf2023.csv" = tabla(
-      materia = c("1", "2"),
-      descrip = c("Acceso a la informaci\u00f3n p\u00fablica", "Protecci\u00f3n de datos personales")
+      materia = c("0", "1", "2"),
+      descrip = c("No aplica", "Acceso a la informaci\u00f3n p\u00fablica", "Protecci\u00f3n de datos personales")
     ),
     "diccionario_de_datos/diccionario_de_datos_eds1_so_rdesotaf_cntaippdpf2023.csv" = diccionario_registro(
       c("id_sujeto_obligado", "nombre_sujeto_obligado", "id_tipo_sujeto_obligado", "nombre_tipo_sujeto_obligado"),
