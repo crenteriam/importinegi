@@ -13,8 +13,8 @@
 # encabezado de los 63 DBF, en su texto y en sus archivos .prj y .cpg, sin
 # descargar los productos (claude/investigacion-usyv.md): carpetas y nombres de
 # los archivos, nombres de las columnas principales, paginas de codigos y marcas
-# de dato faltante. Los .prj llevan los nombres, el datum y los parametros que
-# declaran los del INEGI.
+# de dato faltante. Los .prj son, letra por letra, los del INEGI (leidos en las 62
+# capas el 24 de diciembre de 2026).
 #
 # Productos (producto_<archivo del INEGI>):
 #
@@ -72,9 +72,11 @@ proyectada <- function(nombre, geograficas, datum, esferoide, proyeccion, parame
   )
 }
 prj <- list(
-  # Series I y II
-  texto_proj = "+proj=lcc +ellps=GRS80 +lat_0=12 +lon_0=-102 +lat_1=17.5 +lat_2=29.5 +x_0=2500000",
-  # Series III a VI: dos escrituras, que solo cambian en las mayusculas
+  # Series I y II: un parametro por linea
+  texto_proj = "+proj=lcc\n+ellps=GRS80\n+lat_0=12\n+lon_0=-102\n+lat_1=17.5\n+lat_2=29.5\n+x_0=2500000\n",
+  # Series III a VI. La escritura con los parametros en minusculas es la de dos
+  # capas de la serie VI (el aspecto de matorral y la cobertura arborea); aqui la
+  # lleva la vegetacion
   lambert = proyectada(
     "ITRF_1992_Lambert_Conformal_Conic", "GCS_ITRF_1992", "D_ITRF_1992", "GRS_1980", "Lambert_Conformal_Conic"
   ),
@@ -82,9 +84,14 @@ prj <- list(
     "ITRF_1992_Lambert_Conformal_Conic", "GCS_ITRF_1992", "D_ITRF_1992", "GRS_1980", "Lambert_Conformal_Conic", tolower
   ),
   # Serie VII
-  albers_sin_datum = proyectada("Albers_Conic_Equal_Area", "GCS_GRS_1980_IUGG_1980", "D_unknown", "GRS80", "Albers"),
-  # Serie VIII
-  albers = proyectada("Albers_Equal_Area_ITRF92", "GCS_ITRF_1992", "D_ITRF_1992", "GRS_1980", "Albers")
+  albers_sin_datum = proyectada(
+    "Albers_Conic_Equal_Area", "GCS_GRS_1980_IUGG_1980", "D_unknown", "GRS80", "Albers", tolower
+  ),
+  # Serie VIII: solo dos parametros en minusculas
+  albers = proyectada(
+    "Albers_Equal_Area_ITRF92", "GCS_ITRF_1992", "D_ITRF_1992", "GRS_1980", "Albers",
+    function(nombre) if (nombre %in% c("Central_Meridian", "Latitude_Of_Origin")) tolower(nombre) else nombre
+  )
 )
 
 # Geometrias inventadas, en metros -----------------------------------------------------
@@ -299,7 +306,7 @@ escribir_capa(
     ),
     cuadros(4)
   ),
-  prj$lambert_b, cpg = "UTF-8"
+  prj$lambert, cpg = "UTF-8"
 )
 # Archivos del producto que no se descargan
 writeBin(as.raw(1:16), file.path(datos, "usv250s6_union.sbn"))
@@ -309,7 +316,7 @@ escribir_capa(
   datos, "usv250s6v", vegetacion(3, tipo = c("Bosque de ay\u00edn", "Matorral xer\u00f3filo", "Pastizal")), prj$lambert_b,
   cpg = "UTF-8"
 )
-escribir_capa(datos, "usv250s6c", sitios(3, "Tip_pto", c("Verificaci\u00f3", "Ma\u00edz", "Caf\u00e9")), prj$lambert_b, cpg = "UTF-8")
+escribir_capa(datos, "usv250s6c", sitios(3, "Tip_pto", c("Verificaci\u00f3", "Ma\u00edz", "Caf\u00e9")), prj$lambert, cpg = "UTF-8")
 metadatos(carpeta, "VI")
 comprimir(carpeta, "889463598459")
 unlink(carpeta, recursive = TRUE)

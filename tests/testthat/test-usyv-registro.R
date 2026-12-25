@@ -205,23 +205,27 @@ test_that("los datos de Uso del Suelo y Vegetaci\u00f3n que se distribuyen con e
 })
 
 test_that("el registro tiene el tama\u00f1o de cada capa", {
-  # Se conoce el de todas o el de ninguna
-  sin_dato <- is.na(usyv_capas$bytes)
-  expect_true(all(sin_dato) || !any(sin_dato))
-  expect_identical(is.na(usyv_capas$bytes_sin_comprimir), sin_dato)
-  skip_if(all(sin_dato), "Faltan los tamanos de las capas: los escribe data-raw/usyv.R, que necesita el sitio del INEGI")
+  expect_false(anyNA(usyv_capas))
   expect_true(all(usyv_capas$bytes > 0 & usyv_capas$bytes_sin_comprimir >= usyv_capas$bytes))
   # Las capas de una serie suman menos que su producto
   for (year in usyv_productos$year) {
     expect_lt(sum(usyv_capas$bytes[usyv_capas$year == year]), usyv_productos$bytes[usyv_productos$year == year])
   }
-  # Cifras revisadas en el indice de los zip del INEGI, en MB
+  # Las que da la documentacion, en MB: la suma de los archivos que se descargan
   en_mb <- function(year, capa) round(usyv_capas$bytes[usyv_capas$year == year & usyv_capas$capa == capa] / 1024^2, 1)
-  expect_equal(en_mb(2023, "union"), 584.7)
-  expect_equal(en_mb(2018, "union"), 278.9)
-  expect_equal(en_mb(2014, "union"), 217.9)
+  expect_equal(en_mb(2023, "union"), 583.2)
+  expect_equal(en_mb(2018, "union"), 278.2)
+  expect_equal(en_mb(2014, "union"), 217.3)
   expect_equal(en_mb(1993, "vegetacion"), 308.6)
   expect_equal(en_mb(1985, "vegetacion"), 205.7)
+  # Las demas pesan menos de 260 MB
+  expect_identical(sum(usyv_capas$bytes > 260 * 1024^2), 3L)
+  # Las de puntos pesan menos de 1 MB
+  puntos <- c("especies", "cultivos", "actividades", "actividades_pecuarias", "actividades_forestales",
+              "otras_actividades", "sitios_importancia_ecologica")
+  expect_lt(max(usyv_capas$bytes[usyv_capas$capa %in% puntos]), 1024^2)
+  # La union de 2023 ocupa 2.8 GB sin comprimir
+  expect_identical(tamano_texto(usyv_capas$bytes_sin_comprimir[usyv_capas$year == 2023]), "2.8 GB")
 })
 
 test_that("los CSV de data-raw coinciden con los datos internos de Uso del Suelo y Vegetaci\u00f3n", {

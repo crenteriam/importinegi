@@ -7,8 +7,8 @@
 #' Cada serie se compone de una o varias capas de todo el país (\code{capa}):
 #' \describe{
 #'   \item{\code{"union"}}{Vegetación y uso del suelo en una sola capa (polígonos): series VI a VIII. En la VI y la VII trae la clave y la descripción de cada clase; en la VIII, además, el tipo de vegetación, los cultivos, el estrato y la cobertura arbórea, entre otras columnas. Es la única capa de las series VII y VIII; el INEGI titula "Conjunto Nacional" la de la VII.}
-#'   \item{\code{"vegetacion"}}{Tipos de vegetación (polígonos): series I a VI. En la I y la II trae también las áreas agrícolas.}
-#'   \item{\code{"agricultura"} y \code{"nomadismo"}}{Áreas agrícolas (series III a VI) y agricultura nómada (series II a VI). Polígonos.}
+#'   \item{\code{"vegetacion"}}{Tipos de vegetación (polígonos): series I a VI. En la I y la II distingue también los tipos de agricultura; desde la III, las áreas agrícolas, pecuarias y forestales son una sola clase (clave \code{IAPF}), que se detalla en \code{"agricultura"}.}
+#'   \item{\code{"agricultura"} y \code{"nomadismo"}}{Usos agrícola, pecuario, forestal y acuícola, con el tipo de agricultura (series III a VI), y agricultura nómada (series II a VI). Polígonos.}
 #'   \item{\code{"altura_vegetacion"}, \code{"cobertura_arborea"} y \code{"aspecto_matorral"}}{Altura y cobertura del arbolado y aspecto de los matorrales (polígonos): series III a VI.}
 #'   \item{\code{"erosion"}}{Erosión (polígonos): serie III.}
 #'   \item{\code{"especies"} y \code{"cultivos"}}{Especies vegetales y cultivos (puntos): series II a VI.}
@@ -19,7 +19,7 @@
 #'
 #' De la serie VI existen dos versiones de la capa unión. La función descarga la del Conjunto Nacional, que el INEGI publicó en 2017 con las otras trece capas de la serie y tiene 148,294 polígonos. La anterior, de 2016, es un producto aparte (clave 889463173359), con 142,760 polígonos: la función no la descarga, pero se puede obtener en el sitio del INEGI. Tampoco descarga la vegetación primaria a escala 1:1 000 000 (clave 702825293246), que no pertenece a ninguna serie, ni los mapas municipales, que son imágenes.
 #'
-#' La función toma la dirección de cada serie del registro de archivos del INEGI que se distribuye con el paquete, descarga en una carpeta temporal solo los archivos de la capa que se pide y la lee. Requiere conexión a internet y el paquete \code{sf}, que no se instala junto con \code{importinegi}: se instala con \code{install.packages("sf")}. El archivo de cada serie pesa de 206 MB a 1.2 GB. Las capas más grandes son las de unión (de 218 a 585 MB) y las de vegetación (hasta 309 MB); las de puntos pesan menos de 1 MB. La unión de 2023 ocupa 2.8 GB en el disco mientras se lee y, ya leída, cerca de 1.3 GB de memoria; al leerla, R usa unos 4 GB. La función avisa antes de las descargas de más de 50 MB.
+#' La función toma la dirección de cada serie del registro de archivos del INEGI que se distribuye con el paquete, descarga en una carpeta temporal solo los archivos de la capa que se pide y la lee. Requiere conexión a internet y el paquete \code{sf}, que no se instala junto con \code{importinegi}: se instala con \code{install.packages("sf")}. El archivo de cada serie pesa de 206 MB a 1.2 GB. Las capas más grandes son la unión de 2023 (583 MB), la vegetación de 1993 (309 MB) y la unión de 2018 (278 MB); las demás pesan menos de 260 MB, y las de puntos, menos de 1 MB. La unión de 2023 ocupa 2.8 GB en el disco mientras se lee y, ya leída, cerca de 1.3 GB de memoria; al leerla, R usa unos 4 GB. La función avisa antes de las descargas de más de 50 MB.
 #'
 #' @section Contenido de las tablas:
 #' La función devuelve cada capa como la publica el INEGI: conserva sus columnas, con los nombres en mayúsculas, y la geometría. Convierte en \code{NA} el texto \code{"NULL"} y las marcas \code{"No aplicable"}, \code{"No aplica"} y \code{"N/A"}, con mayúsculas o minúsculas. Conserva como texto \code{"No disponible"}, \code{"Ninguno"} y \code{"Ninguna"}.
@@ -45,7 +45,7 @@
 #' # Descarga los cultivos de la serie VI, una capa de puntos
 #' cultivos = sig_usyv(year = 2014, capa = "cultivos")
 #'
-#' # Descarga la capa unión de la serie VII (279 MB)
+#' # Descarga la capa unión de la serie VII (278 MB)
 #' usos = sig_usyv(2018, "union")
 #'
 #' # Conserva los polígonos que tocan el estado de Colima

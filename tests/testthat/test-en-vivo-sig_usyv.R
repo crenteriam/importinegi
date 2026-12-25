@@ -23,7 +23,7 @@
 #
 # En los pull requests corren las capas ligeras de las series II a VI (menos de
 # 5 MB) y la proyeccion de las 62 capas, que se lee sin descargarlas. La opcion
-# usyv_completo del flujo lee las 62 capas (descarga cerca de 5.5 GB); no corre en
+# usyv_completo del flujo lee las 62 capas (descarga cerca de 5.4 GB); no corre en
 # los pull requests.
 
 usyv_completo <- function() {
@@ -150,8 +150,18 @@ revisar_usyv <- function(year, capa, resultado) {
     if (length(con_acento) > 0) paste(utils::head(con_acento, 3), collapse = " | ") else "(ninguno)",
     "; ", round(resultado$segundos), " s; memoria: ", round(resultado$memoria / 1024^2), " MB\n", sep = ""
   )
-  # Clases generales de los poligonos: confirman lo que dice la ayuda de las
-  # areas agricolas en la capa "vegetacion"
+  # Lo que dice la ayuda de las areas agricolas en la capa "vegetacion": en las
+  # series I y II se distinguen; desde la III son la clase IAPF
+  if (capa == "vegetacion" && year <= 1993) {
+    expect_true("AREA AGRICOLA" %in% toupper(valores$ENTIDAD), info = etiqueta)
+  }
+  if (capa == "vegetacion" && year >= 2002) {
+    clave <- intersect(c("CLAVE", "CVE_V"), texto)[1]
+    agricolas <- grepl("^AGR", toupper(tabla$TIP_INFO))
+    expect_identical(unique(tabla[[clave]][agricolas]), "IAPF", info = etiqueta)
+    expect_gt(sum(agricolas), 17000)
+  }
+  # Clases generales de los poligonos
   for (columna in intersect(c("ENTIDAD", "TIP_INFO"), texto)) {
     cat("[en vivo] usyv ", etiqueta, ", ", columna, ": ", paste(utils::head(valores[[columna]], 25), collapse = " | "),
         "\n", sep = "")
@@ -252,7 +262,7 @@ test_that("en vivo: las 62 capas completas", {
       resultado <- capa_usyv_en_vivo(year, capa)
       datos <- revisar_usyv(year, capa, resultado)
       if (year == 2023) {
-        expect_match(resultado$mensajes[1], "La capa \"union\" de 2023 pesa 585 MB y ocupa 2.8 GB en el disco mientras se lee")
+        expect_match(resultado$mensajes[1], "La capa \"union\" de 2023 pesa 583 MB y ocupa 2.8 GB en el disco mientras se lee")
         # Los 20 campos que se revisaron, mas la geometria
         expect_length(names(datos), 21)
         # Memoria que dan la ayuda y la viñeta. Salio de una capa sintetica con las

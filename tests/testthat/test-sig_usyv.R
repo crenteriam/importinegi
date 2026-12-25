@@ -163,10 +163,8 @@ test_that("sig_usyv() exige la capa y lista las de la serie", {
 })
 
 test_that("la lista de capas da el tama\u00f1o de cada una cuando se conoce", {
+  expect_identical(usyv_lista_capas(2018), "\"union\" (278 MB)")
   capas <- usyv_capas
-  capas$bytes[capas$year == 2018] <- 292435200
-  local_mocked_bindings(usyv_capas = capas)
-  expect_identical(usyv_lista_capas(2018), "\"union\" (279 MB)")
   capas$bytes[capas$year == 2018] <- NA
   local_mocked_bindings(usyv_capas = capas)
   expect_identical(usyv_lista_capas(2018), "\"union\"")

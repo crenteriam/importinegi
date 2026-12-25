@@ -16,7 +16,7 @@
 #   2014 y los GeoPackage de 2025 y 2026 de la Red Nacional de Caminos (descarga
 #   2.1 GB, que ocupan 2.2 y 2.7 GB descomprimidos); los pull requests leen las capas pequeñas
 #   de las ediciones en shapefile. La opcion usyv_completo lee las 62 capas de las
-#   ocho series de Uso del Suelo y Vegetacion (descarga cerca de 5.5 GB); los pull
+#   ocho series de Uso del Suelo y Vegetacion (descarga cerca de 5.4 GB); los pull
 #   requests leen las ligeras y la proyeccion de todas. La opcion ce_completo lee
 #   las tablas de las 32 entidades de los cinco Censos Economicos, en sus dos
 #   ediciones (descarga cerca de 750 MB), y mide la memoria de las 32 entidades de
@@ -52,7 +52,7 @@ on:
         type: boolean
         default: false
       usyv_completo:
-        description: 'Leer las 62 capas de Uso del Suelo y Vegetacion (descarga cerca de 5.5 GB)'
+        description: 'Leer las 62 capas de Uso del Suelo y Vegetacion (descarga cerca de 5.4 GB)'
         type: boolean
         default: false
       ce_completo:
