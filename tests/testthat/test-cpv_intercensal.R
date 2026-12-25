@@ -78,7 +78,7 @@ test_that("cpv_intercensal() lee la muestra de 2015 de otra entidad, con acentos
 
 test_that("cpv_intercensal() combina las entidades de la muestra de 2015 con estado = 'nacional'", {
   censo_local()
-  withr::local_options(importinegi.registro = registro_reducido("intercensal", 2015L, "muestra", c("01", "06")))
+  withr::local_options(importinegi.registro_archivos = registro_reducido("intercensal", 2015L, "muestra", c("01", "06")))
   mensajes <- testthat::capture_messages(nacional <- cpv_intercensal(2015, estado = "nacional"))
   expect_true(any(grepl("Se descargar\u00e1n 2 archivos del INEGI", mensajes)))
   expect_false(any(grepl("memoria", mensajes)))
@@ -94,7 +94,7 @@ test_that("cpv_intercensal() avisa de la memoria en las muestras de mas de 300 M
   registro <- registro_reducido("intercensal", 2015L, "muestra", c("01", "06"))
   grandes <- registro$proyecto == "eic" & registro$edicion %in% 2015L & registro$formato == "csv"
   registro$bytes[grandes] <- 200 * 1024^2
-  withr::local_options(importinegi.registro = registro)
+  withr::local_options(importinegi.registro_archivos = registro)
   mensajes <- testthat::capture_messages(cpv_intercensal(2015, estado = "nacional"))
   expect_true(any(grepl(
     "Leer esta muestra \\(400 MB comprimidos\\) puede requerir m\u00e1s memoria de la que tienen muchas computadoras. Si solo necesitas algunas entidades, ind\u00edcalas en `estado`.",

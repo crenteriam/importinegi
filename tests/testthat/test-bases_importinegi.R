@@ -1,6 +1,6 @@
 test_that("bases_importinegi() lista las bases del paquete sin conexion", {
   # Sin servidor de pruebas: la funcion no debe pedir nada a internet
-  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
+  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro_archivos = NULL)
   bases <- bases_importinegi()
   expect_s3_class(bases, "data.frame")
   expect_named(bases, c("proyecto", "year", "modulo", "base", "descripcion", "tablas", "cobertura", "formato", "tamano_mb"))
@@ -295,20 +295,20 @@ test_that("una consulta sin resultados dice los a\u00f1os que tiene el proyecto"
 })
 
 test_that("bases_importinegi() solo muestra lo que esta en el registro", {
-  registro <- registro_archivos[!(registro_archivos$proyecto == "ccpv" & registro_archivos$edicion %in% 2020L), ]
+  registro <- registro_paquete()$archivos[!(registro_paquete()$archivos$proyecto == "ccpv" & registro_paquete()$archivos$edicion %in% 2020L), ]
   attr(registro, "generado") <- "2026-11-11"
-  withr::local_options(importinegi.registro = registro)
+  withr::local_options(importinegi.registro_archivos = registro)
   bases <- bases_importinegi()
   expect_false(2020L %in% bases$year[bases$proyecto == "cpv_censo"])
   expect_identical(sum(bases$proyecto %in% c("cpv_censo", "cpv_conteo", "cpv_intercensal")), 17L)
   expect_identical(attr(bases, "registro"), "2026-11-11")
   # Sin los archivos de un proyecto, no se listan sus temas
-  sin_gobierno <- registro_archivos[registro_archivos$proyecto != "cngmd", ]
-  withr::local_options(importinegi.registro = sin_gobierno)
+  sin_gobierno <- registro_paquete()$archivos[registro_paquete()$archivos$proyecto != "cngmd", ]
+  withr::local_options(importinegi.registro_archivos = sin_gobierno)
   expect_false("cngmd" %in% bases_importinegi()$proyecto)
   expect_error(cngmd(2025, "agua", "x"), "`year = 2025` no est\u00e1 disponible")
-  sin_ocupacion <- registro_archivos[registro_archivos$proyecto != "enoe", ]
-  withr::local_options(importinegi.registro = sin_ocupacion)
+  sin_ocupacion <- registro_paquete()$archivos[registro_paquete()$archivos$proyecto != "enoe", ]
+  withr::local_options(importinegi.registro_archivos = sin_ocupacion)
   expect_false("enoe" %in% bases_importinegi()$proyecto)
   expect_message(vacia <- bases_importinegi("enoe"), "no tiene bases de datos para esa consulta")
   expect_identical(nrow(vacia), 0L)

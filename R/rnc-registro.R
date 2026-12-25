@@ -1,6 +1,6 @@
 # Registro de la Red Nacional de Caminos -----------------------------------------
 #
-# Estas funciones arman los dos objetos internos que usa sig_rnc():
+# Estas funciones arman las dos tablas del registro que usa sig_rnc():
 #
 #   rnc_productos  Ediciones de la Red Nacional de Caminos: clave, titulo,
 #                  edicion, formato ("shp" o "gpkg"), ruta y bytes. Salen del

@@ -26,23 +26,25 @@ ns <- function(nombre) get(nombre, envir = asNamespace("importinegi"))
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0 || is.na(a)) b else a
 
 barrido_direcciones <- function() {
-  registro <- ns("registro_archivos")
+  # El de la copia del repositorio, no el publicado
+  tablas <- ns("registro_paquete")()
+  registro <- tablas$archivos
   archivos <- data.frame(
     origen = "registro", url = ns("registro_url")(registro), bytes = registro$bytes,
     stringsAsFactors = FALSE
   )
   productos <- rbind(
     data.frame(
-      origen = "marco geoestadistico", url = ns("inegi_url")(ns("mg_productos")$ruta),
-      bytes = ns("mg_productos")$bytes, stringsAsFactors = FALSE
+      origen = "marco geoestadistico", url = ns("inegi_url")(tablas$mg_productos$ruta),
+      bytes = tablas$mg_productos$bytes, stringsAsFactors = FALSE
     ),
     data.frame(
-      origen = "red de caminos", url = ns("inegi_url")(ns("rnc_productos")$ruta),
-      bytes = ns("rnc_productos")$bytes, stringsAsFactors = FALSE
+      origen = "red de caminos", url = ns("inegi_url")(tablas$rnc_productos$ruta),
+      bytes = tablas$rnc_productos$bytes, stringsAsFactors = FALSE
     ),
     data.frame(
-      origen = "uso del suelo y vegetacion", url = ns("inegi_url")(ns("usyv_productos")$ruta),
-      bytes = ns("usyv_productos")$bytes, stringsAsFactors = FALSE
+      origen = "uso del suelo y vegetacion", url = ns("inegi_url")(tablas$usyv_productos$ruta),
+      bytes = tablas$usyv_productos$bytes, stringsAsFactors = FALSE
     )
   )
   todas <- rbind(archivos, productos)

@@ -1,0 +1,339 @@
+# Lo que el registro puede cambiar sin una version nueva del paquete (reglas
+# D-11 a D-14). Las pruebas agregan ediciones ficticias a la copia del registro y
+# no tocan el codigo: si una funcion no las ofrece, es que tiene escrito en R/
+# algo que debe estar en el registro.
+
+# Archivos de una edicion ficticia: los de otra, con el año nuevo en su titulo,
+# su ruta y su direccion.
+archivos_nuevos <- function(proyecto, viejo, nuevo) {
+  archivos <- registro_paquete()$archivos
+  archivos <- archivos[archivos$proyecto == proyecto & archivos$edicion %in% viejo, ]
+  for (columna in c("titulo", "descripcion", "ruta", "url")) {
+    archivos[[columna]] <- gsub(viejo, nuevo, archivos[[columna]], fixed = TRUE)
+  }
+  archivos$edicion <- as.integer(nuevo)
+  archivos$anio <- as.integer(nuevo)
+  archivos
+}
+
+# Tablas del registro con la edicion siguiente de cada proyecto que sigue
+# publicando, con la forma de la ultima.
+tablas_siguientes <- function() {
+  actual <- registro_paquete()
+  trimestre <- actual$archivos[actual$archivos$proyecto == "enoe" & grepl("2026_trim3", actual$archivos$ruta), ]
+  for (columna in c("titulo", "ruta", "url")) {
+    trimestre[[columna]] <- gsub("trim3", "trim4", trimestre[[columna]], fixed = TRUE)
+  }
+  bases <- actual$poblacion_bases
+  tablas <- actual$poblacion_tablas
+  del_censo <- function(tabla) tabla$programa == "censo" & tabla$year == 2020
+  de_la_encuesta <- function(tabla) tabla$programa == "intercensal" & tabla$year == 2025
+  bases <- agregar_filas(bases, del_censo(bases), year = 2030L)
+  bases$ilegible[bases$year == 2030] <- gsub("2020", "2030", bases$ilegible[bases$year == 2030], fixed = TRUE)
+  tablas <- agregar_filas(tablas, del_censo(tablas), year = 2030L)
+  mg <- actual$mg_productos
+  rnc <- actual$rnc_productos
+  list(
+    archivos = rbind(
+      actual$archivos, trimestre, archivos_nuevos("ccpv", 2020, 2030), archivos_nuevos("eic", 2025, 2035),
+      archivos_nuevos("enigh_ns", 2024, 2026), archivos_nuevos("ce", 2024, 2029), archivos_nuevos("cngmd", 2025, 2027),
+      archivos_nuevos("cndhf", 2025, 2026)
+    ),
+    poblacion_bases = agregar_filas(bases, de_la_encuesta(bases), year = 2035L),
+    poblacion_tablas = agregar_filas(tablas, de_la_encuesta(tablas), year = 2035L),
+    enigh_tablas = agregar_filas(
+      actual$enigh_tablas, actual$enigh_tablas$programa == "enigh_ns" & actual$enigh_tablas$year == 2024, year = 2026L
+    ),
+    ce_ediciones = agregar_filas(
+      actual$ce_ediciones, actual$ce_ediciones$edicion == 2024, edicion = 2029L, scian = 2028L, omision = "2029"
+    ),
+    mg_ediciones = agregar_filas(
+      actual$mg_ediciones, actual$mg_ediciones$year == 2025, year = 2027L, etiqueta = "2027", clave = "mg2027"
+    ),
+    mg_productos = agregar_filas(mg, mg$edicion == 2025, edicion = 2027L, clave = "mg2027", titulo = "MG 2027"),
+    mg_capas = agregar_filas(actual$mg_capas, actual$mg_capas$year == 2025, year = 2027L),
+    rnc_productos = agregar_filas(
+      rnc, rnc$edicion == 2024, edicion = 2027L, clave = "rnc2027", ruta = "/contenidos/rnc2027_s.zip"
+    ),
+    rnc_capas = agregar_filas(actual$rnc_capas, actual$rnc_capas$year == 2024, year = 2027L),
+    usyv_productos = agregar_filas(
+      actual$usyv_productos, actual$usyv_productos$year == 2023, year = 2028L, serie = "IX", clave = "usyv2028",
+      ruta = "/contenidos/usyv2028_s.zip"
+    ),
+    usyv_capas = agregar_filas(actual$usyv_capas, actual$usyv_capas$year == 2023, year = 2028L)
+  )
+}
+
+# Series que el INEGI ya no publica: no tienen edicion siguiente.
+series_cerradas <- c("cpv_conteo", "enigh_nc", "enigh_tradicional", "etoe", "cntaippdpf")
+
+# D-12: la edicion siguiente -----------------------------------------------------------
+
+test_that("cada funcion ofrece la edicion siguiente con solo agregarla al registro", {
+  antes <- bases_importinegi()
+  do.call(local_registro, tablas_siguientes())
+  ahora <- bases_importinegi()
+  nuevas <- ahora[!paste(ahora$proyecto, ahora$year, ahora$base) %in% paste(antes$proyecto, antes$year, antes$base), ]
+  # Una funcion nueva del paquete debe agregar aqui su edicion siguiente
+  expect_setequal(unique(nuevas$proyecto), setdiff(bases_proyectos(), series_cerradas))
+  # Con todo lo que ofrecia la ultima
+  ultima <- function(proyecto, year) antes[antes$proyecto == proyecto & antes$year == year, ]
+  for (caso in list(
+    list("cpv_censo", 2020, 2030), list("cpv_intercensal", 2025, 2035), list("enigh_ns", 2024, 2026),
+    list("cngmd", 2025, 2027), list("cndhf", 2025, 2026), list("sig_mg", 2025, 2027), list("sig_rnc", 2024, 2027),
+    list("sig_usyv", 2023, 2028)
+  )) {
+    vieja <- ultima(caso[[1]], caso[[2]])
+    nueva <- nuevas[nuevas$proyecto == caso[[1]] & nuevas$year == caso[[3]], ]
+    expect_identical(nrow(nueva), nrow(vieja), info = caso[[1]])
+    expect_identical(nueva$tablas, vieja$tablas, info = caso[[1]])
+    expect_identical(nueva$tamano_mb, vieja$tamano_mb, info = caso[[1]])
+  }
+
+  expect_match(primera_descarga(cpv_censo(2030, estado = "Colima"))$url, "/programas/ccpv/2030/.*[.]zip$")
+  expect_match(primera_descarga(cpv_censo(2030, "muestra", "Colima", "migrantes"))$url, "/programas/ccpv/2030/")
+  expect_match(primera_descarga(cpv_intercensal(2035, estado = "Colima"))$url, "/programas/eic/2035/")
+  expect_match(primera_descarga(enigh_ns(2026, tabla = "agrogasto"))$url, "/enigh2026_ns_agrogasto_dbf[.]zip$")
+  trimestre <- primera_descarga(enoe(2026, "trim4"))
+  expect_match(trimestre$url, "/enoe_2026_trim4_dbf[.]zip$")
+  expect_no_match(paste(trimestre$mensajes, collapse = " "), "posterior al registro")
+  expect_match(primera_descarga(ce(2029, estado = "Colima"))$url, "/ce/2029/.*_ce_col_2029_csv[.]zip$")
+  expect_match(primera_descarga(sig_mg(2027, "municipios"))$url, "/MGN2027/2027_1_00_MUN[.]zip$")
+  expect_match(primera_descarga(sig_rnc(2027, "puente"))$url, "/contenidos/rnc2027_s[.]zip$")
+  expect_match(primera_descarga(sig_usyv(2028, "union"))$url, "/contenidos/usyv2028_s[.]zip$")
+  expect_match(primera_descarga(sig_usyv(2030, "union"))$error, "series I a IX. Registro consultado", fixed = TRUE)
+  tema <- nuevas[nuevas$proyecto == "cndhf", ][1, ]
+  expect_match(primera_descarga(cndhf(2026, tema$modulo, tema$base))$url, "/programas/cndhf/2026/")
+  tema <- nuevas[nuevas$proyecto == "cngmd", ][1, ]
+  expect_match(primera_descarga(cngmd(2027, tema$modulo, tema$base))$url, "/programas/cngmd/2027/")
+})
+
+test_that("un cambio de nombres del INEGI se corrige en el registro", {
+  # El titulo de un modulo, como paso en el CNDHF en 2020 y en 2021
+  archivos <- archivos_nuevos("cndhf", 2025, 2026)
+  archivos$titulo <- sub("^[^|]*Capacitaci\u00f3n[^|]*", "2. Defensa y promoci\u00f3n", archivos$titulo)
+  modulos <- registro_paquete()$gobierno_modulos
+  esta <- modulos$programa == "cndhf" & modulos$modulo == "proteccion"
+  modulos$patron[esta] <- sub(")$", "|defensa y promocion)", modulos$patron[esta])
+  local_registro(archivos = rbind(registro_paquete()$archivos, archivos), gobierno_modulos = modulos)
+  temas <- bases_importinegi("cndhf")
+  expect_identical(table(temas$modulo[temas$year == 2026]), table(temas$modulo[temas$year == 2025]))
+
+  # El nombre de los archivos de la ENOE, como paso en 2020 y en 2023
+  patrones <- registro_paquete()$patrones
+  patrones$patron[patrones$clave == "enoe_archivo"] <-
+    "^/programas/enoe/15ymas/microdatos/([a-z0-9_]*_)?(?<year>[0-9]{4})(_?trim|_t)(?<trimestre>[1-4])$"
+  patrones$patron[patrones$clave == "enoe_direccion"] <-
+    "/contenidos/programas/enoe/15ymas/microdatos/enoe15_{year}_t{trimestre}_dbf.zip"
+  archivos <- registro_paquete()$archivos
+  ultimo <- archivos[archivos$proyecto == "enoe" & grepl("2026_trim3", archivos$ruta), ]
+  ultimo$ruta <- sub("enoe_2026_trim3", "enoe15_2026_t4", ultimo$ruta)
+  local_registro(archivos = rbind(archivos, ultimo), patrones = patrones)
+  expect_match(primera_descarga(enoe(2026, "trim4"))$url, "/enoe15_2026_t4_dbf[.]zip$")
+  expect_match(primera_descarga(enoe(2026, "trim3"))$url, "/enoe_2026_trim3_dbf[.]zip$")
+  expect_identical(nrow(enoe_trimestres()), 87L)
+})
+
+test_that("un archivo que el INEGI mueve se corrige en el registro", {
+  archivos <- registro_paquete()$archivos
+  archivos$ruta <- sub("/programas/enigh/nc/2024/", "/programas/enigh/2024/", archivos$ruta, fixed = TRUE)
+  local_registro(archivos = archivos)
+  expect_match(primera_descarga(enigh_ns(2024))$url, "/contenidos/programas/enigh/2024/.*concentradohogar_dbf[.]zip$")
+})
+
+# D-13: el registro agrega, no altera ------------------------------------------------------
+
+test_that("agregar ediciones no cambia lo que ya se podia descargar", {
+  antes <- bases_importinegi()
+  llamadas <- expression(
+    cpv_censo(2020), cpv_intercensal(2025), enigh_ns(2024), enoe(2026, "trim3"), ce(2024), ce(2019, "Colima"),
+    ce(2014, scian = 2018), sig_mg(2025, "municipios"), sig_mg(2024, "manzanas"), sig_rnc(2024, "puente"),
+    sig_usyv(2014, "vegetacion"),
+    cndhf(2025, "estructura", "indice")
+  )
+  probar <- function() lapply(llamadas, function(llamada) eval(bquote(primera_descarga(.(llamada)))))
+  esperado <- probar()
+  do.call(local_registro, tablas_siguientes())
+  ahora <- bases_importinegi()
+  comunes <- ahora[paste(ahora$proyecto, ahora$year) %in% paste(antes$proyecto, antes$year), ]
+  # La edicion nueva de los Censos Economicos vuelve a publicar los anteriores, y
+  # la ENOE suma un trimestre a un año que ya estaba
+  agregadas <- (comunes$proyecto == "ce" & comunes$base == "2028") | (comunes$year == 2026 & comunes$base == "trim4")
+  comunes <- comunes[!agregadas, ]
+  expect_identical(comunes, antes, ignore_attr = TRUE)
+  expect_identical(probar(), esperado)
+})
+
+test_that("ce() conserva la edicion por omision de cada censo cuando el INEGI publica otra", {
+  do.call(local_registro, tablas_siguientes())
+  expect_identical(ce_scian_omision(c(2004, 2019, 2024, 2029)), c(2023L, 2023L, 2023L, 2028L))
+  expect_match(primera_descarga(ce(2019))$url, "/ce/2024/")
+  expect_match(primera_descarga(ce(2019, scian = 2028))$url, "/ce/2029/")
+  # La que se descarga por omision va primero en bases_importinegi()
+  censos <- bases_importinegi("ce")
+  expect_identical(censos$base[censos$year == 2019], c("2023", "2028", "2018"))
+  expect_identical(censos$base[censos$year == 2029], "2028")
+})
+
+test_that("sig_mg() sigue devolviendo la primera edicion cuando aparece otra en el mismo `year`", {
+  actual <- registro_paquete()
+  antes <- primera_descarga(sig_mg(2025, "municipios"))
+  productos <- actual$mg_productos
+  otra <- agregar_filas(productos, productos$edicion == 2025, clave = "otra", ruta = "/contenidos/mg2025b_s.zip")
+  ediciones <- actual$mg_ediciones
+  ediciones <- agregar_filas(
+    ediciones, ediciones$year == 2025, version = "octubre", etiqueta = "", clave = "otra", via = "P", omision = "",
+    ruta_nacional = "", ruta_entidad = ""
+  )
+  local_registro(mg_ediciones = ediciones, mg_productos = otra)
+  ahora <- primera_descarga(sig_mg(2025, "municipios"))
+  expect_identical(ahora$url, antes$url)
+  expect_match(
+    ahora$mensajes[1],
+    "No indicaste `version`: se descarga \"2025\", la primera edici\u00f3n de 2025. Otras ediciones de ese a\u00f1o: \"octubre\".",
+    fixed = TRUE
+  )
+  # Las dos se pueden pedir por su nombre, sin mensaje
+  pedida <- primera_descarga(sig_mg(2025, "municipios", version = "2025"))
+  expect_identical(pedida, antes)
+  expect_match(primera_descarga(sig_mg(2025, "municipios", version = "octubre"))$url, "/contenidos/mg2025b_s[.]zip$")
+  # Aunque el INEGI le de un nombre a la primera
+  ediciones$version[ediciones$year == 2025 & ediciones$omision == "si"] <- "marzo"
+  local_registro(mg_ediciones = ediciones, mg_productos = otra)
+  expect_identical(primera_descarga(sig_mg(2025, "municipios"))$url, antes$url)
+  expect_identical(primera_descarga(sig_mg(2025, "municipios", version = "2025")), antes)
+  # Una version escrita en el lugar de la entidad sigue siendo un error
+  expect_match(primera_descarga(sig_mg(2025, "municipios", "octubre"))$error, "escr\u00edbela con `version = \"octubre\"`")
+  # En los años que tuvieron varias desde el principio, `version` es obligatorio
+  for (year in c(2010, 2017, 2018, 2023, 2026)) {
+    expect_match(primera_descarga(sig_mg(year, "municipios"))$error, "Indica una en `version`", info = year)
+  }
+})
+
+# D-14: ediciones que esta version no lee ----------------------------------------------------
+
+versiones_de_prueba <- function(version) {
+  data.frame(
+    funcion = c("cpv_censo", "enigh_ns", "enoe", "ce", "sig_mg", "sig_rnc", "sig_usyv", "cndhf"),
+    year = c(2030L, 2026L, 2026L, 2029L, 2027L, 2027L, 2028L, 2026L),
+    detalle = c("", "", "trim4", "", "2027", "", "", ""),
+    version = version,
+    stringsAsFactors = FALSE
+  )
+}
+
+test_that("una edicion que pide una version posterior del paquete lo dice", {
+  tablas <- tablas_siguientes()
+  tablas$versiones <- versiones_de_prueba("99.1.0")
+  do.call(local_registro, tablas)
+  instalada <- as.character(utils::packageVersion("importinegi"))
+  esperado <- function(edicion, funcion) {
+    paste0(
+      "La edici\u00f3n ", edicion, " de ", funcion, "() necesita la versi\u00f3n 99.1.0 de importinegi o una posterior, y tienes la ",
+      instalada, ". Actualiza el paquete con install.packages(\"importinegi\")."
+    )
+  }
+  expect_identical(primera_descarga(cpv_censo(2030))$error, esperado("2030", "cpv_censo"))
+  expect_identical(primera_descarga(enigh_ns(2026))$error, esperado("2026", "enigh_ns"))
+  expect_identical(primera_descarga(enoe(2026, "trim4"))$error, esperado("2026 (trim4)", "enoe"))
+  expect_identical(primera_descarga(ce(2029))$error, esperado("2029", "ce"))
+  expect_identical(primera_descarga(sig_mg(2027, "municipios"))$error, esperado("2027", "sig_mg"))
+  expect_identical(primera_descarga(sig_rnc(2027, "puente"))$error, esperado("2027", "sig_rnc"))
+  expect_identical(primera_descarga(sig_usyv(2028, "union"))$error, esperado("2028", "sig_usyv"))
+  expect_identical(primera_descarga(cndhf(2026, "estructura"))$error, esperado("2026", "cndhf"))
+  # Lo demas no cambia: ni los otros trimestres del año ni las otras ediciones
+  expect_match(primera_descarga(enoe(2026, "trim3"))$url, "enoe_2026_trim3")
+  expect_match(primera_descarga(enigh_ns(2024))$url, "enigh2024")
+  expect_match(primera_descarga(cpv_intercensal(2035, estado = "Colima"))$url, "/eic/2035/")
+
+  # bases_importinegi() no las lista, porque no se pueden descargar, y avisa
+  avisos <- testthat::capture_messages(bases <- bases_importinegi())
+  expect_length(avisos, 1)
+  expect_match(avisos, "enigh_ns() 2026 (desde la versi\u00f3n 99.1.0), enoe() 2026 trim4 (desde", fixed = TRUE)
+  expect_false(any(bases$proyecto == "enigh_ns" & bases$year == 2026))
+  expect_false(any(bases$proyecto == "enoe" & bases$year == 2026 & bases$base == "trim4"))
+  expect_true(any(bases$proyecto == "cpv_intercensal" & bases$year == 2035))
+  # Solo de los proyectos y los años que se consultan
+  expect_silent(bases_importinegi("cngmd"))
+  expect_silent(bases_importinegi("enigh_ns", 2024))
+  expect_message(bases_importinegi("enigh"), "enigh_ns() 2026", fixed = TRUE)
+})
+
+test_that("con la version que pide una edicion, se ofrece como las demas", {
+  tablas <- tablas_siguientes()
+  tablas$versiones <- versiones_de_prueba("1.0.0")
+  do.call(local_registro, tablas)
+  expect_silent(bases <- bases_importinegi())
+  expect_true(any(bases$proyecto == "enigh_ns" & bases$year == 2026))
+  expect_match(primera_descarga(enigh_ns(2026))$url, "enigh2026")
+  expect_match(primera_descarga(sig_mg(2027, "municipios"))$url, "MGN2027")
+})
+
+test_that("sig_mg() y cpv_*() distinguen la edicion y la base que piden otra version", {
+  actual <- registro_paquete()
+  ediciones <- agregar_filas(
+    actual$mg_ediciones, actual$mg_ediciones$year == 2025, version = "octubre", etiqueta = "", omision = ""
+  )
+  versiones <- data.frame(
+    funcion = c("sig_mg", "cpv_censo"), year = c(2025L, 2020L), detalle = c("octubre", "entorno"), version = "99.1.0"
+  )
+  antes <- primera_descarga(sig_mg(2025, "municipios"))
+  local_registro(mg_ediciones = ediciones, versiones = versiones)
+  # La que esta version no lee no cuenta: el año tiene una sola edicion
+  expect_identical(primera_descarga(sig_mg(2025, "municipios")), antes)
+  expect_match(
+    primera_descarga(sig_mg(2025, "municipios", version = "octubre"))$error,
+    "La edici\u00f3n 2025 (octubre) de sig_mg() necesita la versi\u00f3n 99.1.0", fixed = TRUE
+  )
+  expect_match(
+    primera_descarga(cpv_censo(2020, "entorno"))$error,
+    "La edici\u00f3n 2020 (entorno) de cpv_censo() necesita la versi\u00f3n 99.1.0", fixed = TRUE
+  )
+  expect_match(primera_descarga(cpv_censo(2020))$url, "/ccpv/2020/")
+})
+
+# Versiones ya instaladas -----------------------------------------------------------------
+
+test_that("lo que el registro agrega para un proyecto que esta version no conoce se ignora", {
+  antes <- bases_importinegi()
+  actual <- registro_paquete()
+  ajena <- function(tabla, columna) {
+    nueva <- actual[[tabla]][1, ]
+    nueva[[columna]] <- "proyecto_nuevo"
+    rbind(actual[[tabla]], nueva)
+  }
+  # Una capa que esta version no conoce, en una edicion que si tiene
+  capa_nueva <- function(tabla, year) {
+    agregar_filas(actual[[tabla]], match(year, actual[[tabla]]$year), capa = "capa_nueva")
+  }
+  local_registro(
+    archivos = ajena("archivos", "proyecto"), poblacion_bases = ajena("poblacion_bases", "programa"),
+    poblacion_tablas = ajena("poblacion_tablas", "programa"), enigh_tablas = ajena("enigh_tablas", "programa"),
+    gobierno_modulos = ajena("gobierno_modulos", "programa"), patrones = ajena("patrones", "clave"),
+    mg_capas = capa_nueva("mg_capas", 2025), rnc_capas = capa_nueva("rnc_capas", 2024),
+    usyv_capas = capa_nueva("usyv_capas", 2014),
+    versiones = data.frame(funcion = "proyecto_nuevo", year = 2027L, detalle = "", version = "99.1.0")
+  )
+  expect_silent(ahora <- bases_importinegi())
+  expect_identical(ahora, antes)
+  expect_match(primera_descarga(cpv_censo(2020))$url, "/ccpv/2020/")
+})
+
+test_that("una base que el registro agrega a un proyecto conocido se puede descargar", {
+  actual <- registro_paquete()
+  bases <- agregar_filas(
+    actual$poblacion_bases,
+    actual$poblacion_bases$programa == "censo" & actual$poblacion_bases$year == 2020 &
+      actual$poblacion_bases$base == "localidades",
+    base = "discapacidad", titulo = "Poblaci\u00f3n con discapacidad", reconoce = "\\bdiscapacidad\\b"
+  )
+  archivos <- actual$archivos[grepl("/ccpv/2020/microdatos/cl/", actual$archivos$ruta, fixed = TRUE), ]
+  archivos$titulo <- sub("^[^|]*", "Poblaci\u00f3n con discapacidad", archivos$titulo)
+  archivos$ruta <- gsub("CL_", "PD_", sub("/cl/", "/pd/", archivos$ruta, fixed = TRUE), fixed = TRUE)
+  local_registro(poblacion_bases = bases, archivos = rbind(actual$archivos, archivos))
+  fila <- bases_importinegi("cpv_censo", 2020)
+  fila <- fila[fila$base == "discapacidad", ]
+  expect_identical(nrow(fila), 1L)
+  expect_identical(fila$descripcion, "Poblaci\u00f3n con discapacidad")
+  expect_match(primera_descarga(cpv_censo(2020, "discapacidad", "Colima"))$url, "/pd/Censo2020_PD_col_csv[.]zip$")
+})

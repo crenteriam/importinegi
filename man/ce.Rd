@@ -4,7 +4,7 @@
 \alias{ce}
 \title{Censos Económicos (CE)}
 \usage{
-ce(year, estado = NULL, tabla = "resultados", nivel = NULL, scian = 2023)
+ce(year, estado = NULL, tabla = "resultados", nivel = NULL, scian = NULL)
 }
 \arguments{
 \item{year}{Año del censo en formato numérico. Es obligatorio. Los años disponibles son 2004, 2009, 2014, 2019 y 2024.}

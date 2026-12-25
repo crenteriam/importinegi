@@ -60,6 +60,8 @@ en_local <- identical(Sys.getenv("IMPORTINEGI_FIDELIDAD_LOCAL"), "true")
 
 Sys.setenv(NOT_CRAN = "true")
 suppressMessages(pkgload::load_all(".", quiet = TRUE, helpers = FALSE))
+# Usa la copia del registro que trae el paquete, no la publicada
+options(importinegi.registro = "paquete")
 interno <- function(nombre) get(nombre, envir = asNamespace("importinegi"))
 
 # Salida ------------------------------------------------------------------------
@@ -4422,7 +4424,7 @@ fidelidad_mapas_mg <- function(fichas) {
         faltan <- character()
         con_nacional <- FALSE
         if (edicion$via == "B") {
-          registro <- interno("mg_capas")
+          registro <- interno("registro_tabla")("mg_capas")
           registro <- registro[registro$year == edicion$year & registro$capa == capa, ]
           faltan <- strsplit(registro$faltan, " ", fixed = TRUE)[[1]]
           con_nacional <- !is.na(registro$bytes) && !capa %in% c("M", "FM", "E")

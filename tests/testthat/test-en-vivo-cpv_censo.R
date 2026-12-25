@@ -273,7 +273,8 @@ test_that("EN VIVO: los archivos por entidad de la muestra de 2020 se pueden des
   expect_true(all(lengths(metodos) == 3))
 
   # El archivo nacional sigue en el registro. Si el INEGI lo publica de nuevo en
-  # Deflate, esta prueba falla: entonces se quita de poblacion_zip_ilegibles()
+  # Deflate, esta prueba falla: entonces se quita de la columna
+  # `ilegible` de data-raw/poblacion_bases.csv
   registro <- registro_inegi()
   nacional <- registro_url(registro)[basename(registro_url(registro)) %in% poblacion_zip_ilegibles()]
   expect_length(nacional, 1)

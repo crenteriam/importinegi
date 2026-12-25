@@ -36,10 +36,10 @@ usyv_completo <- function() {
     "Las capas completas de Uso del Suelo y Vegetacion solo se leen con IMPORTINEGI_USYV_COMPLETO"
   )
   if (pedidas == "todas") {
-    return(usyv_productos$year)
+    return(usyv_series()$year)
   }
   series <- suppressWarnings(as.integer(strsplit(pedidas, ",", fixed = TRUE)[[1]]))
-  stopifnot(length(series) > 0, series %in% usyv_productos$year)
+  stopifnot(length(series) > 0, series %in% usyv_series()$year)
   series
 }
 
@@ -69,6 +69,7 @@ filas_usyv <- function(year, capa) {
 }
 
 test_that("las filas esperadas cubren las 62 capas del registro", {
+  usyv_capas <- registro_paquete()$usyv_capas
   esperadas <- vapply(seq_len(nrow(usyv_capas)), function(i) {
     filas_usyv(usyv_capas$year[i], usyv_capas$capa[i])
   }, integer(1))
@@ -219,6 +220,8 @@ revisar_usyv <- function(year, capa, resultado) {
 }
 
 test_that("en vivo: el registro de Uso del Suelo y Vegetaci\u00f3n coincide con el servicio y con el \u00edndice de cada producto", {
+  usyv_productos <- registro_paquete()$usyv_productos
+  usyv_capas <- registro_paquete()$usyv_capas
   en_vivo()
   memoria_borrar()
   productos <- suppressMessages(usyv_registro_productos())
@@ -232,6 +235,7 @@ test_that("en vivo: el registro de Uso del Suelo y Vegetaci\u00f3n coincide con 
 })
 
 test_that("en vivo: todas las capas declaran la proyecci\u00f3n que describe la ayuda", {
+  usyv_productos <- registro_paquete()$usyv_productos
   en_vivo()
   skip_if_not_installed("sf")
   textos <- character()

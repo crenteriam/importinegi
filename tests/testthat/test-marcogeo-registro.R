@@ -23,6 +23,7 @@ test_that("la consulta del servicio de productos es la de la coleccion del Marco
 })
 
 test_that("marcogeo_api_a_tabla() conserva solo las ediciones del Marco Geoestadistico en SHP", {
+  mg_productos <- registro_paquete()$mg_productos
   tabla <- marcogeo_api_a_tabla(productos_muestra())
   expect_named(tabla, c("clave", "titulo", "edicion", "escala", "ruta"))
   # Quedan fuera la carta en PDF y la capa del Marco Censal Agropecuario
@@ -123,6 +124,8 @@ test_that("marcogeo_registro_capas() sondea el archivo nacional y el de cada ent
 })
 
 test_that("los datos del Marco Geoestadistico que se distribuyen con el paquete son consistentes", {
+  mg_capas <- registro_paquete()$mg_capas
+  mg_productos <- registro_paquete()$mg_productos
   expect_named(mg_productos, c("clave", "titulo", "edicion", "escala", "ruta", "bytes"))
   # 26 productos el 27 de noviembre de 2026; el INEGI agrega uno o dos por año
   expect_gte(nrow(mg_productos), 26L)
@@ -166,6 +169,8 @@ test_that("los datos del Marco Geoestadistico que se distribuyen con el paquete 
 
 test_that("los CSV de data-raw coinciden con los datos internos", {
   # data-raw no se incluye en el paquete construido
+  mg_capas <- registro_paquete()$mg_capas
+  mg_productos <- registro_paquete()$mg_productos
   productos <- test_path("..", "..", "data-raw", "marcogeo_productos.csv")
   capas <- test_path("..", "..", "data-raw", "marcogeo_capas.csv")
   skip_if_not(file.exists(productos) && file.exists(capas), "data-raw no esta disponible")

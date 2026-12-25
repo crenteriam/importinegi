@@ -1,11 +1,11 @@
 # Registro de Uso del Suelo y Vegetacion ------------------------------------------
 #
-# Estas funciones arman los dos objetos internos que usa sig_usyv():
+# Estas funciones arman las dos tablas del registro que usa sig_usyv():
 #
 #   usyv_productos  Series: clave, titulo, serie, año base (`year`), edicion del
 #                   catalogo del INEGI, formato, ruta y bytes. Salen del servicio
-#                   de productos del INEGI, salvo el año base, que sale de
-#                   usyv_series().
+#                   de productos del INEGI, salvo el año base, que se anota a mano
+#                   (ver usyv_series()).
 #   usyv_capas      Capas de cada serie: una fila por año y capa, con el nombre
 #                   de su archivo en el zip (`archivo`, sin extension), el tamaño
 #                   de su descarga (`bytes`, la suma de sus archivos comprimidos)
@@ -94,7 +94,8 @@ usyv_serie_titulo <- function(titulo) {
 # Convierte la lista de productos del servicio en una tabla con los de las
 # series, en shapefile. Quedan fuera los mapas municipales, que son imagenes, y
 # la vegetacion primaria a escala 1:1 000 000, que no pertenece a una serie.
-usyv_api_a_tabla <- function(mapas) {
+# `series` da el año base de cada serie; el de una que no esta queda en NA.
+usyv_api_a_tabla <- function(mapas, series = usyv_series()) {
   filas <- lapply(mapas, function(mapa) {
     titulo <- mapa$titulo %||% ""
     serie <- usyv_serie_titulo(titulo)
@@ -108,7 +109,7 @@ usyv_api_a_tabla <- function(mapas) {
           clave = as.character(mapa$key %||% NA),
           titulo = titulo,
           serie = serie,
-          year = usyv_series()$year[match(serie, usyv_series()$serie)],
+          year = series$year[match(serie, series$serie)],
           edicion = suppressWarnings(as.integer(mapa$edicion %||% NA)),
           formato = "shp",
           ruta = ruta,
@@ -134,8 +135,8 @@ usyv_api_a_tabla <- function(mapas) {
 # se le pregunta al servidor. El del servicio viene redondeado y, en la serie II,
 # mal: dice 13.82 MB y el archivo pesa 319.39. `bytes` queda en NA si la
 # direccion de un producto no responde con un zip.
-usyv_registro_productos <- function(silencioso = FALSE) {
-  tabla <- usyv_api_a_tabla(usyv_api_mapas())
+usyv_registro_productos <- function(silencioso = FALSE, series = usyv_series()) {
+  tabla <- usyv_api_a_tabla(usyv_api_mapas(), series)
   tabla <- tabla[!tabla$clave %in% usyv_excluidos(), ]
   rownames(tabla) <- NULL
   if (!silencioso) {

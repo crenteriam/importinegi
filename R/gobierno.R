@@ -12,8 +12,9 @@
 #
 # Lo que cambia de un censo a otro esta en tres funciones: gobierno_programas()
 # (siglas de los archivos y primera edicion con indice y diccionario en forma
-# de tabla), gobierno_modulos() y gobierno_claves() (claves geograficas). Las
-# demas reciben el censo en `programa`.
+# de tabla), gobierno_modulos() (los modulos y su titulo, del registro) y
+# gobierno_claves() (claves geograficas). Las demas reciben el censo en
+# `programa`.
 
 # Programas, modulos y temas ----------------------------------------------------
 
@@ -44,44 +45,29 @@ gobierno_dato <- function(programa, dato) {
   programas[[dato]][fila]
 }
 
-# Modulos de un censo. `patron` reconoce el modulo en el titulo que le da el
-# INEGI, ya normalizado (minusculas, sin acentos y sin la numeracion inicial):
-# los titulos cambian de redaccion entre ediciones ("1. Ayuntamiento",
-# "Ayuntamientos y alcaldias").
+# Modulos de un censo, en su orden, del registro (gobierno_modulos.csv, en
+# data-raw). `patron` reconoce el modulo en el titulo que le da el INEGI, ya
+# normalizado (minusculas, sin acentos y sin la numeracion inicial). Los titulos
+# cambian de redaccion entre ediciones:
+#
+#   - CNGMD: "1. Ayuntamiento", "Ayuntamientos y alcaldias".
+#   - CNDHF, segundo modulo: "Ejercicio de la funcion en materia de proteccion
+#     de derechos humanos" (2017 a 2019), "Proteccion de derechos humanos"
+#     (2020) y "Capacitacion, difusion, defensa y proteccion de los derechos
+#     humanos" (desde 2021).
+#   - CNTAIPPDPF: hasta 2019 terminan con el nombre del instituto, y el tercero
+#     se escribe con articulo o sin el ("Informacion de sujetos obligados",
+#     "Informacion de los sujetos obligados"). El cuarto solo existe en 2023: el
+#     registro de datos estadisticos de los sujetos obligados, que el INEGI
+#     publica como un tema aparte.
 gobierno_modulos <- function(programa) {
-  switch(
-    programa,
-    cngmd = data.frame(
-      modulo = c("ayuntamiento", "administracion", "catastro", "territorio", "seguridad",
-                 "proteccion_civil", "justicia", "agua", "residuos"),
-      patron = c("^ayuntamiento", "^administracion publica", "^catastro",
-                 "^planeacion y gestion territorial", "^seguridad publica", "^proteccion civil",
-                 "^justicia", "^agua potable", "^residuos solidos"),
-      stringsAsFactors = FALSE
-    ),
-    # El segundo modulo cambio de titulo: "Ejercicio de la funcion en materia
-    # de proteccion de derechos humanos" (2017 a 2019), "Proteccion de derechos
-    # humanos" (2020) y "Capacitacion, difusion, defensa y proteccion de los
-    # derechos humanos" (desde 2021).
-    cndhf = data.frame(
-      modulo = c("estructura", "proteccion"),
-      patron = c("^estructura organizacional y recursos",
-                 "^(ejercicio de la funcion|proteccion de derechos humanos|capacitacion)"),
-      stringsAsFactors = FALSE
-    ),
-    # Hasta 2019 los titulos de los modulos terminan con el nombre del
-    # instituto, y el tercero se escribe con o sin articulo ("Informacion de
-    # sujetos obligados", "Informacion de los sujetos obligados"). El cuarto
-    # solo existe en 2023: el registro de datos estadisticos de los sujetos
-    # obligados, que el INEGI publica como un tema aparte.
-    cntaippdpf = data.frame(
-      modulo = c("estructura", "garantia", "sujetos", "registro"),
-      patron = c("^estructura organizacional y recursos", "^garantia del acceso",
-                 "^informacion de (los )?sujetos obligados", "^registro de datos estadisticos"),
-      stringsAsFactors = FALSE
-    ),
+  modulos <- registro_tabla("gobierno_modulos")
+  if (!programa %in% modulos$programa) {
     detener("No se reconoce el censo de gobierno \"", programa, "\".")
-  )
+  }
+  modulos <- modulos[modulos$programa == programa, c("modulo", "patron")]
+  rownames(modulos) <- NULL
+  modulos
 }
 
 # Nombre del archivo de un tema sin lo que no lo distingue: el prefijo
@@ -140,7 +126,7 @@ gobierno_temas <- function(programa, year = NULL) {
     url = registro_url(filas),
     stringsAsFactors = FALSE
   )
-  temas <- temas[!is.na(temas$modulo), ]
+  temas <- temas[!is.na(temas$modulo) & registro_se_lee(programa, temas$year), ]
   grupo <- paste(temas$year, temas$modulo)
   temas <- temas[temas$formato == "csv" | !grupo %in% grupo[temas$formato == "csv"], ]
   temas <- temas[order(temas$year, match(temas$modulo, modulos$modulo), temas$base, method = "radix"), ]
@@ -182,7 +168,8 @@ gobierno_validar_year <- function(programa, year) {
     detener("`year = ", comillas(year), "` no es un a\u00f1o. ", disponibles)
   }
   if (!numero %in% propios) {
-    detener("`year = ", numero, "` no est\u00e1 disponible. ", disponibles)
+    registro_exigir_version(programa, numero)
+    detener("`year = ", numero, "` no est\u00e1 disponible. ", disponibles, registro_sello())
   }
   numero
 }

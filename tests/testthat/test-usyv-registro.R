@@ -58,6 +58,7 @@ test_that("usyv_api_pagina() valida la respuesta del servicio", {
 })
 
 test_that("usyv_serie_titulo() reconoce el n\u00famero de la serie", {
+  usyv_productos <- registro_paquete()$usyv_productos
   expect_identical(usyv_serie_titulo(usyv_productos$titulo[1]), "I")
   expect_identical(vapply(usyv_productos$titulo, usyv_serie_titulo, character(1), USE.NAMES = FALSE), usyv_productos$serie)
   expect_identical(usyv_serie_titulo("Escala 1:250 000. SERIE IX (Capa Uni\u00f3n)"), "IX")
@@ -67,6 +68,7 @@ test_that("usyv_serie_titulo() reconoce el n\u00famero de la serie", {
 })
 
 test_that("usyv_api_a_tabla() conserva solo los productos de las series", {
+  usyv_productos <- registro_paquete()$usyv_productos
   tabla <- usyv_api_a_tabla(productos_usyv())
   expect_named(tabla, c("clave", "titulo", "serie", "year", "edicion", "formato", "ruta"))
   # De la serie VI hay dos productos. Quedan fuera los mapas municipales y la
@@ -99,6 +101,7 @@ test_that("usyv_api_a_tabla() tolera productos incompletos, series nuevas y list
 })
 
 test_that("usyv_registro_productos() deja un producto por serie, con su tama\u00f1o exacto", {
+  usyv_productos <- registro_paquete()$usyv_productos
   servidor <- registro_usyv_local()
   expect_message(
     tabla <- usyv_registro_productos(), "Series de Uso del Suelo y Vegetaci\u00f3n en el servicio del INEGI: 8"
@@ -112,6 +115,7 @@ test_that("usyv_registro_productos() deja un producto por serie, con su tama\u00
 })
 
 test_that("usyv_nombre_capa() reconoce los nombres de archivo del INEGI", {
+  usyv_capas <- registro_paquete()$usyv_capas
   # Todos los del registro
   expect_identical(vapply(usyv_capas$archivo, usyv_nombre_capa, character(1), USE.NAMES = FALSE), usyv_capas$capa)
   # La "a" cambia de significado
@@ -127,6 +131,8 @@ test_that("usyv_nombre_capa() reconoce los nombres de archivo del INEGI", {
 })
 
 test_that("usyv_registro_capas() lee las capas de cada serie en el \u00edndice de su zip", {
+  usyv_productos <- registro_paquete()$usyv_productos
+  usyv_capas <- registro_paquete()$usyv_capas
   servidor <- registro_usyv_local()
   local_mocked_bindings(zip_tamano_cola = function() 900)
   antes <- descargas_sig(servidor)
@@ -170,6 +176,7 @@ test_that("usyv_registro_capas() lee las capas de cada serie en el \u00edndice d
 })
 
 test_that("usyv_registro_capas() da lo mismo si el servidor no atiende las solicitudes parciales", {
+  usyv_productos <- registro_paquete()$usyv_productos
   servidor <- registro_usyv_local()
   productos <- usyv_productos[usyv_productos$year %in% c(1985, 2014), ]
   con_rango <- usyv_registro_capas(productos, silencioso = TRUE)
@@ -184,6 +191,8 @@ test_that("usyv_registro_capas() da lo mismo si el servidor no atiende las solic
 })
 
 test_that("los datos de Uso del Suelo y Vegetaci\u00f3n que se distribuyen con el paquete son consistentes", {
+  usyv_productos <- registro_paquete()$usyv_productos
+  usyv_capas <- registro_paquete()$usyv_capas
   expect_named(usyv_productos, c("clave", "titulo", "serie", "year", "edicion", "formato", "ruta", "bytes"))
   expect_false(anyNA(usyv_productos))
   expect_identical(anyDuplicated(usyv_productos$clave), 0L)
@@ -208,6 +217,8 @@ test_that("los datos de Uso del Suelo y Vegetaci\u00f3n que se distribuyen con e
 })
 
 test_that("el registro tiene el tama\u00f1o de cada capa", {
+  usyv_productos <- registro_paquete()$usyv_productos
+  usyv_capas <- registro_paquete()$usyv_capas
   expect_false(anyNA(usyv_capas))
   expect_true(all(usyv_capas$bytes > 0 & usyv_capas$bytes_sin_comprimir >= usyv_capas$bytes))
   # Las capas de una serie suman menos que su producto
@@ -232,6 +243,8 @@ test_that("el registro tiene el tama\u00f1o de cada capa", {
 })
 
 test_that("los CSV de data-raw coinciden con los datos internos de Uso del Suelo y Vegetaci\u00f3n", {
+  usyv_productos <- registro_paquete()$usyv_productos
+  usyv_capas <- registro_paquete()$usyv_capas
   # data-raw no se incluye en el paquete construido
   productos <- test_path("..", "..", "data-raw", "usyv_productos.csv")
   capas <- test_path("..", "..", "data-raw", "usyv_capas.csv")

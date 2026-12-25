@@ -237,6 +237,8 @@ preparar <- function() {
     suppressWarnings(Sys.setlocale("LC_ALL", pedida))
   }
   suppressMessages(pkgload::load_all(".", quiet = TRUE, helpers = FALSE))
+  # Usa la copia del registro que trae el paquete, no la publicada
+  options(importinegi.registro = "paquete")
   sys.source(file.path("tests", "testthat", "helper-muestras.R"), envir = globalenv())
   invisible(pedida)
 }

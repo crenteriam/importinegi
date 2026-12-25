@@ -13,6 +13,7 @@ aviso_rnc <- paste(
 # Ediciones y capas ---------------------------------------------------------------------
 
 test_that("el registro tiene las 13 ediciones de la Red Nacional de Caminos y sus capas", {
+  rnc_capas <- registro_paquete()$rnc_capas
   ediciones <- rnc_ediciones()
   expect_identical(ediciones$year, 2014:2026)
   expect_identical(ediciones$formato, rep(c("shp", "gpkg"), c(11L, 2L)))
@@ -500,6 +501,7 @@ test_that("una copia da\u00f1ada no se conserva", {
 # Avisos de tamaño ---------------------------------------------------------------------------
 
 test_that("avisa antes de las descargas de mas de 50 MB", {
+  rnc_capas <- registro_paquete()$rnc_capas
   servidor <- rnc_local()
   # La red vial de 2024 pesa 591 MB; las uniones, 54 MB
   mensajes <- mensajes_rnc(2024, "red_vial")

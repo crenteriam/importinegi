@@ -85,7 +85,7 @@
 #' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, los censos disponibles y cuánto pesan. \code{\link{catalogo_inegi}} para la documentación de los censos en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-economicos")} explica la función con ejemplos.
 #' @export
 
-ce <- function(year, estado = NULL, tabla = "resultados", nivel = NULL, scian = 2023) {
+ce <- function(year, estado = NULL, tabla = "resultados", nivel = NULL, scian = NULL) {
   if (missing(year)) {
     year <- NULL
   }
@@ -127,10 +127,27 @@ ce <- function(year, estado = NULL, tabla = "resultados", nivel = NULL, scian = 
 # R/utils-zip-remoto.R, y se conserva durante la sesion: pedir otro `nivel` del
 # mismo archivo no repite la descarga.
 
-# Ediciones de los datos abiertos y el clasificador de actividades que usa cada
-# una. La primera es la que se descarga por omision.
+# Ediciones de los datos abiertos, del registro (ce_ediciones.csv, en data-raw):
+# el clasificador de actividades que usa cada una; los censos en los que es la
+# edicion que se descarga por omision (`omision`, separados por espacios), y la
+# expresion regular que reconoce sus archivos y lee de su nombre el censo
+# (`year`) y la entidad. La mas reciente va primero.
+#
+# Cuando el INEGI publica una edicion nueva, los censos que ya estaban conservan
+# la suya por omision: una llamada que funcionaba no cambia de resultado (regla
+# D-13).
 ce_ediciones <- function() {
-  data.frame(edicion = c(2024L, 2019L), scian = c(2023L, 2018L))
+  ediciones <- registro_tabla("ce_ediciones")
+  ediciones <- ediciones[registro_se_lee("ce", ediciones$edicion), , drop = FALSE]
+  ediciones[order(-ediciones$edicion), , drop = FALSE]
+}
+
+# Clasificador de la edicion que se descarga por omision en cada censo.
+ce_scian_omision <- function(year, ediciones = ce_ediciones()) {
+  de_omision <- strsplit(ediciones$omision, " ", fixed = TRUE)
+  vapply(as.character(year), function(censo) {
+    ediciones$scian[vapply(de_omision, function(censos) censo %in% censos, logical(1))][1]
+  }, integer(1), USE.NAMES = FALSE)
 }
 
 # Valores de `tabla`. El primero es el que se descarga por omision.
@@ -160,29 +177,30 @@ ce_identificacion <- function() {
 # censo, clasificador y entidad ("00" es el archivo nacional). El año del censo
 # y la entidad se leen del nombre del archivo ("conjunto_de_datos_ce_ags_2024"
 # o "ce2014_ags"), porque el servicio del INEGI registra el año de los datos,
-# que es el anterior.
+# que es el anterior. De cada censo va primero la edicion que se descarga por
+# omision.
 ce_archivos <- function() {
   registro <- registro_inegi()
   filas <- registro[registro$proyecto %in% "ce" & registro$formato %in% "csv", , drop = FALSE]
-  nombre <- basename(as.character(filas$ruta))
-  vigente <- "^conjunto_de_datos_ce_([a-z]+)_([0-9]{4})$"
-  anterior <- "^ce([0-9]{4})_([a-z]+)$"
-  es_vigente <- grepl(vigente, nombre)
-  entidad <- ifelse(es_vigente, sub(vigente, "\\1", nombre), sub(anterior, "\\2", nombre))
-  censo <- ifelse(es_vigente, sub(vigente, "\\2", nombre), sub(anterior, "\\1", nombre))
   ediciones <- ce_ediciones()
   estados <- inegi_estados()
-  archivos <- data.frame(
-    year = suppressWarnings(as.integer(censo)),
-    edicion = as.integer(filas$edicion),
-    scian = ediciones$scian[match(filas$edicion, ediciones$edicion)],
-    clave = estados$clave[match(sub("^nac$", "nal", entidad), estados$abreviatura)],
-    url = registro_url(filas),
-    bytes = filas$bytes,
-    stringsAsFactors = FALSE
-  )
-  archivos <- archivos[!is.na(archivos$year) & !is.na(archivos$scian) & !is.na(archivos$clave), , drop = FALSE]
-  archivos <- archivos[order(archivos$year, match(archivos$scian, ediciones$scian), archivos$clave), , drop = FALSE]
+  archivos <- do.call(rbind, lapply(seq_len(nrow(ediciones)), function(i) {
+    propias <- filas[filas$edicion %in% ediciones$edicion[i], , drop = FALSE]
+    partes <- registro_partes(basename(as.character(propias$ruta)), ediciones$archivo[i])
+    data.frame(
+      year = as.integer(partes$year),
+      edicion = as.integer(propias$edicion),
+      scian = rep(ediciones$scian[i], nrow(propias)),
+      clave = estados$clave[match(sub("^nac$", "nal", partes$entidad), estados$abreviatura)],
+      url = registro_url(propias),
+      bytes = propias$bytes,
+      stringsAsFactors = FALSE
+    )
+  }))
+  archivos <- archivos[!is.na(archivos$year) & !is.na(archivos$clave), , drop = FALSE]
+  otra <- archivos$scian != ce_scian_omision(archivos$year, ediciones)
+  orden <- order(archivos$year, otra, match(archivos$scian, ediciones$scian), archivos$clave)
+  archivos <- archivos[orden, , drop = FALSE]
   archivos <- archivos[!duplicated(archivos[c("year", "scian", "clave")]), , drop = FALSE]
   rownames(archivos) <- NULL
   archivos
@@ -328,9 +346,13 @@ ce_validar_nivel <- function(nivel, claves) {
   limpio
 }
 
-# El clasificador se acepta como numero o como texto ("2018", "SCIAN 2018").
-ce_validar_scian <- function(scian) {
+# El clasificador se acepta como numero o como texto ("2018", "SCIAN 2018"). Sin
+# `scian`, el de la edicion que el registro señala para ese censo.
+ce_validar_scian <- function(scian, year = NULL) {
   ediciones <- ce_ediciones()
+  if (is.null(scian) && !is.null(year)) {
+    return(ce_scian_omision(year, ediciones))
+  }
   opciones <- paste0(
     "Opciones: ", paste0(ediciones$scian, " (edici\u00f3n de ", ediciones$edicion, ")", collapse = " y "), "."
   )
@@ -606,7 +628,7 @@ ce_obtener <- function(year, estado, tabla, nivel, scian) {
   claves <- ce_claves(estado)
   tabla <- ce_validar_tabla(tabla)
   nivel <- ce_validar_nivel(nivel, if (tabla == "resultados") claves)
-  propios <- ce_elegir(archivos, year, ce_validar_scian(scian))
+  propios <- ce_elegir(archivos, year, ce_validar_scian(scian, year))
   if (tabla != "resultados") {
     return(ce_documentacion(propios, tabla))
   }

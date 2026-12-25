@@ -146,6 +146,8 @@ shp_en_vivo <- function() {
 }
 
 test_that("en vivo: el registro de la Red Nacional de Caminos coincide con el indice de cada producto", {
+  rnc_capas <- registro_paquete()$rnc_capas
+  rnc_productos <- registro_paquete()$rnc_productos
   en_vivo()
   memoria_borrar()
   # No descarga ningun producto: de cada uno lee solo su indice

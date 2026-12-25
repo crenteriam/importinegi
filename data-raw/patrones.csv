@@ -1,0 +1,3 @@
+"clave","patron"
+"enoe_archivo","^/programas/enoe/15ymas/microdatos/[a-z_]*(?<year>[0-9]{4})_?trim(?<trimestre>[1-4])$"
+"enoe_direccion","/contenidos/programas/enoe/15ymas/microdatos/enoe_{year}_trim{trimestre}_dbf.zip"

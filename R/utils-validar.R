@@ -37,7 +37,9 @@ validar_escalar <- function(valor, argumento) {
 # (texto, decimales, TRUE) o no esta disponible. `nota` es un texto que se
 # agrega al tercero, o una funcion que lo arma con el año ya leido. `cierre`
 # es una frase que se agrega al final de los tres (por ejemplo, donde se
-# consultan los periodos de cada año).
+# consultan los periodos de cada año). El tercero termina con la fecha del
+# registro consultado; si el año existe, pero esta version no lo lee, el error
+# lo dice (ver registro_exigir_version()).
 validar_year <- function(year, propios, funcion, nota = "", cierre = "") {
   propios <- sort(unique(propios))
   disponibles <- paste0("A\u00f1os disponibles en ", funcion, "(): ", enumerar(propios), ".", cierre)
@@ -49,10 +51,11 @@ validar_year <- function(year, propios, funcion, nota = "", cierre = "") {
     detener("`year = ", comillas(year), "` no es un a\u00f1o. ", disponibles)
   }
   if (!numero %in% propios) {
+    registro_exigir_version(funcion, numero)
     if (is.function(nota)) {
       nota <- nota(numero)
     }
-    detener("`year = ", numero, "` no est\u00e1 disponible. ", nota, disponibles)
+    detener("`year = ", numero, "` no est\u00e1 disponible. ", nota, disponibles, registro_sello())
   }
   numero
 }

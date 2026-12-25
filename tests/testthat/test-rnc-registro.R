@@ -38,6 +38,7 @@ test_that("la consulta del servicio de productos es la del programa de la Red Na
 })
 
 test_that("rnc_api_a_tabla() conserva solo las ediciones de la Red Nacional de Caminos", {
+  rnc_productos <- registro_paquete()$rnc_productos
   tabla <- rnc_api_a_tabla(productos_rnc())
   expect_named(tabla, c("clave", "titulo", "edicion", "formato", "ruta"))
   # Quedan fuera los conjuntos de Carreteras y Vialidades Urbanas de 2008 y 2011
@@ -145,6 +146,8 @@ test_that("rnc_registro_capas() da lo mismo si el servidor no atiende las solici
 })
 
 test_that("los datos de la Red Nacional de Caminos que se distribuyen con el paquete son consistentes", {
+  rnc_capas <- registro_paquete()$rnc_capas
+  rnc_productos <- registro_paquete()$rnc_productos
   expect_named(rnc_productos, c("clave", "titulo", "edicion", "formato", "ruta", "bytes"))
   # 13 ediciones el 18 de diciembre de 2026; el INEGI agrega una cada diciembre
   expect_gte(nrow(rnc_productos), 13L)
@@ -185,6 +188,8 @@ test_that("los datos de la Red Nacional de Caminos que se distribuyen con el paq
 
 test_that("los CSV de data-raw coinciden con los datos internos de la Red Nacional de Caminos", {
   # data-raw no se incluye en el paquete construido
+  rnc_capas <- registro_paquete()$rnc_capas
+  rnc_productos <- registro_paquete()$rnc_productos
   productos <- test_path("..", "..", "data-raw", "rnc_productos.csv")
   capas <- test_path("..", "..", "data-raw", "rnc_capas.csv")
   skip_if_not(file.exists(productos) && file.exists(capas), "data-raw no esta disponible")

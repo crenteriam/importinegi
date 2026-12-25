@@ -112,7 +112,7 @@ test_that("cpv_conteo() descarga Aguascalientes por omision en la muestra y lo a
 
 test_that("cpv_conteo() devuelve varias tablas de la muestra en una lista, con una descarga por entidad", {
   servidor <- censo_local()
-  withr::local_options(importinegi.registro = registro_reducido("conteo", 1995L, "muestra", c("01", "06")))
+  withr::local_options(importinegi.registro_archivos = registro_reducido("conteo", 1995L, "muestra", c("01", "06")))
   mensajes <- testthat::capture_messages(
     tablas <- cpv_conteo(1995, "muestra", estado = c("ags", "Colima"), tabla = c("migrantes", "personas"))
   )
@@ -137,7 +137,7 @@ test_that("cpv_conteo() devuelve varias tablas de la muestra en una lista, con u
 
 test_that("cpv_conteo() combina las entidades de la muestra con estado = \"nacional\"", {
   servidor <- censo_local()
-  withr::local_options(importinegi.registro = registro_reducido("conteo", 1995L, "muestra", c("01", "06")))
+  withr::local_options(importinegi.registro_archivos = registro_reducido("conteo", 1995L, "muestra", c("01", "06")))
   mensajes <- testthat::capture_messages(nacional <- cpv_conteo(1995, "muestra", estado = "nacional"))
   # Sin `tabla`, primero el aviso de la tabla que se descarga
   expect_match(mensajes[1], "No indicaste `tabla`: se descarga \"personas\"\\. Otras tablas de la base \"muestra\" de 1995: \"migrantes\"\\.")

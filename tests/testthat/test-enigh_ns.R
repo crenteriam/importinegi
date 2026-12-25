@@ -102,28 +102,28 @@ test_that("enigh_ns() valida el a\u00f1o y remite a las otras series", {
   # Un año sin levantamiento, sin mas explicacion
   expect_error(
     enigh_ns(2017),
-    "`year = 2017` no est\u00e1 disponible\\. A\u00f1os disponibles en enigh_ns\\(\\): 2016, 2018, 2020, 2022, 2024\\.$"
+    "`year = 2017` no est\u00e1 disponible\\. A\u00f1os disponibles en enigh_ns\\(\\): 2016, 2018, 2020, 2022, 2024\\. Registro consultado: [0-9-]{10}\\.$"
   )
-  expect_error(enigh_ns(2026), "2024\\.$")
+  expect_error(enigh_ns(2026), "2024\\. Registro consultado: [0-9-]{10}\\.$")
   # Una edicion de las otras series
   expect_error(
     enigh_ns(2014),
-    "2024\\. La Nueva serie empieza en 2016: la edici\u00f3n 2014 est\u00e1 en la Nueva construcci\u00f3n y en la serie tradicional, que se descargan con enigh_nc\\(\\) y enigh_tradicional\\(\\)\\.$"
+    "2024\\. La Nueva serie empieza en 2016: la edici\u00f3n 2014 est\u00e1 en la Nueva construcci\u00f3n y en la serie tradicional, que se descargan con enigh_nc\\(\\) y enigh_tradicional\\(\\)\\. Registro consultado: [0-9-]{10}\\.$"
   )
   expect_error(
     enigh_ns(2006),
-    "La Nueva serie empieza en 2016: la edici\u00f3n 2006 est\u00e1 en la serie tradicional, que se descarga con enigh_tradicional\\(\\)\\.$"
+    "La Nueva serie empieza en 2016: la edici\u00f3n 2006 est\u00e1 en la serie tradicional, que se descarga con enigh_tradicional\\(\\)\\. Registro consultado: [0-9-]{10}\\.$"
   )
   expect_error(
     enigh_ns(2015),
-    "La Nueva serie empieza en 2016: las ediciones anteriores se descargan con enigh_nc\\(\\) y enigh_tradicional\\(\\)\\.$"
+    "La Nueva serie empieza en 2016: las ediciones anteriores se descargan con enigh_nc\\(\\) y enigh_tradicional\\(\\)\\. Registro consultado: [0-9-]{10}\\.$"
   )
   # El año tambien se acepta como texto
   expect_identical(enigh_validar_year("enigh_ns", "2024"), 2024L)
 })
 
 test_that("las otras dos funciones de la ENIGH remiten a enigh_ns() desde 2016", {
-  nota <- "Desde 2016 el INEGI publica la ENIGH como Nueva serie, que se descarga con enigh_ns\\(\\)\\.$"
+  nota <- "Desde 2016 el INEGI publica la ENIGH como Nueva serie, que se descarga con enigh_ns\\(\\)\\. Registro consultado: [0-9-]{10}\\.$"
   expect_error(enigh_nc(2016), nota)
   expect_error(enigh_nc(2024), nota)
   expect_error(enigh_tradicional(2016), nota)
@@ -563,13 +563,13 @@ test_that("enigh_ns() explica cuando el archivo no trae la tabla o no existe", {
 })
 
 test_that("una tabla cuyo archivo falta en el registro deja de ofrecerse", {
-  registro <- registro_archivos
+  registro <- registro_paquete()$archivos
   falta <- registro$proyecto == "enigh_ns" & registro$edicion == 2024 & registro$formato == "dbf" &
     grepl("_ns_concentradohogar$", registro$ruta)
   expect_identical(sum(falta), 1L)
   recortado <- registro[!falta, ]
   attr(recortado, "generado") <- registro_generado()
-  withr::local_options(importinegi.registro = recortado, importinegi.base = "http://127.0.0.1:9")
+  withr::local_options(importinegi.registro_archivos = recortado, importinegi.base = "http://127.0.0.1:9")
   archivos <- enigh_archivos("enigh_ns", 2024)
   expect_false("concentrado" %in% archivos$tabla)
   expect_identical(nrow(archivos), 16L)
@@ -580,7 +580,7 @@ test_that("una tabla cuyo archivo falta en el registro deja de ofrecerse", {
 })
 
 test_that("bases_importinegi() lista las cinco ediciones de la Nueva serie de la ENIGH", {
-  withr::local_options(importinegi.registro = NULL)
+  withr::local_options(importinegi.registro_archivos = NULL)
   ediciones <- bases_importinegi("enigh_ns")
   expect_identical(nrow(ediciones), 5L)
   expect_identical(ediciones$year, ediciones_ns)

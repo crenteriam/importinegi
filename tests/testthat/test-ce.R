@@ -69,10 +69,14 @@ test_that("ce() valida el clasificador y que el censo est\u00e9 en esa edici\u00
   expect_error(ce(2014, scian = 2013), "2023 (edici\u00f3n de 2024) y 2018 (edici\u00f3n de 2019)", fixed = TRUE)
   # El año de la edicion en lugar del clasificador
   expect_error(ce(2014, scian = 2019), "La edici\u00f3n de 2019 usa el SCIAN 2018", fixed = TRUE)
-  expect_error(ce(2014, scian = NULL), "`scian` debe ser el a\u00f1o del clasificador")
+  expect_error(ce(2014, scian = NA), "`scian` debe ser el a\u00f1o del clasificador")
   expect_error(ce(2014, scian = c(2018, 2023)), "un solo valor")
   for (escrito in list(2018, 2018L, "2018", "SCIAN 2018", "scian2018")) {
     expect_identical(ce_validar_scian(escrito), 2018L)
+  }
+  # Sin `scian`, la edicion que el registro señala para cada censo
+  for (censo in c(2004, 2009, 2014, 2019, 2024)) {
+    expect_identical(ce_validar_scian(NULL, censo), 2023L)
   }
 })
 

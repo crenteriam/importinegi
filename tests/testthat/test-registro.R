@@ -240,7 +240,7 @@ test_that("la lista de proyectos del paquete tiene el formato esperado", {
   expect_identical(proyectos$pagina[startsWith(proyectos$pagina, "/")], "/investigacion/etoe")
   expect_identical(proyectos$proyecto[startsWith(proyectos$pagina, "/")], "etoe")
   # Cada proyecto de la lista esta en el registro del paquete
-  expect_setequal(unique(registro_archivos$proyecto), unique(proyectos$proyecto))
+  expect_setequal(unique(registro_paquete()$archivos$proyecto), unique(proyectos$proyecto))
 })
 
 test_that("registro_construir() consulta los tipos de documento de cada proyecto", {

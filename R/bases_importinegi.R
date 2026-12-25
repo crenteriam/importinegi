@@ -98,6 +98,7 @@ bases_importinegi <- function(proyecto = NULL, year = NULL) {
     # Los años de cada proyecto salen de la tabla completa, que solo se arma aqui
     message(bases_sin_resultados(bases_tabla(), pedidos))
   }
+  registro_avisar_versiones(pedidos %||% proyectos, years)
   rownames(tabla) <- NULL
   attr(tabla, "registro") <- registro_generado()
   tabla
@@ -202,7 +203,7 @@ bases_tabla <- function(pedidos = NULL, years = NULL) {
       year = bases$year[i],
       modulo = NA_character_,
       base = bases$base[i],
-      descripcion = poblacion_titulo_base(bases$programa[i], bases$year[i], bases$base[i]),
+      descripcion = bases$titulo[i],
       # Las bases de una sola tabla no tienen tablas que elegir
       tablas = if (length(tablas) > 0) paste(tablas, collapse = ", ") else NA_character_,
       cobertura = if (all(nacional)) "nacional" else if (any(nacional)) "nacional y por entidad" else "por entidad",

@@ -129,18 +129,30 @@ enoe_orden <- function(nombres) {
 
 # Trimestres del registro ------------------------------------------------------
 
+# Expresiones de la ENOE en el registro (patrones.csv, en data-raw): "archivo"
+# reconoce la ruta de un trimestre y lee de ella el año y el trimestre;
+# "direccion" es la de un trimestre que todavia no esta en el registro. El INEGI
+# cambio los nombres de sus archivos en 2020 y en 2023.
+enoe_patron <- function(uso) {
+  patrones <- registro_tabla("patrones")
+  patrones$patron[patrones$clave == paste0("enoe_", uso)]
+}
+
 # Trimestres de la ENOE en el registro de archivos del paquete, del primero al
 # ultimo. El año y el trimestre se leen de la ruta del archivo ("2005trim1",
 # "enoe_n_2020_trim3", "enoe_2023_trim1") y la edicion, del titulo que le da el
 # INEGI: de 2020-T3 a 2022-T4 es la ENOE Nueva Edicion (ENOE_N).
 enoe_trimestres <- function() {
   registro <- registro_inegi()
-  patron <- "^/programas/enoe/15ymas/microdatos/[a-z_]*([0-9]{4})_?trim([1-4])$"
-  propias <- registro$proyecto %in% "enoe" & registro$formato %in% "dbf" & grepl(patron, registro$ruta)
-  filas <- registro[propias, , drop = FALSE]
+  filas <- registro[registro$proyecto %in% "enoe" & registro$formato %in% "dbf", , drop = FALSE]
+  partes <- registro_partes(as.character(filas$ruta), enoe_patron("archivo"))
+  year <- as.integer(partes$year)
+  trimestre <- as.integer(partes$trimestre)
+  propias <- !is.na(year) & registro_se_lee("enoe", year, paste0("trim", trimestre))
+  filas <- filas[propias, , drop = FALSE]
   trimestres <- data.frame(
-    year = as.integer(sub(patron, "\\1", filas$ruta)),
-    trimestre = as.integer(sub(patron, "\\2", filas$ruta)),
+    year = year[propias],
+    trimestre = trimestre[propias],
     edicion = c("ENOE", "ENOE_N")[grepl("ENOE_N", filas$titulo, fixed = TRUE) + 1L],
     url = registro_url(filas),
     tamano = filas$tamano,
@@ -306,9 +318,9 @@ enoe_entidades <- function(estado) {
 }
 
 # Archivo de un trimestre: el del registro o, si el trimestre es posterior al
-# registro, el de la direccion que usa el INEGI desde 2023. La ENOE se publica
-# cuatro veces al año y el registro se regenera una, asi que los trimestres mas
-# recientes pueden no estar en el.
+# registro, el de la direccion que usa el INEGI desde 2023. Entre la publicacion
+# de un trimestre y la siguiente revision del registro pueden pasar unas
+# semanas: asi no hay que esperarla.
 enoe_elegir <- function(year, trimestre) {
   trimestres <- enoe_trimestres()
   if (nrow(trimestres) == 0) {
@@ -323,6 +335,7 @@ enoe_elegir <- function(year, trimestre) {
                 tamano = fila$tamano, registrado = TRUE))
   }
 
+  registro_exigir_version("enoe", year, paste0("trim", trimestre))
   primero <- trimestres[1, ]
   ultimo <- trimestres[nrow(trimestres), ]
   serie <- paste0(
@@ -351,7 +364,7 @@ enoe_elegir <- function(year, trimestre) {
   }
   list(
     year = year, trimestre = trimestre, etiqueta = etiqueta,
-    url = inegi_url(paste0("/contenidos/programas/enoe/15ymas/microdatos/enoe_", year, "_trim", trimestre, "_dbf.zip")),
+    url = inegi_url(registro_llenar(enoe_patron("direccion"), year = year, trimestre = trimestre)),
     tamano = NULL, registrado = FALSE
   )
 }

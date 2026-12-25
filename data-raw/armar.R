@@ -1,0 +1,266 @@
+# Arma el registro que consulta el paquete con las tablas de data-raw.
+#
+# Uso, desde la carpeta raiz del paquete, despues de cambiar cualquiera de los
+# CSV (a mano o con registro.R, marcogeo.R, rnc.R o usyv.R):
+#
+#   Rscript data-raw/armar.R
+#   Rscript data-raw/armar.R --permitir-cambios
+#
+# No usa la red. Escribe dos archivos con el mismo contenido:
+#
+#   registro/v1/registro.json  El registro que se publica en GitHub y que el
+#                              paquete consulta en linea. Su ruta esta escrita
+#                              en las versiones ya instaladas: no se mueve ni se
+#                              renombra. Lleva una fila por linea, para que se
+#                              vea que cambia de una publicacion a otra.
+#   R/sysdata.rda              La copia que trae el paquete (`registro_interno`).
+#
+# Antes de escribir compara lo que se podria descargar con el registro nuevo y
+# con el anterior: que bases de datos se agregan, cuales cambian o desaparecen y
+# que direcciones son otras. El registro agrega, no altera (regla D-13): si
+# desaparece una base, o si otra edicion o tabla pasa a ser la que se descarga
+# por omision, se detiene sin escribir nada. Casi siempre es un error (por
+# ejemplo, un CSV guardado con los acentos dañados o en otro orden). Si de verdad
+# hay que hacerlo, se corre con --permitir-cambios.
+#
+# La fecha del registro es la del dia en que cambio su contenido. El paquete usa
+# siempre el registro mas reciente: para deshacer un cambio publicado se
+# regresan los CSV a como estaban y se vuelve a armar, y asi queda con la fecha
+# del dia.
+#
+# Las tablas:
+#
+#   archivos          registro_inegi.csv, que genera registro.R.
+#   mg_productos, mg_capas
+#                     marcogeo_productos.csv y marcogeo_capas.csv (marcogeo.R).
+#   rnc_productos, rnc_capas
+#                     rnc_productos.csv y rnc_capas.csv (rnc.R).
+#   usyv_productos, usyv_capas
+#                     usyv_productos.csv y usyv_capas.csv (usyv.R).
+#   Las demas se editan a mano cuando el INEGI publica una edicion:
+#   poblacion_bases, poblacion_tablas, enigh_tablas, ce_ediciones, mg_ediciones
+#   (marcogeo_ediciones.csv), gobierno_modulos y patrones. Cada columna se
+#   explica junto a la funcion que lee la tabla, en R/.
+#   versiones         Ediciones que cambiaron de forma y desde que version del
+#                     paquete se leen (ver registro_pide_version()).
+#   direcciones.csv   Lugares donde se publica el registro. El paquete usa los de
+#                     su copia y los del ultimo registro que consulto: un
+#                     respaldo nuevo se agrega aqui.
+
+if (!file.exists("DESCRIPTION") || !file.exists("data-raw/registro_inegi.csv")) {
+  stop("Ejecuta este script desde la carpeta raiz del paquete importinegi.")
+}
+if (!isTRUE(l10n_info()[["UTF-8"]])) {
+  stop(
+    "Esta sesion de R no trabaja en UTF-8 (", Sys.getlocale("LC_CTYPE"), ") y guardaria los acentos dañados. ",
+    "Ejecuta el script con LC_ALL=C.UTF-8."
+  )
+}
+permitir_cambios <- "--permitir-cambios" %in% commandArgs(trailingOnly = TRUE)
+
+if (requireNamespace("pkgload", quietly = TRUE)) {
+  pkgload::load_all(".", quiet = TRUE)
+} else {
+  loadNamespace("importinegi")
+}
+interna <- function(nombre) utils::getFromNamespace(nombre, "importinegi")
+
+archivo_json <- "registro/v1/registro.json"
+origen <- c(
+  archivos = "registro_inegi",
+  poblacion_bases = "poblacion_bases", poblacion_tablas = "poblacion_tablas",
+  enigh_tablas = "enigh_tablas",
+  ce_ediciones = "ce_ediciones",
+  mg_ediciones = "marcogeo_ediciones", mg_productos = "marcogeo_productos", mg_capas = "marcogeo_capas",
+  rnc_productos = "rnc_productos", rnc_capas = "rnc_capas",
+  usyv_productos = "usyv_productos", usyv_capas = "usyv_capas",
+  gobierno_modulos = "gobierno_modulos",
+  patrones = "patrones", versiones = "versiones"
+)
+
+# Todo o nada: si algo falla no se escribe nada.
+terminar <- function(...) {
+  message("\nNo se modifico el registro. ", ...)
+  quit(status = 1)
+}
+
+# Tablas -------------------------------------------------------------------------
+
+leer_csv <- function(nombre) {
+  archivo <- file.path("data-raw", paste0(nombre, ".csv"))
+  tabla <- utils::read.csv(
+    archivo, encoding = "UTF-8", colClasses = "character", na.strings = character(), stringsAsFactors = FALSE
+  )
+  textos <- unlist(tabla, use.names = FALSE)
+  if (!all(validUTF8(textos)) || any(grepl("<U\\+[0-9A-F]{4,}>|\ufffd|\u00c3[\u0080-\u00bf]", textos))) {
+    terminar(archivo, " tiene los acentos dañados: hay que volver a generarlo en una sesion en UTF-8.")
+  }
+  tabla
+}
+tablas <- lapply(origen, leer_csv)
+direcciones <- leer_csv("direcciones")$direccion
+
+# Columnas que no se repiten en cada tabla que se edita a mano
+claves <- list(
+  poblacion_bases = c("programa", "year", "base"), poblacion_tablas = c("programa", "year", "base", "tabla"),
+  enigh_tablas = c("programa", "year", "tabla"), ce_ediciones = "edicion",
+  mg_ediciones = c("year", "version", "etiqueta"), gobierno_modulos = c("programa", "modulo"), patrones = "clave",
+  versiones = c("funcion", "year", "detalle")
+)
+for (nombre in names(claves)) {
+  repetidas <- duplicated(tablas[[nombre]][claves[[nombre]]])
+  if (any(repetidas)) {
+    terminar(
+      "data-raw/", origen[[nombre]], ".csv tiene filas repetidas: ",
+      paste(do.call(paste, tablas[[nombre]][repetidas, claves[[nombre]], drop = FALSE]), collapse = "; "), "."
+    )
+  }
+}
+
+# Un producto sin direccion es una fila que se anoto a mano y falta completar
+for (nombre in c("mg_productos", "rnc_productos", "usyv_productos")) {
+  if (!all(startsWith(tablas[[nombre]]$ruta, "/"))) {
+    terminar("data-raw/", origen[[nombre]], ".csv tiene un producto sin direccion: corre antes el script que lo genera.")
+  }
+}
+
+# Registro en texto ----------------------------------------------------------------
+
+fila_json <- function(valores) {
+  as.character(jsonlite::toJSON(unname(as.character(valores))))
+}
+tabla_json <- function(tabla) {
+  filas <- as.matrix(tabla)
+  paste0(
+    "{\"columnas\": ", fila_json(names(tabla)), ", \"filas\": [",
+    if (nrow(filas) > 0) paste0("\n", paste(apply(filas, 1, fila_json), collapse = ",\n"), "\n"), "]}"
+  )
+}
+cuerpo <- paste0(
+  "\"direcciones\": ", fila_json(direcciones), ",\n\"tablas\": {\n",
+  paste0("\"", names(tablas), "\": ", vapply(tablas, tabla_json, character(1)), collapse = ",\n"), "\n}\n}\n"
+)
+escribir <- function(fecha, archivo) {
+  texto <- paste0("{\n\"esquema\": ", interna("registro_esquema")(), ",\n\"fecha\": \"", fecha, "\",\n", cuerpo)
+  conexion <- file(archivo, open = "wb")
+  on.exit(close(conexion))
+  writeBin(charToRaw(enc2utf8(texto)), conexion)
+}
+
+# El registro anterior. Una tabla o una columna que todavia no tenia se completa
+# para que se pueda comparar.
+leer_anterior <- function() {
+  crudo <- tryCatch(jsonlite::fromJSON(archivo_json), error = function(e) NULL)
+  modelo <- lapply(crudo$tablas, function(tabla) stats::setNames(as.list(tabla$columnas), tabla$columnas))
+  registro <- if (length(modelo) > 0) interna("registro_leer")(archivo_json, modelo = modelo)
+  if (is.null(registro)) {
+    terminar(archivo_json, " no se puede leer: recupera el ultimo que se publico antes de armar otro.")
+  }
+  for (nombre in names(tablas)) {
+    if (is.null(registro[[nombre]])) {
+      registro[[nombre]] <- interna("registro_tipificar")(tablas[[nombre]])
+    }
+    registro[[nombre]][setdiff(names(tablas[[nombre]]), names(registro[[nombre]]))] <- ""
+  }
+  registro
+}
+anterior <- if (file.exists(archivo_json)) leer_anterior()
+fecha <- as.character(Sys.Date())
+if (!is.null(anterior)) {
+  # Si nada cambio, conserva su fecha
+  prueba <- tempfile(fileext = ".json")
+  escribir(attr(anterior, "generado"), prueba)
+  if (identical(unname(tools::md5sum(prueba)), unname(tools::md5sum(archivo_json)))) {
+    fecha <- attr(anterior, "generado")
+  }
+}
+nuevo_json <- tempfile(fileext = ".json")
+escribir(fecha, nuevo_json)
+# El paquete tiene que aceptarlo: tablas completas y direcciones del INEGI
+nuevo <- interna("registro_leer")(nuevo_json, modelo = tablas)
+if (is.null(nuevo)) {
+  terminar("El paquete rechaza el registro armado: revisa que todas las direcciones sean del INEGI.")
+}
+
+# Comparacion ----------------------------------------------------------------------
+
+# Lo que se puede descargar con un registro: las bases de datos, como las
+# muestra bases_importinegi(); lo que se descarga de cada una cuando no se indica
+# la tabla o la edicion, y la direccion de cada archivo y producto.
+ofrece <- function(registro) {
+  attr(registro, "vence") <- Sys.time() + 3600
+  anteriores <- options(importinegi.registro = "github")
+  on.exit(options(anteriores))
+  interna("memoria_borrar")()
+  interna("memoria_guardar")("registro_vigente", registro)
+  bases <- interna("bases_importinegi")()
+  claves <- paste0(
+    bases$proyecto, " ", bases$year, " ", ifelse(is.na(bases$modulo), "", paste0(bases$modulo, " ")), bases$base
+  )
+  # La primera edicion de cada censo economico es la que se descarga por omision
+  ce <- bases[bases$proyecto == "ce", ]
+  ce <- ce[!duplicated(ce$year), ]
+  mg <- interna("marcogeo_ediciones")()
+  mg <- mg[mg$omision == "si", ]
+  archivos <- registro$archivos
+  list(
+    bases = stats::setNames(
+      paste(bases$descripcion, bases$tablas, bases$cobertura, bases$formato, sep = " | "), claves
+    ),
+    omision = stats::setNames(
+      c(sub(",.*$", "", bases$tablas), ce$base, mg$clave),
+      c(paste("tabla de", claves), paste("edicion de ce", ce$year), paste("edicion de sig_mg", mg$year))
+    ),
+    urls = stats::setNames(
+      c(archivos$url, registro$mg_productos$ruta, registro$rnc_productos$ruta, registro$usyv_productos$ruta),
+      c(
+        paste(archivos$proyecto, archivos$edicion, archivos$id_archivo, archivos$titulo, archivos$formato),
+        paste("sig_mg", registro$mg_productos$clave), paste("sig_rnc", registro$rnc_productos$clave),
+        paste("sig_usyv", registro$usyv_productos$clave)
+      )
+    )
+  )
+}
+ahora <- ofrece(nuevo)
+message("Registro del ", fecha, ": ", length(ahora$bases), " bases de datos y ", nrow(nuevo$archivos), " archivos.")
+if (is.null(anterior)) {
+  message("No hay un registro anterior con el que se pueda comparar.")
+} else {
+  antes <- ofrece(anterior)
+  listar <- function(titulo, elementos) {
+    message(titulo, ": ", length(elementos))
+    if (length(elementos) > 0) {
+      message(paste0("  ", utils::head(elementos, 200), collapse = "\n"))
+    }
+  }
+  # Elementos con el mismo nombre y otro valor
+  distintos <- function(parte) {
+    comunes <- intersect(names(antes[[parte]]), names(ahora[[parte]]))
+    comunes[!mapply(identical, unname(antes[[parte]][comunes]), unname(ahora[[parte]][comunes]))]
+  }
+  bajas <- setdiff(names(antes$bases), names(ahora$bases))
+  omisiones <- distintos("omision")
+  message("Comparado con el registro del ", attr(anterior, "generado"), ":")
+  listar("Bases de datos que se agregan", setdiff(names(ahora$bases), names(antes$bases)))
+  listar("Bases de datos que desaparecen", bajas)
+  listar("Bases de datos con otra descripcion, otras tablas, otra cobertura u otro formato", distintos("bases"))
+  listar("Lo que se descarga por omision y cambia", omisiones)
+  listar("Archivos que cambian de direccion", distintos("urls"))
+  if (length(bajas) + length(omisiones) > 0 && !permitir_cambios) {
+    terminar(
+      "Con el registro nuevo desaparecerian ", length(bajas), " bases de datos y cambiaria lo que se descarga por ",
+      "omision en ", length(omisiones), ". Revisa los CSV; si es correcto, corre el script con --permitir-cambios."
+    )
+  }
+}
+
+# Archivos ---------------------------------------------------------------------------
+
+dir.create(dirname(archivo_json), recursive = TRUE, showWarnings = FALSE)
+invisible(file.copy(nuevo_json, archivo_json, overwrite = TRUE))
+registro_interno <- nuevo
+save(registro_interno, file = "R/sysdata.rda", compress = "xz", version = 2)
+message(
+  "Escritos ", archivo_json, " (", round(file.size(archivo_json) / 1024), " KB) y R/sysdata.rda (",
+  round(file.size("R/sysdata.rda") / 1024), " KB)."
+)

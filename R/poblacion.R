@@ -5,75 +5,67 @@
 #
 #   1. El registro de archivos del INEGI (registro_inegi()) dice que archivos
 #      existen, en que formato, cuanto pesan y cual es su direccion.
-#   2. poblacion_bases() dice como reconocer en el registro los archivos de cada
-#      base de datos ("iter", "ageb", ...). Es la unica tabla que se edita a mano
-#      cuando el INEGI publica una base nueva o cambia sus descripciones.
+#   2. Dos tablas del registro dicen que bases de datos tiene cada año, como
+#      reconocer sus archivos (poblacion_bases()) y que tablas traen
+#      (poblacion_tablas()). Se editan a mano en data-raw cuando el INEGI
+#      publica una base nueva o cambia sus descripciones.
 #   3. poblacion_obtener() valida los argumentos, descarga, lee, limpia, filtra
 #      el nivel de agregacion y combina las entidades.
 
-# Programas de poblacion del INEGI y sus años. `funcion` es la funcion del
-# paquete que los descarga (NA mientras no exista); con ese nombre aparece el
-# programa en bases_importinegi(). Dentro del motor, cada programa conserva su
-# nombre corto ("censo", "conteo", "intercensal").
+# Programas de poblacion del INEGI. `funcion` es la funcion del paquete que los
+# descarga; con ese nombre aparece el programa en bases_importinegi(). Dentro
+# del motor, cada programa conserva su nombre corto ("censo", "conteo",
+# "intercensal"). Los años son los que tienen bases en el registro.
 poblacion_programas <- function() {
-  list(
+  programas <- list(
     censo = list(
       proyecto = "ccpv",
       nombre = "Censo de Poblaci\u00f3n y Vivienda",
       con_articulo = "al Censo de Poblaci\u00f3n y Vivienda",
-      years = c(1990L, 2000L, 2010L, 2020L),
       funcion = "cpv_censo"
     ),
     conteo = list(
       proyecto = "ccpv",
       nombre = "Conteo de Poblaci\u00f3n y Vivienda",
       con_articulo = "al Conteo de Poblaci\u00f3n y Vivienda",
-      years = c(1995L, 2005L),
       funcion = "cpv_conteo"
     ),
     intercensal = list(
       proyecto = "eic",
       nombre = "Encuesta Intercensal",
       con_articulo = "a la Encuesta Intercensal",
-      years = c(2015L, 2025L),
       funcion = "cpv_intercensal"
     )
   )
+  bases <- poblacion_bases()
+  for (programa in names(programas)) {
+    programas[[programa]]$years <- sort(unique(bases$year[bases$programa == programa]))
+  }
+  programas
 }
 
-# Bases de datos de cada programa y año. `reconoce` es una expresion regular
-# que se compara con la descripcion de cada archivo en el registro y con el
-# primer segmento de su titulo, ya normalizados (minusculas y sin acentos).
-# `ruta`, si no es NA, es una expresion regular que se compara con la ruta del
-# archivo: sirve para la Encuesta Intercensal 2015, cuyos titulos solo tienen
-# el nombre de la entidad.
+# Bases de datos de cada programa y año, del registro (poblacion_bases.csv, en
+# data-raw). `titulo` es el que muestra bases_importinegi(). `reconoce` es una
+# expresion regular que se compara con la descripcion de cada archivo en el
+# registro y con el primer segmento de su titulo, ya normalizados (minusculas y
+# sin acentos). `ruta`, si no es NA, es una expresion regular que se compara con
+# la ruta del archivo: sirve para la Encuesta Intercensal 2015, cuyos titulos
+# solo tienen el nombre de la entidad. `ilegible` es el archivo nacional que R no
+# puede descomprimir (ver poblacion_zip_ilegibles()).
+#
+# El titulo de la muestra depende del levantamiento: en el Censo de 1990 y en el
+# Conteo de 2005 es un extracto del 10 % de las viviendas del archivo completo;
+# en los censos desde 2000, el cuestionario ampliado; en el Conteo de 1995, la
+# encuesta del Conteo; en la Encuesta Intercensal, los microdatos de la encuesta.
 poblacion_bases <- function() {
-  reglas <- c(
-    iter = "\\biter\\b",
-    ageb = "\\bageb\\b",
-    muestra = "\\bmuestra\\b|cuestionario ampliado",
-    localidades = "localidades con menos|de las localidades",
-    entorno = "entorno urbano",
-    viviendas = "viviendas habitadas y deshabitadas",
-    resultados = "principales resultados por localidad de 50"
-  )
-  fila <- function(programa, year, bases, reconoce = unname(reglas[bases]), ruta = NA_character_) {
-    data.frame(
-      programa = programa, year = year, base = bases,
-      reconoce = reconoce, ruta = ruta, stringsAsFactors = FALSE
-    )
-  }
-  rbind(
-    fila("censo", 1990L, c("iter", "muestra")),
-    fila("censo", 2000L, c("iter", "muestra")),
-    fila("censo", 2010L, c("iter", "ageb", "muestra", "localidades", "entorno")),
-    fila("censo", 2020L, c("iter", "ageb", "muestra", "localidades", "entorno")),
-    fila("conteo", 1995L, c("iter", "muestra")),
-    fila("conteo", 2005L, c("iter", "muestra", "viviendas")),
-    fila("intercensal", 2015L, "muestra", reconoce = NA_character_, ruta = "/microdatos/eic2015_[0-9]{2}$"),
-    fila("intercensal", 2025L, c("muestra", "resultados"),
-         reconoce = c("\\bencuesta intercensal\\b", reglas[["resultados"]]))
-  )
+  bases <- registro_tabla("poblacion_bases")
+  # El registro puede traer programas que solo conoce una version posterior
+  bases <- bases[bases$programa %in% c("censo", "conteo", "intercensal"), , drop = FALSE]
+  bases$reconoce[bases$reconoce == ""] <- NA_character_
+  bases$ruta[bases$ruta == ""] <- NA_character_
+  bases <- bases[registro_se_lee(paste0("cpv_", bases$programa), bases$year, bases$base), , drop = FALSE]
+  rownames(bases) <- NULL
+  bases
 }
 
 # Nombre de cada base para los mensajes.
@@ -87,65 +79,27 @@ poblacion_nombre_base <- function(base) {
     viviendas = "las viviendas habitadas y deshabitadas por localidad",
     resultados = "los principales resultados por localidad de 50 000 y m\u00e1s habitantes"
   )
-  unname(nombres[base])
-}
-
-# Titulo de cada base, como lo muestra bases_importinegi(). El de la muestra
-# depende del levantamiento: en el Censo de 1990 y en el Conteo de 2005 es un
-# extracto del 10 % de las viviendas del archivo completo; en los censos desde
-# 2000, el cuestionario ampliado; en el Conteo de 1995, la encuesta del Conteo;
-# en la Encuesta Intercensal, los microdatos de la encuesta.
-poblacion_titulo_base <- function(programa, year, base) {
-  if (base == "muestra") {
-    extracto <- "Muestra (extracto del 10 % de las viviendas)"
-    if (programa == "censo") {
-      return(if (year == 1990L) extracto else "Muestra (cuestionario ampliado)")
-    }
-    if (programa == "conteo") {
-      return(if (year == 1995L) "Muestra (encuesta del Conteo, cuestionario ampliado)" else extracto)
-    }
-    if (programa == "intercensal") {
-      return("Muestra (microdatos de la encuesta)")
-    }
-    return("Muestra")
-  }
-  titulos <- c(
-    iter = "Principales resultados por localidad (ITER)",
-    ageb = "Principales resultados por AGEB y manzana urbana",
-    localidades = "Caracter\u00edsticas de las localidades",
-    entorno = "Caracter\u00edsticas del entorno urbano",
-    viviendas = "Viviendas habitadas y deshabitadas por localidad",
-    resultados = "Principales resultados por localidad de 50 000 y m\u00e1s habitantes"
-  )
-  unname(titulos[base])
+  # Una base que el registro agregue despues no tiene nombre propio aqui
+  ifelse(base %in% names(nombres), unname(nombres[base]), paste0("la base ", comillas(base)))
 }
 
 # Tablas de las bases que se publican en varias tablas, con el patron con el
-# que se reconoce el archivo de cada una dentro del zip. La primera es la que
-# se descarga por omision. NULL significa que la base tiene una sola tabla.
+# que se reconoce el archivo de cada una dentro del zip, del registro
+# (poblacion_tablas.csv, en data-raw). La primera es la que se descarga por
+# omision. NULL significa que la base tiene una sola tabla. Los patrones siguen
+# los nombres del INEGI:
+#
+#   - Conteo de 1995: datgen95 y migint95, datos generales de las personas y
+#     migrantes internacionales de la Encuesta del Conteo.
+#   - Conteo de 2005: trpmueNN, trvmueNN y trhmueNN, dentro de la carpeta
+#     cpv2005_NN_dbf.
+#   - Encuesta Intercensal: TR_PERSONA y TR_VIVIENDA en 2015; personas,
+#     viviendas y migrantes en 2025. Reconocen los nombres con el prefijo TR_ o
+#     sin el.
 poblacion_tablas <- function(programa, year, base) {
-  if (base == "muestra" && programa == "conteo") {
-    if (year == 1995L) {
-      # datgen95 y migint95: datos generales de las personas y migrantes
-      # internacionales de la Encuesta del Conteo
-      return(c(personas = "^datgen", migrantes = "^migint"))
-    }
-    # trpmueNN, trvmueNN y trhmueNN, dentro de la carpeta cpv2005_NN_dbf
-    return(c(personas = "^trpmue", viviendas = "^trvmue", hogares = "^trhmue"))
-  }
-  if (base == "muestra" && programa == "intercensal") {
-    # TR_PERSONA y TR_VIVIENDA en 2015; personas, viviendas y migrantes en
-    # 2025. Los patrones reconocen los nombres con o sin el prefijo TR_.
-    tablas <- c(personas = "persona", viviendas = "vivienda")
-    return(if (year >= 2025L) c(tablas, migrantes = "migrante") else tablas)
-  }
-  if (base == "muestra" && !(programa == "censo" && year == 1990L)) {
-    return(c(personas = "^per", viviendas = "^viv|^vho", migrantes = "^mig|^min"))
-  }
-  if (base == "entorno" && programa == "censo" && year >= 2020L) {
-    return(c(manzanas = "manzana", vialidades = "vialidad"))
-  }
-  NULL
+  tablas <- registro_tabla("poblacion_tablas")
+  tablas <- tablas[tablas$programa == programa & tablas$year == year & tablas$base == base, ]
+  if (nrow(tablas) == 0) NULL else stats::setNames(tablas$patron, tablas$tabla)
 }
 
 # Bases de un programa que tienen varias tablas en algun año.
@@ -262,7 +216,8 @@ poblacion_validar_year <- function(programa, year) {
         if (!is.na(funcion)) paste0(": usa ", funcion, "(", numero, ")"), ". ", disponibles
       )
     }
-    detener("`year = ", numero, "` no est\u00e1 disponible. ", disponibles)
+    registro_exigir_version(programas[[programa]]$funcion, numero)
+    detener("`year = ", numero, "` no est\u00e1 disponible. ", disponibles, registro_sello())
   }
   numero
 }
@@ -276,6 +231,7 @@ poblacion_validar_base <- function(programa, year, base) {
   base <- tolower(trimws(base))
   del_year <- bases$base[bases$year == year]
   if (!base %in% del_year) {
+    registro_exigir_version(poblacion_programas()[[programa]]$funcion, year, base)
     otros <- bases$year[bases$base == base]
     if (length(otros) > 0) {
       detener(
@@ -450,15 +406,17 @@ poblacion_archivos <- function(programa, year, base) {
 
 # Archivos nacionales que utils::unzip() no puede abrir porque el INEGI los
 # comprimio con Deflate64 (metodo 9 del formato zip); R solo abre Deflate
-# (metodo 8) y los archivos sin comprimir. De los 23 zip del registro en
-# Deflate64, este es el unico de un formato que el paquete lee: el archivo
-# nacional de la muestra del Censo 2020 (464 MB). Los archivos de las 32
-# entidades de la misma muestra (466 MB en total) estan en Deflate y traen los
-# mismos registros, asi que "nacional" se arma con ellos. Si el INEGI vuelve a
-# publicar el archivo en Deflate, basta quitarlo de esta lista: lo avisa la
-# prueba en vivo que lee su indice (tests/testthat/test-en-vivo-cpv_censo.R).
+# (metodo 8) y los archivos sin comprimir. Estan en la columna `ilegible` de
+# poblacion_bases.csv, en data-raw. De los 23 zip del registro en Deflate64, uno
+# solo es de un formato que el paquete lee: el archivo nacional de la muestra del
+# Censo 2020 (464 MB). Los archivos de las 32 entidades de la misma muestra (466
+# MB en total) estan en Deflate y traen los mismos registros, asi que "nacional"
+# se arma con ellos. Si el INEGI vuelve a publicar el archivo en Deflate, basta
+# quitarlo del CSV: lo avisa la prueba en vivo que lee su indice
+# (tests/testthat/test-en-vivo-cpv_censo.R).
 poblacion_zip_ilegibles <- function() {
-  "Censo2020_CA_eum_csv.zip"
+  ilegibles <- registro_tabla("poblacion_bases")$ilegible
+  ilegibles[nzchar(ilegibles)]
 }
 
 # Claves de las entidades pedidas en `estado`, ya verificadas contra los
@@ -1038,9 +996,8 @@ poblacion_obtener <- function(programa, year, base, estado, tabla, nivel) {
   archivos <- poblacion_archivos(programa, year, base)
   if (nrow(archivos) == 0) {
     detener(
-      "El registro de archivos de esta versi\u00f3n del paquete (generado el ", registro_generado(),
-      ") no incluye ", descripcion, " (", nombre_programa, "). ",
-      "Actualiza importinegi o rep\u00f3rtalo en https://github.com/crenteriam/importinegi/issues"
+      "El registro de archivos del paquete (", registro_generado(), ") no incluye los archivos de ", descripcion, " (",
+      nombre_programa, "). Puedes reportarlo en https://github.com/crenteriam/importinegi/issues"
     )
   }
   estado_omitido <- is.null(estado)

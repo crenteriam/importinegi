@@ -1,16 +1,17 @@
-# Genera el registro de archivos de microdatos del INEGI que usa el paquete.
+# Genera la lista de archivos de microdatos del INEGI, la tabla mas grande del
+# registro que usa el paquete.
 #
 # Uso, desde la carpeta raiz del paquete:
 #
 #   Rscript data-raw/registro.R
+#   Rscript data-raw/armar.R
 #
 # Requiere conexion a internet con acceso a https://www.inegi.org.mx.
 #
 # Lee la lista de proyectos de data-raw/proyectos.csv, consulta el servicio de
-# descargas del INEGI y escribe dos archivos:
-#
-#   data-raw/registro_inegi.csv  El registro en texto, para revisar los cambios.
-#   R/sysdata.rda                El registro que se distribuye con el paquete.
+# descargas del INEGI y escribe data-raw/registro_inegi.csv. Para que el paquete
+# lo use hay que correr despues data-raw/armar.R, que arma el registro con esta
+# y las demas tablas.
 #
 # Para agregar un proyecto o una edicion, anade una fila a proyectos.csv
 # (pagina es la ruta de https://www.inegi.org.mx/programas/<pagina>/ y tipos,
@@ -55,21 +56,10 @@ attr(registro, "fallas") <- NULL
 utils::write.csv(registro, "data-raw/registro_inegi.csv", row.names = FALSE,
                  fileEncoding = "UTF-8", na = "")
 
-registro_archivos <- registro
-attr(registro_archivos, "generado") <- as.character(Sys.Date())
-
-# R/sysdata.rda guarda tambien los datos del Marco Geoestadistico, que genera
-# data-raw/marcogeo.R: se conservan.
-internos <- new.env()
-if (file.exists("R/sysdata.rda")) {
-  load("R/sysdata.rda", envir = internos)
-}
-internos$registro_archivos <- registro_archivos
-save(list = sort(ls(internos)), envir = internos, file = "R/sysdata.rda", compress = "xz", version = 2)
-
 message(
-  "Registro generado: ", nrow(registro), " archivos de ",
-  length(unique(paste(registro$proyecto, registro$edicion))), " proyectos."
+  "Lista generada: ", nrow(registro), " archivos de ",
+  length(unique(paste(registro$proyecto, registro$edicion))), " proyectos. ",
+  "Falta armar el registro: Rscript data-raw/armar.R"
 )
 resumen <- as.data.frame(table(proyecto = registro$proyecto, formato = registro$formato),
                          stringsAsFactors = FALSE)

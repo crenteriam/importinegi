@@ -6,6 +6,8 @@
 #   importinegi.espera    Segundos de espera entre intentos (por omision, 2).
 #   importinegi.cache     TRUE para conservar las descargas entre sesiones.
 #   importinegi.cache_dir Carpeta de la copia local.
+#   importinegi.registro  "paquete" para no consultar el registro en linea (ver
+#                         registro_sin_consulta()).
 # Las opciones se validan al leerlas (inegi_opcion(), inegi_cache() e
 # inegi_cache_dir()): un valor que no sirve se dice antes de descargar.
 #   importinegi.base      Direccion base del sitio (solo para pruebas).
@@ -24,15 +26,16 @@ inegi_url <- function(ruta) {
   ruta
 }
 
+# Con que se identifica el paquete en sus solicitudes.
+inegi_agente <- function() {
+  paste0("importinegi/", utils::packageVersion("importinegi"), " (https://github.com/crenteriam/importinegi)")
+}
+
 # Solicitud base: agente de usuario del paquete, limites de tiempo y sin
 # convertir en error los codigos HTTP (se revisan despues, con mensajes propios).
 inegi_solicitud <- function(url) {
-  agente <- paste0(
-    "importinegi/", utils::packageVersion("importinegi"),
-    " (https://github.com/crenteriam/importinegi)"
-  )
   solicitud <- httr2::request(url)
-  solicitud <- httr2::req_user_agent(solicitud, agente)
+  solicitud <- httr2::req_user_agent(solicitud, inegi_agente())
   # Se pide el contenido sin comprimir y se le indica a curl que no intente
   # decodificarlo. El catalogo de la Red Nacional de Metadatos responde con la
   # cabecera "Content-Encoding: UTF-8", que no es valida: los navegadores la

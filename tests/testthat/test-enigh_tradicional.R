@@ -54,7 +54,7 @@ contenido_inegi <- function() {
 }
 
 test_that("el registro tiene un archivo para cada tabla de cada edicion", {
-  withr::local_options(importinegi.registro = NULL)
+  withr::local_options(importinegi.registro_archivos = NULL)
   curadas <- enigh_tablas("enigh_tradicional")
   archivos <- enigh_archivos("enigh_tradicional")
   expect_identical(nrow(curadas), 126L)
@@ -75,7 +75,7 @@ test_that("el registro tiene un archivo para cada tabla de cada edicion", {
 })
 
 test_that("cada tabla se reconoce en el zip del INEGI por el nombre de su DBF", {
-  withr::local_options(importinegi.registro = NULL)
+  withr::local_options(importinegi.registro_archivos = NULL)
   archivos <- enigh_archivos("enigh_tradicional")
   contenido <- contenido_inegi()
   expect_identical(names(contenido), as.character(ediciones_tradicional))
@@ -115,7 +115,7 @@ test_that("enigh_nombre_archivo() quita el prefijo de la serie y el sufijo de la
 })
 
 test_that("enigh_tradicional() valida el a\u00f1o", {
-  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
+  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro_archivos = NULL)
   expect_error(enigh_tradicional(), "Falta indicar el a\u00f1o en `year`")
   expect_error(enigh_tradicional(c(1984, 1989)), "Falta indicar el a\u00f1o en `year`")
   expect_error(enigh_tradicional(NA), "Falta indicar el a\u00f1o en `year`")
@@ -128,7 +128,7 @@ test_that("enigh_tradicional() valida el a\u00f1o", {
 })
 
 test_that("enigh_tradicional() valida la tabla", {
-  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
+  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro_archivos = NULL)
   expect_error(enigh_tradicional(1994, tabla = NULL), "`tabla` debe ser el nombre de una o varias tablas")
   expect_error(enigh_tradicional(1994, tabla = 3), "`tabla` debe ser el nombre de una o varias tablas")
   expect_error(enigh_tradicional(1994, tabla = c("hogares", NA)), "`tabla` debe ser el nombre de una o varias tablas")
@@ -404,12 +404,12 @@ test_that("enigh_tradicional() usa la copia local de las descargas si esta activ
 })
 
 test_that("una tabla cuyo archivo falta en el registro deja de ofrecerse", {
-  registro <- registro_archivos
+  registro <- registro_paquete()$archivos
   quitar <- registro$proyecto == "enigh_trad" & registro$edicion == 2010 &
     grepl("Tra_Negocios_2010", registro$ruta, fixed = TRUE)
   expect_identical(sum(quitar), 3L)
   attr(registro, "generado") <- registro_generado()
-  withr::local_options(importinegi.registro = registro[!quitar, ], importinegi.base = "http://127.0.0.1:9")
+  withr::local_options(importinegi.registro_archivos = registro[!quitar, ], importinegi.base = "http://127.0.0.1:9")
   tablas <- enigh_archivos("enigh_tradicional", 2010)$tabla
   expect_false(any(c("agro", "noagro") %in% tablas))
   expect_length(tablas, 13L)
@@ -419,7 +419,7 @@ test_that("una tabla cuyo archivo falta en el registro deja de ofrecerse", {
 # Entidades federativas (regla E-6) ---------------------------------------------------
 
 test_that("enigh_tradicional() valida `estado` antes de descargar", {
-  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
+  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro_archivos = NULL)
   expect_error(enigh_tradicional(2006, estado = "Jalisko"), "Jalisco")
   expect_error(enigh_tradicional(1994, estado = 40, tabla = "poblacion"), "no es una clave de entidad v\u00e1lida")
   expect_error(enigh_tradicional(2006, estado = NA), "`estado` debe ser una o varias entidades")
@@ -588,7 +588,7 @@ test_that("desde 2008, la entidad se toma de los dos primeros digitos del folio 
 })
 
 test_that("bases_importinegi() lista las ediciones de la serie tradicional de la ENIGH", {
-  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
+  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro_archivos = NULL)
   ediciones <- bases_importinegi("enigh_tradicional")
   expect_identical(nrow(ediciones), 15L)
   expect_identical(ediciones$year, ediciones_tradicional)
