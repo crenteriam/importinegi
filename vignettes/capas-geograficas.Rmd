@@ -102,7 +102,7 @@ La función descarga solamente los archivos de la capa que se pide: por ejemplo,
 
 La proyección cartográfica cambia entre series: de 1985 a 2014 es la Cónica Conforme de Lambert, y en 2018 y 2023, la Cónica Equivalente de Albers. Aunque las dos utilizan los mismos parámetros, sus coordenadas no son intercambiables: en el centro del país, las coordenadas de un mismo lugar difieren unos 7 km entre una y otra. Para comparar dos capas con distinta proyección, o para sobreponerlas a las del Marco Geoestadístico, primero hay que transformar una de ellas con `sf::st_transform()`. Al terminar la descarga, la función describe en un mensaje la proyección cartográfica de la capa. En las series I y II, el archivo del INEGI la declara en un formato que `sf` no reconoce; la función asigna la que declara el archivo y lo avisa en ese mensaje.
 
-En el siguiente bloque de código se descargan una capa de puntos y la capa `union` de la serie VII, de la que se conservan los polígonos que tocan el estado de Colima. Después, se transforma la capa `union` de la serie VI para compararla con la de la serie VII.
+En el siguiente bloque de código se descargan una capa de puntos y la capa `union` de la serie VII, de la que se conservan los polígonos que tocan el estado de Aguascalientes. Después, se transforma la capa `union` de la serie VI para compararla con la de la serie VII. En un estado con litoral, la selección incluye también el polígono del mar (`H2O`), que es mucho más grande que el estado.
 
 ```{r, eval = FALSE}
 # Obtener los cultivos de la serie VI
@@ -111,12 +111,12 @@ mapa.cultivos = sig_usyv(year = 2014, capa = "cultivos")
 # Obtener la capa unión de la serie VII
 mapa.usos18 = sig_usyv(year = 2018, capa = "union")
 
-# Conservar los polígonos que tocan el estado de Colima
-mapa.colima = sig_mg(year = 2020, capa = "entidades", estado = "Colima")
-mapa.colima = sf::st_transform(mapa.colima, sf::st_crs(mapa.usos18))
-mapa.usos18 = mapa.usos18[mapa.colima, ]
+# Conservar los polígonos que tocan el estado de Aguascalientes
+mapa.ags = sig_mg(year = 2020, capa = "entidades", estado = "Aguascalientes")
+mapa.ags = sf::st_transform(mapa.ags, sf::st_crs(mapa.usos18))
+mapa.usos18 = mapa.usos18[mapa.ags, ]
 plot(sf::st_geometry(mapa.usos18))
-plot(sf::st_geometry(mapa.colima), add = TRUE, border = "red")
+plot(sf::st_geometry(mapa.ags), add = TRUE, border = "red")
 
 # Llevar la capa unión de la serie VI a la proyección cartográfica de la VII
 mapa.usos14 = sig_usyv(year = 2014, capa = "union")

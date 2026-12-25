@@ -282,46 +282,36 @@ test_that("en vivo: los ejemplos de la ayuda y de la vi\u00f1eta con las capas u
   skip_if_not_installed("sf")
   skip_if_not(2018 %in% usyv_completo(), "Los ejemplos se prueban con la serie de 2018")
   usos <- suppressMessages(sig_usyv(2018, "union"))
-  colima <- suppressMessages(sig_mg(2020, "entidades", estado = "Colima"))
-  colima <- sf::st_transform(colima, sf::st_crs(usos))
-  usos_colima <- usos[colima, ]
-  esperar_un_mapa(usos_colima)
-  expect_gt(nrow(usos_colima), 50)
-  expect_lt(nrow(usos_colima), nrow(usos) / 20)
-  # Los poligonos que tocan Colima cubren el estado: las dos capas coinciden en
-  # el terreno aunque el archivo de la carta no declare el datum
-  caja <- function(x) as.numeric(sf::st_bbox(x))
-  expect_true(all((caja(usos_colima) - caja(colima)) * c(1, 1, -1, -1) < 5000))
-  # Tamaño del mapa que dibujan los ejemplos: un poligono de la carta puede ser
-  # mucho mayor que el estado que toca
-  medidas <- function(x) paste(round((caja(x)[3:4] - caja(x)[1:2]) / 1000), collapse = " x ")
-  for (estado in c("Colima", "Aguascalientes")) {
-    entidad <- sf::st_transform(suppressMessages(sig_mg(2020, "entidades", estado = estado)), sf::st_crs(usos))
-    tocan <- usos[entidad, ]
-    anchos <- vapply(sf::st_geometry(tocan), function(g) diff(as.numeric(sf::st_bbox(g))[c(1, 3)]), numeric(1)) / 1000
-    mayores <- utils::head(order(-anchos), 4)
-    inicio <- Sys.time()
-    recorte <- tryCatch(
-      sf::st_intersection(sf::st_geometry(tocan), sf::st_geometry(entidad)),
-      error = function(e) conditionMessage(e)
-    )
-    cat(
-      "[en vivo] usyv ejemplo ", estado, ": ", nrow(tocan), " poligonos de ", medidas(tocan), " km; el estado mide ",
-      medidas(entidad), " km. Los mas anchos: ",
-      paste0(tocan$CLAVE[mayores], " ", tocan$DESCRIPCIO[mayores], " (", round(anchos[mayores]), " km)", collapse = ", "),
-      ". Recortados al estado: ",
-      if (is.character(recorte)) recorte else paste0(length(recorte), " de ", medidas(recorte), " km"), ", en ",
-      round(as.numeric(difftime(Sys.time(), inicio, units = "secs"))), " s\n", sep = ""
-    )
+  entidad <- function(estado) {
+    sf::st_transform(suppressMessages(sig_mg(2020, "entidades", estado = estado)), sf::st_crs(usos))
   }
+  caja <- function(x) as.numeric(sf::st_bbox(x))
+  lados <- function(x) (caja(x)[3:4] - caja(x)[1:2]) / 1000
+  ags <- entidad("Aguascalientes")
+  usos_ags <- usos[ags, ]
+  esperar_un_mapa(usos_ags)
+  expect_gt(nrow(usos_ags), 50)
+  expect_lt(nrow(usos_ags), nrow(usos) / 20)
+  # Los poligonos que tocan el estado lo cubren: las dos capas coinciden en el
+  # terreno aunque el archivo de la carta no declare el datum
+  expect_true(all((caja(usos_ags) - caja(ags)) * c(1, 1, -1, -1) < 5000))
+  # El mapa queda a la escala del estado
+  expect_true(all(lados(usos_ags) < 3 * lados(ags)))
+  # En un estado con litoral no es asi, y la viñeta lo dice: el poligono del mar
+  # mide 2,609 km de ancho (25 de diciembre de 2026)
+  costa <- usos[entidad("Colima"), ]
+  anchos <- vapply(sf::st_geometry(costa), function(g) lados(g)[1], numeric(1))
+  expect_identical(costa$CLAVE[which.max(anchos)], "H2O")
+  expect_gt(max(anchos), 1000)
   rm(usos)
-  usos14 <- sf::st_transform(suppressMessages(sig_usyv(2014, "union")), sf::st_crs(usos_colima))
-  expect_identical(sf::st_crs(usos14), sf::st_crs(usos_colima))
-  colima14 <- usos14[colima, ]
-  # En su proyeccion comun, las dos capas ocupan la misma caja
-  cat("[en vivo] usyv Colima: ", nrow(usos_colima), " poligonos en 2018 y ", nrow(colima14), " en 2014; cajas (m): ",
-      paste(round(caja(usos_colima)), collapse = " "), " | ", paste(round(caja(colima14)), collapse = " "), "\n", sep = "")
-  expect_gt(nrow(colima14), 50)
+  usos14 <- sf::st_transform(suppressMessages(sig_usyv(2014, "union")), sf::st_crs(usos_ags))
+  expect_identical(sf::st_crs(usos14), sf::st_crs(usos_ags))
+  ags14 <- usos14[ags, ]
+  expect_gt(nrow(ags14), 50)
+  medidas <- function(x) paste(round(lados(x)), collapse = " x ")
+  cat("[en vivo] usyv ejemplo: ", nrow(usos_ags), " poligonos en 2018 (", medidas(usos_ags), " km) y ", nrow(ags14),
+      " en 2014 (", medidas(ags14), " km); el estado mide ", medidas(ags), " km. En Colima, ", nrow(costa),
+      " poligonos; el mas ancho, de ", round(max(anchos)), " km\n", sep = "")
 })
 
 test_that("en vivo: las capas completas de las series", {

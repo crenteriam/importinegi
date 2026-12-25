@@ -39,7 +39,7 @@ La función toma la dirección de cada serie del registro de archivos del INEGI 
 }
 \section{Contenido de las tablas}{
 
-La función devuelve cada capa como la publica el INEGI: conserva sus columnas, con los nombres en mayúsculas, y la geometría. Convierte en \code{NA} el texto \code{"NULL"} y las marcas \code{"No aplicable"}, \code{"No aplica"} y \code{"N/A"}, con mayúsculas o minúsculas. Conserva como texto \code{"No disponible"}, \code{"Ninguno"} y \code{"Ninguna"}. En las especies de 2002, dos puntos no tienen coordenadas válidas en el archivo del INEGI: la función los conserva con sus datos y con la geometría vacía, y lo avisa.
+La función devuelve cada capa como la publica el INEGI: conserva sus columnas, con los nombres en mayúsculas, y la geometría. Convierte en \code{NA} el texto \code{"NULL"} y las marcas \code{"No aplicable"}, \code{"No aplica"} y \code{"N/A"}, con mayúsculas o minúsculas. Conserva como texto \code{"No disponible"}, \code{"Ninguno"} y \code{"Ninguna"}. En las especies de 2002, dos puntos no tienen coordenadas válidas en el archivo del INEGI: la función los conserva con sus datos y con la geometría vacía, y lo avisa. En las capas de polígonos puede haber geometrías que \code{sf} considera no válidas (menos de 1,000 por capa); se corrigen con \code{sf::st_make_valid()}.
 
 Las columnas y las clases cambian entre series, y la función no las equipara. La clave de la clase, por ejemplo, tiene 155 valores distintos en la vegetación de 2007, 183 en la unión de 2018 y 199 en la de 2023. En 1985 y 1993, la columna \code{ENTIDAD} es la clase del polígono (\code{"BOSQUE"}, \code{"AREA AGRICOLA"}), no la entidad federativa.
 
@@ -65,11 +65,11 @@ cultivos = sig_usyv(year = 2014, capa = "cultivos")
 # Descarga la capa unión de la serie VII (278 MB)
 usos = sig_usyv(2018, "union")
 
-# Conserva los polígonos que tocan el estado de Colima
-colima = sig_mg(2020, "entidades", estado = "Colima")
-colima = sf::st_transform(colima, sf::st_crs(usos))
-usos.colima = usos[colima, ]
-plot(sf::st_geometry(usos.colima))
+# Conserva los polígonos que tocan el estado de Aguascalientes
+ags = sig_mg(2020, "entidades", estado = "Aguascalientes")
+ags = sf::st_transform(ags, sf::st_crs(usos))
+usos.ags = usos[ags, ]
+plot(sf::st_geometry(usos.ags))
 
 # Lleva la capa unión de 2014 a la proyección de la de 2018 para compararlas
 usos14 = sig_usyv(2014, "union")
