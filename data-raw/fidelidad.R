@@ -1337,14 +1337,14 @@ fidelidad_poblacion_muestra2020 <- function() {
   emitir("fin", "poblacion_muestra2020")
 }
 
-# Censos nacionales de gobierno: cngmd() y cndhf(). Lee todas las tablas de
+# Censos nacionales de gobierno: cngmd(), cndhf() y cntaippdpf(). Lee todas las tablas de
 # cada tema del registro y escribe una linea por tema (bloque "gtema") y un
 # resumen por edicion (bloque "gresumen"). Despues de dos puntos se pueden
 # indicar el censo y las ediciones: gobierno:cndhf, gobierno:cngmd-2023,cngmd-2025.
 fidelidad_gobierno <- function() {
   emitir("inicio", "gobierno", R.version.string, paste0("filtro=", filtro))
   options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_gobierno"))
-  pedidos <- if (is.na(filtro)) c("cngmd", "cndhf") else strsplit(filtro, ",", fixed = TRUE)[[1]]
+  pedidos <- if (is.na(filtro)) c("cngmd", "cndhf", "cntaippdpf") else strsplit(filtro, ",", fixed = TRUE)[[1]]
   siglas <- c("NA", "NSS", "ND", "NP", "NULL", "N/A", "N/D", "NS", "NE", "-", "*")
   contar <- function(x, sep = ":") if (length(x) == 0) "" else paste(names(x), as.vector(x), sep = sep, collapse = " ")
   resumenes <- list()
