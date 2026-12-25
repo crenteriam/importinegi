@@ -1,9 +1,13 @@
-# Genera el registro de archivos del INEGI (data-raw/registro.R), los datos del
+# Genera la lista de archivos del INEGI (data-raw/registro.R), los datos del
 # Marco Geoestadistico (data-raw/marcogeo.R), los de la Red Nacional de Caminos
-# (data-raw/rnc.R) y los de Uso del Suelo y Vegetacion (data-raw/usyv.R), y los
-# publica como artefacto de la ejecucion. El segundo script sondea mas de cinco
-# mil direcciones y tarda varios minutos; el tercero y el cuarto leen el indice
-# de 13 y de 8 zip (uno por edicion o por serie), sin descargarlos.
+# (data-raw/rnc.R) y los de Uso del Suelo y Vegetacion (data-raw/usyv.R); arma
+# con ellos el registro que consulta el paquete (data-raw/armar.R), y deja todo
+# como artefacto de la ejecucion. El segundo script sondea mas de cinco mil
+# direcciones y tarda varios minutos; el tercero y el cuarto leen el indice de 13
+# y de 8 zip (uno por edicion o por serie), sin descargarlos.
+#
+# No publica nada: el registro se publica cuando su cambio llega a master
+# (publicar-registro.yaml).
 #
 # - Manual: pestana Actions > registro-inegi.yaml > Run workflow.
 # - Manual, con la opcion "barrido": en lugar de generar el registro, pide los
@@ -41,7 +45,9 @@ on:
   pull_request:
     paths:
       - 'data-raw/**'
+      - 'registro/**'
       - 'R/registro.R'
+      - 'R/registro-consulta.R'
       - 'R/marcogeo-registro.R'
       - 'R/rnc-registro.R'
       - 'R/usyv-registro.R'
@@ -88,15 +94,27 @@ jobs:
         if: always()
         run: Rscript data-raw/usyv.R
 
+      # Compara el registro nuevo con el del repositorio: bases de datos que se
+      # agregan, cambian o desaparecen y direcciones que son otras. Falla si el
+      # registro nuevo quitaria una base o cambiaria lo que se descarga por
+      # omision.
+      - name: Armar el registro que consulta el paquete
+        if: always()
+        shell: bash
+        run: |
+          set -o pipefail
+          Rscript data-raw/armar.R 2>&1 | tee armado.txt
+
       - name: Resumen de cambios
         if: always()
         run: |
-          git add --intent-to-add data-raw/registro_inegi.csv data-raw/marcogeo_productos.csv data-raw/marcogeo_capas.csv data-raw/rnc_productos.csv data-raw/rnc_capas.csv data-raw/usyv_productos.csv data-raw/usyv_capas.csv R/sysdata.rda 2>/dev/null || true
           {
             echo "## Registro de archivos del INEGI"
             echo
             echo '```'
-            git diff --stat -- data-raw/registro_inegi.csv data-raw/marcogeo_productos.csv data-raw/marcogeo_capas.csv data-raw/rnc_productos.csv data-raw/rnc_capas.csv data-raw/usyv_productos.csv data-raw/usyv_capas.csv R/sysdata.rda || true
+            cat armado.txt || true
+            echo
+            git diff --stat -- data-raw registro R/sysdata.rda || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -129,19 +147,15 @@ jobs:
         with:
           name: registro-inegi
           path: |
-            data-raw/registro_inegi.csv
-            data-raw/marcogeo_productos.csv
-            data-raw/marcogeo_capas.csv
-            data-raw/rnc_productos.csv
-            data-raw/rnc_capas.csv
-            data-raw/usyv_productos.csv
-            data-raw/usyv_capas.csv
+            data-raw/*.csv
+            registro/v1/registro.json
             R/sysdata.rda
+            armado.txt
           if-no-files-found: warn
 
       - name: Avisar si el registro cambio
         if: github.event_name == 'schedule'
-        run: git diff --exit-code -- data-raw/registro_inegi.csv data-raw/marcogeo_productos.csv data-raw/marcogeo_capas.csv data-raw/rnc_productos.csv data-raw/rnc_capas.csv data-raw/usyv_productos.csv data-raw/usyv_capas.csv
+        run: git diff --exit-code -- data-raw registro
 
   barrido:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.barrido }}
