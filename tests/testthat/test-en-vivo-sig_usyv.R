@@ -67,6 +67,13 @@ test_that("las filas esperadas cubren las 62 capas del registro", {
   expect_identical(sum(esperadas), 3202724L - 142760L)
 })
 
+# Registros que el INEGI publica sin coordenadas validas. En el archivo de las
+# especies de 2002, dos puntos tienen -Inf; no hay otros en las capas de puntos
+# (revisado en los .shp del INEGI el 25 de diciembre de 2026).
+sin_coordenadas_usyv <- function(year, capa) {
+  if (year == 2002 && capa == "especies") c(2920L, 2921L) else integer(0)
+}
+
 # Proyeccion que describe la ayuda.
 aviso_usyv_en_vivo <- function(year) {
   lambert <- "C\u00f3nica Conforme de Lambert (en metros)"
@@ -122,8 +129,17 @@ revisar_usyv <- function(year, capa, resultado) {
   expect_identical(attr(datos, "sf_column"), "GEOMETRY", info = etiqueta)
   expect_match(attr(datos, "fuente"), "^https://www[.]inegi[.]org[.]mx/.*/tematicas/uso_suelo/", info = etiqueta)
   expect_identical(resultado$mensajes[length(resultado$mensajes)], aviso_usyv_en_vivo(year), info = etiqueta)
-  # Dentro de Mexico, en longitud y latitud
-  caja <- sf::st_bbox(sf::st_transform(sf::st_as_sfc(sf::st_bbox(datos)), 4326))
+  # Dentro de Mexico, en longitud y latitud, sin contar los puntos que el INEGI
+  # publica sin coordenadas
+  ubicados <- datos
+  if (inherits(sf::st_geometry(datos), "sfc_POINT")) {
+    infinitos <- unname(which(rowSums(!is.finite(sf::st_coordinates(datos))) > 0))
+    expect_identical(infinitos, sin_coordenadas_usyv(year, capa), info = etiqueta)
+    if (length(infinitos) > 0) {
+      ubicados <- datos[-infinitos, ]
+    }
+  }
+  caja <- sf::st_bbox(sf::st_transform(sf::st_as_sfc(sf::st_bbox(ubicados)), 4326))
   expect_true(
     caja[["xmin"]] > -121 && caja[["xmax"]] < -84 && caja[["ymin"]] > 12 && caja[["ymax"]] < 35,
     info = paste(etiqueta, paste(round(caja, 2), collapse = " "))
