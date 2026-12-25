@@ -378,6 +378,21 @@ test_that("las ediciones 2016 y 2017 se leen de la pagina de 2017", {
   expect_identical(sujetos$NOM_SUJE, c("Secretar\u00eda A", "Instituto B"))
 })
 
+test_that("\"No aplicable\" pasa a ser NA, como las demas marcas de no aplica", {
+  datos <- data.frame(
+    total = c("12", "No aplicable", "NO APLICA", " NO APLICABLE "), nota = c("NO APLICABLE EN 2020", "n/a", "x", "NSS"),
+    stringsAsFactors = FALSE
+  )
+  propios <- gobierno_preparar(datos, "cntaippdpf", "estructura")
+  expect_identical(propios$total, c(12L, NA, NA, NA))
+  # Solo cuenta la celda completa
+  expect_identical(propios$nota, c("NO APLICABLE EN 2020", NA, "x", "NSS"))
+  # En cngmd() y en cndhf() no cambia
+  for (programa in c("cngmd", "cndhf")) {
+    expect_identical(gobierno_preparar(datos, programa)$total, c("12", "No aplicable", NA, " NO APLICABLE "), info = programa)
+  }
+})
+
 test_that("las columnas que se protegen como texto son solo las de este censo", {
   expect_identical(gobierno_texto("cngmd"), character())
   expect_identical(gobierno_texto("cndhf", "estructura"), character())

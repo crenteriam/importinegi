@@ -551,7 +551,13 @@ gobierno_rellenar <- function(valores, ancho) {
 # "NO APLICA" (estas dos, escritas con mayusculas o con minusculas), y las
 # celdas que solo tienen espacios, pasan a ser NA. Las demas siglas y marcas
 # ("NSS", "ND", "NS", "NO SE SABE") se conservan: dicen por que falta el dato.
-gobierno_no_aplica <- function(datos) {
+#
+# "No aplicable" entro en la regla general de las marcas el 20 de diciembre de
+# 2026, para la version 2.1.0. Aqui la convierte solo el censo de transparencia
+# federal, que es de esa version: en los otros dos no se ha comprobado si sus
+# tablas la traen, y no cambian.
+gobierno_no_aplica <- function(datos, programa = "cngmd") {
+  palabras <- c("N/A", "NO APLICA", if (identical(programa, "cntaippdpf")) "NO APLICABLE")
   for (columna in names(datos)) {
     valores <- datos[[columna]]
     if (!is.character(valores)) {
@@ -560,7 +566,7 @@ gobierno_no_aplica <- function(datos) {
     unicos <- unique(valores)
     unicos <- unicos[!is.na(unicos)]
     limpios <- trimws(unicos)
-    marcas <- unicos[limpios %in% c("", "NA") | toupper(limpios) %in% c("N/A", "NO APLICA")]
+    marcas <- unicos[limpios %in% c("", "NA") | toupper(limpios) %in% palabras]
     if (length(marcas) > 0) {
       valores[valores %in% marcas] <- NA_character_
       datos[[columna]] <- valores
@@ -612,7 +618,7 @@ gobierno_coma_decimal <- function(datos, excepto = NULL) {
 # desde la lectura (ver nulos_a_na()). `coma` indica que la tabla escribe los
 # decimales con coma.
 gobierno_preparar <- function(datos, programa = "cngmd", modulo = NULL, coma = FALSE) {
-  datos <- gobierno_no_aplica(datos)
+  datos <- gobierno_no_aplica(datos, programa)
   columnas <- gobierno_columnas_clave(datos, programa, modulo)
   claves <- gobierno_claves(programa, modulo)
   for (tipo in names(columnas)) {
