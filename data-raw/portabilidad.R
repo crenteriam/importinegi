@@ -250,6 +250,7 @@ servidor_local <- function(familia, entorno) {
     censo = censo_local(entorno),
     mg = marcogeo_local(entorno),
     rnc = rnc_local(entorno),
+    usyv = usyv_local(entorno),
     ce = ce_local(entorno),
     cat = {
       censo_local(entorno)
@@ -481,6 +482,9 @@ contrato_llamadas <- function() {
     rnc = quote(sig_rnc(2024, "puente")),
     rnc = quote(sig_rnc(2024, "tarifas")),
     rnc = quote(sig_rnc(2014, "puente")),
+    usyv = quote(sig_usyv(1993, "cultivos")),
+    usyv = quote(sig_usyv(2011, "vegetaci\u00f3n")),
+    usyv = quote(sig_usyv(2023, "union")),
     censo = quote(cngmd(2021, "ayuntamiento", "alcaldias")),
     censo = quote(cngmd(2021, "ayuntamiento", "alcald\u00edas", estado = "Ciudad de M\u00e9xico")),
     censo = quote(cngmd(2021, "ayuntamiento", "alcaldias", tabla = "diccionario")),
@@ -552,7 +556,8 @@ rutas_caso <- function(nombre, carpeta) {
     censo = quote(cngmd(2021, "ayuntamiento", "alcaldias")),
     ce = quote(ce(2024, "Colima")),
     mg = quote(sig_mg(2025, "municipios", estado = "Colima")),
-    rnc = quote(sig_rnc(2024, "puente"))
+    rnc = quote(sig_rnc(2024, "puente")),
+    usyv = quote(sig_usyv(2014, "union"))
   )
   for (i in seq_along(llamadas)) {
     resultado <- intentar({
@@ -663,6 +668,7 @@ vivo_llamadas <- function() {
     quote(sig_rnc(2024, "puente")),
     quote(sig_rnc(2024, "tarifas")),
     quote(sig_rnc(2014, "puente")),
+    quote(sig_usyv(2014, "cultivos")),
     quote(cngmd(2021, "ayuntamiento", "alcaldias")),
     # Zip con nombres en una pagina de codigos de DOS, con "\\" como separador
     # y con las rutas internas mas largas del registro

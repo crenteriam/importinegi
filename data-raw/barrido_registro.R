@@ -39,6 +39,10 @@ barrido_direcciones <- function() {
     data.frame(
       origen = "red de caminos", url = ns("inegi_url")(ns("rnc_productos")$ruta),
       bytes = ns("rnc_productos")$bytes, stringsAsFactors = FALSE
+    ),
+    data.frame(
+      origen = "uso del suelo y vegetacion", url = ns("inegi_url")(ns("usyv_productos")$ruta),
+      bytes = ns("usyv_productos")$bytes, stringsAsFactors = FALSE
     )
   )
   todas <- rbind(archivos, productos)

@@ -15,10 +15,12 @@
 #   requests, que leen una muestra. La opcion rnc_completo lee la red vial de
 #   2014 y los GeoPackage de 2025 y 2026 de la Red Nacional de Caminos (descarga
 #   2.1 GB, que ocupan 2.2 y 2.7 GB descomprimidos); los pull requests leen las capas pequeñas
-#   de las ediciones en shapefile. La opcion ce_completo lee las tablas de las 32
-#   entidades de los cinco Censos Economicos, en sus dos ediciones (descarga
-#   cerca de 750 MB), y mide la memoria de las 32 entidades de 2024 juntas; los
-#   pull requests leen las nacionales y las de Colima.
+#   de las ediciones en shapefile. La opcion usyv_completo lee las 62 capas de las
+#   ocho series de Uso del Suelo y Vegetacion (descarga cerca de 5.5 GB); los pull
+#   requests leen las ligeras y la proyeccion de todas. La opcion ce_completo lee
+#   las tablas de las 32 entidades de los cinco Censos Economicos, en sus dos
+#   ediciones (descarga cerca de 750 MB), y mide la memoria de las 32 entidades de
+#   2024 juntas; los pull requests leen las nacionales y las de Colima.
 #   La opcion portabilidad no corre estas pruebas: ejecuta
 #   data-raw/portabilidad.R en Windows (con la version actual de R y con la
 #   4.1), macOS y Ubuntu, con varias configuraciones regionales y con una
@@ -47,6 +49,10 @@ on:
         default: false
       rnc_completo:
         description: 'Leer la red vial de 2014 y los GeoPackage de 2025 y 2026 de la Red Nacional de Caminos (descarga 2.1 GB)'
+        type: boolean
+        default: false
+      usyv_completo:
+        description: 'Leer las 62 capas de Uso del Suelo y Vegetacion (descarga cerca de 5.5 GB)'
         type: boolean
         default: false
       ce_completo:
@@ -88,7 +94,7 @@ jobs:
     # serie de la ENIGH, que descarga 250 MB mas; la serie completa de la ENOE,
     # cerca de una hora mas. Las 27 ediciones del Marco Geoestadistico se dejan
     # con el mismo margen.
-    timeout-minutes: ${{ (inputs.enoe_serie || inputs.marcogeo_completo || inputs.rnc_completo || inputs.ce_completo || inputs.medir_memoria) && 180 || 60 }}
+    timeout-minutes: ${{ (inputs.enoe_serie || inputs.marcogeo_completo || inputs.rnc_completo || inputs.usyv_completo || inputs.ce_completo || inputs.medir_memoria) && 180 || 60 }}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -97,6 +103,7 @@ jobs:
       IMPORTINEGI_ENOE_SERIE: ${{ inputs.enoe_serie && 'true' || 'false' }}
       IMPORTINEGI_MARCOGEO_COMPLETO: ${{ inputs.marcogeo_completo && 'true' || 'false' }}
       IMPORTINEGI_RNC_COMPLETO: ${{ inputs.rnc_completo && 'true' || 'false' }}
+      IMPORTINEGI_USYV_COMPLETO: ${{ inputs.usyv_completo && 'true' || 'false' }}
       IMPORTINEGI_CE_COMPLETO: ${{ inputs.ce_completo && 'true' || 'false' }}
 
     steps:
@@ -108,7 +115,7 @@ jobs:
         with:
           dependencies: '"hard"'
           # readxl: lo necesita la base "resultados" de cpv_intercensal().
-          # sf: lo necesitan sig_mg() y sig_rnc()
+          # sf: lo necesitan sig_mg(), sig_rnc() y sig_usyv()
           extra-packages: any::pkgload, any::testthat, any::withr, any::webfakes, any::readxl, any::sf
 
       - name: Pruebas en vivo contra el INEGI

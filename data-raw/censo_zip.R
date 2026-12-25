@@ -39,6 +39,9 @@ censo_direcciones <- function() {
                formato = "shp", url = ns("inegi_url")(ns("mg_productos")$ruta), stringsAsFactors = FALSE),
     data.frame(origen = "red de caminos", edicion = as.character(ns("rnc_productos")$edicion),
                formato = ns("rnc_productos")$formato, url = ns("inegi_url")(ns("rnc_productos")$ruta),
+               stringsAsFactors = FALSE),
+    data.frame(origen = "uso del suelo y vegetacion", edicion = as.character(ns("usyv_productos")$edicion),
+               formato = ns("usyv_productos")$formato, url = ns("inegi_url")(ns("usyv_productos")$ruta),
                stringsAsFactors = FALSE)
   )
   todas$url <- ns("inegi_url")(todas$url)
@@ -322,34 +325,39 @@ resumir_censo <- function(censo) {
 # (poblacion_zip_ilegibles()).
 #
 # Hallazgo H-32: los motores de extraccion de cpv_*(), enoe() y etoe(),
-# sig_mg() y sig_rnc() usan el nombre que trae el zip. Hoy ningun zip suyo los
-# pone en aprietos. Se avisa, sin fallar, si alguno empieza a traer nombres
+# sig_mg(), sig_rnc() y sig_usyv() usan el nombre que trae el zip (los dos
+# ultimos, solo para encontrar los archivos). Hoy ningun zip suyo los pone en
+# aprietos. Se avisa, sin fallar, si alguno empieza a traer nombres
 # que no son ASCII, "\" como separador o nombres que solo cambian en las
 # mayusculas; y, en cualquier zip, si una ruta interna llega a 256 bytes, el
 # limite a partir del cual fallan cuatro de los cinco motores.
 
 # Formatos del registro que lee el paquete en cada proyecto (del Marco
-# Geoestadistico y de la Red Nacional de Caminos lee todos los productos).
+# Geoestadistico, de la Red Nacional de Caminos y de Uso del Suelo y Vegetacion
+# lee todos los productos).
 censo_formatos_leidos <- list(
   ccpv = c("csv", "dbf", "xlsx"), eic = c("csv", "dbf", "xlsx"),
   cngmd = c("csv", "dbf"), cndhf = c("csv", "dbf"), cntaippdpf = "csv",
   enigh_trad = c("csv", "dbf"), enigh_nc = c("csv", "dbf"), enigh_ns = c("csv", "dbf"),
   enoe = "dbf", etoe = "dbf", ce = "csv"
 )
-censo_mapas <- c("marco geoestadistico", "red de caminos")
+censo_mapas <- c("marco geoestadistico", "red de caminos", "uso del suelo y vegetacion")
 censo_por_nombre <- c("ccpv", "eic", "enoe", "etoe", censo_mapas)
 censo_largo_limite <- 256
 
 # Casos revisados, que no se avisan: zip con nombres que no son ASCII en
 # archivos que el paquete no extrae (el producto se lee igual en Linux, macOS
 # y Windows; claude/portabilidad-fase3.md, seccion 5.1). Se anotan con el
-# nombre del zip. En los tres, el archivo es un documento que acompana a las
+# nombre del zip. En los seis, el archivo es un documento que acompana a las
 # capas, con el nombre en una pagina de codigos de DOS o de Windows.
 censo_conocidos <- list(
   no_ascii = c(
     "702825296520_s.zip", # Marco Geoestadistico 2010, version 4.3: "LEEME MARCO GEOESTADISTICO 2010 VERSION 4.3.docx"
     "889463084105_s.zip", # Marco Geoestadistico 2014, version 6.2: "LEEME MARCO GEOESTADISTICO 2014 VERSION 6 2.pdf"
-    "702825278724_s.zip"  # Red Nacional de Caminos 2014: "Documento_Tecnico_Descriptivo_Red_Nacional_de_Caminos..."
+    "702825278724_s.zip", # Red Nacional de Caminos 2014: "Documento_Tecnico_Descriptivo_Red_Nacional_de_Caminos..."
+    "702825007021_s.zip", # Uso del Suelo y Vegetacion, serie II: metadatos
+    "702825007023_s.zip", # Uso del Suelo y Vegetacion, serie IV: metadatos
+    "889463598459_s.zip"  # Uso del Suelo y Vegetacion, serie VI: metadatos
   )
 )
 
