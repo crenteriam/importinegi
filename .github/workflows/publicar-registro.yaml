@@ -12,9 +12,10 @@
 # Antes de publicar revisa que el registro sea el que arma data-raw/armar.R con
 # los CSV de data-raw. Despues comprueba que el sitio lo entregue.
 #
-# Si un registro publicado tiene un error, se regresan los CSV a como estaban, se
-# corre data-raw/armar.R y se sube: queda con la fecha del dia y sustituye al
-# anterior en todas las computadoras.
+# Si un registro publicado tiene un error, basta deshacer el cambio en GitHub
+# (Revert, en su pull request). El paquete usa siempre el registro mas reciente,
+# y el que vuelve a master tiene una fecha anterior: la tarea lo publica con la
+# fecha del dia, para que sustituya al otro en todas las computadoras.
 on:
   push:
     branches: [master]
@@ -49,6 +50,18 @@ jobs:
         run: |
           Rscript data-raw/armar.R
           git diff --exit-code --stat -- registro
+
+      # Pasa cuando se deshace un cambio ya publicado
+      - name: Poner la fecha de hoy si el registro es anterior al publicado
+        run: |
+          fecha() { sed -n 's/^"fecha": "\(.*\)",$/\1/p' | head -n 1; }
+          git fetch --depth 1 origin gh-pages || true
+          publicada="$(git show FETCH_HEAD:registro/v1/registro.json 2> /dev/null | fecha)"
+          propia="$(fecha < registro/v1/registro.json)"
+          echo "Registro de master: $propia. Registro publicado: ${publicada:-ninguno}."
+          if [[ "$publicada" > "$propia" ]]; then
+            Rscript data-raw/armar.R --fecha-nueva
+          fi
 
       - name: Copiar el registro al sitio
         uses: JamesIves/github-pages-deploy-action@d92aa235d04922e8f08b40ce78cc5442fcfbfa2f # v4.8.0

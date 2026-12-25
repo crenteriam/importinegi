@@ -5,6 +5,7 @@
 #
 #   Rscript data-raw/armar.R
 #   Rscript data-raw/armar.R --permitir-cambios
+#   Rscript data-raw/armar.R --fecha-nueva
 #
 # No usa la red. Escribe dos archivos con el mismo contenido:
 #
@@ -23,10 +24,12 @@
 # ejemplo, un CSV guardado con los acentos dañados o en otro orden). Si de verdad
 # hay que hacerlo, se corre con --permitir-cambios.
 #
-# La fecha del registro es la del dia en que cambio su contenido. El paquete usa
-# siempre el registro mas reciente: para deshacer un cambio publicado se
-# regresan los CSV a como estaban y se vuelve a armar, y asi queda con la fecha
-# del dia.
+# La fecha del registro es la del dia en que cambio su contenido y nunca es
+# anterior a la del registro que sustituye, porque el paquete usa siempre el mas
+# reciente. Si se deshace un cambio ya publicado (con Revert, en GitHub), el
+# registro vuelve a su fecha anterior y quien ya tiene el otro no lo tomaria:
+# --fecha-nueva le pone la del dia, aunque su contenido no haya cambiado. Lo hace
+# solo publicar-registro.yaml.
 #
 # Las tablas:
 #
@@ -57,6 +60,7 @@ if (!isTRUE(l10n_info()[["UTF-8"]])) {
   )
 }
 permitir_cambios <- "--permitir-cambios" %in% commandArgs(trailingOnly = TRUE)
+fecha_nueva <- "--fecha-nueva" %in% commandArgs(trailingOnly = TRUE)
 
 if (requireNamespace("pkgload", quietly = TRUE)) {
   pkgload::load_all(".", quiet = TRUE)
@@ -167,10 +171,13 @@ leer_anterior <- function() {
 anterior <- if (file.exists(archivo_json)) leer_anterior()
 fecha <- as.character(Sys.Date())
 if (!is.null(anterior)) {
-  # Si nada cambio, conserva su fecha
+  # No retrocede, aunque el anterior se haya armado donde ya era el dia siguiente
+  # (las tareas de GitHub usan la hora UTC)
+  fecha <- max(fecha, attr(anterior, "generado"))
+  # Si nada cambio, conserva la suya
   prueba <- tempfile(fileext = ".json")
   escribir(attr(anterior, "generado"), prueba)
-  if (identical(unname(tools::md5sum(prueba)), unname(tools::md5sum(archivo_json)))) {
+  if (!fecha_nueva && identical(unname(tools::md5sum(prueba)), unname(tools::md5sum(archivo_json)))) {
     fecha <- attr(anterior, "generado")
   }
 }

@@ -254,6 +254,19 @@ test_that("un registro atrasado no hace retroceder a uno mas reciente", {
   expect_identical(simulada$consultas, c("https://uno", "https://dos"))
 })
 
+test_that("un registro corregido sustituye al que tenia un error, aunque sean del mismo dia", {
+  # Asi se deshace un registro ya publicado (publicar-registro.yaml)
+  simulada <- consulta_simulada()
+  con_error <- registro_chico("2027-03-01")
+  con_error$archivos <- con_error$archivos[1, ]
+  simulada$en_linea <- list("https://uno" = escribir_registro(con_error))
+  expect_identical(nrow(registro_vigente()$archivos), 1L)
+  simulada$en_linea <- list("https://uno" = escribir_registro(registro_chico("2027-03-01")))
+  otra_sesion(simulada, dias = 1.1)
+  expect_identical(nrow(registro_vigente()$archivos), 3L)
+  expect_identical(nrow(registro_leer(simulada$copia)$archivos), 3L)
+})
+
 test_that("una copia guardada que no se puede leer no se usa", {
   simulada <- consulta_simulada()
   dir.create(dirname(simulada$copia), recursive = TRUE)
