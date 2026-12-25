@@ -362,6 +362,8 @@ test_that("`tabla` da acceso al indice, a los catalogos y al diccionario", {
     data.frame(SEXO_K = c(1L, 2L, 9L), DESCRIP = c("Hombre", "Mujer", "No identificado")),
     fuente = attr(catalogos, "fuente")
   ), ignore_attr = TRUE)
+  # "No aplica" es la descripcion del codigo 0, no un dato que falta
+  expect_identical(catalogos$rnsnni1$DESCRIP, c("No aplica", "S\u00ed", "No", "No identificado"))
   # El catalogo se llama como la columna, en minusculas, y usa los mismos
   # codigos: se pueden unir
   unida <- merge(consejo_2025(tabla = "m1s1p2"), catalogos$sexo_k, by = "SEXO_K")
@@ -496,6 +498,6 @@ test_that("bases_importinegi() lista los temas del censo de derechos humanos fed
   )
   expect_identical(unique(bases_importinegi()$proyecto),
                    c("cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "etoe",
-                     "sig_mg", "sig_rnc", "cndhf", "cngmd"))
+                     "sig_mg", "sig_rnc", "cndhf", "cngmd", "cntaippdpf"))
   expect_error(bases_importinegi("cndh"), "Proyectos disponibles: .*\"cndhf\", \"cngmd\"")
 })

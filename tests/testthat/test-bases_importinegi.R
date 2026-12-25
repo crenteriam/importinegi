@@ -11,7 +11,7 @@ test_that("bases_importinegi() lista las bases del paquete sin conexion", {
   expect_false(anyNA(bases[setdiff(names(bases), c("modulo", "tablas"))]))
   expect_identical(anyDuplicated(bases[, c("proyecto", "year", "modulo", "base")]), 0L)
   # Solo los censos de gobierno tienen modulo, y no listan sus tablas
-  gobierno <- bases$proyecto %in% c("cngmd", "cndhf")
+  gobierno <- bases$proyecto %in% c("cngmd", "cndhf", "cntaippdpf")
   expect_true(all(is.na(bases$modulo[!gobierno])) && !anyNA(bases$modulo[gobierno]))
   expect_true(all(is.na(bases$tablas[gobierno])))
   # Las bases de una sola tabla tampoco tienen tablas que elegir: NA, no "" (H-75)
@@ -169,7 +169,7 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   # Por programa del INEGI y, dentro de cada uno, en orden alfabetico (H-78)
   proyectos <- c(
     "cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "etoe",
-    "sig_mg", "sig_rnc", "cndhf", "cngmd"
+    "sig_mg", "sig_rnc", "cndhf", "cngmd", "cntaippdpf"
   )
   expect_identical(unique(bases_importinegi()$proyecto), proyectos)
   expect_identical(bases_importinegi(proyectos), bases_importinegi())
@@ -180,9 +180,9 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   # la ETOE, una edicion del Marco Geoestadistico y una de la Red Nacional de
   # Caminos
   expect_identical(
-    unique(de_2020$proyecto), c("cpv_censo", "enigh_ns", "enoe", "etoe", "sig_mg", "sig_rnc", "cndhf")
+    unique(de_2020$proyecto), c("cpv_censo", "enigh_ns", "enoe", "etoe", "sig_mg", "sig_rnc", "cndhf", "cntaippdpf")
   )
-  expect_identical(nrow(de_2020), 32L)
+  expect_identical(nrow(de_2020), 61L)
   expect_identical(bases_importinegi("cpv_censo", "2020"),
                    structure(de_2020[de_2020$proyecto == "cpv_censo", ], registro = registro_generado()))
   varios <- bases_importinegi(year = c(1990, 2000))
@@ -261,10 +261,10 @@ test_that("los proyectos van por programa del INEGI y, dentro de cada uno, en or
   bases <- bases_importinegi()
   expect_identical(unique(bases$proyecto), orden)
   # Demografica y Social; Geografica; Gobierno
-  for (programa in list(orden[1:8], orden[9:10], orden[11:12])) {
+  for (programa in list(orden[1:8], orden[9:10], orden[11:13])) {
     expect_identical(programa, sort(programa, method = "radix"))
   }
-  # Son los proyectos de las doce funciones de descarga
+  # Son los proyectos de las trece funciones de descarga
   funciones <- c(
     vapply(poblacion_programas(), function(programa) programa$funcion, character(1)),
     gobierno_programas()$programa, names(enigh_programas()), "enoe", "etoe", "sig_mg", "sig_rnc"

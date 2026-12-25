@@ -332,7 +332,7 @@ resumir_censo <- function(censo) {
 # Geoestadistico y de la Red Nacional de Caminos lee todos los productos).
 censo_formatos_leidos <- list(
   ccpv = c("csv", "dbf", "xlsx"), eic = c("csv", "dbf", "xlsx"),
-  cngmd = c("csv", "dbf"), cndhf = c("csv", "dbf"),
+  cngmd = c("csv", "dbf"), cndhf = c("csv", "dbf"), cntaippdpf = "csv",
   enigh_trad = c("csv", "dbf"), enigh_nc = c("csv", "dbf"), enigh_ns = c("csv", "dbf"),
   enoe = "dbf", etoe = "dbf"
 )

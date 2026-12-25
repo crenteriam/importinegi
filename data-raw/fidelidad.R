@@ -1467,6 +1467,9 @@ fidelidad_gobierno <- function() {
                  " cat_minusculas:", if (is.list(catalogos) && !inherits(catalogos, "error")) sum(vapply(catalogos, function(x) sum(names(x) != toupper(names(x))), numeric(1))) else 0,
                  " cat_nombre_minusculas:", if (is.list(catalogos) && !inherits(catalogos, "error")) sum(names(catalogos) == tolower(names(catalogos))) else 0,
                  " cat_sin_su_columna:", if (is.list(catalogos) && !inherits(catalogos, "error")) sum(!toupper(names(catalogos)) %in% unlist(lapply(catalogos, names))) else 0,
+                 # Descripciones que quedan como NA: una etiqueta "No aplica" es el
+                 # significado de un codigo, no un dato que falta
+                 " cat_descripcion_na:", if (is.list(catalogos) && !inherits(catalogos, "error")) sum(vapply(catalogos, function(x) sum(is.na(x[[ncol(x)]])), numeric(1))) else 0,
                  if (is.data.frame(diccionario)) {
                    en_tabla <- vapply(seq_len(nrow(diccionario)), function(k) {
                      propia <- tablas[[diccionario$TABLA[k]]]

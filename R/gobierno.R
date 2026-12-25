@@ -3,7 +3,7 @@
 # El INEGI publica cada censo nacional de gobierno por edicion, modulo y tema.
 # Cada tema es un zip con varias tablas, un catalogo por variable codificada y
 # un diccionario de datos. Este archivo reune lo que comparten las funciones de
-# esos censos: cngmd() y cndhf().
+# esos censos: cngmd(), cndhf() y cntaippdpf().
 #
 # Los temas salen del registro de archivos del INEGI: el titulo de cada archivo
 # es "Modulo|Tema". Se leen los archivos de datos abiertos (CSV); los DBF solo
@@ -24,10 +24,12 @@
 # como tablas; antes, el diccionario es un documento.
 gobierno_programas <- function() {
   data.frame(
-    programa = c("cngmd", "cndhf"),
-    proyecto = c("cngmd", "cndhf"),
-    sufijo = c("_cng[a-z]+[0-9]{3,4}$", "_cndhf[0-9]{4}$"),
-    documentado = c(2021L, 2020L),
+    programa = c("cngmd", "cndhf", "cntaippdpf"),
+    proyecto = c("cngmd", "cndhf", "cntaippdpf"),
+    # Los archivos del registro de datos estadisticos de 2023 llevan ademas sus
+    # propias siglas ("eds1_8_rdesotaf_cntaippdpf2023")
+    sufijo = c("_cng[a-z]+[0-9]{3,4}$", "_cndhf[0-9]{4}$", "(_rdesotaf)?_cntaippdpf[0-9]{4}$"),
+    documentado = c(2021L, 2020L, 2020L),
     stringsAsFactors = FALSE
   )
 }
@@ -67,6 +69,17 @@ gobierno_modulos <- function(programa) {
                  "^(ejercicio de la funcion|proteccion de derechos humanos|capacitacion)"),
       stringsAsFactors = FALSE
     ),
+    # Hasta 2019 los titulos de los modulos terminan con el nombre del
+    # instituto, y el tercero se escribe con o sin articulo ("Informacion de
+    # sujetos obligados", "Informacion de los sujetos obligados"). El cuarto
+    # solo existe en 2023: el registro de datos estadisticos de los sujetos
+    # obligados, que el INEGI publica como un tema aparte.
+    cntaippdpf = data.frame(
+      modulo = c("estructura", "garantia", "sujetos", "registro"),
+      patron = c("^estructura organizacional y recursos", "^garantia del acceso",
+                 "^informacion de (los )?sujetos obligados", "^registro de datos estadisticos"),
+      stringsAsFactors = FALSE
+    ),
     detener("No se reconoce el censo de gobierno \"", programa, "\".")
   )
 }
@@ -89,11 +102,21 @@ gobierno_temas <- function(programa, year = NULL) {
   modulos <- gobierno_modulos(programa)
   registro <- registro_inegi()
   filas <- registro[registro$proyecto == proyecto & registro$formato %in% c("csv", "dbf"), ]
-  if (!is.null(year)) {
-    filas <- filas[filas$edicion %in% year, ]
-  }
 
   partes <- strsplit(filas$titulo, "|", fixed = TRUE)
+  # Un titulo que empieza con un año ("2016|Modulo|Tema") dice la edicion del
+  # archivo: asi lista el INEGI, en una misma pagina, las ediciones 2016 y 2017
+  # del censo de transparencia federal. Ese año es la edicion del tema.
+  con_year <- vapply(partes, function(p) length(p) > 2 && grepl("^[0-9]{4}$", trimws(p[1])), logical(1))
+  edicion <- filas$edicion
+  edicion[con_year] <- as.integer(vapply(partes[con_year], function(p) trimws(p[1]), character(1)))
+  partes[con_year] <- lapply(partes[con_year], function(p) p[-1])
+  if (!is.null(year)) {
+    elegidas <- edicion %in% year
+    filas <- filas[elegidas, ]
+    partes <- partes[elegidas]
+    edicion <- edicion[elegidas]
+  }
   primero <- vapply(partes, function(p) p[1], character(1))
   tema <- vapply(partes, function(p) {
     if (length(p) > 1) paste(p[-1], collapse = "|") else sub("^[0-9]+\\.\\s*", "", p[1])
@@ -106,7 +129,7 @@ gobierno_temas <- function(programa, year = NULL) {
 
   archivo <- basename(filas$ruta)
   temas <- data.frame(
-    year = filas$edicion,
+    year = edicion,
     modulo = modulo,
     tema = trimws(tema),
     base = gobierno_identificador(archivo, programa),
@@ -139,7 +162,7 @@ gobierno_bases <- function() {
       tablas = rep(NA_character_, nrow(temas)),
       cobertura = rep("nacional", nrow(temas)),
       formato = temas$formato,
-      tamano_mb = round(round(temas$bytes) / 1024^2, 1),
+      tamano_mb = gobierno_megabytes(temas$bytes),
       stringsAsFactors = FALSE
     )
   })
@@ -454,6 +477,14 @@ gobierno_claves <- function(programa = "cngmd", modulo = NULL) {
       entidad = list(patron = "^enticve[0-9]*$", ancho = 2),
       mun = list(patron = "^municve[0-9]*$", ancho = 3)
     ),
+    # El censo de transparencia federal tampoco tiene clave del informante (es
+    # uno solo, el INAI). Solo la edicion 2023 trae claves: la de la entidad y
+    # la del municipio donde estan el Instituto y sus archivos (enticve1,
+    # municve1), en 2 y en 3 digitos.
+    cntaippdpf = list(
+      entidad = list(patron = "^enticve[0-9]*$", ancho = 2),
+      mun = list(patron = "^municve[0-9]*$", ancho = 3)
+    ),
     detener("No se reconoce el censo de gobierno \"", programa, "\".")
   )
   if (identical(programa, "cngmd") && !is.null(modulo) && modulo %in% c("agua", "residuos")) {
@@ -461,6 +492,39 @@ gobierno_claves <- function(programa = "cngmd", modulo = NULL) {
     claves$mun$patron <- "^(cve_mun|municipio[0-9]*)$"
   }
   claves
+}
+
+# Tamano de un archivo en megabytes, con un decimal. Un archivo de menos de
+# 50 KB no se redondea a cero: se da con dos decimales (el tema mas pequeno
+# del censo de transparencia federal pesa 44.7 KB, 0.04 MB).
+gobierno_megabytes <- function(bytes) {
+  megabytes <- round(bytes) / 1024^2
+  tamano <- round(megabytes, 1)
+  chicos <- !is.na(tamano) & tamano == 0 & megabytes > 0
+  tamano[chicos] <- round(megabytes[chicos], 2)
+  tamano
+}
+
+# Columnas que se devuelven siempre como texto, tal como las publica el INEGI
+# y sin completarlas con ceros. Solo las tiene el censo de transparencia
+# federal (decisiones del autor, 27-nov): las coordenadas (latitud1, longitu1),
+# porque la longitud trae un cero a la izquierda ("-099.186492") y la edicion
+# 2020 escribe los decimales con dos puntos; y, en el registro de datos
+# estadisticos de 2023, los identificadores con que se unen sus tablas. Sin
+# esta regla, el tipo de una columna dependeria de los valores de cada tabla:
+# el folio de las solicitudes seria numero en una tabla y texto en otra.
+gobierno_texto <- function(programa = "cngmd", modulo = NULL) {
+  if (!identical(programa, "cntaippdpf")) {
+    return(character())
+  }
+  patrones <- "^(latitud|longitu)[0-9]*$"
+  if (identical(modulo, "registro")) {
+    patrones <- c(
+      patrones,
+      "^(id_sujeto_obligado|ramo|unidad_responsable|folio_solicitud|folio_solicitud_impugnada)$"
+    )
+  }
+  patrones
 }
 
 # Columnas de una tabla que son claves geograficas, por tipo.
@@ -487,7 +551,23 @@ gobierno_rellenar <- function(valores, ancho) {
 # "NO APLICA" (estas dos, escritas con mayusculas o con minusculas), y las
 # celdas que solo tienen espacios, pasan a ser NA. Las demas siglas y marcas
 # ("NSS", "ND", "NS", "NO SE SABE") se conservan: dicen por que falta el dato.
-gobierno_no_aplica <- function(datos) {
+#
+# "No aplicable" entro en la regla general de las marcas el 20 de diciembre de
+# 2026, para la version 2.1.0. Aqui la convierte solo el censo de transparencia
+# federal, que es de esa version: en los otros dos no se ha comprobado si sus
+# tablas la traen, y no cambian.
+#
+# En un catalogo, "No aplica" no es un dato que falta, sino el significado de un
+# codigo (el 0, en casi todos): se conserva, y solo las celdas sin texto pasan a
+# ser NA. Lo traen 2,952 de los 7,442 catalogos en CSV de los tres censos
+# (leidos el 24 de diciembre de 2026).
+gobierno_no_aplica <- function(datos, programa = "cngmd", catalogo = FALSE) {
+  siglas <- c("", "NA")
+  palabras <- c("N/A", "NO APLICA", if (identical(programa, "cntaippdpf")) "NO APLICABLE")
+  if (catalogo) {
+    siglas <- ""
+    palabras <- character()
+  }
   for (columna in names(datos)) {
     valores <- datos[[columna]]
     if (!is.character(valores)) {
@@ -496,7 +576,7 @@ gobierno_no_aplica <- function(datos) {
     unicos <- unique(valores)
     unicos <- unicos[!is.na(unicos)]
     limpios <- trimws(unicos)
-    marcas <- unicos[limpios %in% c("", "NA") | toupper(limpios) %in% c("N/A", "NO APLICA")]
+    marcas <- unicos[limpios %in% siglas | toupper(limpios) %in% palabras]
     if (length(marcas) > 0) {
       valores[valores %in% marcas] <- NA_character_
       datos[[columna]] <- valores
@@ -546,9 +626,9 @@ gobierno_coma_decimal <- function(datos, excepto = NULL) {
 # se pasan a mayusculas despues, en gobierno_leer_tabla(). Las siglas "NSS", "ND" y "NS" se conservan, asi que las columnas que
 # las contienen quedan como texto. El texto "NULL" ya llega convertido en NA
 # desde la lectura (ver nulos_a_na()). `coma` indica que la tabla escribe los
-# decimales con coma.
-gobierno_preparar <- function(datos, programa = "cngmd", modulo = NULL, coma = FALSE) {
-  datos <- gobierno_no_aplica(datos)
+# decimales con coma, y `catalogo`, que es un catalogo y no una tabla de datos.
+gobierno_preparar <- function(datos, programa = "cngmd", modulo = NULL, coma = FALSE, catalogo = FALSE) {
+  datos <- gobierno_no_aplica(datos, programa, catalogo)
   columnas <- gobierno_columnas_clave(datos, programa, modulo)
   claves <- gobierno_claves(programa, modulo)
   for (tipo in names(columnas)) {
@@ -557,6 +637,9 @@ gobierno_preparar <- function(datos, programa = "cngmd", modulo = NULL, coma = F
     }
   }
   protegidas <- unlist(columnas, use.names = FALSE)
+  for (patron in gobierno_texto(programa, modulo)) {
+    protegidas <- c(protegidas, names(datos)[grepl(patron, tolower(names(datos)))])
+  }
   if (coma) {
     datos <- gobierno_coma_decimal(datos, excepto = protegidas)
   }
@@ -623,7 +706,7 @@ comillas_sin_cerrar <- function(archivo) {
 # solo se distingan por las mayusculas. Vale para las tablas y para los
 # catalogos, que se leen con esta funcion.
 gobierno_leer_tabla <- function(archivo, formato, programa = "cngmd", modulo = NULL, tabla = NULL,
-                                coma = FALSE, acentos = FALSE) {
+                                coma = FALSE, acentos = FALSE, catalogo = FALSE) {
   datos <- if (identical(formato, "dbf")) {
     reparado <- gobierno_reparar_dbf(archivo)
     if (!identical(reparado, archivo)) {
@@ -638,7 +721,7 @@ gobierno_leer_tabla <- function(archivo, formato, programa = "cngmd", modulo = N
       datos[[columna]] <- reparar_acentos(datos[[columna]])
     }
   }
-  nombres_mayusculas(gobierno_preparar(datos, programa, modulo, coma = coma))
+  nombres_mayusculas(gobierno_preparar(datos, programa, modulo, coma = coma, catalogo = catalogo))
 }
 
 # Algunos DBF del censo municipal de 2011 declaran en su encabezado mas
@@ -814,9 +897,10 @@ gobierno_obtener <- function(programa, year, modulo, tema, tabla, estado = NULL)
   }
   # Los DBF de agua y de residuos de 2011 traen letras con acento danadas
   acentos <- identical(programa, "cngmd") && year == 2011 && modulo %in% c("agua", "residuos")
-  leer <- function(archivo, tabla) {
+  leer <- function(archivo, tabla, catalogo = FALSE) {
     coma <- paste(programa, year, elegido$archivo, tabla, sep = "/") %in% gobierno_tablas_coma()
-    gobierno_leer_tabla(archivo, elegido$formato, programa, modulo, tabla = tabla, coma = coma, acentos = acentos)
+    gobierno_leer_tabla(archivo, elegido$formato, programa, modulo, tabla = tabla, coma = coma, acentos = acentos,
+                        catalogo = catalogo)
   }
   indice_del_tema <- function() {
     fila <- contenido[contenido$tipo == "indice", ]
@@ -833,7 +917,7 @@ gobierno_obtener <- function(programa, year, modulo, tema, tabla, estado = NULL)
       detener("El archivo del tema ", etiqueta, " no incluye cat\u00e1logos.")
     }
     archivos <- extraer(filas)
-    catalogos <- lapply(seq_len(nrow(filas)), function(i) leer(archivos[i], filas$tabla[i]))
+    catalogos <- lapply(seq_len(nrow(filas)), function(i) leer(archivos[i], filas$tabla[i], catalogo = TRUE))
     names(catalogos) <- filas$tabla
     return(con_fuente(catalogos))
   }
