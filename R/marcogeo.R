@@ -637,28 +637,44 @@ marcogeo_extraer_shp <- function(zip, ruta = NULL, base = NULL, exigir = TRUE) {
   file.path(carpeta, basename(indice$nombre[candidatas]))
 }
 
-# Lee una capa. No cambia la proyeccion ni los nombres de las columnas. El texto
-# se lee con la codificacion que declara la capa (en su archivo .cpg o en el
-# encabezado del DBF). Si no declara ninguna (la mayoria de las capas de 1995 a
-# 2013), GDAL entregaria los bytes tal cual, marcados como UTF-8, y el texto
-# con acentos quedaria invalido en R; esas capas estan en Latin-1, y eso se le
-# indica al lector. La opcion no se usa en las capas que si declaran su
-# codificacion, porque la sustituiria. Las celdas con el texto "NULL" o con una
-# de las `marcas` se devuelven como NA.
-marcogeo_leer <- function(shp, marcas = c("NULL", marcas_no_aplica())) {
+# Opcion con que se lee el texto de una capa, o NULL si basta con lo que declara
+# su archivo .cpg o el encabezado del DBF. Solo se indica en dos casos, los dos con
+# el texto en Latin-1; en los demas, la opcion sustituiria lo que declara la capa.
+#
+#   La capa no declara su codificacion (la mayoria de las de 1995 a 2013 y, en la
+#       Delimitacion de Colonias, las de 2025 por entidad). GDAL entregaria los
+#       bytes tal cual, marcados como UTF-8, y el texto con acentos quedaria
+#       invalido en R.
+#   El .cpg dice "ISO 88591", con un espacio (el Marco Geoestadistico de 2016 y la
+#       Delimitacion de Colonias de 2023 y 2024). GDAL le pasa ese nombre a la
+#       biblioteca que convierte el texto. La de Linux lo reconoce; GNU libiconv,
+#       con la que se compila sf para Windows, no: el texto con acentos quedaria
+#       invalido, sin ningun aviso.
+marcogeo_codificacion <- function(shp) {
   carpeta <- dirname(shp)
   base <- tolower(tools::file_path_sans_ext(basename(shp)))
   hermanos <- list.files(carpeta)
   hermanos <- hermanos[tolower(tools::file_path_sans_ext(hermanos)) == base]
   extensiones <- tolower(tools::file_ext(hermanos))
-  opciones <- NULL
-  if (!"cpg" %in% extensiones && "dbf" %in% extensiones) {
+  latin1 <- if ("cpg" %in% extensiones) {
+    declarada <- readBin(file.path(carpeta, hermanos[extensiones == "cpg"][1]), what = "raw", n = 40)
+    declarada <- rawToChar(declarada[declarada >= as.raw(0x20) & declarada < as.raw(0x7f)])
+    grepl("^ *iso[ _-]*8859[ _-]*1 *$", declarada, ignore.case = TRUE)
+  } else if ("dbf" %in% extensiones) {
     encabezado <- readBin(file.path(carpeta, hermanos[extensiones == "dbf"][1]), what = "raw", n = 30)
-    if (length(encabezado) == 30 && encabezado[30] == as.raw(0)) {
-      opciones <- "ENCODING=ISO-8859-1"
-    }
+    length(encabezado) == 30 && encabezado[30] == as.raw(0)
+  } else {
+    FALSE
   }
-  datos <- sf::st_read(shp, quiet = TRUE, stringsAsFactors = FALSE, options = opciones)
+  if (latin1) "ENCODING=ISO-8859-1"
+}
+
+# Lee una capa. No cambia la proyeccion ni los nombres de las columnas. El texto
+# se lee con la codificacion que declara la capa, salvo en los dos casos de
+# marcogeo_codificacion(). Las celdas con el texto "NULL" o con una de las `marcas`
+# se devuelven como NA.
+marcogeo_leer <- function(shp, marcas = c("NULL", marcas_no_aplica())) {
+  datos <- sf::st_read(shp, quiet = TRUE, stringsAsFactors = FALSE, options = marcogeo_codificacion(shp))
   nulos_a_na(datos, marcas = marcas)
 }
 

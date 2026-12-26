@@ -31,6 +31,7 @@ Informacion Geografica, Medio Ambiente, Ordenamiento Territorial y Urbano:
     * Descarga solo los archivos de la capa que se pide y la devuelve como un objeto de clase `sf`, con los nombres de las columnas en mayusculas. Convierte en `NA` las marcas `"No aplicable"`, `"No aplica"` y `"N/A"`.
     * De la serie VI descarga la capa union del Conjunto Nacional de 2017. La que el INEGI publico aparte en 2016 no esta en el paquete; la ayuda y la viñeta dicen donde obtenerla.
     * `bases_importinegi("sig_usyv")` lista las series y las capas de cada una. `vignette("capas-geograficas")` explica la funcion con ejemplos.
+* En `sig_mg()`, los acentos y la ñ de la edicion de 2016 y de algunas capas de 2018 se leen bien en todos los sistemas operativos. Los archivos declaran su codificacion como `ISO 88591`, un nombre que no todos los sistemas reconocen: en la 2.0.0, ese texto podia llegar dañado en Windows y macOS.
 
 Informacion de Gobierno, Seguridad Publica e Imparticion de Justicia:
 
