@@ -22,6 +22,14 @@
 #   cndhf2021_seguimiento    Edicion 2021: dos bitacoras de cambios en la
 #                            carpeta de las tablas y una tabla con la clave del
 #                            municipio en una columna (ubicageo_c).
+#   cndhf2021_hechos         Edicion 2021: listas de municipios en dos tablas y en
+#                            cuatro. La principal suma los municipios que faltan en
+#                            la fila "Resto de los municipios" (99998), y la otra
+#                            los desglosa (revisado el 25 de diciembre de 2026 en los
+#                            archivos del INEGI).
+#   cndhf2020_capacitacion   Edicion 2020: la segunda tabla de la lista no trae datos
+#                            por municipio, y repite las cantidades de la fila
+#                            "Resto" en una clave de Oaxaca (20997).
 #   cndhf2017_participacion  Edicion 2017: tabla con nombre corto y sin sufijo,
 #                            diccionario con forma de reporte y una entrada
 #                            "metadatos\" (con barra invertida) en el zip.
@@ -230,6 +238,60 @@ escribir_zip(
   otros = list(
     "diccionario_de_datos/readme.txt" = siglas,
     "metadatos/metadatos_cndhf_2021.txt" = "Muestra inventada"
+  )
+)
+
+# Edicion 2021: listas de municipios por partes ------------------------------------
+principal <- tabla(
+  ubicageo_c = c("1001", "2002", "14039", "99997", "99998", "99999"),
+  municip1 = c("AGUASCALIENTES", "MEXICALI", "GUADALAJARA", "NO ESPECIFICADO", "RESTO DE LOS MUNICIPIOS", "NO IDENTIFICADO")
+)
+desglose <- tabla(
+  ubicageo_c = c("1002", "1003", "14120", "99997"),
+  municip1 = c("ASIENTOS", "CALVILLO", "ZAPOPAN", "NO ESPECIFICADO")
+)
+escribir_zip(
+  "cndhf2021_hechos.zip",
+  tablas = list(
+    "conjunto_de_datos/0_indice_cndhf2021.csv" = tabla(
+      ARCHIVO = c("m2s9p1", "m2s9p1a", "m2s9p2a", "m2s9p2b", "m2s9p2c", "m2s9p2d", "m2s9p4"),
+      CONTENIDO = c(
+        rep("Hechos violatorios, seg\u00fan municipio de ocurrencia, durante el a\u00f1o 2020.", 2),
+        "Hechos violatorios atribuibles a las instituciones del \u00e1mbito federal, durante el a\u00f1o 2020.",
+        "Hechos violatorios atribuibles a las instituciones del \u00e1mbito estatal, durante el a\u00f1o 2020.",
+        "Hechos violatorios atribuibles a las instituciones del \u00e1mbito municipal, durante el a\u00f1o 2020.",
+        "Hechos violatorios atribuibles a las instituciones, seg\u00fan \u00e1mbito de gobierno, durante el a\u00f1o 2020.",
+        "Hechos violatorios, seg\u00fan autoridad se\u00f1alada como responsable, durante el a\u00f1o 2020."
+      )
+    ),
+    "conjunto_de_datos/m2s9p1_cndhf2021.csv" = cbind(principal, tabla(hevidh1 = c("1", "0", "2", "", "5", "0"))),
+    "conjunto_de_datos/m2s9p1a_cndhf2021.csv" = cbind(desglose, tabla(hevidh1 = c("0", "4", "1", ""))),
+    "conjunto_de_datos/m2s9p2a_cndhf2021.csv" = cbind(principal, tabla(hvicrf1 = c("1", "0", "0", "", "1", "0"))),
+    "conjunto_de_datos/m2s9p2b_cndhf2021.csv" = cbind(principal, tabla(hvicoe1 = c("0", "0", "2", "", "3", "0"))),
+    "conjunto_de_datos/m2s9p2c_cndhf2021.csv" = cbind(principal, tabla(hvicom1 = c("0", "0", "0", "", "1", "0"))),
+    "conjunto_de_datos/m2s9p2d_cndhf2021.csv" = cbind(
+      desglose, tabla(hevcon1 = c("0", "1", "0", ""), hevcon2 = c("0", "2", "1", ""), hevcon3 = c("0", "1", "0", ""))
+    ),
+    "conjunto_de_datos/m2s9p4_cndhf2021.csv" = tabla(totalca1 = "8")
+  )
+)
+
+# Edicion 2020: una lista cuya segunda tabla no trae datos por municipio --------------
+escribir_zip(
+  "cndhf2020_capacitacion.zip",
+  tablas = list(
+    "conjunto_de_datos/0_indice_cndhf2020.csv" = tabla(
+      ARCHIVO = c("m2p7", "m2p7a"),
+      CONTENIDO = rep("Eventos de capacitaci\u00f3n y difusi\u00f3n, seg\u00fan municipio de ocurrencia, durante el a\u00f1o 2019.", 2)
+    ),
+    "conjunto_de_datos/m2p7_cndhf2020.csv" = tabla(
+      entidad_a = c("1", "2", "99", "99", "99"), ubicageo_b = c("1001", "2002", "99997", "99998", "99999"),
+      totalca1 = c("20", "4", "", "14", "28")
+    ),
+    "conjunto_de_datos/m2p7a_cndhf2020.csv" = tabla(
+      entidad_a = c("1", "1", "20", "20"), ubicageo_b = c("1002", "1003", "20001", "20997"),
+      totalca1 = c("NSS", "NSS", "NSS", "14")
+    )
   )
 )
 

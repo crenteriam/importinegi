@@ -282,10 +282,37 @@ servidor_prueba <- function(entorno = parent.frame()) {
       res$send("<!DOCTYPE html><html><head><title>Pagina no encontrada</title></head></html>")
     }
   })
+  # Archivos del Censo Nacional de Derechos Humanos Estatal, en las rutas del
+  # registro del paquete. Responde con las muestras de fixtures/cndhe (un tema de
+  # cada edicion de 2018 a 2021 y de 2023, dos de 2025 y uno de 2017, en CSV y en
+  # DBF); para el resto, como el INEGI cuando un archivo no existe.
+  app$get(webfakes::new_regexp("^/contenidos/programas/cndhe/"), function(req, res) {
+    locales <- req$app$locals
+    locales$descargas_censo <- locales$descargas_censo + 1
+    reglas <- c(
+      cndhe2025_quejas = "/2025/datosabiertos/m2/conjunto_de_datos_solicitud_queja_cndhe2025_csv[.]zip$",
+      cndhe2025_archivos = "/2025/datosabiertos/conjunto_de_datos_admon_archivo_gestion_docu_cndhe2025_csv[.]zip$",
+      cndhe2023_hechos = "/2023/datosabiertos/m2/explo_espec_hecho_viola_dh_selec_cndhe2023_csv[.]zip$",
+      cndhe2021_hechos = "/2021/datosabiertos/m2/exploespec_hechoviola_dh_selec_cndhe2021_csv[.]zip$",
+      cndhe2020_capacitacion = "/2020/datosabiertos/m2/capacitacion_difusion_forta_cultu_dh_cndhe2020_csv[.]zip$",
+      cndhe2019_funciones = "/2019/datosabiertos/m1/funciones_especificas_cndhe2019_csv[.]zip$",
+      cndhe2018_estructura = "/2018/datosabiertos/m1/estruc_organizacional_cndhe2018_csv[.]zip$",
+      cndhe2017_estructura = "/2017/datosabiertos/m1/Estruc_organizacional_cndhe2017_csv[.]zip$",
+      cndhe2017_estructura_dbf = "/2017/microdatos/m1/Estruc_organizacional_cndhe2017_dbf[.]zip$"
+    )
+    archivo <- names(reglas)[vapply(reglas, function(regla) grepl(regla, req$path), logical(1))]
+    if (length(archivo) == 1) {
+      res$send_file(paste0(archivo, ".zip"), root = file.path(locales$carpeta, "cndhe"))
+    } else {
+      res$set_status(200L)
+      res$set_type("text/html")
+      res$send("<!DOCTYPE html><html><head><title>Pagina no encontrada</title></head></html>")
+    }
+  })
   # Archivos del Censo Nacional de Derechos Humanos Federal, en las rutas del
   # registro del paquete. Responde con las muestras de
-  # fixtures/cndhf (dos temas de 2025, uno de 2021 y dos de 2017); para el
-  # resto, como el INEGI cuando un archivo no existe.
+  # fixtures/cndhf (dos temas de 2025, dos de 2021, uno de 2020 y dos de 2017);
+  # para el resto, como el INEGI cuando un archivo no existe.
   app$get(webfakes::new_regexp("^/contenidos/programas/cndhf/"), function(req, res) {
     locales <- req$app$locals
     locales$descargas_censo <- locales$descargas_censo + 1
@@ -293,6 +320,8 @@ servidor_prueba <- function(entorno = parent.frame()) {
       cndhf2025_consejo = "/2025/datosabiertos/conjunto_de_datos_consejo_consultivo_cndhf2025_csv[.]zip$",
       cndhf2025_hechos = "/2025/datosabiertos/m2/conjunto_de_datos_exploespec_hechoviola_dh_selec_cndhf2025_csv[.]zip$",
       cndhf2021_seguimiento = "/2021/datosabiertos/m2/seguimiento_cndhf2021_csv[.]zip$",
+      cndhf2021_hechos = "/2021/datosabiertos/m2/exploespec_hechoviola_dh_selec_cndhf2021_csv[.]zip$",
+      cndhf2020_capacitacion = "/2020/datosabiertos/m2/capa_difu_forta_cult_dh_cndhf2020_csv[.]zip$",
       cndhf2017_participacion = "/2017/datosabiertos/m1/Participacion_ciudada_cndhf2017_csv[.]zip$",
       cndhf2017_capacitacion = "/2017/datosabiertos/m1/Capacitac_difusion_DH_cndhf2017_csv[.]zip$"
     )

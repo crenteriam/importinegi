@@ -1339,14 +1339,15 @@ fidelidad_poblacion_muestra2020 <- function() {
   emitir("fin", "poblacion_muestra2020")
 }
 
-# Censos nacionales de gobierno: cngmd(), cndhf() y cntaippdpf(). Lee todas las tablas de
-# cada tema del registro y escribe una linea por tema (bloque "gtema") y un
-# resumen por edicion (bloque "gresumen"). Despues de dos puntos se pueden
-# indicar el censo y las ediciones: gobierno:cndhf, gobierno:cngmd-2023,cngmd-2025.
+# Censos nacionales de gobierno: cngmd(), cndhe(), cndhf() y cntaippdpf(). Lee
+# todas las tablas de cada tema del registro y escribe una linea por tema (bloque
+# "gtema") y un resumen por edicion (bloque "gresumen"). Despues de dos puntos se
+# pueden indicar el censo y las ediciones: gobierno:cndhf,
+# gobierno:cngmd-2023,cngmd-2025.
 fidelidad_gobierno <- function() {
   emitir("inicio", "gobierno", R.version.string, paste0("filtro=", filtro))
   options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_gobierno"))
-  pedidos <- if (is.na(filtro)) c("cngmd", "cndhf", "cntaippdpf") else strsplit(filtro, ",", fixed = TRUE)[[1]]
+  pedidos <- if (is.na(filtro)) c("cngmd", "cndhe", "cndhf", "cntaippdpf") else strsplit(filtro, ",", fixed = TRUE)[[1]]
   siglas <- c("NA", "NSS", "ND", "NP", "NULL", "N/A", "N/D", "NS", "NE", "-", "*")
   contar <- function(x, sep = ":") if (length(x) == 0) "" else paste(names(x), as.vector(x), sep = sep, collapse = " ")
   resumenes <- list()
@@ -1357,7 +1358,7 @@ fidelidad_gobierno <- function() {
       temas <- temas[temas$year %in% as.integer(sub("^.*-", "", de_este)), ]
     }
     if (en_local) {
-      temas <- utils::head(temas[grepl("agua|comision|estructura|actividad|alcaldia|ayuntamiento|capacitacion|participacion|seguimiento|consejo|hechos",
+      temas <- utils::head(temas[grepl("agua|comision|estruc|actividad|alcaldia|ayuntamiento|capacitacion|participacion|seguimiento|consejo|hecho|queja|funciones",
                                        tolower(temas$archivo)), ], 40)
     }
     temas <- temas[order(temas$year, temas$modulo, temas$archivo), ]
@@ -1417,7 +1418,7 @@ fidelidad_gobierno <- function() {
               cuenta[["ent_distinta"]] <- cuenta[["ent_distinta"]] + sum(!is.na(e) & !is.na(m) & substr(m, 1, 2) != e)
             }
           }
-          if (length(claves$municipio) == 0 && length(claves$entidad) == 0) {
+          if (length(claves$municipio) == 0 && length(claves$entidad) == 0 && length(claves$informante) == 0) {
             cuenta[["sin_clave"]] <- cuenta[["sin_clave"]] + 1
           }
           de_clave <- unlist(claves, use.names = FALSE)
@@ -1492,7 +1493,7 @@ fidelidad_gobierno <- function() {
           } else "")
         )
         # El filtro por entidad, con Colima
-        if (programa == "cngmd") {
+        if (programa %in% c("cngmd", "cndhe")) {
           filtradas <- llamar(funcion, c(base, list(estado = "Colima")))
           if (inherits(filtradas$valor, "error")) {
             partes <- c(partes, paste0("estado=E:", recortar(conditionMessage(filtradas$valor), 60)))
@@ -5230,7 +5231,7 @@ fidelidad_consulta <- function() {
          paste0("titulos_con_ene=", sum(grepl(ene, tolower(catalogo$title), fixed = TRUE))))
   proyectos <- c(cpv_censo = "censo de poblacion y vivienda", cpv_conteo = "conteo de poblacion y vivienda", cpv_intercensal = "encuesta intercensal",
                  enigh = "ingresos y gastos de los hogares", enoe = "encuesta nacional de ocupacion y empleo", etoe = "telefonica de ocupacion y empleo",
-                 cngmd = "gobiernos municipales", cndhf = "derechos humanos federal", sig_mg = "marco geoestadistico", sig_rnc = "red nacional de caminos",
+                 cngmd = "gobiernos municipales", cndhe = "derechos humanos estatal", cndhf = "derechos humanos federal", sig_mg = "marco geoestadistico", sig_rnc = "red nacional de caminos",
                  ce = "censos economicos")
   for (nombre in names(proyectos)) {
     r <- tryCatch(suppressMessages(catalogo_inegi(buscar = proyectos[[nombre]])), error = function(e) NULL)

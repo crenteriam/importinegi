@@ -303,6 +303,40 @@ test_that("un registro corregido sustituye al que tenia un error, aunque sean de
   expect_identical(nrow(registro_leer(simulada$copia)$archivos), 3L)
 })
 
+test_that("un registro sin un proyecto que descarga el paquete es anterior, aunque sea del mismo dia o posterior", {
+  simulada <- consulta_simulada()
+  # El paquete descarga un proyecto que se acaba de agregar; el registro de antes no
+  # lo trae
+  de_antes <- registro_chico("2027-01-15")
+  propio <- de_antes
+  propio$archivos$proyecto[3] <- "proyecto_nuevo"
+  local_mocked_bindings(registro_paquete = function() propio)
+  for (dia in c("2027-01-15", "2027-01-20")) {
+    # En linea sigue el registro de antes: no sustituye al del paquete ni se guarda,
+    # y como el sitio respondio, no hay aviso
+    otra_sesion(simulada)
+    attr(de_antes, "generado") <- dia
+    simulada$en_linea <- list("https://uno" = escribir_registro(de_antes))
+    expect_silent(registro <- registro_vigente())
+    expect_identical(registro$archivos$proyecto, propio$archivos$proyecto, info = dia)
+    expect_identical(fecha(registro), "2027-01-15", info = dia)
+    expect_false(file.exists(simulada$copia), info = dia)
+  }
+  # Tampoco una copia guardada el mismo dia, antes de instalar esta version
+  dir.create(dirname(simulada$copia), recursive = TRUE, showWarnings = FALSE)
+  registro_guardar_copia(escribir_registro(de_antes))
+  otra_sesion(simulada)
+  expect_silent(registro <- registro_vigente())
+  expect_identical(registro$archivos$proyecto, propio$archivos$proyecto)
+  # El siguiente registro, que ya lo trae, si se usa
+  siguiente <- propio
+  attr(siguiente, "generado") <- "2027-02-01"
+  otra_sesion(simulada, dias = 2)
+  simulada$en_linea <- list("https://uno" = escribir_registro(siguiente))
+  expect_identical(fecha(registro_vigente()), "2027-02-01")
+  expect_true(file.exists(simulada$copia))
+})
+
 test_that("una copia guardada que no se puede leer no se usa", {
   simulada <- consulta_simulada()
   dir.create(dirname(simulada$copia), recursive = TRUE)

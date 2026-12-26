@@ -41,6 +41,8 @@ La función toma la dirección de cada archivo del registro de bases de datos de
 El censo tiene un solo informante, la CNDH. Por eso las tablas no tienen una clave que identifique al informante y la función no tiene el argumento \code{estado}: cada tabla es un cuadro completo, y el índice del tema dice a qué pregunta corresponde. Los catálogos se unen por el código de la variable, que lleva el nombre de su columna.
 
 Desde la edición 2020, algunas tablas desglosan la información por entidad federativa o por municipio. En las ediciones de 2020 a 2022, la clave del municipio viene en una sola columna (\code{UBICAGEO_B} en 2020, \code{UBICAGEO_C} en 2021 y \code{UBICAGEO_E} en 2022), que se devuelve como texto de 5 dígitos, con ceros a la izquierda (\code{"01001"}). Desde la edición 2022, la clave de la entidad viene en la columna \code{ENTICVE1}, que se devuelve como texto de 2 dígitos (\code{"01"}), y desde la edición 2023, la clave del municipio viene en la columna \code{MUNICVE1}, que se devuelve como texto de 3 dígitos (\code{"001"}); al unir estas dos columnas se obtiene la clave de 5 dígitos del municipio. Algunas claves no son de una entidad ni de un municipio (\code{34}, \code{99}, \code{99997} a \code{99999}): son códigos especiales del censo. Las columnas de entidad que tienen catálogo (por ejemplo, \code{ENTFEDE_C}) se devuelven como número, igual que en su catálogo.
+
+En 2021, el INEGI publica las listas de municipios en varias tablas: una suma casi todos los municipios en la fila "Resto de los municipios" y otra los desglosa. La función las une en una sola tabla, sustituye esa fila por los municipios que suma y lo avisa. La tabla unida se llama como la primera (\code{"m2s9p1"} reúne \code{m2s9p1} y \code{m2s9p1a}); \code{"m2s9p2"} reúne cuatro (de \code{m2s9p2a} a \code{m2s9p2d}). Las listas de 2020 no se unen, porque su segunda tabla (\code{m2p7a}, \code{m2p91a} o \code{m2p92a}) no trae datos por municipio.
 }
 
 \section{Contenido de las tablas}{
@@ -79,5 +81,5 @@ attr(consejo, "fuente")
 
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cngmd}} y \code{\link{cntaippdpf}} para los censos de los gobiernos municipales y de transparencia federal, que se usan de la misma manera. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-gobierno")} explica la función con ejemplos.
+\code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cndhe}} para el censo de los organismos de las entidades federativas, que tiene los mismos módulos. \code{\link{cngmd}} y \code{\link{cntaippdpf}} para los censos de los gobiernos municipales y de transparencia federal, que se usan de la misma manera. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-gobierno")} explica la función con ejemplos.
 }

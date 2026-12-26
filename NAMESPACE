@@ -3,6 +3,7 @@
 export(bases_importinegi)
 export(catalogo_inegi)
 export(ce)
+export(cndhe)
 export(cndhf)
 export(cngmd)
 export(cntaippdpf)
