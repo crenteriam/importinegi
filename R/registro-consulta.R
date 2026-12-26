@@ -195,6 +195,16 @@ registro_copia_vigente <- function(copia) {
   !is.na(horas) && abs(horas) < 24
 }
 
+# TRUE si un registro es anterior a la copia que trae el paquete: por su fecha o
+# porque le falta un proyecto que la copia tiene. Al registro se le agregan
+# proyectos y no se le quitan (regla D-13), asi que el que no los trae todos es
+# de antes de la funcion que los descarga, aunque lleve la fecha del mismo dia.
+registro_es_anterior <- function(registro) {
+  propio <- registro_paquete()
+  attr(registro, "generado") < attr(propio, "generado") ||
+    !all(propio$archivos$proyecto %in% registro$archivos$proyecto)
+}
+
 # Elige el registro: la ultima copia consultada, si es de hoy; si no, la primera
 # respuesta en linea que no sea anterior a lo que ya hay en la computadora, y si
 # ninguna sirve, lo mas reciente que hay en ella. El atributo "vence" es la hora
@@ -207,7 +217,7 @@ registro_elegir <- function() {
   }
   copia <- registro_ruta_copia()
   guardado <- if (file.exists(copia)) registro_leer(copia)
-  de_copia <- !is.null(guardado) && fecha(guardado) >= fecha(registro_paquete())
+  de_copia <- !is.null(guardado) && !registro_es_anterior(guardado)
   mejor <- if (de_copia) guardado else registro_paquete()
   if (!is.null(guardado) && registro_copia_vigente(copia)) {
     return(vence(mejor, 24))
@@ -222,7 +232,7 @@ registro_elegir <- function() {
       next
     }
     respondio <- TRUE
-    if (fecha(en_linea) >= fecha(mejor)) {
+    if (fecha(en_linea) >= fecha(mejor) && !registro_es_anterior(en_linea)) {
       registro_guardar_copia(recibido)
       return(vence(en_linea, 24))
     }
