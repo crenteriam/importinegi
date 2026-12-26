@@ -39,15 +39,29 @@ leer_tabla <- function(archivo, faltantes = NULL, convertir = FALSE, texto = NUL
 #
 # Quita las columnas que foreign::read.dbf() lee de mas en los DBF con espacio
 # reservado en el encabezado (dbf_quitar_sobrantes()).
+#
+# Los nombres de campo que no son ASCII tambien quedan en UTF-8. Con ellos,
+# foreign::read.dbf() se detiene en una sesion en UTF-8 ("invalid multibyte
+# string") y, en una que no lo es, cambia la letra por un punto: el resultado
+# dependeria del equipo. Se le da a leer una copia temporal con esos nombres en
+# ASCII (dbf_copia_ascii()) y despues se ponen los del archivo.
 leer_dbf <- function(archivo) {
+  origen <- dbf_codificacion(archivo)
+  ajenos <- dbf_nombres_no_ascii(archivo, origen)
+  legible <- archivo
+  if (nrow(ajenos) > 0) {
+    legible <- dbf_copia_ascii(archivo, ajenos$campo)
+    on.exit(unlink(legible), add = TRUE)
+  }
   mensajes <- list()
   datos <- withCallingHandlers(
-    foreign::read.dbf(archivo, as.is = TRUE),
+    foreign::read.dbf(legible, as.is = TRUE),
     message = function(m) {
       mensajes[[length(mensajes) + 1L]] <<- m
       invokeRestart("muffleMessage")
     }
   )
+  names(datos)[ajenos$campo] <- ajenos$nombre
   # foreign::read.dbf() numera las filas con texto ("1", "2"...), que ocupa
   # 61 MB por millon de filas: se deja la numeracion automatica
   rownames(datos) <- NULL
@@ -58,26 +72,29 @@ leer_dbf <- function(archivo) {
     datos <- datos[!marcas[seq_len(nrow(datos))], , drop = FALSE]
     rownames(datos) <- NULL
   }
-  origen <- dbf_codificacion(archivo)
   for (columna in names(datos)) {
     valores <- datos[[columna]]
-    if (!is.character(valores)) {
-      next
+    if (is.character(valores)) {
+      datos[[columna]] <- dbf_a_utf8(valores, origen)
     }
-    if (all(validUTF8(valores))) {
-      # El texto ya es UTF-8 (por ejemplo, la tabla de tarifas de la Red
-      # Nacional de Caminos): solo se marca como tal
-      datos[[columna]] <- marcar_utf8(valores)
-      next
-    }
-    convertidos <- iconv(valores, from = if (is.na(origen)) "CP1252" else origen, to = "UTF-8")
-    fallidos <- is.na(convertidos) & !is.na(valores)
-    if (any(fallidos)) {
-      convertidos[fallidos] <- iconv(valores[fallidos], from = "latin1", to = "UTF-8", sub = "?")
-    }
-    datos[[columna]] <- convertidos
   }
   nulos_a_na(datos)
+}
+
+# Texto de un DBF en UTF-8. `origen` es la pagina de codigos que declara el
+# archivo, o NA si no declara ninguna (dbf_codificacion()).
+dbf_a_utf8 <- function(valores, origen) {
+  if (all(validUTF8(valores))) {
+    # El texto ya es UTF-8 (por ejemplo, la tabla de tarifas de la Red
+    # Nacional de Caminos): solo se marca como tal
+    return(marcar_utf8(valores))
+  }
+  convertidos <- iconv(valores, from = if (is.na(origen)) "CP1252" else origen, to = "UTF-8")
+  fallidos <- is.na(convertidos) & !is.na(valores)
+  if (any(fallidos)) {
+    convertidos[fallidos] <- iconv(valores[fallidos], from = "latin1", to = "UTF-8", sub = "?")
+  }
+  convertidos
 }
 
 # Marca como UTF-8 el texto que lo es y no lleva marca, para que no se tome por
@@ -150,6 +167,49 @@ dbf_campos <- function(archivo) {
   }
   fin <- which(encabezado[seq.int(33, largo, by = 32)] == as.raw(0x0d))
   if (length(fin) == 0) NA_integer_ else fin[1] - 1L
+}
+
+# Bytes de los nombres de los campos de un DBF, sin el relleno: una lista con
+# un vector por campo. El nombre ocupa los primeros 11 bytes del descriptor de
+# cada campo y termina en un byte nulo.
+dbf_nombres <- function(archivo) {
+  campos <- dbf_campos(archivo)
+  if (is.na(campos) || campos == 0) {
+    return(list())
+  }
+  encabezado <- readBin(archivo, what = "raw", n = 32 * (campos + 1))
+  lapply(seq_len(campos), function(campo) {
+    nombre <- encabezado[32 * campo + 1:11]
+    nombre[cumsum(nombre == as.raw(0)) == 0]
+  })
+}
+
+# Campos de un DBF cuyo nombre no es ASCII: su posicion y su nombre en UTF-8.
+# Hasta hoy solo los tiene la tabla de hogares de la ENUT 2002 (TAMAÑO_LOC y
+# TAMAÑO).
+dbf_nombres_no_ascii <- function(archivo, origen) {
+  nombres <- dbf_nombres(archivo)
+  campo <- which(vapply(nombres, function(nombre) any(nombre > as.raw(0x7f)), logical(1)))
+  data.frame(
+    campo = campo,
+    nombre = dbf_a_utf8(vapply(nombres[campo], rawToChar, character(1)), origen),
+    stringsAsFactors = FALSE
+  )
+}
+
+# Copia temporal de un DBF con los nombres de los campos indicados en ASCII:
+# cada byte que no lo es se cambia por una "x" minuscula, que ningun nombre del
+# INEGI usa. Los datos no cambian.
+dbf_copia_ascii <- function(archivo, campos) {
+  bytes <- readBin(archivo, what = "raw", n = file.size(archivo))
+  for (campo in campos) {
+    lugar <- 32 * campo + 1:11
+    lugar <- lugar[bytes[lugar] > as.raw(0x7f)]
+    bytes[lugar] <- charToRaw("x")
+  }
+  copia <- tempfile("importinegi_", fileext = ".dbf")
+  writeBin(bytes, copia)
+  copia
 }
 
 # Columnas que foreign::read.dbf() lee de mas. Los DBF que escribe Visual
