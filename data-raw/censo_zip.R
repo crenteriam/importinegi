@@ -325,7 +325,7 @@ resumir_censo <- function(censo) {
 # cuentan los zip que el paquete ya sabe que no puede abrir y trata aparte
 # (poblacion_zip_ilegibles()).
 #
-# Hallazgo H-32: los motores de extraccion de cpv_*(), enoe() y etoe(),
+# Hallazgo H-32: los motores de extraccion de cpv_*(), enoe(), enut() y etoe(),
 # sig_mg(), sig_rnc() y sig_usyv() usan el nombre que trae el zip (los dos
 # ultimos, solo para encontrar los archivos). Hoy ningun zip suyo los pone en
 # aprietos. Se avisa, sin fallar, si alguno empieza a traer nombres
@@ -335,15 +335,16 @@ resumir_censo <- function(censo) {
 
 # Formatos del registro que lee el paquete en cada proyecto (del Marco
 # Geoestadistico, de la Red Nacional de Caminos y de Uso del Suelo y Vegetacion
-# lee todos los productos).
+# lee todos los productos). El INEGI anota la ENUT de 2019, que es un CSV, con el
+# formato "zip".
 censo_formatos_leidos <- list(
   ccpv = c("csv", "dbf", "xlsx"), eic = c("csv", "dbf", "xlsx"),
   cngmd = c("csv", "dbf"), cndhf = c("csv", "dbf"), cntaippdpf = "csv",
   enigh_trad = c("csv", "dbf"), enigh_nc = c("csv", "dbf"), enigh_ns = c("csv", "dbf"),
-  enoe = "dbf", etoe = "dbf", ce = "csv"
+  enoe = "dbf", enut = c("csv", "dbf", "zip"), etoe = "dbf", ce = "csv"
 )
 censo_mapas <- c("marco geoestadistico", "red de caminos", "uso del suelo y vegetacion")
-censo_por_nombre <- c("ccpv", "eic", "enoe", "etoe", censo_mapas)
+censo_por_nombre <- c("ccpv", "eic", "enoe", "enut", "etoe", censo_mapas)
 censo_largo_limite <- 256
 
 # Casos revisados, que no se avisan: zip con nombres que no son ASCII en
