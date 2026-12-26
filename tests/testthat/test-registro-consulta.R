@@ -8,8 +8,9 @@ fecha <- function(registro) attr(registro, "generado")
 test_that("la copia del paquete trae todas las tablas, con sus tipos", {
   registro <- registro_paquete()
   expect_setequal(names(registro), c(
-    "archivos", "poblacion_bases", "poblacion_tablas", "enigh_tablas", "ce_ediciones", "mg_ediciones", "mg_productos",
-    "mg_capas", "rnc_productos", "rnc_capas", "usyv_productos", "usyv_capas", "gobierno_modulos", "patrones", "versiones"
+    "archivos", "poblacion_bases", "poblacion_tablas", "enigh_tablas", "enut_bases", "enut_tablas", "ce_ediciones",
+    "mg_ediciones", "mg_productos", "mg_capas", "rnc_productos", "rnc_capas", "usyv_productos", "usyv_capas",
+    "gobierno_modulos", "patrones", "versiones"
   ))
   expect_match(fecha(registro), "^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
   expect_true(all(startsWith(attr(registro, "direcciones"), "https://")))

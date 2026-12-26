@@ -1,0 +1,8 @@
+"year","base","titulo","archivo","formato"
+2002,"general","Base general (muestra nacional)","^enut_[0-9]{4}_dbf[.]zip$","dbf"
+2009,"general","Base general (muestra nacional)","^enut_[0-9]{4}_dbf[.]zip$","dbf"
+2014,"general","Base general (muestra nacional)","^bd_enut[0-9]{2}_dbf[.]zip$","dbf"
+2014,"indigena","Base de población indígena","^bd_enut[0-9]{2}_dbf[.]zip$","dbf"
+2019,"general","Base general (muestra nacional)","^enut_[0-9]{4}_bd_csv[.]zip$","csv"
+2019,"indigena","Base de población indígena","^enut_[0-9]{4}_bd_csv[.]zip$","csv"
+2024,"general","Base general (muestra nacional)","^enut_[0-9]{4}_bd_csv[.]zip$","csv"
