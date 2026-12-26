@@ -138,11 +138,11 @@ test_that("cpv_censo() descarga Aguascalientes por omision en las bases sin arch
 
 test_that("con estado = \"nacional\", cpv_censo() combina las entidades si no hay archivo nacional", {
   servidor <- censo_local()
-  registro <- registro_archivos
+  registro <- registro_paquete()$archivos
   archivos <- poblacion_archivos("censo", 2010L, "ageb")
   registro <- registro[!registro_url(registro) %in% archivos$url[!archivos$clave %in% c("06", "18")], ]
   attr(registro, "generado") <- registro_generado()
-  withr::local_options(importinegi.registro = registro)
+  withr::local_options(importinegi.registro_archivos = registro)
   mensajes <- testthat::capture_messages(nacional <- cpv_censo(2010, "ageb", estado = "nacional"))
   expect_match(mensajes[1], "Se descargar\u00e1n 2 archivos del INEGI")
   expect_false(any(grepl("No indicaste", mensajes)))
@@ -230,7 +230,7 @@ test_that("sin `tabla`, cpv_censo() descarga la primera tabla y avisa cuales son
   mensajes <- testthat::capture_messages(cpv_censo(2010, "entorno", estado = "Colima"))
   expect_false(any(grepl("No indicaste", mensajes)))
   # Sin `estado` ni `tabla`: primero el aviso de la entidad y despues el de la tabla
-  withr::local_options(importinegi.registro = registro_reducido("censo", 2010L, "muestra", c("01", "06")))
+  withr::local_options(importinegi.registro_archivos = registro_reducido("censo", 2010L, "muestra", c("01", "06")))
   mensajes <- testthat::capture_messages(try(cpv_censo(2010, "muestra"), silent = TRUE))
   expect_match(mensajes[1], "No indicaste `estado`: se descarga la muestra de Aguascalientes")
   expect_match(mensajes[2], "No indicaste `tabla`: se descarga \"personas\"")
@@ -570,11 +570,11 @@ test_that("cpv_censo() lee las localidades de 2020, de una entidad y de todo el 
 })
 
 test_that("cpv_censo() explica cuando el registro no incluye una base", {
-  registro <- registro_archivos[!(registro_archivos$proyecto == "ccpv" & registro_archivos$edicion %in% 2020L), ]
+  registro <- registro_paquete()$archivos[!(registro_paquete()$archivos$proyecto == "ccpv" & registro_paquete()$archivos$edicion %in% 2020L), ]
   attr(registro, "generado") <- "2026-11-11"
-  withr::local_options(importinegi.registro = registro)
-  expect_error(cpv_censo(2020), "El registro de archivos de esta versi\u00f3n del paquete \\(generado el 2026-11-11\\) no incluye los principales resultados por localidad \\(ITER\\) de 2020")
-  expect_error(cpv_censo(2020, "muestra", estado = "Colima"), "no incluye la muestra de 2020")
+  withr::local_options(importinegi.registro_archivos = registro)
+  expect_error(cpv_censo(2020), "El registro de bases de datos \\(2026-11-11\\) no incluye los archivos de los principales resultados por localidad \\(ITER\\) de 2020")
+  expect_error(cpv_censo(2020, "muestra", estado = "Colima"), "no incluye los archivos de la muestra de 2020")
 })
 
 test_that("cpv_censo() lee archivos CSV de datos abiertos cuando el registro los incluye", {
@@ -582,7 +582,7 @@ test_that("cpv_censo() lee archivos CSV de datos abiertos cuando el registro los
   # archivo (carpetas conjunto_de_datos, diccionario_de_datos, catalogos y
   # metadatos) es la que describen otros usuarios; se confirmara con el INEGI.
   censo_local()
-  registro <- registro_archivos[0, ]
+  registro <- registro_paquete()$archivos[0, ]
   registro[1:2, ] <- NA
   registro$proyecto <- "ccpv"
   registro$edicion <- 2020L
@@ -594,7 +594,7 @@ test_that("cpv_censo() lee archivos CSV de datos abiertos cuando el registro los
   registro$bytes <- 1024
   registro$ruta <- "/programas/ccpv/2020/datosabiertos/iter/iter_06_cpv2020"
   attr(registro, "generado") <- "2099-01-01"
-  withr::local_options(importinegi.registro = registro)
+  withr::local_options(importinegi.registro_archivos = registro)
 
   iter <- suppressMessages(cpv_censo(2020, estado = "Colima"))
   expect_match(attr(iter, "fuente"), "/ccpv/2020/datosabiertos/iter/iter_06_cpv2020_csv\\.zip$")
@@ -604,7 +604,7 @@ test_that("cpv_censo() lee archivos CSV de datos abiertos cuando el registro los
   expect_identical(iter$POBTOT, c(240L, 3L, 7L, 400L))
   expect_identical(iter$POBMAS, c(119L, NA, NA, 195L))
   expect_identical(iter$NOM_LOC[1], "Ciudad de Armer\u00eda")
-  expect_error(cpv_censo(2020, estado = "Nayarit"), "El registro del paquete no tiene el archivo de .* para: \"Nayarit\"")
+  expect_error(cpv_censo(2020, estado = "Nayarit"), "El registro de bases de datos no tiene el archivo de .* para: \"Nayarit\"")
   # Sin archivo nacional en el registro, "nacional" combina las entidades que
   # tiene (aqui, solo Colima) y, sin `estado`, se pide Aguascalientes
   expect_identical(suppressMessages(cpv_censo(2020, estado = "nacional")), iter)

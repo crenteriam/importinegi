@@ -2,7 +2,7 @@
 title: "Censos Económicos del INEGI en R: resultados por municipio y actividad"
 description: >-
   Cómo descargar en R, con importinegi, los resultados de los Censos Económicos
-  del INEGI de 2004 a 2024, por entidad, municipio y actividad económica.
+  del INEGI desde 2004, por entidad, municipio y actividad económica.
 author: "Cesar Renteria"
 date: "`r Sys.Date()`"
 output:
@@ -25,7 +25,7 @@ Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importi
 
 # Censos Económicos
 
-La función `ce()` descarga los resultados de los Censos Económicos de 2004, 2009, 2014, 2019 y 2024. Estos censos se levantan cada cinco años y cubren todas las actividades económicas, salvo las agrícolas, ganaderas y forestales. El INEGI no publica sus microdatos, que solo se pueden consultar en su Laboratorio de Microdatos. Publica resultados agregados por entidad federativa, municipio, actividad económica y personal ocupado, que son los que descarga la función.
+La función `ce()` descarga los resultados de los Censos Económicos, desde el de 2004. Estos censos se levantan cada cinco años y cubren todas las actividades económicas, salvo las agrícolas, ganaderas y forestales. Los censos disponibles se consultan con `bases_importinegi("ce")`, que se actualiza sin necesidad de instalar otra versión del paquete. El INEGI no publica sus microdatos, que solo se pueden consultar en su Laboratorio de Microdatos. Publica resultados agregados por entidad federativa, municipio, actividad económica y personal ocupado, que son los que descarga la función.
 
 La sintaxis de la función tiene cinco parámetros, de los cuales solo el primero es indispensable. El primer parámetro es el año del censo (`year`) en formato numérico. El segundo parámetro es la entidad federativa (`estado`); la selección por omisión es `nacional`. El tercer parámetro es la tabla (`tabla`), que puede ser `resultados`, la selección por omisión, `catalogos` o `diccionario`. El cuarto parámetro es el nivel de agregación (`nivel`) y el quinto, el clasificador de actividades (`scian`), que identifica la edición de los datos.
 
@@ -123,16 +123,16 @@ diccionario24 = ce(year = 2024, tabla = "diccionario")
 diccionario24$DESCRIPCION[diccionario24$COLUMNA == "A131A"]
 ```
 
-## Las dos ediciones de los datos
+## Las ediciones de los datos
 
-En cada edición, el INEGI vuelve a publicar los censos anteriores con el clasificador de actividades vigente. Por eso, los censos de 2004 a 2019 están en dos ediciones, que se eligen con el parámetro `scian`.
+En cada edición, el INEGI vuelve a publicar los censos anteriores con el clasificador de actividades vigente. Por eso, los censos de 2004 a 2019 están en más de una edición, que se elige con el parámetro `scian`.
 
 | `scian` | Edición | Censos | Características |
 |:--------|:--------|:-------|:----------------|
 | `2023` | 2024 | 2004, 2009, 2014, 2019 y 2024 | Los cinco censos con el mismo clasificador |
 | `2018` | 2019 | 2004, 2009, 2014 y 2019 | Menos datos omitidos y 84 indicadores |
 
-La selección por omisión es la edición de 2024. La de 2019 es útil para analizar con más detalle un censo anterior, porque omite menos datos. Por ejemplo, el censo de 2014 de Aguascalientes tiene 818 combinaciones de municipio y clase de actividad con datos en la edición de 2019, y 585 en la de 2024. La edición de 2019 incluye, además, 84 indicadores que calculó el INEGI, como promedios y porcentajes, cuya clave también empieza con `A`. Los censos de cada edición se pueden consultar también con `bases_importinegi("ce")`.
+La selección por omisión en los censos de 2004 a 2024 es la edición de 2024. La de 2019 es útil para analizar con más detalle un censo anterior, porque omite menos datos. Por ejemplo, el censo de 2014 de Aguascalientes tiene 818 combinaciones de municipio y clase de actividad con datos en la edición de 2019, y 585 en la de 2024. La edición de 2019 incluye, además, 84 indicadores que calculó el INEGI, como promedios y porcentajes, cuya clave también empieza con `A`. Los censos de cada edición se pueden consultar también con `bases_importinegi("ce")`.
 
 ```{r, eval = FALSE}
 # Clases de actividad de los municipios de Aguascalientes en el censo de 2014, edición de 2019
@@ -140,7 +140,7 @@ clases14 = ce(year = 2014, estado = "Aguascalientes",
               nivel = c("municipio", "clase"), scian = 2018)
 ```
 
-La función devuelve las columnas con los nombres que utiliza el INEGI. Las variables se llaman igual en las dos ediciones, pero las claves no, como se muestra en la siguiente tabla.
+La función devuelve las columnas con los nombres que utiliza el INEGI. Las variables se llaman igual en las ediciones de 2019 y de 2024, pero las claves no, como se muestra en la siguiente tabla.
 
 | Clave | `scian = 2023` | `scian = 2018` |
 |:------|:---------------|:---------------|

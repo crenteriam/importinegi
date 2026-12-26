@@ -14,39 +14,47 @@ Facilita la búsqueda, la descarga y la gestión de los datos abiertos que publi
 Catálogo y documentación de los proyectos estadísticos:
 \itemize{
 \item \code{\link{catalogo_inegi}}: catálogo de proyectos de la Red Nacional de Metadatos del INEGI y acceso a la ficha de cada proyecto.
-\item \code{\link{bases_importinegi}}: bases de datos que se pueden descargar con el paquete, por proyecto y año, con su cobertura y su tamaño. No requiere conexión a internet.
+\item \code{\link{bases_importinegi}}: bases de datos que se pueden descargar con el paquete, por proyecto y año, con su cobertura y su tamaño. La lista se actualiza sin instalar otra versión del paquete.
 }
 
 Información Demográfica y Social:
 \itemize{
-\item \code{\link{cpv_censo}}: todas las bases de datos de los Censos de Población y Vivienda de 1990 a 2020 (ITER, AGEB y manzana, muestra, localidades y entorno urbano) en una sola función.
+\item \code{\link{cpv_censo}}: todas las bases de datos de los Censos de Población y Vivienda desde 1990 (ITER, AGEB y manzana, muestra, localidades y entorno urbano) en una sola función.
 \item \code{\link{cpv_conteo}}: bases de datos de los Conteos de Población y Vivienda de 1995 y 2005 (ITER, muestra y viviendas) en una sola función.
-\item \code{\link{cpv_intercensal}}: bases de datos de las Encuestas Intercensales de 2015 y 2025 (muestra y, en 2025, principales resultados por localidad de 50,000 y más habitantes) en una sola función.
+\item \code{\link{cpv_intercensal}}: bases de datos de las Encuestas Intercensales desde 2015 (muestra y, desde 2025, principales resultados por localidad de 50,000 y más habitantes) en una sola función.
 \item \code{\link{enigh_tradicional}}: Encuesta Nacional de Ingresos y Gastos de los Hogares, serie tradicional, de 1984 a 2014, por tabla.
 \item \code{\link{enigh_nc}}: Encuesta Nacional de Ingresos y Gastos de los Hogares, Nueva construcción, de 2008 a 2014, por tabla.
-\item \code{\link{enigh_ns}}: Encuesta Nacional de Ingresos y Gastos de los Hogares, Nueva serie, de 2016 a 2024, por tabla y por entidad federativa.
-\item \code{\link{enoe}}: Encuesta Nacional de Ocupación y Empleo, de 2005 a 2026, por trimestre.
+\item \code{\link{enigh_ns}}: Encuesta Nacional de Ingresos y Gastos de los Hogares, Nueva serie, desde 2016, por tabla y por entidad federativa.
+\item \code{\link{enoe}}: Encuesta Nacional de Ocupación y Empleo, desde 2005, por trimestre.
 \item \code{\link{etoe}}: Encuesta Telefónica de Ocupación y Empleo, de abril, mayo y junio de 2020, por mes.
 }
 
 Información Económica:
 \itemize{
-\item \code{\link{ce}}: Censos Económicos, de 2004 a 2024, por entidad, municipio, actividad económica y estrato de personal ocupado.
+\item \code{\link{ce}}: Censos Económicos, desde 2004, por entidad, municipio, actividad económica y estrato de personal ocupado.
 }
 
 Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano:
 \itemize{
-\item \code{\link{sig_mg}}: Marco Geoestadístico, de 1995 a 2026, por edición, capa y entidad.
-\item \code{\link{sig_rnc}}: Red Nacional de Caminos, de 2014 a 2026, por capa.
-\item \code{\link{sig_usyv}}: Información de la Carta de Uso del Suelo y Vegetación a escala 1:250 000, de la serie I (1985) a la serie VIII (2023), por capa.
+\item \code{\link{sig_mg}}: Marco Geoestadístico, desde 1995, por edición, capa y entidad.
+\item \code{\link{sig_rnc}}: Red Nacional de Caminos, desde 2014, por capa.
+\item \code{\link{sig_usyv}}: Información de la Carta de Uso del Suelo y Vegetación a escala 1:250 000, desde la serie I (1985), por capa.
 }
 
 Información de Gobierno, Seguridad Pública e Impartición de Justicia:
 \itemize{
-\item \code{\link{cngmd}}: Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México, de 2011 a 2025, por módulo y tema.
-\item \code{\link{cndhf}}: Censo Nacional de Derechos Humanos Federal, de 2017 a 2025, por módulo y tema.
+\item \code{\link{cngmd}}: Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México, desde 2011, por módulo y tema.
+\item \code{\link{cndhf}}: Censo Nacional de Derechos Humanos Federal, desde 2017, por módulo y tema.
 \item \code{\link{cntaippdpf}}: Censo Nacional de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal, de 2016 a 2023, por módulo y tema.
 }
+}
+
+\section{Registro de bases de datos}{
+
+
+Las ediciones de cada proyecto y la dirección de sus archivos están en un registro que se publica en el repositorio del paquete en GitHub y que se actualiza por separado del paquete. Cuando el INEGI publica una edición nueva o cambia la dirección de un archivo, se actualiza el registro, y los datos se pueden descargar sin instalar otra versión del paquete. \code{\link{bases_importinegi}} muestra lo que contiene el registro, que es lo que se puede descargar. Otra versión del paquete solo es necesaria para descargar un proyecto nuevo o una edición cuyos archivos cambian de forma; en ese caso, un mensaje dice qué versión se necesita.
+
+El paquete consulta el registro en línea la primera vez que hace falta, una vez al día como máximo. Si no lo puede consultar, lo avisa y usa la última copia consultada o, si no la hay, la que trae el paquete. La última copia es un archivo de unos 130 KB, que se guarda en la carpeta que R asigna al paquete (\code{tools::R_user_dir("importinegi", which = "cache")}). Con \code{options(importinegi.registro = "paquete")}, las funciones usan solo la copia que trae el paquete, sin consultar el registro en línea, y la lista de bases de datos no cambia mientras no se instale otra versión. Por omisión, la opción vale \code{"github"}.
 }
 
 \section{Opciones de descarga}{
@@ -72,7 +80,7 @@ Las funciones \code{\link{sig_mg}}, \code{\link{sig_rnc}} y \code{\link{sig_usyv
 \section{Guía de uso}{
 
 
-La guía general del paquete, \code{vignette("importinegi")}, explica la configuración de la sesión y la sintaxis de las funciones. Cada familia de proyectos tiene su propia viñeta, con ejemplos: \code{vignette("censo-poblacion-vivienda")}, \code{vignette("enigh")}, \code{vignette("enoe-etoe")}, \code{vignette("censos-economicos")}, \code{vignette("capas-geograficas")} y \code{vignette("censos-gobierno")}.
+La guía general del paquete, \code{vignette("importinegi")}, explica la configuración de la sesión, la sintaxis de las funciones y el registro de bases de datos. Cada familia de proyectos tiene su propia viñeta, con ejemplos: \code{vignette("censo-poblacion-vivienda")}, \code{vignette("enigh")}, \code{vignette("enoe-etoe")}, \code{vignette("censos-economicos")}, \code{vignette("capas-geograficas")} y \code{vignette("censos-gobierno")}.
 }
 
 \seealso{

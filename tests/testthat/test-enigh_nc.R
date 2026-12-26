@@ -33,7 +33,7 @@ contenido_nc <- function() {
 }
 
 test_that("el registro tiene un archivo para cada tabla de cada edicion", {
-  withr::local_options(importinegi.registro = NULL)
+  withr::local_options(importinegi.registro_archivos = NULL)
   curadas <- enigh_tablas("enigh_nc")
   archivos <- enigh_archivos("enigh_nc")
   expect_identical(nrow(curadas), 52L)
@@ -61,7 +61,7 @@ test_that("el registro tiene un archivo para cada tabla de cada edicion", {
 })
 
 test_that("cada tabla se reconoce en el zip del INEGI por el nombre de su archivo", {
-  withr::local_options(importinegi.registro = NULL)
+  withr::local_options(importinegi.registro_archivos = NULL)
   archivos <- enigh_archivos("enigh_nc")
   contenido <- contenido_nc()
   expect_identical(names(contenido), as.character(ediciones_nc))
@@ -94,11 +94,11 @@ test_that("enigh_nombre_archivo() quita el prefijo de la Nueva construccion", {
 })
 
 test_that("enigh_nc() valida el a\u00f1o", {
-  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
+  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro_archivos = NULL)
   expect_error(enigh_nc(), "Falta indicar el a\u00f1o en `year`")
   expect_error(enigh_nc(c(2008, 2010)), "Falta indicar el a\u00f1o en `year`")
   expect_error(enigh_nc("dosmil"), "no es un a\u00f1o")
-  expect_error(enigh_nc(2009), "`year = 2009` no est\u00e1 disponible. A\u00f1os disponibles en enigh_nc\\(\\): 2008, 2010, 2012, 2014\\.$")
+  expect_error(enigh_nc(2009), "`year = 2009` no est\u00e1 disponible. A\u00f1os disponibles en enigh_nc\\(\\): 2008, 2010, 2012, 2014\\. Registro consultado: [0-9-]{10}\\.$")
   # Un año de la serie tradicional
   expect_error(
     enigh_nc(2006),
@@ -113,7 +113,7 @@ test_that("enigh_nc() valida el a\u00f1o", {
 })
 
 test_that("enigh_nc() valida la tabla y orienta a quien usaba enigh_nuevaconstruccion()", {
-  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
+  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro_archivos = NULL)
   expect_error(enigh_nc(2010, tabla = NULL), "`tabla` debe ser el nombre de una o varias tablas")
   expect_error(enigh_nc(2010, tabla = 3), "`tabla` debe ser el nombre de una o varias tablas")
   expect_error(enigh_nc(2014, tabla = "personas"), "`tabla = \"personas\"` no es una tabla de la Nueva construcci\u00f3n de la ENIGH")
@@ -334,13 +334,13 @@ test_that("enigh_nc() explica cuando el archivo no trae la tabla o no existe", {
 })
 
 test_that("una tabla cuyo archivo falta en el registro deja de ofrecerse", {
-  registro <- registro_archivos
+  registro <- registro_paquete()$archivos
   es_csv <- registro$proyecto == "enigh_nc" & registro$edicion == 2010 & registro$formato == "csv" &
     grepl("Noagropecuario", registro$ruta)
   expect_identical(sum(es_csv), 1L)
   recortado <- registro[!es_csv, ]
   attr(recortado, "generado") <- registro_generado()
-  withr::local_options(importinegi.registro = recortado, importinegi.base = "http://127.0.0.1:9")
+  withr::local_options(importinegi.registro_archivos = recortado, importinegi.base = "http://127.0.0.1:9")
   # Sin el CSV, la tabla no se toma del DBF del INEGI, que es otra tabla
   archivos <- enigh_archivos("enigh_nc", 2010)
   expect_false("noagro" %in% archivos$tabla)
@@ -351,7 +351,7 @@ test_that("una tabla cuyo archivo falta en el registro deja de ofrecerse", {
 # Entidades federativas (regla E-6) ---------------------------------------------------
 
 test_that("enigh_nc() acepta `estado` y lo valida antes de descargar", {
-  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
+  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro_archivos = NULL)
   expect_error(enigh_nc(2014, estado = "Jalisko"), "Jalisco")
   expect_error(enigh_nc(2014, estado = c("nacional", "Jalisco")), "ya incluye a todas las entidades y no se combina con otras")
   # Quien usaba enigh_nc(2014, "hogares") recibe una pista: el segundo argumento es `estado`
@@ -393,7 +393,7 @@ test_that("`estado` conserva las filas de la entidad en la Nueva construccion", 
 })
 
 test_that("bases_importinegi() lista las ediciones de la Nueva construccion de la ENIGH", {
-  withr::local_options(importinegi.registro = NULL)
+  withr::local_options(importinegi.registro_archivos = NULL)
   ediciones <- bases_importinegi("enigh_nc")
   expect_identical(nrow(ediciones), 4L)
   expect_identical(ediciones$year, ediciones_nc)

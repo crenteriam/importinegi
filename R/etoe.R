@@ -8,7 +8,7 @@
 #'
 #' Cada mes se publica en las cinco tablas de la ENOE, que se eligen con el argumento \code{tabla}: \code{"viv"} (vivienda), \code{"hog"} (hogar), \code{"sdem"} (sociodemográfico, una fila por residente), y \code{"coe1"} y \code{"coe2"} (cuestionario básico de ocupación y empleo, una fila por residente de 12 años o más). La ayuda de \code{\link{enoe}} las describe.
 #'
-#' La función toma la dirección del archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga el archivo nacional del mes (de 2 a 3 MB) en una carpeta temporal y lee las tablas en formato DBF. La muestra es pequeña para hacer estimaciones por entidad: en algunas entidades tiene unas decenas de viviendas por mes. Requiere conexión a internet.
+#' La función toma la dirección del archivo del registro de bases de datos del paquete, que se actualiza en línea, descarga el archivo nacional del mes (de 2 a 3 MB) en una carpeta temporal y lee las tablas en formato DBF. La muestra es pequeña para hacer estimaciones por entidad: en algunas entidades tiene unas decenas de viviendas por mes. Requiere conexión a internet.
 #'
 #' @section Cómo unir las tablas:
 #' Las tablas de un mes se unen como las de la ENOE hasta el primer trimestre de 2020: con las columnas que identifican a la vivienda (\code{CD_A}, \code{ENT}, \code{CON} y \code{V_SEL}), al hogar (las de la vivienda, \code{N_HOG} y \code{H_MUD}) y al residente (las del hogar y \code{N_REN}). Son las mismas en los tres meses y en las dos versiones de los ponderadores. El atributo \code{"llave"} del resultado indica las columnas que identifican cada fila.
@@ -259,7 +259,7 @@ etoe_validar_poblacion <- function(poblacion) {
 etoe_elegir <- function(year, mes, poblacion) {
   meses <- etoe_meses()
   if (nrow(meses) == 0) {
-    detener("El registro de archivos del paquete no tiene los archivos de la ETOE.")
+    detener("El registro de bases de datos no tiene los archivos de la ETOE.")
   }
   year <- etoe_validar_year(year, meses)
   mes <- etoe_validar_mes(mes, year, meses)
@@ -268,7 +268,7 @@ etoe_elegir <- function(year, mes, poblacion) {
   fila <- meses[meses$year == year & meses$mes == mes & meses$poblacion == poblacion, , drop = FALSE]
   if (nrow(fila) != 1) {
     detener(
-      "El registro de archivos del paquete (", registro_generado(), ") no tiene la ETOE de ", etiqueta,
+      "El registro de bases de datos (", registro_generado(), ") no tiene la ETOE de ", etiqueta,
       " con los ponderadores \"", poblacion, "\". Los archivos disponibles se consultan con ",
       "bases_importinegi(\"etoe\")."
     )

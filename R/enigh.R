@@ -52,123 +52,46 @@ enigh_programas <- function() {
   )
 }
 
-# Tablas de una serie, una fila por tabla y edicion.
+# Tablas de una serie, una fila por tabla y edicion, del registro
+# (enigh_tablas.csv, en data-raw).
 #   archivo  Expresion regular que reconoce el archivo del INEGI en el que viene
 #            la tabla, por su nombre corto (ver enigh_nombre_archivo()).
 #   patron   Expresion regular que reconoce la tabla dentro del zip, por el
 #            nombre de su archivo en minusculas y sin extension.
 #   formato  Formato en el que se lee la tabla: "dbf" o "csv".
+# Las tablas de una serie quedan en el orden en que aparecen por primera vez.
+#
 # Los nombres de las tablas son los mismos en todas las series. Siguen los que
 # el INEGI usa en la Nueva construccion, salvo "agro" y "noagro". En la Nueva
 # serie el INEGI cambio el nombre de tres archivos ("concentradohogar",
 # "gastoshogar" y "gastospersona"); sus tablas conservan aqui el nombre del
 # paquete (ver enigh_nombres_inegi()).
+#
+# Como viene cada serie:
+#   - Tradicional: hasta 2010, los trabajos vienen en el zip de poblacion. El de
+#     gastos trae una tabla hasta 1992, dos desde 1994 (gastos y erogaciones),
+#     cuatro en 2008 y seis en 2010. En 2008 y 2010, los negocios del hogar
+#     vienen juntos en un zip.
+#   - Nueva construccion: una tabla por zip, en el orden de la tradicional. El
+#     DBF que el INEGI publica para la tabla "noagro" de 2010 lleva su nombre,
+#     pero su contenido es una copia de la tabla agropecuaria (los mismos 4,067
+#     registros y 47 columnas, byte por byte; revisado el 23 de noviembre de
+#     2026). La tabla correcta, de 7,600 filas y 97 columnas, esta en el CSV, que
+#     trae un solo archivo: "noagro.csv".
+#   - Nueva serie: una tabla por zip. "enigh2024_ns_viviendas_dbf.zip" trae un
+#     solo archivo de datos, "viviendas.dbf", con el mismo nombre en las cinco
+#     ediciones (indice de los 75 zip en DBF, revisado el 27 de noviembre de
+#     2026). Doce tablas en 2016 y 2018; desde 2020, cinco mas. Las doce
+#     primeras quedan en el orden de la Nueva construccion de 2012 y 2014.
 enigh_tablas <- function(programa) {
-  fila <- function(tabla, years, archivo, patron, formato = "dbf") {
-    data.frame(tabla = tabla, year = as.integer(years), archivo = archivo, patron = patron,
-               formato = formato, stringsAsFactors = FALSE)
-  }
-  switch(
-    programa,
-    enigh_tradicional = {
-      todas <- c(1984, 1989, 1992, 1994, 1996, 1998, 2000, 2002, 2004, 2005, 2006, 2008, 2010, 2012, 2014)
-      hasta_2010 <- todas[todas <= 2010]
-      rbind(
-        fila("concentrado", todas, "^concen(trado)?$", "conce"),
-        fila("viviendas", c(2012, 2014), "^vivi(endas)?$", "vivi"),
-        fila("hogares", todas, "^hogares$", "hogares"),
-        fila("poblacion", todas, "^poblacion$", "pobla"),
-        # Hasta 2010 los trabajos vienen en el zip de poblacion
-        fila("trabajos", c(2008, 2010), "^poblacion$", "trabajos"),
-        fila("trabajos", c(2012, 2014), "^trabajos$", "trabajos"),
-        fila("ingresos", todas, "^ingresos$", "ingresos"),
-        # El zip de gastos trae una tabla hasta 1992, dos desde 1994 (gastos y
-        # erogaciones), cuatro en 2008 y seis en 2010
-        fila("gastos", hasta_2010, "^gastos$", "^gastos[0-9]*$"),
-        fila("gastohogar", c(2012, 2014), "^gastohogar$", "gastohogar"),
-        fila("gastopersona", c(2012, 2014), "^gastopersona$", "gastopersona"),
-        fila("gastodiario", c(2008, 2010), "^gastos$", "^g_diario$"),
-        fila("gastoeducacion", c(2008, 2010), "^gastos$", "^g_educa$"),
-        fila("gastorecibo", 2010, "^gastos$", "^g_recibo$"),
-        fila("gastocosto", 2010, "^gastos$", "^g_costo$"),
-        fila("gastotarjetas", c(2008, 2010), "^tarjetas$", "tarje"),
-        fila("gastotarjetas", c(2012, 2014), "^gastotarjetas$", "gastotarjetas"),
-        fila("erogaciones", hasta_2010[hasta_2010 >= 1994], "^gastos$", "^eroga"),
-        fila("erogaciones", c(2012, 2014), "^erogaciones$", "eroga"),
-        fila("nomonetario", hasta_2010, "^nomon(etario)?$", "nomon"),
-        # En 2008 y 2010 los negocios del hogar vienen juntos en un zip
-        fila("agro", c(2008, 2010), "^negocios$", "^agro$"),
-        fila("agro", c(2012, 2014), "^agropecuario$", "agropecuario"),
-        fila("noagro", c(2008, 2010), "^negocios$", "^noagro$"),
-        fila("noagro", c(2012, 2014), "^noagropecuario$", "noagropecuario")
-      )
-    },
-    enigh_nc = {
-      # Una tabla por zip. Las tablas quedan en el mismo orden que en la serie
-      # tradicional.
-      todas <- c(2008, 2010, 2012, 2014)
-      hasta_2010 <- c(2008, 2010)
-      desde_2012 <- c(2012, 2014)
-      rbind(
-        fila("concentrado", todas, "^concentrado$", "_concentrado_"),
-        fila("viviendas", desde_2012, "^vivi(endas)?$", "_vivi"),
-        fila("hogares", todas, "^hogares$", "_hogares_"),
-        fila("poblacion", todas, "^poblacion$", "_poblacion_"),
-        fila("trabajos", todas, "^trabajos$", "_trabajos_"),
-        fila("ingresos", todas, "^ingresos$", "_ingresos_"),
-        fila("gastos", hasta_2010, "^gastos$", "_gastos_"),
-        fila("gastohogar", desde_2012, "^gastohogar$", "_gastohogar_"),
-        fila("gastopersona", desde_2012, "^gastopersona$", "_gastopersona_"),
-        fila("gastodiario", hasta_2010, "^gastodiario$", "_gastodiario_"),
-        fila("gastoeducacion", hasta_2010, "^gastoeducacion$", "_gastoeducacion_"),
-        fila("gastorecibo", 2010, "^gastorecibo$", "_gastorecibo_"),
-        fila("gastocosto", 2010, "^gastocosto$", "_gastocosto_"),
-        fila("gastotarjetas", todas, "^gastotarjetas$", "_gastotarjetas_"),
-        fila("erogaciones", todas, "^erogaciones$", "_erogaciones_"),
-        fila("nomonetario", hasta_2010, "^nomonetario$", "_nomonetario_"),
-        fila("agro", todas, "^agropecuario$", "_agropecuario_"),
-        fila("noagro", c(2008, 2012, 2014), "^noagropecuario$", "_noagropecuario_"),
-        # El DBF que el INEGI publica para esta tabla en 2010 lleva su nombre,
-        # pero su contenido es una copia de la tabla agropecuaria (los mismos
-        # 4,067 registros y 47 columnas, byte por byte; revisado el 23 de
-        # noviembre de 2026). La tabla correcta, de 7,600 filas y 97 columnas,
-        # esta en el CSV, que trae un solo archivo: "noagro.csv".
-        fila("noagro", 2010, "^noagropecuario$", "^noagro$", formato = "csv")
-      )
-    },
-    enigh_ns = {
-      # Una tabla por zip: el zip "enigh2024_ns_viviendas_dbf.zip" trae un solo
-      # archivo de datos, "viviendas.dbf", con el mismo nombre en las cinco
-      # ediciones (indice de los 75 zip en DBF, revisado el 27 de noviembre de
-      # 2026). Doce tablas en 2016 y 2018; desde 2020, cinco mas. Las doce
-      # primeras quedan en el orden de la Nueva construccion de 2012 y 2014.
-      todas <- c(2016, 2018, 2020, 2022, 2024)
-      desde_2020 <- c(2020, 2022, 2024)
-      propia <- function(tabla, years, archivo = tabla) {
-        fila(tabla, years, paste0("^", archivo, "$"), paste0("^", archivo, "$"))
-      }
-      rbind(
-        propia("concentrado", todas, "concentradohogar"),
-        propia("viviendas", todas),
-        propia("hogares", todas),
-        propia("poblacion", todas),
-        propia("trabajos", todas),
-        propia("ingresos", todas),
-        propia("ingresos_jcf", desde_2020),
-        propia("gastohogar", todas, "gastoshogar"),
-        propia("gastopersona", todas, "gastospersona"),
-        propia("gastotarjetas", todas),
-        propia("erogaciones", todas),
-        propia("agro", todas),
-        propia("noagro", todas),
-        propia("agroproductos", desde_2020),
-        propia("agroconsumo", desde_2020),
-        propia("agrogasto", desde_2020),
-        propia("noagroimportes", desde_2020)
-      )
-    },
+  tablas <- registro_tabla("enigh_tablas")
+  if (!programa %in% tablas$programa) {
     detener("No se reconoce la serie de la ENIGH \"", programa, "\".")
-  )
+  }
+  propias <- tablas$programa == programa & registro_se_lee(programa, tablas$year)
+  tablas <- tablas[propias, c("tabla", "year", "archivo", "patron", "formato")]
+  rownames(tablas) <- NULL
+  tablas
 }
 
 # Nombre corto de un archivo de la ENIGH: el de su ruta en el registro, en
@@ -282,7 +205,10 @@ enigh_validar_year <- function(programa, year) {
     detener("`year = ", comillas(year), "` no es un a\u00f1o. ", disponibles)
   }
   if (!numero %in% propios) {
-    detener("`year = ", numero, "` no est\u00e1 disponible. ", disponibles, enigh_nota_year(programa, numero))
+    registro_exigir_version(programa, numero)
+    detener(
+      "`year = ", numero, "` no est\u00e1 disponible. ", disponibles, enigh_nota_year(programa, numero), registro_sello()
+    )
   }
   numero
 }
@@ -709,7 +635,7 @@ enigh_obtener <- function(programa, year, tabla, omision = FALSE, estado = NULL)
     del_concentrado <- archivos[archivos$tabla == "concentrado", , drop = FALSE]
     if (nrow(del_concentrado) != 1) {
       detener(
-        "`estado` no se puede usar en la edici\u00f3n ", year, ": el registro de archivos no tiene el concentrado, ",
+        "`estado` no se puede usar en la edici\u00f3n ", year, ": el registro de bases de datos no tiene el concentrado, ",
         "la tabla que dice de qu\u00e9 entidad es cada hogar."
       )
     }

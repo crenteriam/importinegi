@@ -42,7 +42,7 @@ Cada edición se publica en varias tablas, que cambian con el tiempo. El argumen
 
 \code{\link{bases_importinegi}} lista las tablas de cada edición sin descargar nada: \code{bases_importinegi("enigh_tradicional")}.
 
-La función toma la dirección de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga los archivos en una carpeta temporal y lee las tablas en formato DBF, el único en el que el INEGI publica las 15 ediciones. Una edición completa pesa entre 3 y 25 MB. El INEGI no publica un archivo por tabla: varias tablas vienen juntas en un mismo archivo (por ejemplo, las erogaciones con los gastos), que la función descarga una sola vez aunque se pidan varias de sus tablas. Requiere conexión a internet.
+La función toma la dirección de cada archivo del registro de bases de datos del paquete, que se actualiza en línea, descarga los archivos en una carpeta temporal y lee las tablas en formato DBF, el único en el que el INEGI publica las 15 ediciones. Una edición completa pesa entre 3 y 25 MB. El INEGI no publica un archivo por tabla: varias tablas vienen juntas en un mismo archivo (por ejemplo, las erogaciones con los gastos), que la función descarga una sola vez aunque se pidan varias de sus tablas. Requiere conexión a internet.
 }
 \section{Entidades federativas}{
 

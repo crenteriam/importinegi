@@ -1,12 +1,12 @@
 #' Bases de datos que descarga importinegi
 #'
-#' Devuelve una tabla con las bases de datos del INEGI que se pueden descargar con las funciones de este paquete, por proyecto estadístico y año. No descarga ningún archivo ni requiere conexión a internet.
+#' Devuelve una tabla con las bases de datos del INEGI que se pueden descargar con las funciones de este paquete, por proyecto estadístico y año. La lista se actualiza en línea, sin instalar otra versión del paquete.
 #'
-#' La tabla sale del registro de archivos del INEGI que se distribuye con el paquete, el mismo que usan las funciones de descarga para validar sus argumentos y encontrar la dirección de cada archivo. Por eso, lo que muestra esta función es lo que esas funciones pueden descargar (\code{\link{enoe}} busca, además, los trimestres posteriores al registro). El atributo \code{"registro"} de la tabla indica la fecha en que se generó el registro: los archivos que el INEGI publique después de esa fecha aparecerán al actualizar el paquete.
+#' La tabla sale del registro de bases de datos del paquete, el mismo que usan las funciones de descarga para validar sus argumentos y encontrar la dirección de cada archivo. Por eso, lo que muestra esta función es lo que esas funciones pueden descargar (\code{\link{enoe}} busca, además, los trimestres posteriores al registro).
 #'
-#' La tabla incluye todos los proyectos que descarga el paquete: el Censo de Población y Vivienda (\code{\link{cpv_censo}}), el Conteo de Población y Vivienda (\code{\link{cpv_conteo}}), la Encuesta Intercensal (\code{\link{cpv_intercensal}}), las tres series de la Encuesta Nacional de Ingresos y Gastos de los Hogares (\code{\link{enigh_tradicional}}, \code{\link{enigh_nc}} y \code{\link{enigh_ns}}), la Encuesta Nacional de Ocupación y Empleo (\code{\link{enoe}}), la Encuesta Telefónica de Ocupación y Empleo (\code{\link{etoe}}), los Censos Económicos (\code{\link{ce}}), el Marco Geoestadístico (\code{\link{sig_mg}}), la Red Nacional de Caminos (\code{\link{sig_rnc}}), la Información de la Carta de Uso del Suelo y Vegetación (\code{\link{sig_usyv}}), el Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (\code{\link{cngmd}}), el Censo Nacional de Derechos Humanos Federal (\code{\link{cndhf}}) y el Censo Nacional de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal (\code{\link{cntaippdpf}}). Las filas de \code{"sig_mg"}, \code{"sig_rnc"} y \code{"sig_usyv"} no salen del registro de microdatos, sino de las listas de productos de esos tres proyectos del INEGI, que también se distribuyen con el paquete.
+#' El registro se publica en el repositorio del paquete en GitHub y se actualiza por separado: una edición nueva aparece en esta tabla, y se puede descargar, en cuanto se agrega al registro. La función lo consulta en línea una vez al día como máximo; sin conexión a internet, usa la última copia consultada o la del paquete, y lo avisa. Una edición que solo lee una versión posterior del paquete no aparece en la tabla, y un mensaje lo dice. La ayuda de \code{\link{importinegi}} explica el registro.
 #'
-#' A diferencia de \code{\link{catalogo_inegi}}, que consulta en línea todos los proyectos estadísticos que documenta el INEGI, esta función muestra solo lo que \code{importinegi} puede descargar.
+#' La tabla incluye todos los proyectos que descarga el paquete: el Censo de Población y Vivienda (\code{\link{cpv_censo}}), el Conteo de Población y Vivienda (\code{\link{cpv_conteo}}), la Encuesta Intercensal (\code{\link{cpv_intercensal}}), las tres series de la Encuesta Nacional de Ingresos y Gastos de los Hogares (\code{\link{enigh_tradicional}}, \code{\link{enigh_nc}} y \code{\link{enigh_ns}}), la Encuesta Nacional de Ocupación y Empleo (\code{\link{enoe}}), la Encuesta Telefónica de Ocupación y Empleo (\code{\link{etoe}}), los Censos Económicos (\code{\link{ce}}), el Marco Geoestadístico (\code{\link{sig_mg}}), la Red Nacional de Caminos (\code{\link{sig_rnc}}), la Información de la Carta de Uso del Suelo y Vegetación (\code{\link{sig_usyv}}), el Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (\code{\link{cngmd}}), el Censo Nacional de Derechos Humanos Federal (\code{\link{cndhf}}) y el Censo Nacional de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal (\code{\link{cntaippdpf}}). \code{\link{catalogo_inegi}}, en cambio, consulta todos los proyectos estadísticos que documenta el INEGI.
 #'
 #' @param proyecto Proyecto o proyectos que se quieren consultar, con el nombre de la función que los descarga (por ejemplo, \code{"cpv_censo"} o \code{c("enoe", "etoe")}). También acepta una parte del nombre: \code{"enigh"} devuelve las tres series de la ENIGH. Por omisión, todos los proyectos.
 #' @param year Año o años que se quieren consultar, en formato numérico. Por omisión, todos los años.
@@ -47,7 +47,7 @@
 #' rnc = bases_importinegi(proyecto = "sig_rnc")
 #' rnc$tablas[rnc$year == 2014]
 #'
-#' # Consulta la fecha del registro de archivos del que sale la tabla
+#' # Consulta la fecha del registro del que sale la tabla
 #' attr(bases, "registro")
 #'
 #' @return \code{data.frame} con una fila por proyecto, año y base de datos (en \code{"cngmd"}, \code{"cndhf"} y \code{"cntaippdpf"}, una fila por edición y tema), y las siguientes columnas:
@@ -63,7 +63,7 @@
 #'   \item{\code{tamano_mb}}{Tamaño de la descarga de todo el país, en megabytes: el archivo nacional si existe o, si no, la suma de los archivos de todas las entidades.}
 #' }
 #'
-#' Las filas van por programa de información del INEGI, en el orden de su sitio, y dentro de cada programa, por proyecto en orden alfabético y por año. La tabla lleva el atributo \code{"registro"}, con la fecha en que se generó el registro de archivos.
+#' Las filas van por programa de información del INEGI, en el orden de su sitio, y dentro de cada programa, por proyecto en orden alfabético y por año. La tabla lleva el atributo \code{"registro"}, con la fecha del registro.
 #'
 #' En \code{"enigh_tradicional"}, \code{"enigh_nc"} y \code{"enigh_ns"} hay una fila por edición: \code{base} vale \code{"microdatos"}, \code{tablas} lista las tablas que se pueden pedir con el argumento \code{tabla} de la función (la primera es la que se descarga por omisión) y \code{tamano_mb} es el peso de todos los archivos de la edición.
 #'
@@ -75,7 +75,7 @@
 #'
 #' En \code{"sig_mg"} hay una fila por edición del Marco Geoestadístico: \code{year} es el año de edición; \code{base} es la versión de la edición, como se escribe en el argumento \code{version} de la función (solo hace falta indicarla en los años que tienen varias ediciones); \code{tablas} lista las capas de la edición, que se piden con el argumento \code{capa}, y \code{tamano_mb} es el peso de todas las capas de la edición para todo el país.
 #'
-#' En \code{"sig_rnc"} hay una fila por edición de la Red Nacional de Caminos: \code{year} es el año de edición; \code{base} vale \code{"rnc"}; \code{tablas} lista las capas de la edición, que se piden con el argumento \code{capa}; \code{formato} es \code{"shp"} de 2014 a 2024 y \code{"gpkg"} en 2025, y \code{tamano_mb} es el peso del archivo de la edición, con todas sus capas (la función descarga solo la capa que se pide, salvo en 2025).
+#' En \code{"sig_rnc"} hay una fila por edición de la Red Nacional de Caminos: \code{year} es el año de edición; \code{base} vale \code{"rnc"}; \code{tablas} lista las capas de la edición, que se piden con el argumento \code{capa}; \code{formato} es \code{"shp"} hasta 2024 y \code{"gpkg"} desde 2025, y \code{tamano_mb} es el peso del archivo de la edición, con todas sus capas (la función descarga solo la capa que se pide, salvo desde 2025).
 #'
 #' En \code{"sig_usyv"} hay una fila por serie: \code{year} es su año base; \code{base}, su número (\code{"serie VII"}); \code{tablas} lista sus capas, y \code{tamano_mb} es el peso de todas ellas (la función descarga solo la que se pide).
 #' @seealso \code{\link{catalogo_inegi}} para consultar en línea el catálogo de proyectos estadísticos del INEGI y la documentación de cada uno. Cada base de datos se descarga con la función de su proyecto, que es la que nombra la columna \code{proyecto}. \code{\link{importinegi}} para las opciones de descarga de esas funciones. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
@@ -98,6 +98,7 @@ bases_importinegi <- function(proyecto = NULL, year = NULL) {
     # Los años de cada proyecto salen de la tabla completa, que solo se arma aqui
     message(bases_sin_resultados(bases_tabla(), pedidos))
   }
+  registro_avisar_versiones(pedidos %||% proyectos, years)
   rownames(tabla) <- NULL
   attr(tabla, "registro") <- registro_generado()
   tabla
@@ -202,7 +203,7 @@ bases_tabla <- function(pedidos = NULL, years = NULL) {
       year = bases$year[i],
       modulo = NA_character_,
       base = bases$base[i],
-      descripcion = poblacion_titulo_base(bases$programa[i], bases$year[i], bases$base[i]),
+      descripcion = bases$titulo[i],
       # Las bases de una sola tabla no tienen tablas que elegir
       tablas = if (length(tablas) > 0) paste(tablas, collapse = ", ") else NA_character_,
       cobertura = if (all(nacional)) "nacional" else if (any(nacional)) "nacional y por entidad" else "por entidad",

@@ -109,9 +109,8 @@ test_that("ce() tiene los argumentos de las funciones cpv_*() y agrega `scian`",
   expect_null(argumentos$estado)
   expect_null(argumentos$nivel)
   expect_identical(argumentos$tabla, "resultados")
-  # Por omision, la edicion mas reciente de los datos abiertos
-  expect_identical(argumentos$scian, 2023)
-  expect_identical(ce_ediciones()$scian[1], 2023L)
+  # Por omision, la edicion que el registro señala para cada censo (regla I-20)
+  expect_null(argumentos$scian)
 })
 
 test_that("enigh_tradicional() se exporta con sus tres argumentos", {

@@ -1,6 +1,6 @@
 #' Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD)
 #'
-#' Descarga las bases de datos del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD), de 2011 a 2025, y devuelve las tablas del tema que se indique.
+#' Descarga las bases de datos del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD), desde 2011, y devuelve las tablas del tema que se indique.
 #'
 #' El CNGMD es un proyecto estadístico sobre la gestión y desempeño de las entidades gubernamentales mexicanas a nivel municipal. Antes se llamaba Censo Nacional de Gobiernos Municipales y Delegacionales. Se levanta cada dos años y pregunta, sobre todo, por el año anterior: la edición 2025 informa de 2024.
 #'
@@ -11,7 +11,7 @@
 #'   \item{\code{"catastro"}}{Catastro municipal. Desde 2015.}
 #'   \item{\code{"territorio"}}{Planeación y gestión territorial. Desde 2017.}
 #'   \item{\code{"seguridad"}}{Seguridad pública. Todas las ediciones.}
-#'   \item{\code{"proteccion_civil"}}{Protección civil. Ediciones de 2023 y 2025; de 2015 a 2021 es un tema del módulo \code{"administracion"}.}
+#'   \item{\code{"proteccion_civil"}}{Protección civil. Desde 2023; de 2015 a 2021 es un tema del módulo \code{"administracion"}.}
 #'   \item{\code{"justicia"}}{Justicia municipal y, desde 2021, justicia cívica. Todas las ediciones.}
 #'   \item{\code{"agua"}}{Agua potable y saneamiento. Todas las ediciones.}
 #'   \item{\code{"residuos"}}{Residuos sólidos urbanos. Todas las ediciones.}
@@ -21,7 +21,7 @@
 #'
 #' Cada tema tiene entre 1 y 38 tablas. Hasta la edición 2019 tienen nombres cortos (\code{"act_ayun"}, \code{"com_ayun"}). Desde la edición 2021 hay una tabla por cada pregunta del cuestionario, y su nombre indica el módulo, la sección y la pregunta: \code{"m1s1p3"} es la pregunta 3 de la sección 1 del módulo 1. Desde esa edición, cada archivo incluye un índice que describe el contenido de cada tabla; se obtiene con \code{tabla = "indice"}.
 #'
-#' La función toma la dirección de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga el archivo en una carpeta temporal y lo lee. Usa los archivos de datos abiertos del INEGI, en formato CSV; los módulos \code{"agua"} y \code{"residuos"} de 2011, que el INEGI publica solo en formato DBF, se leen de ese formato. Todos los archivos son nacionales. Requiere conexión a internet.
+#' La función toma la dirección de cada archivo del registro de bases de datos del paquete, que se actualiza en línea, descarga el archivo en una carpeta temporal y lo lee. Usa los archivos de datos abiertos del INEGI, en formato CSV; los módulos \code{"agua"} y \code{"residuos"} de 2011, que el INEGI publica solo en formato DBF, se leen de ese formato. Todos los archivos son nacionales. Requiere conexión a internet.
 #'
 #' @section Cómo unir las tablas:
 #' Las tablas de un tema se unen por la clave del municipio, que la función devuelve como texto de 5 dígitos, con ceros a la izquierda (\code{"01001"}). La columna conserva el nombre que le da el INEGI, que cambia con la edición y con el módulo: por ejemplo, \code{UBIC_GEO} en 2011 y \code{CVEGEO} en 2025; en \code{"agua"} y \code{"residuos"} se llama \code{FOLIO} (o un nombre que lo contiene) hasta 2021 y, en casi todas las tablas de 2023, \code{MNPIO}.
@@ -35,7 +35,7 @@
 #'
 #' Algunos archivos del INEGI tienen defectos que la función no corrige. En el tema de actividades estadísticas y geográficas de 2015, la tabla \code{esta_geo} trae cada fila dos veces. En 2019, la tabla \code{fallpoed} termina con un registro incompleto: la función lo advierte y conserva esa fila.
 #'
-#' @param year Año del levantamiento del censo en formato numérico. Es obligatorio. Los años disponibles son 2011, 2013, 2015, 2017, 2019, 2021, 2023 y 2025.
+#' @param year Año del levantamiento del censo en formato numérico. Es obligatorio. Los años disponibles, desde 2011, se consultan con \code{bases_importinegi("cngmd")}: la lista se actualiza sin instalar otra versión del paquete.
 #' @param modulo Módulo del censo en formato alfanumérico. Es obligatorio. Las opciones son: \code{"ayuntamiento"}, \code{"administracion"}, \code{"catastro"}, \code{"territorio"}, \code{"seguridad"}, \code{"proteccion_civil"}, \code{"justicia"}, \code{"agua"} y \code{"residuos"}. No todos los módulos existen en todas las ediciones.
 #' @param tema Tema del módulo en formato alfanumérico: una parte del título que le da el INEGI (\code{"comisiones"}, \code{"recursos humanos"}) o del nombre de su archivo (\code{"ayu_comisiones"}), sin distinguir mayúsculas ni acentos. Solo se puede omitir cuando el módulo tiene un solo tema.
 #' @param estado Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de México"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayúsculas ni acentos, y varias entidades a la vez. La función descarga el archivo nacional y conserva las filas de las entidades indicadas; las tablas sin clave geográfica se devuelven completas, con un aviso. Por omisión, todo el país.

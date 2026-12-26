@@ -1,0 +1,79 @@
+# Publica el registro de bases de datos que consulta el paquete.
+#
+# Cuando cambia registro/ en master, copia la carpeta al sitio del paquete:
+# https://crenteriam.github.io/importinegi/registro/v1/registro.json. Quien ya
+# tiene el paquete recibe el cambio a mas tardar un dia despues, sin cambiar de
+# version. El resto del sitio no se toca: se publica con cada version
+# (pkgdown.yaml).
+#
+# jsDelivr, el primer respaldo, toma el archivo de master por su cuenta, con un
+# atraso de hasta 12 horas.
+#
+# Antes de publicar revisa que el registro sea el que arma data-raw/armar.R con
+# los CSV de data-raw. Despues comprueba que el sitio lo entregue.
+#
+# Si un registro publicado tiene un error, basta deshacer el cambio en GitHub
+# (Revert, en su pull request). El paquete usa siempre el registro mas reciente,
+# y el que vuelve a master tiene una fecha anterior: la tarea lo publica con la
+# fecha del dia, para que sustituya al otro en todas las computadoras.
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'registro/**'
+  workflow_dispatch:
+
+name: publicar-registro.yaml
+
+permissions: read-all
+
+jobs:
+  publicar:
+    # Lo que se publica llega a todos los usuarios: a mano, tampoco se puede
+    # publicar el registro de otra rama
+    if: ${{ github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publicar-registro
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: r-lib/actions/setup-r@v2
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          dependencies: '"hard"'
+          extra-packages: any::pkgload
+
+      - name: Revisar que el registro sea el que arman los CSV
+        run: |
+          Rscript data-raw/armar.R
+          git diff --exit-code --stat -- registro
+
+      # Pasa cuando se deshace un cambio ya publicado
+      - name: Poner la fecha de hoy si el registro es anterior al publicado
+        run: |
+          fecha() { sed -n 's/^"fecha": "\(.*\)",$/\1/p' | head -n 1; }
+          git fetch --depth 1 origin gh-pages || true
+          publicada="$(git show FETCH_HEAD:registro/v1/registro.json 2> /dev/null | fecha)"
+          propia="$(fecha < registro/v1/registro.json)"
+          echo "Registro de master: $propia. Registro publicado: ${publicada:-ninguno}."
+          if [[ "$publicada" > "$propia" ]]; then
+            Rscript data-raw/armar.R --fecha-nueva
+          fi
+
+      - name: Copiar el registro al sitio
+        uses: JamesIves/github-pages-deploy-action@d92aa235d04922e8f08b40ce78cc5442fcfbfa2f # v4.8.0
+        with:
+          clean: false
+          branch: gh-pages
+          folder: registro
+          target-folder: registro
+
+      # GitHub tarda unos minutos en actualizar el sitio
+      - name: Comprobar que el sitio lo entrega
+        run: bash data-raw/comprobar_registro.sh

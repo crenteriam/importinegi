@@ -41,6 +41,7 @@ muestras_usyv <- list(
 # Series y capas ------------------------------------------------------------------------
 
 test_that("el registro tiene las ocho series con su a\u00f1o base y sus capas", {
+  usyv_capas <- registro_paquete()$usyv_capas
   ediciones <- usyv_ediciones()
   expect_identical(ediciones$serie, c("I", "II", "III", "IV", "V", "VI", "VII", "VIII"))
   expect_identical(ediciones$year, c(1985L, 1993L, 2002L, 2007L, 2011L, 2014L, 2018L, 2023L))
@@ -72,6 +73,8 @@ test_that("el registro tiene las ocho series con su a\u00f1o base y sus capas", 
 })
 
 test_that("de la serie VI se ofrece la capa uni\u00f3n del Conjunto Nacional de 2017, no la de 2016", {
+  usyv_productos <- registro_paquete()$usyv_productos
+  usyv_capas <- registro_paquete()$usyv_capas
   # Decision del autor (24 de diciembre de 2026)
   serie <- usyv_edicion(2014)
   expect_identical(serie$clave, "889463598459")
@@ -164,10 +167,11 @@ test_that("sig_usyv() exige la capa y lista las de la serie", {
 })
 
 test_that("la lista de capas da el tama\u00f1o de cada una cuando se conoce", {
+  usyv_capas <- registro_paquete()$usyv_capas
   expect_identical(usyv_lista_capas(2018), "\"union\" (278 MB)")
   capas <- usyv_capas
   capas$bytes[capas$year == 2018] <- NA
-  local_mocked_bindings(usyv_capas = capas)
+  local_registro(usyv_capas = capas)
   expect_identical(usyv_lista_capas(2018), "\"union\"")
 })
 
@@ -186,6 +190,7 @@ test_that("`capa` no distingue may\u00fasculas, acentos, espacios ni guiones baj
 })
 
 test_that("una capa que no existe en la serie se explica", {
+  usyv_capas <- registro_paquete()$usyv_capas
   expect_error(
     sig_usyv(2018, "vegetacion"),
     "La serie VII \\(2018\\) no tiene la capa \"vegetacion\", que el INEGI publica en las series I a VI. Capas de esa serie: \"union\""
@@ -213,10 +218,10 @@ test_that("una capa que no existe en la serie se explica", {
   expect_error(sig_usyv(2018, "actividades"), "que el INEGI publica en la serie II[.]")
   # Series que no son seguidas
   capas <- usyv_capas[!(usyv_capas$year %in% c(1993, 2007) & usyv_capas$capa == "vegetacion"), ]
-  local_mocked_bindings(usyv_capas = capas)
+  local_registro(usyv_capas = capas)
   expect_identical(usyv_series_con("vegetacion"), "las series I, III, V y VI")
   capas <- capas[!(capas$year %in% c(2011, 2014) & capas$capa == "vegetacion"), ]
-  local_mocked_bindings(usyv_capas = capas)
+  local_registro(usyv_capas = capas)
   expect_identical(usyv_series_con("vegetacion"), "las series I y III")
 })
 
@@ -344,10 +349,11 @@ test_that("un producto incompleto o con otra forma se reporta", {
 })
 
 test_that("un producto que el INEGI ya no publica se reporta", {
+  usyv_productos <- registro_paquete()$usyv_productos
   servidor <- usyv_local()
   productos <- usyv_productos
   productos$ruta[productos$year == 2018] <- sub("889463842781", "000000000000", productos$ruta[productos$year == 2018])
-  local_mocked_bindings(usyv_productos = productos)
+  local_registro(usyv_productos = productos)
   expect_error(suppressMessages(sig_usyv(2018, "union")), "El INEGI no tiene publicado el archivo .*000000000000_s[.]zip")
 })
 

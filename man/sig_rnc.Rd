@@ -7,7 +7,7 @@
 sig_rnc(year, capa)
 }
 \arguments{
-\item{year}{Año de la edición en formato numérico. Es obligatorio. Los años disponibles son de 2014 a 2026.}
+\item{year}{Año de la edición en formato numérico. Es obligatorio. Los años disponibles, desde 2014, se consultan con \code{bases_importinegi("sig_rnc")}: la lista se actualiza sin instalar otra versión del paquete.}
 
 \item{capa}{Capa en formato alfanumérico. Es obligatorio. Las opciones se describen en Detalles.}
 }
@@ -15,7 +15,7 @@ sig_rnc(year, capa)
 Un objeto de clase \code{sf} en las diez capas con geometría: un data.frame con una fila por elemento, las columnas que publica el INEGI y una columna con la geometría. Un data.frame en las tres tablas sin geometría. El atributo \code{"fuente"} contiene la dirección del archivo descargado.
 }
 \description{
-Descarga las capas de la Red Nacional de Caminos (RNC) del INEGI, de 2014 a 2026, y devuelve cada una como un objeto de clase \code{sf} o, si no tiene geometría, como un data.frame.
+Descarga las capas de la Red Nacional de Caminos (RNC) del INEGI, desde 2014, y devuelve cada una como un objeto de clase \code{sf} o, si no tiene geometría, como un data.frame.
 }
 \details{
 La Red Nacional de Caminos (RNC) provee información georreferenciada sobre las vías de comunicación inter-urbana e intra-urbana. Adicionalmente, contiene información sobre la infraestructura pública urbana (p. ej. túneles, puentes, plazas de cobro, marcas de kilometraje, etc.), y la infraestructura de otros medios de transporte (p. ej. transbordadores, aeropuertos, puertos y estaciones de ferrocarril).
@@ -37,7 +37,7 @@ El INEGI publica la RNC cada año desde 2014, para todo el país, con la Secreta
 }
 \code{capa} se escribe sin distinguir mayúsculas, acentos ni espacios. \code{\link{bases_importinegi}} lista las ediciones y sus capas sin descargar nada: \code{bases_importinegi("sig_rnc")}.
 
-La función toma la dirección de cada edición del registro de archivos del INEGI que se distribuye con el paquete, descarga en una carpeta temporal solo los archivos de la capa que se pide y la lee. Requiere conexión a internet y el paquete \code{sf}, que no se instala junto con \code{importinegi}: se instala con \code{install.packages("sf")}. De 2014 a 2024, cada edición es un solo archivo, de 152 a 687 MB, con un shapefile por capa. La red vial es la capa más grande: de 132 a 591 MB. La de 2024 tiene 3.4 millones de segmentos y, ya leída, ocupa 3.2 GB de memoria (4 GB la de 2025 y 5 GB la de 2026, que tiene 5.6 millones); al leerla, R usa de 8 a 13 GB. Las demás capas pesan menos de 54 MB. En 2025 y 2026, todas las capas están en un archivo GeoPackage, de 910 MB y 1.1 GB (2.2 y 2.7 GB sin comprimir), que se descarga completo y se conserva durante la sesión de R. La función avisa antes de las descargas de más de 50 MB.
+La función toma la dirección de cada edición del registro de bases de datos del paquete, que se actualiza en línea, descarga en una carpeta temporal solo los archivos de la capa que se pide y la lee. Requiere conexión a internet y el paquete \code{sf}, que no se instala junto con \code{importinegi}: se instala con \code{install.packages("sf")}. De 2014 a 2024, cada edición es un solo archivo, de 152 a 687 MB, con un shapefile por capa. La red vial es la capa más grande: de 132 a 591 MB. La de 2024 tiene 3.4 millones de segmentos y, ya leída, ocupa 3.2 GB de memoria (4 GB la de 2025 y 5 GB la de 2026, que tiene 5.6 millones); al leerla, R usa de 8 a 13 GB. Las demás capas pesan menos de 54 MB. Desde 2025, todas las capas están en un archivo GeoPackage (de 910 MB en 2025 y de 1.1 GB en 2026; 2.2 y 2.7 GB sin comprimir), que se descarga completo y se conserva durante la sesión de R. La función avisa antes de las descargas de más de 50 MB.
 }
 \section{Cómo unir las tablas}{
 

@@ -5,6 +5,7 @@
 ^CRAN-SUBMISSION$
 ^\.github$
 ^data-raw$
+^registro$
 ^tests/testthat/testthat-problems\.rds$
 ^_pkgdown\.yml$
 ^docs$

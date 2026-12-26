@@ -20,6 +20,8 @@ filtro <- if (length(argumentos) >= 1 && nzchar(argumentos[1])) argumentos[1] el
 
 Sys.setenv(NOT_CRAN = "true")
 suppressMessages(pkgload::load_all(".", quiet = TRUE, helpers = FALSE))
+# Usa la copia del registro que trae el paquete, no la publicada
+options(importinegi.registro = "paquete")
 
 espacio <- asNamespace("importinegi")
 bitacora <- new.env()

@@ -10,7 +10,7 @@ ayuntamientos_2025 <- function(...) {
 # Temas del registro ---------------------------------------------------------------
 
 test_that("el registro tiene los temas de las ocho ediciones del censo municipal", {
-  withr::local_options(importinegi.registro = NULL)
+  withr::local_options(importinegi.registro_archivos = NULL)
   temas <- gobierno_temas("cngmd")
   expect_identical(sort(unique(temas$year)), as.integer(seq(2011, 2025, by = 2)))
   expect_identical(as.integer(table(temas$year)), c(17L, 28L, 46L, 72L, 56L, 72L, 87L, 130L))
@@ -33,7 +33,7 @@ test_that("el registro tiene los temas de las ocho ediciones del censo municipal
 })
 
 test_that("los modulos de cada edicion son los documentados", {
-  withr::local_options(importinegi.registro = NULL)
+  withr::local_options(importinegi.registro_archivos = NULL)
   temas <- gobierno_temas("cngmd")
   primera <- tapply(temas$year, temas$modulo, min)
   expect_identical(
@@ -67,7 +67,7 @@ test_that("los nombres de los archivos y de las tablas se abrevian", {
 # Argumentos -----------------------------------------------------------------------
 
 test_that("el tema se elige con el titulo o con el nombre del archivo", {
-  withr::local_options(importinegi.registro = NULL)
+  withr::local_options(importinegi.registro_archivos = NULL)
   elegir <- function(year, modulo, tema) gobierno_elegir_tema("cngmd", year, modulo, tema)$base
   # Parte del titulo, sin distinguir mayusculas ni acentos
   expect_identical(elegir(2011, "ayuntamiento", "estructura"), "ayu_estructura")
@@ -88,7 +88,7 @@ test_that("el tema se elige con el titulo o con el nombre del archivo", {
 })
 
 test_that("un tema ambiguo o inexistente se explica con los temas del modulo", {
-  withr::local_options(importinegi.registro = NULL)
+  withr::local_options(importinegi.registro_archivos = NULL)
   expect_error(
     cngmd(2017, "administracion", "recursos"),
     "coincide con 5 temas del m\u00f3dulo \"administracion\" de 2017.*rec_materiales: Recursos materiales"
@@ -103,7 +103,7 @@ test_that("un tema ambiguo o inexistente se explica con los temas del modulo", {
 })
 
 test_that("el a\u00f1o y el modulo se validan", {
-  withr::local_options(importinegi.registro = NULL)
+  withr::local_options(importinegi.registro_archivos = NULL)
   expect_error(cngmd(), "Falta indicar el a\u00f1o en `year`.*2011, 2013, 2015, 2017, 2019, 2021, 2023, 2025")
   expect_error(cngmd(2012, "agua"), "`year = 2012` no est\u00e1 disponible")
   expect_error(cngmd("dos mil", "agua"), "no es un a\u00f1o")
@@ -122,7 +122,7 @@ test_that("el a\u00f1o y el modulo se validan", {
 })
 
 test_that("`tabla` y `estado` se validan antes de descargar", {
-  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
+  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro_archivos = NULL)
   expect_error(cngmd(2025, "ayuntamiento", "ayuntamientos", tabla = 3), "`tabla` debe ser el nombre")
   expect_error(
     cngmd(2025, "ayuntamiento", "ayuntamientos", tabla = c("indice", "m1s1p3")),
@@ -575,7 +575,7 @@ test_that("un tema que el servidor no tiene se reporta como archivo no publicado
 # bases_importinegi() ---------------------------------------------------------------------
 
 test_that("bases_importinegi() lista los temas del censo municipal", {
-  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
+  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro_archivos = NULL)
   temas <- bases_importinegi("cngmd")
   expect_identical(nrow(temas), 508L)
   expect_identical(unique(temas$proyecto), "cngmd")

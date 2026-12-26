@@ -31,17 +31,18 @@
 source(file.path("data-raw", "barrido_registro.R"))
 
 censo_direcciones <- function() {
-  registro <- ns("registro_archivos")
+  tablas <- ns("registro_paquete")()
+  registro <- tablas$archivos
   todas <- rbind(
     data.frame(origen = registro$proyecto, edicion = as.character(registro$edicion),
                formato = registro$formato, url = ns("registro_url")(registro), stringsAsFactors = FALSE),
-    data.frame(origen = "marco geoestadistico", edicion = as.character(ns("mg_productos")$edicion),
-               formato = "shp", url = ns("inegi_url")(ns("mg_productos")$ruta), stringsAsFactors = FALSE),
-    data.frame(origen = "red de caminos", edicion = as.character(ns("rnc_productos")$edicion),
-               formato = ns("rnc_productos")$formato, url = ns("inegi_url")(ns("rnc_productos")$ruta),
+    data.frame(origen = "marco geoestadistico", edicion = as.character(tablas$mg_productos$edicion),
+               formato = "shp", url = ns("inegi_url")(tablas$mg_productos$ruta), stringsAsFactors = FALSE),
+    data.frame(origen = "red de caminos", edicion = as.character(tablas$rnc_productos$edicion),
+               formato = tablas$rnc_productos$formato, url = ns("inegi_url")(tablas$rnc_productos$ruta),
                stringsAsFactors = FALSE),
-    data.frame(origen = "uso del suelo y vegetacion", edicion = as.character(ns("usyv_productos")$edicion),
-               formato = ns("usyv_productos")$formato, url = ns("inegi_url")(ns("usyv_productos")$ruta),
+    data.frame(origen = "uso del suelo y vegetacion", edicion = as.character(tablas$usyv_productos$edicion),
+               formato = tablas$usyv_productos$formato, url = ns("inegi_url")(tablas$usyv_productos$ruta),
                stringsAsFactors = FALSE)
   )
   todas$url <- ns("inegi_url")(todas$url)
@@ -432,6 +433,8 @@ if (!interactive() && sys.nframe() == 0L) {
   argumentos <- commandArgs(trailingOnly = TRUE)
   salida <- if (length(argumentos) >= 1) argumentos[1] else "censo_zip.csv"
   pkgload::load_all(".", quiet = TRUE)
+  # Usa la copia del registro que trae el paquete, no la publicada
+  options(importinegi.registro = "paquete")
   direcciones <- censo_direcciones()
   if (length(argumentos) >= 2) {
     direcciones <- direcciones[round(seq(1, nrow(direcciones), length.out = as.integer(argumentos[2]))), ]

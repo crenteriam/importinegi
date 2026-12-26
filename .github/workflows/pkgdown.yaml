@@ -5,6 +5,10 @@
 # mano, para que siempre muestre la versión que está en CRAN y no la versión en
 # desarrollo de master. En los pull request se construye sin publicarse, para
 # detectar errores.
+#
+# El registro de bases de datos que consulta el paquete (registro/) está en el
+# mismo sitio, pero se publica aparte, cada vez que cambia
+# (publicar-registro.yaml). Con "clean: false" esta tarea lo conserva.
 on:
   pull_request:
   release:

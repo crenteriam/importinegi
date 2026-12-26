@@ -25,21 +25,21 @@ Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importi
 
 # Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México
 
-La función `cngmd()` descarga las tablas del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD), antes llamado Censo Nacional de Gobiernos Municipales y Delegacionales, y tiene tres parámetros indispensables. Primero, se debe establecer en formato numérico el año del levantamiento del CNGMD (`year`), que puede ser 2011, 2013, 2015, 2017, 2019, 2021, 2023 o 2025. En el parámetro `modulo`, se debe definir en formato alfanumérico el módulo del censo. Finalmente, en el parámetro `tema`, se debe definir en formato alfanumérico el tema del módulo, que es el conjunto de tablas requerido.
+La función `cngmd()` descarga las tablas del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD), antes llamado Censo Nacional de Gobiernos Municipales y Delegacionales, y tiene tres parámetros indispensables. Primero, se debe establecer en formato numérico el año del levantamiento del CNGMD (`year`). El censo se levanta cada dos años desde 2011, y las ediciones disponibles se consultan con `bases_importinegi("cngmd")`, que se actualiza sin necesidad de instalar otra versión del paquete. En el parámetro `modulo`, se debe definir en formato alfanumérico el módulo del censo. Finalmente, en el parámetro `tema`, se debe definir en formato alfanumérico el tema del módulo, que es el conjunto de tablas requerido.
 
 El CNGMD tiene nueve módulos. No todos los módulos están disponibles para todos los años de levantamiento, como se muestra en la siguiente tabla.
 
 | `modulo` | Módulo | Años disponibles |
 |:---------|:-------|:-----------------|
-| `ayuntamiento` | Ayuntamientos y, desde 2021, alcaldías de la Ciudad de México | 2011 a 2025 |
-| `administracion` | Administración pública municipal | 2011 a 2025 |
-| `catastro` | Catastro municipal | 2015 a 2025 |
-| `territorio` | Planeación y gestión territorial | 2017 a 2025 |
-| `seguridad` | Seguridad pública | 2011 a 2025 |
-| `proteccion_civil` | Protección civil (de 2015 a 2021 es un tema del módulo `administracion`) | 2023 y 2025 |
-| `justicia` | Justicia municipal y, desde 2021, justicia cívica | 2011 a 2025 |
-| `agua` | Agua potable y saneamiento | 2011 a 2025 |
-| `residuos` | Residuos sólidos urbanos | 2011 a 2025 |
+| `ayuntamiento` | Ayuntamientos y, desde 2021, alcaldías de la Ciudad de México | Desde 2011 |
+| `administracion` | Administración pública municipal | Desde 2011 |
+| `catastro` | Catastro municipal | Desde 2015 |
+| `territorio` | Planeación y gestión territorial | Desde 2017 |
+| `seguridad` | Seguridad pública | Desde 2011 |
+| `proteccion_civil` | Protección civil (de 2015 a 2021 es un tema del módulo `administracion`) | Desde 2023 |
+| `justicia` | Justicia municipal y, desde 2021, justicia cívica | Desde 2011 |
+| `agua` | Agua potable y saneamiento | Desde 2011 |
+| `residuos` | Residuos sólidos urbanos | Desde 2011 |
 
 El tema se indica con una parte del título que le da el INEGI o con una parte del nombre de su archivo, sin distinguir entre mayúsculas y minúsculas ni entre letras con y sin acento. Por ejemplo, el tema "Comisiones e iniciativas de los ayuntamientos" de 2011, cuyo archivo se llama `ayu_comisiones_cngmd2011`, se puede pedir con `tema = "comisiones"` o con `tema = "ayu_comisiones"`. Si el texto coincide con varios temas del módulo o con ninguno, la función se detiene y muestra los temas del módulo.
 
@@ -96,7 +96,7 @@ catalogos = cngmd(2025, modulo = "ayuntamiento", tema = "ayuntamientos", tabla =
 
 # Censo Nacional de Derechos Humanos Federal
 
-La función `cndhf()` descarga las tablas del Censo Nacional de Derechos Humanos Federal (CNDHF), un proyecto estadístico sobre la gestión y el desempeño de la Comisión Nacional de los Derechos Humanos (CNDH). El censo se levanta cada año y pregunta por el año anterior; por ejemplo, el CNDHF de 2025 informa de 2024. La función se utiliza de la misma manera que `cngmd()` y tiene tres parámetros indispensables. Primero, se debe establecer en formato numérico el año del levantamiento del CNDHF (`year`), que puede ser cualquiera de 2017 a 2025. En el parámetro `modulo`, se debe definir en formato alfanumérico el módulo del censo. Finalmente, en el parámetro `tema`, se debe definir en formato alfanumérico el tema del módulo, que es el conjunto de tablas requerido.
+La función `cndhf()` descarga las tablas del Censo Nacional de Derechos Humanos Federal (CNDHF), un proyecto estadístico sobre la gestión y el desempeño de la Comisión Nacional de los Derechos Humanos (CNDH). El censo se levanta cada año y pregunta por el año anterior; por ejemplo, el CNDHF de 2025 informa de 2024. La función se utiliza de la misma manera que `cngmd()` y tiene tres parámetros indispensables. Primero, se debe establecer en formato numérico el año del levantamiento del CNDHF (`year`). Hay una edición por año desde 2017, y las disponibles se consultan con `bases_importinegi("cndhf")`. En el parámetro `modulo`, se debe definir en formato alfanumérico el módulo del censo. Finalmente, en el parámetro `tema`, se debe definir en formato alfanumérico el tema del módulo, que es el conjunto de tablas requerido.
 
 El CNDHF tiene dos módulos, disponibles en todos los años de levantamiento, como se muestra en la siguiente tabla.
 

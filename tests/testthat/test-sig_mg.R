@@ -18,6 +18,8 @@ dos_entidades <- function(entorno = parent.frame()) {
 # Ediciones ---------------------------------------------------------------------------
 
 test_that("marcogeo_ediciones() tiene las 27 ediciones, cada una con su producto", {
+  mg_capas <- registro_paquete()$mg_capas
+  mg_productos <- registro_paquete()$mg_productos
   ediciones <- marcogeo_ediciones()
   expect_identical(nrow(ediciones), 27L)
   expect_identical(anyDuplicated(ediciones[, c("year", "version")]), 0L)
@@ -670,9 +672,9 @@ test_that("descarga por capa: entidades sin archivo y archivos que el INEGI no t
 test_that("descarga por capa: sin archivo de todo el pais se combinan las entidades", {
   servidor <- marcogeo_local()
   dos_entidades()
-  capas <- mg_capas
+  capas <- registro_paquete()$mg_capas
   capas$bytes[capas$year == 2025 & capas$capa == "MUN"] <- NA
-  local_mocked_bindings(mg_capas = capas)
+  local_registro(mg_capas = capas)
   mensajes <- testthat::capture_messages(municipios <- sig_mg(2025, "municipios", estado = "nacional"))
   expect_match(mensajes, "publica esta capa solo por entidad.*las 2 entidades", all = FALSE)
   esperar_un_mapa(municipios)
@@ -1090,6 +1092,7 @@ test_that("con la copia local activada, las descargas se conservan en la carpeta
 
 test_that("bases_importinegi() lista las 27 ediciones del Marco Geoestadistico y sus mapas", {
   withr::local_options(importinegi.base = "http://127.0.0.1:9")
+  mg_capas <- registro_paquete()$mg_capas
   bases <- bases_importinegi("sig_mg")
   expect_identical(nrow(bases), 27L)
   expect_identical(unique(bases$proyecto), "sig_mg")

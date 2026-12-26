@@ -1,9 +1,9 @@
 # Red Nacional de Caminos: ediciones, capas, descarga y lectura -----------------
 #
 # El INEGI publica una edicion por año, para todo el pais, cada una en un solo
-# archivo zip con todas sus capas. Las ediciones estan en el objeto interno
-# `rnc_productos` y sus capas, con el tamaño de cada una, en `rnc_capas`; los
-# dos se generan con data-raw/rnc.R.
+# archivo zip con todas sus capas. Las ediciones estan en la tabla
+# `rnc_productos` del registro y sus capas, con el tamaño de cada una, en
+# `rnc_capas`; las dos se generan con data-raw/rnc.R.
 #
 #   Shapefile (de 2014 a 2024). El producto pesa de 152 a 687 MB, y la red vial
 #       es entre 79 % y 89 % de ese peso. Cada archivo de cada capa esta
@@ -67,8 +67,10 @@ rnc_normalizar <- function(texto) {
 
 # Una fila por edicion, de la mas antigua a la mas reciente.
 rnc_ediciones <- function() {
-  ediciones <- rnc_productos[order(rnc_productos$edicion), ]
+  ediciones <- registro_tabla("rnc_productos")
   names(ediciones)[names(ediciones) == "edicion"] <- "year"
+  ediciones <- ediciones[registro_se_lee("sig_rnc", ediciones$year), ]
+  ediciones <- ediciones[order(ediciones$year), ]
   rownames(ediciones) <- NULL
   ediciones
 }
@@ -81,9 +83,10 @@ rnc_edicion <- function(year) {
 }
 
 # Capas de una edicion, en el orden del vocabulario, con el tamaño de su
-# descarga.
+# descarga. Una capa que no este en el vocabulario no se ofrece.
 rnc_capas_edicion <- function(year) {
-  capas <- rnc_capas[rnc_capas$year == year, ]
+  capas <- registro_tabla("rnc_capas")
+  capas <- capas[capas$year == year & capas$capa %in% rnc_vocabulario()$capa, ]
   capas <- capas[order(match(capas$capa, rnc_vocabulario()$capa)), ]
   rownames(capas) <- NULL
   capas
@@ -126,7 +129,8 @@ rnc_capa <- function(capa, edicion) {
     )
   }
   if (!capa %in% rnc_capas_edicion(year)$capa) {
-    desde <- suppressWarnings(min(rnc_capas$year[rnc_capas$capa == capa]))
+    todas <- registro_tabla("rnc_capas")
+    desde <- suppressWarnings(min(todas$year[todas$capa == capa]))
     detener(
       "La edici\u00f3n ", year, " de la Red Nacional de Caminos no tiene la capa ", comillas(capa),
       if (is.finite(desde) && desde > year) paste0(", que existe desde ", desde),
@@ -227,7 +231,8 @@ rnc_paquete <- function(edicion, capa) {
     message("Usando la copia local de ", basename(url), ".")
     fuente <- zip_fuente_local(completo)
   } else {
-    registro <- rnc_capas[rnc_capas$year == year & rnc_capas$capa == capa, ]
+    registro <- rnc_capas_edicion(year)
+    registro <- registro[registro$capa == capa, ]
     if (isTRUE(registro$bytes > rnc_limite_aviso())) {
       message(
         "La capa ", comillas(capa), " de ", year, " pesa ", tamano_texto(registro$bytes), " (",

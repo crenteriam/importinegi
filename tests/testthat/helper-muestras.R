@@ -551,7 +551,7 @@ censo_local <- function(entorno = parent.frame()) {
     importinegi.base = sub("/$", "", servidor$url("/")),
     importinegi.espera = 0,
     importinegi.cache = FALSE,
-    importinegi.registro = NULL,
+    importinegi.registro_archivos = NULL,
     .local_envir = entorno
   )
   servidor
@@ -560,7 +560,7 @@ censo_local <- function(entorno = parent.frame()) {
 # Registro del paquete sin las entidades de una base que no esten en `claves`:
 # sirve para probar estado = "nacional" con las entidades del servidor local.
 registro_reducido <- function(programa, year, base, claves) {
-  registro <- registro_archivos
+  registro <- registro_paquete()$archivos
   archivos <- poblacion_archivos(programa, year, base)
   quitar <- archivos$url[!archivos$clave %in% claves]
   registro <- registro[!registro_url(registro) %in% quitar, ]

@@ -20,7 +20,7 @@ tabla_prueba <- function(...) {
 # Trimestres del registro ----------------------------------------------------------
 
 test_that("el registro tiene los 86 trimestres de la ENOE", {
-  withr::local_options(importinegi.registro = NULL)
+  withr::local_options(importinegi.registro_archivos = NULL)
   trimestres <- enoe_trimestres()
   expect_named(trimestres, c("year", "trimestre", "edicion", "url", "tamano", "bytes"))
   expect_false(anyNA(trimestres))
@@ -43,7 +43,7 @@ test_that("el registro tiene los 86 trimestres de la ENOE", {
 })
 
 test_that("el cuestionario ampliado se asigna a los 26 trimestres en que se aplico", {
-  withr::local_options(importinegi.registro = NULL)
+  withr::local_options(importinegi.registro_archivos = NULL)
   trimestres <- enoe_trimestres()
   cuestionario <- enoe_cuestionario(trimestres$year, trimestres$trimestre)
   expect_identical(sum(cuestionario == "ampliado"), 26L)
@@ -58,7 +58,7 @@ test_that("el cuestionario ampliado se asigna a los 26 trimestres en que se apli
 # Argumentos -----------------------------------------------------------------------
 
 test_that("el a\u00f1o y el trimestre se validan sin descargar", {
-  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
+  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro_archivos = NULL)
   expect_error(
     enoe(),
     "Falta indicar el a\u00f1o en `year` \\(un solo valor\\). A\u00f1os disponibles en enoe\\(\\): 2005, 2006, .*2026.*bases_importinegi\\(\"enoe\"\\)"
@@ -113,7 +113,7 @@ test_that("el a\u00f1o y el trimestre se validan sin descargar", {
 })
 
 test_that("enoe() dice que el valor de `estado` o de `integrar` es una tabla o una entidad", {
-  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
+  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro_archivos = NULL)
   # `estado` es el cuarto argumento: una tabla sin su nombre de argumento cae en el
   expect_error(
     enoe(2024, 1, FALSE, "sdem"),
@@ -153,7 +153,7 @@ test_that("enoe() dice que el valor de `estado` o de `integrar` es una tabla o u
 })
 
 test_that("`integrar`, `tabla` y `estado` se validan antes de descargar", {
-  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
+  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro_archivos = NULL)
   expect_error(enoe(2024, 1, integrar = "si"), "`integrar` debe ser TRUE o FALSE")
   expect_error(enoe(2024, 1, integrar = NA), "`integrar` debe ser TRUE o FALSE")
   expect_error(enoe(2024, 1, tabla = "personas"), "`tabla = \"personas\"` no es una tabla de la ENOE.*\"sdem\" \\(sociodemogr\u00e1fico\\)")
@@ -679,16 +679,16 @@ test_that("la clave de la entidad se reconoce como texto o como numero", {
 
 test_that("un trimestre posterior al registro se busca en la direccion que usa el INEGI", {
   servidor <- censo_local()
-  registro <- registro_archivos[!(registro_archivos$proyecto == "enoe" & registro_archivos$anio %in% 2026), ]
+  registro <- registro_paquete()$archivos[!(registro_paquete()$archivos$proyecto == "enoe" & registro_paquete()$archivos$anio %in% 2026), ]
   attr(registro, "generado") <- "2026-02-15"
-  withr::local_options(importinegi.registro = registro)
+  withr::local_options(importinegi.registro_archivos = registro)
   expect_identical(nrow(enoe_trimestres()), 83L)
   elegido <- enoe_elegir(2026, 2)
   expect_false(elegido$registrado)
   expect_identical(elegido$url, ruta_enoe(servidor, "enoe_2026_trim2_dbf.zip"))
   suppressMessages(expect_message(
     viv <- enoe(2026, 2, tabla = "viv"),
-    "El segundo trimestre de 2026 es posterior al registro de archivos del paquete \\(2026-02-15\\)"
+    "El segundo trimestre de 2026 es posterior al registro de bases de datos \\(2026-02-15\\)"
   ))
   expect_identical(nrow(viv), 5L)
   expect_identical(attr(viv, "fuente"), ruta_enoe(servidor, "enoe_2026_trim2_dbf.zip"))
@@ -705,6 +705,6 @@ test_that("enoe() avisa cuando el INEGI no tiene el archivo del registro", {
   censo_local()
   expect_error(suppressMessages(enoe(2019, 4)), "El INEGI no tiene publicado el archivo .*2019trim4_dbf.zip")
   # Sin los trimestres de la ENOE en el registro
-  withr::local_options(importinegi.registro = registro_archivos[registro_archivos$proyecto != "enoe", ])
-  expect_error(enoe(2024, 1), "El registro de archivos del paquete no tiene los trimestres de la ENOE")
+  withr::local_options(importinegi.registro_archivos = registro_paquete()$archivos[registro_paquete()$archivos$proyecto != "enoe", ])
+  expect_error(enoe(2024, 1), "El registro de bases de datos no tiene los trimestres de la ENOE")
 })

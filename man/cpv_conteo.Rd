@@ -33,7 +33,7 @@ Los Conteos de Población y Vivienda se levantaron a la mitad del periodo entre 
 
 Los Censos de Población y Vivienda se descargan con \code{\link{cpv_censo}} y las Encuestas Intercensales, con \code{\link{cpv_intercensal}}.
 
-La función toma la dirección de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga los archivos en una carpeta temporal y los lee en formato DBF. Requiere conexión a internet.
+La función toma la dirección de cada archivo del registro de bases de datos del paquete, que se actualiza en línea, descarga los archivos en una carpeta temporal y los lee en formato DBF. Requiere conexión a internet.
 
 La muestra de 2005 de todo el país pesa cerca de 120 MB y tiene unos 10 millones de registros de personas: la descarga puede tardar varios minutos y combinarla requiere varios GB de memoria.
 }

@@ -1,6 +1,6 @@
 #' Censos Económicos (CE)
 #'
-#' Descarga los resultados de los Censos Económicos (CE) de 2004 a 2024, por municipio, actividad económica y estrato de personal ocupado, y los devuelve como data.frame.
+#' Descarga los resultados de los Censos Económicos (CE), desde el de 2004, por municipio, actividad económica y estrato de personal ocupado, y los devuelve como data.frame.
 #'
 #' Los CE se levantan cada cinco años y cubren todas las actividades económicas, salvo las agrícolas, ganaderas y forestales. El INEGI no publica sus microdatos: publica resultados agregados, que son los que descarga la función. Comprenden a las unidades económicas del sector privado y a las empresas paraestatales; no incluyen los establecimientos de las zonas rurales, que el INEGI publica aparte, ni los del sector público. Los datos son del año anterior al censo: los de 2024 son de 2023.
 #'
@@ -11,15 +11,15 @@
 #'   \item{\code{"diccionario"}}{La descripción de cada columna de los datos.}
 #' }
 #'
-#' El INEGI publica los censos de 2004 a 2019 en dos ediciones. El argumento \code{scian} elige una por el clasificador de actividades que usa:
+#' En cada edición, el INEGI vuelve a publicar los censos anteriores. El argumento \code{scian} elige la edición por el clasificador de actividades que usa:
 #' \describe{
-#'   \item{\code{2023}}{Edición de 2024. Es la más reciente y cubre los cinco censos con el mismo clasificador.}
+#'   \item{\code{2023}}{Edición de 2024. Cubre los censos de 2004 a 2024 con el mismo clasificador.}
 #'   \item{\code{2018}}{Edición de 2019. No tiene el censo de 2024, pero omite menos datos de los anteriores y agrega 84 indicadores (promedios y porcentajes).}
 #' }
 #'
 #' \code{bases_importinegi("ce")} lista los censos y sus ediciones sin descargar nada.
 #'
-#' La función toma la dirección de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga solo la tabla que se pide y la lee en formato CSV. Lo descargado se conserva durante la sesión de R: pedir otro desglose de los mismos datos no repite la descarga. Las 32 entidades del censo de 2024 pesan 86 MB; completas ocupan 1.5 GB de memoria, y R usa cerca de 2.6 GB al leerlas. Requiere conexión a internet.
+#' La función toma la dirección de cada archivo del registro de bases de datos del paquete, que se actualiza en línea, descarga solo la tabla que se pide y la lee en formato CSV. Lo descargado se conserva durante la sesión de R: pedir otro desglose de los mismos datos no repite la descarga. Las 32 entidades del censo de 2024 pesan 86 MB; completas ocupan 1.5 GB de memoria, y R usa cerca de 2.6 GB al leerlas. Requiere conexión a internet.
 #'
 #' @section Entidades federativas:
 #' El archivo nacional, que se descarga por omisión, trae solo los totales del país, sin entidades ni municipios. Con una o varias entidades, la función descarga el archivo de cada una, que trae sus totales y los de sus municipios, y los combina en una sola tabla. Las 32 entidades se piden con \code{estado = 1:32}.
@@ -45,11 +45,11 @@
 #'
 #' El estrato (\code{ID_ESTRATO}) vale \code{1} (hasta 10 personas), \code{2} (de 11 a 50), \code{3} (de 51 a 250) o \code{4} (251 o más). El \code{99} reúne los estratos que el INEGI agrupa por confidencialidad y repite el total.
 #'
-#' @param year Año del censo en formato numérico. Es obligatorio. Los años disponibles son 2004, 2009, 2014, 2019 y 2024.
+#' @param year Año del censo en formato numérico. Es obligatorio. Los años disponibles, desde 2004, se consultan con \code{bases_importinegi("ce")}: la lista se actualiza sin instalar otra versión del paquete.
 #' @param estado Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de México"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayúsculas ni acentos, y varias entidades a la vez. \code{"nacional"} devuelve los totales del país, sin entidades. Por omisión, \code{"nacional"}.
 #' @param tabla Tabla que se devuelve: \code{"resultados"} (por omisión), \code{"catalogos"} o \code{"diccionario"}. En las dos últimas, \code{estado} y \code{nivel} no cambian el resultado.
 #' @param nivel Nivel o niveles que se conservan: \code{"entidad"}, \code{"municipio"}, \code{"total"}, \code{"sector"}, \code{"subsector"}, \code{"rama"}, \code{"subrama"}, \code{"clase"} y \code{"estrato"} (ver la sección Niveles de agregación), o \code{"todos"} para conservar todas las filas. Por omisión, todas, con un aviso.
-#' @param scian Año del clasificador de actividades (Sistema de Clasificación Industrial de América del Norte, SCIAN), que identifica la edición de los datos: \code{2023} (por omisión) o \code{2018}.
+#' @param scian Año del clasificador de actividades (Sistema de Clasificación Industrial de América del Norte, SCIAN), que identifica la edición de los datos: \code{2023} o \code{2018}. Por omisión, la que \code{bases_importinegi("ce")} lista primero en cada censo: \code{2023} en los de 2004 a 2024.
 #'
 #' @examples
 #'
@@ -85,7 +85,7 @@
 #' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, los censos disponibles y cuánto pesan. \code{\link{catalogo_inegi}} para la documentación de los censos en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-economicos")} explica la función con ejemplos.
 #' @export
 
-ce <- function(year, estado = NULL, tabla = "resultados", nivel = NULL, scian = 2023) {
+ce <- function(year, estado = NULL, tabla = "resultados", nivel = NULL, scian = NULL) {
   if (missing(year)) {
     year <- NULL
   }
@@ -127,10 +127,27 @@ ce <- function(year, estado = NULL, tabla = "resultados", nivel = NULL, scian = 
 # R/utils-zip-remoto.R, y se conserva durante la sesion: pedir otro `nivel` del
 # mismo archivo no repite la descarga.
 
-# Ediciones de los datos abiertos y el clasificador de actividades que usa cada
-# una. La primera es la que se descarga por omision.
+# Ediciones de los datos abiertos, del registro (ce_ediciones.csv, en data-raw):
+# el clasificador de actividades que usa cada una; los censos en los que es la
+# edicion que se descarga por omision (`omision`, separados por espacios), y la
+# expresion regular que reconoce sus archivos y lee de su nombre el censo
+# (`year`) y la entidad. La mas reciente va primero.
+#
+# Cuando el INEGI publica una edicion nueva, los censos que ya estaban conservan
+# la suya por omision: una llamada que funcionaba no cambia de resultado (regla
+# D-13).
 ce_ediciones <- function() {
-  data.frame(edicion = c(2024L, 2019L), scian = c(2023L, 2018L))
+  ediciones <- registro_tabla("ce_ediciones")
+  ediciones <- ediciones[registro_se_lee("ce", ediciones$edicion), , drop = FALSE]
+  ediciones[order(-ediciones$edicion), , drop = FALSE]
+}
+
+# Clasificador de la edicion que se descarga por omision en cada censo.
+ce_scian_omision <- function(year, ediciones = ce_ediciones()) {
+  de_omision <- strsplit(ediciones$omision, " ", fixed = TRUE)
+  vapply(as.character(year), function(censo) {
+    ediciones$scian[vapply(de_omision, function(censos) censo %in% censos, logical(1))][1]
+  }, integer(1), USE.NAMES = FALSE)
 }
 
 # Valores de `tabla`. El primero es el que se descarga por omision.
@@ -160,29 +177,30 @@ ce_identificacion <- function() {
 # censo, clasificador y entidad ("00" es el archivo nacional). El año del censo
 # y la entidad se leen del nombre del archivo ("conjunto_de_datos_ce_ags_2024"
 # o "ce2014_ags"), porque el servicio del INEGI registra el año de los datos,
-# que es el anterior.
+# que es el anterior. De cada censo va primero la edicion que se descarga por
+# omision.
 ce_archivos <- function() {
   registro <- registro_inegi()
   filas <- registro[registro$proyecto %in% "ce" & registro$formato %in% "csv", , drop = FALSE]
-  nombre <- basename(as.character(filas$ruta))
-  vigente <- "^conjunto_de_datos_ce_([a-z]+)_([0-9]{4})$"
-  anterior <- "^ce([0-9]{4})_([a-z]+)$"
-  es_vigente <- grepl(vigente, nombre)
-  entidad <- ifelse(es_vigente, sub(vigente, "\\1", nombre), sub(anterior, "\\2", nombre))
-  censo <- ifelse(es_vigente, sub(vigente, "\\2", nombre), sub(anterior, "\\1", nombre))
   ediciones <- ce_ediciones()
   estados <- inegi_estados()
-  archivos <- data.frame(
-    year = suppressWarnings(as.integer(censo)),
-    edicion = as.integer(filas$edicion),
-    scian = ediciones$scian[match(filas$edicion, ediciones$edicion)],
-    clave = estados$clave[match(sub("^nac$", "nal", entidad), estados$abreviatura)],
-    url = registro_url(filas),
-    bytes = filas$bytes,
-    stringsAsFactors = FALSE
-  )
-  archivos <- archivos[!is.na(archivos$year) & !is.na(archivos$scian) & !is.na(archivos$clave), , drop = FALSE]
-  archivos <- archivos[order(archivos$year, match(archivos$scian, ediciones$scian), archivos$clave), , drop = FALSE]
+  archivos <- do.call(rbind, lapply(seq_len(nrow(ediciones)), function(i) {
+    propias <- filas[filas$edicion %in% ediciones$edicion[i], , drop = FALSE]
+    partes <- registro_partes(basename(as.character(propias$ruta)), ediciones$archivo[i])
+    data.frame(
+      year = as.integer(partes$year),
+      edicion = as.integer(propias$edicion),
+      scian = rep(ediciones$scian[i], nrow(propias)),
+      clave = estados$clave[match(sub("^nac$", "nal", partes$entidad), estados$abreviatura)],
+      url = registro_url(propias),
+      bytes = propias$bytes,
+      stringsAsFactors = FALSE
+    )
+  }))
+  archivos <- archivos[!is.na(archivos$year) & !is.na(archivos$clave), , drop = FALSE]
+  otra <- archivos$scian != ce_scian_omision(archivos$year, ediciones)
+  orden <- order(archivos$year, otra, match(archivos$scian, ediciones$scian), archivos$clave)
+  archivos <- archivos[orden, , drop = FALSE]
   archivos <- archivos[!duplicated(archivos[c("year", "scian", "clave")]), , drop = FALSE]
   rownames(archivos) <- NULL
   archivos
@@ -328,9 +346,13 @@ ce_validar_nivel <- function(nivel, claves) {
   limpio
 }
 
-# El clasificador se acepta como numero o como texto ("2018", "SCIAN 2018").
-ce_validar_scian <- function(scian) {
+# El clasificador se acepta como numero o como texto ("2018", "SCIAN 2018"). Sin
+# `scian`, el de la edicion que el registro señala para ese censo.
+ce_validar_scian <- function(scian, year = NULL) {
   ediciones <- ce_ediciones()
+  if (is.null(scian) && !is.null(year)) {
+    return(ce_scian_omision(year, ediciones))
+  }
   opciones <- paste0(
     "Opciones: ", paste0(ediciones$scian, " (edici\u00f3n de ", ediciones$edicion, ")", collapse = " y "), "."
   )
@@ -600,13 +622,13 @@ ce_sin_estratos <- function(datos, nivel) {
 ce_obtener <- function(year, estado, tabla, nivel, scian) {
   archivos <- ce_archivos()
   if (nrow(archivos) == 0) {
-    detener("El registro de archivos del paquete no tiene los archivos de los Censos Econ\u00f3micos.")
+    detener("El registro de bases de datos no tiene los archivos de los Censos Econ\u00f3micos.")
   }
   year <- ce_validar_year(year, archivos)
   claves <- ce_claves(estado)
   tabla <- ce_validar_tabla(tabla)
   nivel <- ce_validar_nivel(nivel, if (tabla == "resultados") claves)
-  propios <- ce_elegir(archivos, year, ce_validar_scian(scian))
+  propios <- ce_elegir(archivos, year, ce_validar_scian(scian, year))
   if (tabla != "resultados") {
     return(ce_documentacion(propios, tabla))
   }
@@ -615,7 +637,7 @@ ce_obtener <- function(year, estado, tabla, nivel, scian) {
   seleccion <- propios[match(claves, propios$clave), , drop = FALSE]
   if (anyNA(seleccion$url)) {
     detener(
-      "El registro de archivos del paquete (", registro_generado(), ") no tiene el censo de ", year, " de ",
+      "El registro de bases de datos (", registro_generado(), ") no tiene el censo de ", year, " de ",
       enumerar(estados$nombre[match(claves[is.na(seleccion$url)], estados$clave)]), "."
     )
   }
@@ -716,7 +738,7 @@ ce_leer_entidades <- function(seleccion, que, nivel) {
 ce_documentacion <- function(propios, tabla) {
   nacional <- propios[propios$clave == "00", , drop = FALSE]
   if (nrow(nacional) != 1) {
-    detener("El registro de archivos del paquete (", registro_generado(), ") no tiene el archivo nacional del censo.")
+    detener("El registro de bases de datos (", registro_generado(), ") no tiene el archivo nacional del censo.")
   }
   que <- if (tabla == "catalogos") "los cat\u00e1logos" else "el diccionario"
   zip <- ce_paquete(nacional, tabla, paste(que, "del censo de", nacional$year))

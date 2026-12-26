@@ -192,6 +192,56 @@ test_that("la ayuda remite a vinetas que existen", {
   }
 })
 
+# Regla T-25: las bases de datos disponibles cambian sin que cambie la version del
+# paquete, asi que la documentacion no da la lista de las series que siguen
+# abiertas; dice desde que año hay datos y remite a bases_importinegi().
+test_that("la ayuda de cada funcion dice donde se consultan los a\u00f1os disponibles", {
+  skip_on_cran()
+  raiz <- raiz_fuente()
+  skip_if(is.null(raiz), "El codigo fuente del paquete no esta disponible")
+  cerradas <- c("cpv_conteo", "enigh_nc", "enigh_tradicional", "etoe", "cntaippdpf")
+  bases <- bases_importinegi()
+  for (funcion in bases_proyectos()) {
+    texto <- argumento_ayuda(raiz, funcion, "year")
+    years <- sort(unique(bases$year[bases$proyecto == funcion]))
+    if (funcion %in% cerradas) {
+      # Una serie que el INEGI ya no publica da la lista completa
+      listados <- as.integer(regmatches(texto, gregexpr("[0-9]{4}", texto))[[1]])
+      expect_identical(listados, years, info = funcion)
+    } else {
+      expect_match(texto, paste0("bases_importinegi(\"", funcion, "\")"), fixed = TRUE)
+      expect_match(texto, "la lista se actualiza sin instalar otra versi\u00f3n del paquete", fixed = TRUE, info = funcion)
+      expect_match(texto, as.character(years[1]), fixed = TRUE, info = funcion)
+    }
+  }
+})
+
+test_that("ningun texto dice que la lista de bases de datos depende de la version del paquete", {
+  skip_on_cran()
+  raiz <- raiz_fuente()
+  skip_if(is.null(raiz), "El codigo fuente del paquete no esta disponible")
+  archivos <- c(
+    list.files(file.path(raiz, "man"), pattern = "[.]Rd$", full.names = TRUE),
+    list.files(file.path(raiz, "vignettes"), pattern = "[.]Rmd$", full.names = TRUE),
+    file.path(raiz, "README.md")
+  )
+  for (archivo in archivos[file.exists(archivos)]) {
+    texto <- gsub("\\s+", " ", paste(leer_utf8(archivo), collapse = " "))
+    for (frase in c(
+      "se distribuye con el paquete", "se distribuyen con el paquete", "al actualizar el paquete",
+      "ni requiere conexi\u00f3n", "No requiere conexi\u00f3n", "sin conexi\u00f3n a internet, las bases"
+    )) {
+      expect_false(grepl(frase, texto, fixed = TRUE), label = paste0("\"", frase, "\" en ", basename(archivo)))
+    }
+  }
+  # Todas las vinetas de familia remiten a bases_importinegi()
+  vinetas <- archivos[grepl("[.]Rmd$", archivos)]
+  expect_gte(length(vinetas), 7)
+  for (vineta in vinetas) {
+    expect_match(paste(leer_utf8(vineta), collapse = " "), "bases_importinegi(", fixed = TRUE, info = basename(vineta))
+  }
+})
+
 test_that("CITATION.cff lleva la version, el titulo, el DOI y las palabras clave del paquete", {
   skip_on_cran()
   raiz <- raiz_fuente()

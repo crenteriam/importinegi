@@ -1,10 +1,10 @@
 #' Encuesta Nacional de Ocupación y Empleo (ENOE)
 #'
-#' Descarga los microdatos de un trimestre de la Encuesta Nacional de Ocupación y Empleo (ENOE), de 2005 a 2026, y devuelve sus tablas por separado o integradas en una sola.
+#' Descarga los microdatos de un trimestre de la Encuesta Nacional de Ocupación y Empleo (ENOE), desde 2005, y devuelve sus tablas por separado o integradas en una sola.
 #'
 #' La ENOE es un proyecto estadístico de encuestas en hogares especializado en información sobre el mercado laboral. La ENOE provee información trimestral sobre la fuerza laboral, la ocupación, subocupación y desocupación de los miembros del hogar encuestado. Sus resultados tienen alcance nacional, por entidad federativa, por tamaño de localidad y para un grupo de ciudades (39 en 2025).
 #'
-#' La función descarga la serie vigente de la encuesta (población de 15 años y más), del primer trimestre de 2005 al tercer trimestre de 2026. El segundo trimestre de 2020 no existe: el INEGI levantó en su lugar la Encuesta Telefónica de Ocupación y Empleo (ver \code{\link{etoe}}). \code{bases_importinegi("enoe")} lista los trimestres disponibles sin descargar nada.
+#' La función descarga la serie vigente de la encuesta (población de 15 años y más), desde el primer trimestre de 2005. El segundo trimestre de 2020 no existe: el INEGI levantó en su lugar la Encuesta Telefónica de Ocupación y Empleo (ver \code{\link{etoe}}). \code{bases_importinegi("enoe")} lista los trimestres disponibles sin descargar nada.
 #'
 #' Cada trimestre se publica en cinco tablas, que se eligen con el argumento \code{tabla}:
 #' \describe{
@@ -14,7 +14,7 @@
 #'   \item{\code{"coe1"} y \code{"coe2"}}{Cuestionario de ocupación y empleo, primera y segunda parte: una fila por residente de 12 años o más. El cuestionario tiene una versión básica y una ampliada, con más preguntas; \code{bases_importinegi("enoe")} indica cuál se aplicó en cada trimestre.}
 #' }
 #'
-#' La función toma la dirección del archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga el archivo nacional del trimestre (de 18 a 40 MB) en una carpeta temporal y lee las tablas en formato DBF. Ya leídas, las cinco tablas ocupan de 0.7 a 1.2 GB de memoria y la tabla integrada, de 0.8 a 1.4 GB; al integrarlas, R usa unos 2.5 GB. Requiere conexión a internet.
+#' La función toma la dirección del archivo del registro de bases de datos del paquete, que se actualiza en línea, descarga el archivo nacional del trimestre (de 18 a 40 MB) en una carpeta temporal y lee las tablas en formato DBF. Ya leídas, las cinco tablas ocupan de 0.7 a 1.2 GB de memoria y la tabla integrada, de 0.8 a 1.4 GB; al integrarlas, R usa unos 2.5 GB. Requiere conexión a internet.
 #'
 #' @section Cómo unir las tablas:
 #' Las tablas de un trimestre se unen con las columnas que identifican a la vivienda (\code{CD_A}, \code{ENT}, \code{CON} y \code{V_SEL}), al hogar (las de la vivienda, \code{N_HOG} y \code{H_MUD}) y al residente (las del hogar y \code{N_REN}). Desde el tercer trimestre de 2020, la vivienda se identifica además con \code{TIPO} y \code{MES_CAL} (y con \code{CA} hasta el segundo trimestre de 2021); desde el tercer trimestre de 2025, la columna \code{ENT} se llama \code{CVE_ENT}. El atributo \code{"llave"} del resultado indica las columnas que identifican cada fila en el trimestre descargado.
@@ -40,7 +40,7 @@
 #'
 #' El INEGI reemplaza los archivos de trimestres ya publicados cuando actualiza sus estimaciones de población o corrige datos, y lo explica en una nota que acompaña a los archivos. Cuando el trimestre descargado trae esa nota, la función la muestra como mensaje y la guarda en el atributo \code{"nota"} del resultado.
 #'
-#' @param year Año del levantamiento de la encuesta en formato numérico. Es obligatorio. Los años disponibles son de 2005 a 2026.
+#' @param year Año del levantamiento de la encuesta en formato numérico. Es obligatorio. Los años disponibles, desde 2005, se consultan con \code{bases_importinegi("enoe")}: la lista se actualiza sin instalar otra versión del paquete.
 #' @param trimestre Trimestre del levantamiento en formato alfanumérico. Es obligatorio. Las opciones son: \code{"trim1"}, \code{"trim2"}, \code{"trim3"} y \code{"trim4"}; también se acepta el número del trimestre, de 1 a 4.
 #' @param integrar \code{FALSE}: devuelve por separado, en una lista, las tablas del trimestre. \code{TRUE}: las integra en una sola tabla, con una fila por residente. Por omisión, \code{FALSE}.
 #' @param estado Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de México"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayúsculas ni acentos, y varias entidades a la vez. La función descarga el archivo nacional y conserva las filas de las entidades indicadas. Por omisión, todo el país.
@@ -129,18 +129,30 @@ enoe_orden <- function(nombres) {
 
 # Trimestres del registro ------------------------------------------------------
 
+# Expresiones de la ENOE en el registro (patrones.csv, en data-raw): "archivo"
+# reconoce la ruta de un trimestre y lee de ella el año y el trimestre;
+# "direccion" es la de un trimestre que todavia no esta en el registro. El INEGI
+# cambio los nombres de sus archivos en 2020 y en 2023.
+enoe_patron <- function(uso) {
+  patrones <- registro_tabla("patrones")
+  patrones$patron[patrones$clave == paste0("enoe_", uso)]
+}
+
 # Trimestres de la ENOE en el registro de archivos del paquete, del primero al
 # ultimo. El año y el trimestre se leen de la ruta del archivo ("2005trim1",
 # "enoe_n_2020_trim3", "enoe_2023_trim1") y la edicion, del titulo que le da el
 # INEGI: de 2020-T3 a 2022-T4 es la ENOE Nueva Edicion (ENOE_N).
 enoe_trimestres <- function() {
   registro <- registro_inegi()
-  patron <- "^/programas/enoe/15ymas/microdatos/[a-z_]*([0-9]{4})_?trim([1-4])$"
-  propias <- registro$proyecto %in% "enoe" & registro$formato %in% "dbf" & grepl(patron, registro$ruta)
-  filas <- registro[propias, , drop = FALSE]
+  filas <- registro[registro$proyecto %in% "enoe" & registro$formato %in% "dbf", , drop = FALSE]
+  partes <- registro_partes(as.character(filas$ruta), enoe_patron("archivo"))
+  year <- as.integer(partes$year)
+  trimestre <- as.integer(partes$trimestre)
+  propias <- !is.na(year) & registro_se_lee("enoe", year, paste0("trim", trimestre))
+  filas <- filas[propias, , drop = FALSE]
   trimestres <- data.frame(
-    year = as.integer(sub(patron, "\\1", filas$ruta)),
-    trimestre = as.integer(sub(patron, "\\2", filas$ruta)),
+    year = year[propias],
+    trimestre = trimestre[propias],
     edicion = c("ENOE", "ENOE_N")[grepl("ENOE_N", filas$titulo, fixed = TRUE) + 1L],
     url = registro_url(filas),
     tamano = filas$tamano,
@@ -306,13 +318,13 @@ enoe_entidades <- function(estado) {
 }
 
 # Archivo de un trimestre: el del registro o, si el trimestre es posterior al
-# registro, el de la direccion que usa el INEGI desde 2023. La ENOE se publica
-# cuatro veces al año y el registro se regenera una, asi que los trimestres mas
-# recientes pueden no estar en el.
+# registro, el de la direccion que usa el INEGI desde 2023. Entre la publicacion
+# de un trimestre y la siguiente revision del registro pueden pasar unas
+# semanas: asi no hay que esperarla.
 enoe_elegir <- function(year, trimestre) {
   trimestres <- enoe_trimestres()
   if (nrow(trimestres) == 0) {
-    detener("El registro de archivos del paquete no tiene los trimestres de la ENOE.")
+    detener("El registro de bases de datos no tiene los trimestres de la ENOE.")
   }
   year <- enoe_validar_year(year, trimestres)
   trimestre <- enoe_validar_trimestre(trimestre)
@@ -323,10 +335,11 @@ enoe_elegir <- function(year, trimestre) {
                 tamano = fila$tamano, registrado = TRUE))
   }
 
+  registro_exigir_version("enoe", year, paste0("trim", trimestre))
   primero <- trimestres[1, ]
   ultimo <- trimestres[nrow(trimestres), ]
   serie <- paste0(
-    "El registro de archivos del paquete (", registro_generado(), ") va del ",
+    "El registro de bases de datos (", registro_generado(), ") va del ",
     enoe_etiqueta(primero$year, primero$trimestre), " al ", enoe_etiqueta(ultimo$year, ultimo$trimestre), "."
   )
   posicion <- function(year, trimestre) year * 4L + trimestre
@@ -351,7 +364,7 @@ enoe_elegir <- function(year, trimestre) {
   }
   list(
     year = year, trimestre = trimestre, etiqueta = etiqueta,
-    url = inegi_url(paste0("/contenidos/programas/enoe/15ymas/microdatos/enoe_", year, "_trim", trimestre, "_dbf.zip")),
+    url = inegi_url(registro_llenar(enoe_patron("direccion"), year = year, trimestre = trimestre)),
     tamano = NULL, registrado = FALSE
   )
 }
@@ -363,7 +376,7 @@ enoe_descargar <- function(elegido) {
     return(inegi_descargar(elegido$url, tamano = elegido$tamano))
   }
   message(
-    "El ", elegido$etiqueta, " es posterior al registro de archivos del paquete (", registro_generado(),
+    "El ", elegido$etiqueta, " es posterior al registro de bases de datos (", registro_generado(),
     "): se busca en la direcci\u00f3n que usa el INEGI desde 2023."
   )
   tryCatch(

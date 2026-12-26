@@ -1,10 +1,10 @@
 #' Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), Nueva serie
 #'
-#' Descarga los microdatos de la Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH) en su Nueva serie, de 2016 a 2024, de todo el país o de las entidades federativas que se indiquen, y los devuelve como data.frame.
+#' Descarga los microdatos de la Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH) en su Nueva serie, desde 2016, de todo el país o de las entidades federativas que se indiquen, y los devuelve como data.frame.
 #'
 #' La ENIGH provee información estadística sobre los ingresos y los gastos de los hogares en cuanto a su monto, procedencia y distribución, y sobre las características sociodemográficas y ocupacionales de sus integrantes. El INEGI la publica en tres series. La Nueva serie comienza en 2016. Su diseño es distinto del de las ediciones anteriores: la muestra es mayor (de 70,000 a 91,000 hogares, según la edición) y su cobertura es nacional y por entidad federativa. El INEGI no la considera comparable con las ediciones de 2014 y anteriores.
 #'
-#' Las tablas continúan la estructura de la Nueva construcción de 2012 y 2014: las ediciones de 2016 y 2018 tienen las mismas doce tablas, con casi las mismas columnas, y desde 2020 hay cinco tablas más. El argumento \code{tabla} elige cuáles se descargan; las que no indican edición están en las cinco:
+#' Las tablas continúan la estructura de la Nueva construcción de 2012 y 2014: las ediciones de 2016 y 2018 tienen las mismas doce tablas, con casi las mismas columnas, y desde 2020 hay cinco tablas más. El argumento \code{tabla} elige cuáles se descargan; las que no indican edición están en todas:
 #' \describe{
 #'   \item{\code{"concentrado"}}{Principales variables por hogar: una fila por hogar, con su factor de expansión y los agregados de ingreso y de gasto.}
 #'   \item{\code{"viviendas"}}{Características de las viviendas.}
@@ -23,7 +23,7 @@
 #'
 #' \code{\link{bases_importinegi}} lista las tablas de cada edición sin descargar nada: \code{bases_importinegi("enigh_ns")}.
 #'
-#' La función toma la dirección de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga los archivos en una carpeta temporal y lee las tablas en formato DBF. Cada tabla viene en su propio archivo y todos los archivos son nacionales. La descarga del concentrado pesa de 11 a 16 MB y la de una edición completa, de 71 a 101 MB. La tabla \code{"gastohogar"} es mucho más grande que las demás (de 4.2 a 5.3 millones de filas; la de 2024 ocupa cerca de 1.2 GB de memoria): la función avisa antes de descargarla. Requiere conexión a internet.
+#' La función toma la dirección de cada archivo del registro de bases de datos del paquete, que se actualiza en línea, descarga los archivos en una carpeta temporal y lee las tablas en formato DBF. Cada tabla viene en su propio archivo y todos los archivos son nacionales. La descarga del concentrado pesa de 11 a 16 MB y la de una edición completa, de 71 a 101 MB. La tabla \code{"gastohogar"} es mucho más grande que las demás (de 4.2 a 5.3 millones de filas; la de 2024 ocupa cerca de 1.2 GB de memoria): la función avisa antes de descargarla. Requiere conexión a internet.
 #'
 #' @section Entidades federativas:
 #' El INEGI publica cada tabla en un solo archivo nacional, así que la función lo descarga completo aunque se indique una entidad. La entidad de cada fila se toma de los dos primeros dígitos de \code{FOLIOVIV}, que son la clave de la entidad en todas las tablas de la serie.
@@ -43,7 +43,7 @@
 #'
 #' Los datos que el INEGI deja en blanco se devuelven como \code{NA}. Los códigos no se sustituyen por sus descripciones. En algunas variables el INEGI usa un código de "no especificado": \code{&} en las columnas de texto y \code{-1} en las numéricas. La función los deja como están.
 #'
-#' @param year Año del levantamiento de la encuesta en formato numérico. Es obligatorio. Los años disponibles son 2016, 2018, 2020, 2022 y 2024.
+#' @param year Año del levantamiento de la encuesta en formato numérico. Es obligatorio. Los años disponibles, desde 2016, se consultan con \code{bases_importinegi("enigh_ns")}: la lista se actualiza sin instalar otra versión del paquete.
 #' @param estado Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de México"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayúsculas ni acentos, y varias entidades a la vez. La función descarga el archivo nacional y conserva las filas de las entidades indicadas. Por omisión, todo el país.
 #' @param tabla Tabla o tablas que se devuelven, en formato alfanumérico. Por omisión, \code{"concentrado"}; en ese caso la función avisa qué tabla descarga y cuáles son las demás tablas de la edición. Las opciones son: \code{"concentrado"}, \code{"viviendas"}, \code{"hogares"}, \code{"poblacion"}, \code{"trabajos"}, \code{"ingresos"}, \code{"ingresos_jcf"}, \code{"gastohogar"}, \code{"gastopersona"}, \code{"gastotarjetas"}, \code{"erogaciones"}, \code{"agro"}, \code{"agroproductos"}, \code{"agroconsumo"}, \code{"agrogasto"}, \code{"noagro"} y \code{"noagroimportes"}. Cinco de ellas existen solo desde 2020 (ver Detalles).
 #'

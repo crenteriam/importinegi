@@ -2,9 +2,9 @@
 #
 # El INEGI publica la Informacion de la Carta de Uso del Suelo y Vegetacion a
 # escala 1:250 000 por series, cada una con un año base. Cada serie es un
-# archivo zip con capas de todo el pais en shapefile. Las series estan en el
-# objeto interno `usyv_productos` y sus capas, con el nombre de su archivo y su
-# tamaño, en `usyv_capas`; los dos se generan con data-raw/usyv.R.
+# archivo zip con capas de todo el pais en shapefile. Las series estan en la
+# tabla `usyv_productos` del registro y sus capas, con el nombre de su archivo y
+# su tamaño, en `usyv_capas`; las dos se generan con data-raw/usyv.R.
 #
 #   Series I a VI. Una capa por tema: solo la vegetacion en la I, cinco capas
 #       en la II y de 13 a 14 de la III a la VI.
@@ -45,16 +45,14 @@ usyv_vocabulario <- function() {
   )
 }
 
-# Año base de cada serie, segun las guias de interpretacion del INEGI. La serie
+# Series de la carta y su año base, del registro (usyv_productos.csv, en
+# data-raw). El año base sale de las guias de interpretacion del INEGI. La serie
 # I se elaboro en la decada de 1980: el INEGI usa 1985 en sus estadisticas. El
-# servicio de productos no da el año base de todas las series, asi que una serie
-# nueva se agrega aqui (data-raw/usyv.R avisa cuando aparece).
+# servicio de productos no da el año base de todas las series; para agregar una,
+# se anotan en el CSV su numero y su año base, y data-raw/usyv.R completa lo
+# demas.
 usyv_series <- function() {
-  data.frame(
-    serie = c("I", "II", "III", "IV", "V", "VI", "VII", "VIII"),
-    year = c(1985L, 1993L, 2002L, 2007L, 2011L, 2014L, 2018L, 2023L),
-    stringsAsFactors = FALSE
-  )
+  usyv_ediciones()[c("serie", "year")]
 }
 
 # Valores que el INEGI usa en lugar de un dato y que se devuelven como NA. En
@@ -66,14 +64,24 @@ usyv_marcas <- function() {
 
 # Una fila por serie, de la mas antigua a la mas reciente.
 usyv_ediciones <- function() {
-  ediciones <- usyv_productos[order(usyv_productos$year), ]
+  ediciones <- registro_tabla("usyv_productos")
+  ediciones <- ediciones[registro_se_lee("sig_usyv", ediciones$year), , drop = FALSE]
+  ediciones <- ediciones[order(ediciones$year), ]
   rownames(ediciones) <- NULL
   ediciones
 }
 
+# Capas de todas las series, del registro. Las que no estan en el vocabulario de
+# esta version se omiten: solo las conoce una version posterior.
+usyv_capas_registro <- function() {
+  capas <- registro_tabla("usyv_capas")
+  capas[capas$capa %in% usyv_vocabulario()$capa, , drop = FALSE]
+}
+
 # Capas de una serie, en el orden del vocabulario.
 usyv_capas_edicion <- function(year) {
-  capas <- usyv_capas[usyv_capas$year == year, ]
+  capas <- usyv_capas_registro()
+  capas <- capas[capas$year == year, ]
   capas <- capas[order(match(capas$capa, usyv_vocabulario()$capa)), ]
   rownames(capas) <- NULL
   capas
@@ -93,7 +101,8 @@ usyv_lista_capas <- function(year) {
 # o, si no son seguidas, "las series I, III y V".
 usyv_series_con <- function(capa) {
   ediciones <- usyv_ediciones()
-  cuales <- which(ediciones$year %in% usyv_capas$year[usyv_capas$capa == capa])
+  capas <- usyv_capas_registro()
+  cuales <- which(ediciones$year %in% capas$year[capas$capa == capa])
   series <- ediciones$serie[cuales]
   n <- length(series)
   if (n == 1) {

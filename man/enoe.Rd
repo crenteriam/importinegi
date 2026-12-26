@@ -7,7 +7,7 @@
 enoe(year, trimestre, integrar = FALSE, estado = NULL, tabla = NULL)
 }
 \arguments{
-\item{year}{Año del levantamiento de la encuesta en formato numérico. Es obligatorio. Los años disponibles son de 2005 a 2026.}
+\item{year}{Año del levantamiento de la encuesta en formato numérico. Es obligatorio. Los años disponibles, desde 2005, se consultan con \code{bases_importinegi("enoe")}: la lista se actualiza sin instalar otra versión del paquete.}
 
 \item{trimestre}{Trimestre del levantamiento en formato alfanumérico. Es obligatorio. Las opciones son: \code{"trim1"}, \code{"trim2"}, \code{"trim3"} y \code{"trim4"}; también se acepta el número del trimestre, de 1 a 4.}
 
@@ -21,12 +21,12 @@ enoe(year, trimestre, integrar = FALSE, estado = NULL, tabla = NULL)
 Con \code{integrar = FALSE}, una lista con las cinco tablas en formato data.frame, con los nombres \code{coe1}, \code{coe2}, \code{hog}, \code{sdem} y \code{viv}. Si en \code{tabla} se indica una sola tabla, un data.frame; si se indican varias, una lista con esas tablas, en el orden indicado. Con \code{integrar = TRUE}, un data.frame. El resultado tiene los atributos \code{"fuente"}, \code{"llave"} y, cuando el INEGI publicó una nota sobre los archivos del trimestre, \code{"nota"}.
 }
 \description{
-Descarga los microdatos de un trimestre de la Encuesta Nacional de Ocupación y Empleo (ENOE), de 2005 a 2026, y devuelve sus tablas por separado o integradas en una sola.
+Descarga los microdatos de un trimestre de la Encuesta Nacional de Ocupación y Empleo (ENOE), desde 2005, y devuelve sus tablas por separado o integradas en una sola.
 }
 \details{
 La ENOE es un proyecto estadístico de encuestas en hogares especializado en información sobre el mercado laboral. La ENOE provee información trimestral sobre la fuerza laboral, la ocupación, subocupación y desocupación de los miembros del hogar encuestado. Sus resultados tienen alcance nacional, por entidad federativa, por tamaño de localidad y para un grupo de ciudades (39 en 2025).
 
-La función descarga la serie vigente de la encuesta (población de 15 años y más), del primer trimestre de 2005 al tercer trimestre de 2026. El segundo trimestre de 2020 no existe: el INEGI levantó en su lugar la Encuesta Telefónica de Ocupación y Empleo (ver \code{\link{etoe}}). \code{bases_importinegi("enoe")} lista los trimestres disponibles sin descargar nada.
+La función descarga la serie vigente de la encuesta (población de 15 años y más), desde el primer trimestre de 2005. El segundo trimestre de 2020 no existe: el INEGI levantó en su lugar la Encuesta Telefónica de Ocupación y Empleo (ver \code{\link{etoe}}). \code{bases_importinegi("enoe")} lista los trimestres disponibles sin descargar nada.
 
 Cada trimestre se publica en cinco tablas, que se eligen con el argumento \code{tabla}:
 \describe{
@@ -36,7 +36,7 @@ Cada trimestre se publica en cinco tablas, que se eligen con el argumento \code{
 \item{\code{"coe1"} y \code{"coe2"}}{Cuestionario de ocupación y empleo, primera y segunda parte: una fila por residente de 12 años o más. El cuestionario tiene una versión básica y una ampliada, con más preguntas; \code{bases_importinegi("enoe")} indica cuál se aplicó en cada trimestre.}
 }
 
-La función toma la dirección del archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga el archivo nacional del trimestre (de 18 a 40 MB) en una carpeta temporal y lee las tablas en formato DBF. Ya leídas, las cinco tablas ocupan de 0.7 a 1.2 GB de memoria y la tabla integrada, de 0.8 a 1.4 GB; al integrarlas, R usa unos 2.5 GB. Requiere conexión a internet.
+La función toma la dirección del archivo del registro de bases de datos del paquete, que se actualiza en línea, descarga el archivo nacional del trimestre (de 18 a 40 MB) en una carpeta temporal y lee las tablas en formato DBF. Ya leídas, las cinco tablas ocupan de 0.7 a 1.2 GB de memoria y la tabla integrada, de 0.8 a 1.4 GB; al integrarlas, R usa unos 2.5 GB. Requiere conexión a internet.
 }
 \section{Cómo unir las tablas}{
 

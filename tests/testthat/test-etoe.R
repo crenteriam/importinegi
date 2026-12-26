@@ -24,7 +24,7 @@ valores <- function(datos) {
 # Meses del registro -----------------------------------------------------------------
 
 test_that("el registro tiene los seis archivos de la ETOE", {
-  withr::local_options(importinegi.registro = NULL)
+  withr::local_options(importinegi.registro_archivos = NULL)
   meses <- etoe_meses()
   expect_named(meses, c("year", "mes", "nombre", "poblacion", "url", "tamano", "bytes"))
   expect_false(anyNA(meses))
@@ -43,7 +43,7 @@ test_that("el registro tiene los seis archivos de la ETOE", {
   expect_identical(names(etoe_versiones()), c("cpv2020", "conapo"))
   # El registro tiene ademas los dos descriptores de archivos y el documento
   # del calculo de los indicadores
-  propias <- registro_archivos[registro_archivos$proyecto == "etoe", ]
+  propias <- registro_paquete()$archivos[registro_paquete()$archivos$proyecto == "etoe", ]
   expect_identical(nrow(propias), 9L)
   expect_identical(as.vector(table(propias$formato)[c("dbf", "pdf")]), c(6L, 3L))
   expect_identical(unique(propias$id_api), 3093L)
@@ -62,7 +62,7 @@ test_that("etoe_lista() une los textos de un mensaje", {
 # Argumentos -------------------------------------------------------------------------
 
 test_that("el a\u00f1o, el mes y la version de los ponderadores se validan sin descargar", {
-  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
+  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro_archivos = NULL)
   expect_error(
     etoe(),
     "Falta indicar el a\u00f1o en `year` \\(un solo valor\\). A\u00f1os disponibles en etoe\\(\\): 2020. Sus archivos se consultan con bases_importinegi\\(\"etoe\"\\)"
@@ -119,7 +119,7 @@ test_that("el a\u00f1o, el mes y la version de los ponderadores se validan sin d
 })
 
 test_that("etoe() dice que el valor de `estado` o de `integrar` es una tabla o una entidad", {
-  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
+  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro_archivos = NULL)
   expect_error(
     etoe(2020, 4, FALSE, "sdem"),
     "`estado = \"sdem\"` no es una entidad. \"sdem\" es una tabla: escr\u00edbela con `tabla = \"sdem\"`.", fixed = TRUE
@@ -138,7 +138,7 @@ test_that("etoe() dice que el valor de `estado` o de `integrar` es una tabla o u
 })
 
 test_that("`integrar`, `tabla` y `estado` se validan antes de descargar", {
-  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro = NULL)
+  withr::local_options(importinegi.base = "http://127.0.0.1:9", importinegi.registro_archivos = NULL)
   expect_error(etoe(2020, 4, integrar = "si"), "`integrar` debe ser TRUE o FALSE")
   expect_error(etoe(2020, 4, integrar = NA), "`integrar` debe ser TRUE o FALSE")
   expect_error(
@@ -494,18 +494,18 @@ test_that("etoe() avisa cuando el INEGI o el registro no tienen el archivo", {
     "El INEGI no tiene publicado el archivo .*etoe_2020_mayo_dbf.zip"
   )
   # Registro sin la version de las proyecciones del CONAPO
-  registro <- registro_archivos[!(registro_archivos$proyecto == "etoe" & !grepl("cpv2020", registro_archivos$ruta)), ]
+  registro <- registro_paquete()$archivos[!(registro_paquete()$archivos$proyecto == "etoe" & !grepl("cpv2020", registro_paquete()$archivos$ruta)), ]
   attr(registro, "generado") <- "2026-11-23"
-  withr::local_options(importinegi.registro = registro)
+  withr::local_options(importinegi.registro_archivos = registro)
   expect_identical(nrow(etoe_meses()), 3L)
   expect_identical(nrow(etoe_silencio(2020, "abril", tabla = "viv")), 5L)
   expect_error(
     etoe(2020, "abril", poblacion = "conapo"),
-    "El registro de archivos del paquete \\(2026-11-23\\) no tiene la ETOE de abril de 2020 con los ponderadores \"conapo\""
+    "El registro de bases de datos \\(2026-11-23\\) no tiene la ETOE de abril de 2020 con los ponderadores \"conapo\""
   )
   # Sin los archivos de la ETOE en el registro
-  withr::local_options(importinegi.registro = registro_archivos[registro_archivos$proyecto != "etoe", ])
-  expect_error(etoe(2020, "abril"), "El registro de archivos del paquete no tiene los archivos de la ETOE")
+  withr::local_options(importinegi.registro_archivos = registro_paquete()$archivos[registro_paquete()$archivos$proyecto != "etoe", ])
+  expect_error(etoe(2020, "abril"), "El registro de bases de datos no tiene los archivos de la ETOE")
   expect_identical(nrow(etoe_bases()), 0L)
   expect_named(etoe_bases(), names(enoe_bases()))
 })
@@ -513,7 +513,7 @@ test_that("etoe() avisa cuando el INEGI o el registro no tienen el archivo", {
 # bases_importinegi() ----------------------------------------------------------------
 
 test_that("bases_importinegi() lista los meses de la ETOE", {
-  withr::local_options(importinegi.registro = NULL)
+  withr::local_options(importinegi.registro_archivos = NULL)
   bases <- bases_importinegi("etoe")
   # Una fila por mes: cada fila de la tabla es una combinacion distinta de
   # proyecto, año y base
@@ -548,7 +548,7 @@ test_that("bases_importinegi() lista los meses de la ETOE", {
   expect_identical(valores(todas[todas$proyecto == "etoe", ]), valores(bases))
 
   # Con una sola version en el registro, la descripcion lo dice
-  registro <- registro_archivos[!(registro_archivos$proyecto == "etoe" & !grepl("cpv2020", registro_archivos$ruta)), ]
-  withr::local_options(importinegi.registro = registro)
+  registro <- registro_paquete()$archivos[!(registro_paquete()$archivos$proyecto == "etoe" & !grepl("cpv2020", registro_paquete()$archivos$ruta)), ]
+  withr::local_options(importinegi.registro_archivos = registro)
   expect_identical(etoe_bases()$descripcion, rep("Versiones de los ponderadores (argumento poblacion): \"cpv2020\"", 3))
 })

@@ -1,19 +1,19 @@
 #' Censo de Población y Vivienda
 #'
-#' Descarga las bases de datos de los Censos de Población y Vivienda de 1990, 2000, 2010 y 2020 y las devuelve como data.frame.
+#' Descarga las bases de datos de los Censos de Población y Vivienda del INEGI, desde el de 1990, y las devuelve como data.frame.
 #'
 #' El Censo de Población y Vivienda se levanta cada diez años y enumera a toda la población del país y sus viviendas. Una sola función da acceso a todas las bases de datos de cada censo. El argumento \code{base} elige cuál:
 #' \describe{
-#'   \item{\code{"iter"}}{Principales resultados por localidad (ITER). Censos de 1990, 2000, 2010 y 2020. Tiene archivo nacional.}
-#'   \item{\code{"ageb"}}{Principales resultados por AGEB y manzana urbana. Censos de 2010 y 2020. Se publica por entidad.}
-#'   \item{\code{"muestra"}}{Microdatos de la muestra censal. Censos de 1990, 2000, 2010 y 2020. Desde 2000, la muestra está formada por las viviendas que respondieron el cuestionario ampliado. En 1990 no hubo cuestionario ampliado: la muestra es un extracto del 10 por ciento de las viviendas particulares, tomado del archivo completo del censo. Se publica por entidad (el archivo nacional de 2020 no se usa: R no puede descomprimirlo).}
-#'   \item{\code{"localidades"}}{Resultados sobre las características de las localidades pequeñas (con menos de 5 mil habitantes en 2010 y de 2,500 en 2020). Censos de 2010 y 2020. Tiene archivo nacional.}
-#'   \item{\code{"entorno"}}{Resultados sobre infraestructura y características del entorno urbano, por manzana. Censos de 2010 y 2020. Se publica por entidad; en 2020 también hay archivo nacional y una segunda tabla, por vialidad (ver el argumento \code{tabla}).}
+#'   \item{\code{"iter"}}{Principales resultados por localidad (ITER). Desde 1990. Tiene archivo nacional.}
+#'   \item{\code{"ageb"}}{Principales resultados por AGEB y manzana urbana. Desde 2010. Se publica por entidad.}
+#'   \item{\code{"muestra"}}{Microdatos de la muestra censal, desde 1990. A partir de 2000, la muestra está formada por las viviendas que respondieron el cuestionario ampliado. En 1990 no hubo cuestionario ampliado: la muestra es un extracto del 10 por ciento de las viviendas particulares, tomado del archivo completo del censo. Se publica por entidad (el archivo nacional de 2020 no se usa: R no puede descomprimirlo).}
+#'   \item{\code{"localidades"}}{Resultados sobre las características de las localidades pequeñas (con menos de 5 mil habitantes en 2010 y de 2,500 en 2020). Desde 2010. Tiene archivo nacional.}
+#'   \item{\code{"entorno"}}{Resultados sobre infraestructura y características del entorno urbano, por manzana. Desde 2010. Se publica por entidad; en 2020 también hay archivo nacional y una segunda tabla, por vialidad (ver el argumento \code{tabla}).}
 #' }
 #'
-#' Los Conteos de Población y Vivienda (1995 y 2005) se descargan con \code{\link{cpv_conteo}} y las Encuestas Intercensales (2015 y 2025), con \code{\link{cpv_intercensal}}.
+#' Los Conteos de Población y Vivienda (1995 y 2005) se descargan con \code{\link{cpv_conteo}} y las Encuestas Intercensales, con \code{\link{cpv_intercensal}}.
 #'
-#' La función toma la dirección de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga los archivos en una carpeta temporal y los lee. Hasta 2010 lee los archivos en formato DBF; en 2020, en formato CSV. Requiere conexión a internet.
+#' La función toma la dirección de cada archivo del registro de bases de datos del paquete, que se actualiza en línea, descarga los archivos en una carpeta temporal y los lee. Hasta 2010 lee los archivos en formato DBF; en 2020, en formato CSV. Requiere conexión a internet.
 #'
 #' Algunas descargas son grandes. Antes de descargar varios archivos, la función indica cuánto pesan en total. Por ejemplo, la muestra del Censo 2010 de las 32 entidades pesa cerca de 350 MB. El tamaño de cada base se puede consultar antes con \code{\link{bases_importinegi}}.
 #'
@@ -38,7 +38,7 @@
 #'
 #' En las bases \code{"iter"}, \code{"ageb"} y \code{"localidades"}, los datos que el INEGI reserva por confidencialidad (\code{"*"}), marca como no disponibles (\code{"N/D"}) o no puede calcular (\code{"N/A"}, en 2020) se convierten en \code{NA}. En \code{"localidades"} se convierte además \code{"NA"} (no aplica); \code{"NE"} (no especificado) y \code{"NDAI"} (no disponible por ausencia de informante) se conservan como texto. La función también convierte en \code{NA} el texto \code{"NULL"}.
 #'
-#' @param year Año del censo en formato numérico. Es obligatorio. Los años disponibles son 1990, 2000, 2010 y 2020.
+#' @param year Año del censo en formato numérico. Es obligatorio. Los años disponibles, desde 1990, se consultan con \code{bases_importinegi("cpv_censo")}: la lista se actualiza sin instalar otra versión del paquete.
 #' @param base Base de datos que se descarga: \code{"iter"} (por omisión), \code{"ageb"}, \code{"muestra"}, \code{"localidades"} o \code{"entorno"}. No todas las bases existen para todos los censos (ver Detalles).
 #' @param estado Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de México"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayúsculas ni acentos, y varias entidades a la vez. \code{"nacional"} devuelve la base de todo el país. Por omisión, \code{"nacional"} en las bases con archivo nacional y \code{"Aguascalientes"} en la muestra, en el entorno urbano y en las bases que se publican solo por entidad.
 #' @param tabla Tabla o tablas que se devuelven, en las bases que tienen varias. Por omisión, la primera, con un aviso. Las opciones son: en \code{"muestra"}, salvo la de 1990, \code{"personas"}, \code{"viviendas"} y \code{"migrantes"}; en \code{"entorno"} de 2020, \code{"manzanas"} y \code{"vialidades"}.

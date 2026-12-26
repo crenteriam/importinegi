@@ -1,16 +1,16 @@
 #' Encuesta Intercensal
 #'
-#' Descarga los microdatos de la muestra y los resultados de las Encuestas Intercensales del INEGI (2015 y 2025) y los devuelve como data.frame.
+#' Descarga los microdatos de la muestra y los resultados de las Encuestas Intercensales del INEGI, desde la de 2015, y los devuelve como data.frame.
 #'
 #' La Encuesta Intercensal se levanta a la mitad del periodo entre dos censos. A diferencia de los censos y de los conteos, no entrevista a toda la población, sino a los residentes de una muestra de viviendas. Una sola función da acceso a sus bases de datos. El argumento \code{base} elige cuál:
 #' \describe{
-#'   \item{\code{"muestra"}}{Microdatos de la encuesta: personas, viviendas y, en 2025, migrantes internacionales. Encuestas de 2015 y 2025. Se publica por entidad; en 2025 también hay archivo nacional.}
-#'   \item{\code{"resultados"}}{Principales resultados por localidad de 50,000 y más habitantes: estimaciones de 341 indicadores, con su precisión, para el país, las entidades, los municipios y las localidades de 50,000 y más habitantes. Encuesta de 2025. Solo tiene archivo nacional.}
+#'   \item{\code{"muestra"}}{Microdatos de la encuesta: personas, viviendas y, en 2025, migrantes internacionales. Se publica por entidad; en 2025 también hay archivo nacional.}
+#'   \item{\code{"resultados"}}{Principales resultados por localidad de 50,000 y más habitantes: estimaciones de 341 indicadores, con su precisión, para el país, las entidades, los municipios y las localidades de 50,000 y más habitantes. Desde 2025. Solo tiene archivo nacional.}
 #' }
 #'
 #' Los Censos de Población y Vivienda se descargan con \code{\link{cpv_censo}} y los Conteos de Población y Vivienda, con \code{\link{cpv_conteo}}.
 #'
-#' La función toma la dirección de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga los archivos en una carpeta temporal y los lee: la muestra en formato CSV y los resultados en formato XLSX, que requiere el paquete \code{readxl}. Requiere conexión a internet.
+#' La función toma la dirección de cada archivo del registro de bases de datos del paquete, que se actualiza en línea, descarga los archivos en una carpeta temporal y los lee: la muestra en formato CSV y los resultados en formato XLSX, que requiere el paquete \code{readxl}. Requiere conexión a internet.
 #'
 #' La muestra de todo el país pesa 814 MB en 2015 y 727 MB en 2025, y tiene más de 20 millones de registros de personas: leerla completa puede requerir más memoria de la que tiene la mayoría de las computadoras.
 #'
@@ -42,8 +42,8 @@
 #'
 #' Las dos encuestas producen estimaciones para el país, las entidades, los municipios y las localidades de 50,000 y más habitantes; los microdatos solo identifican estas localidades (\code{LOC50K}). Las dos captan solamente las viviendas particulares habitadas y a sus residentes: la población en viviendas colectivas, la del Servicio Exterior Mexicano y la que no tiene vivienda no está en los microdatos.
 #'
-#' @param year Año de la encuesta en formato numérico. Es obligatorio. Los años disponibles son 2015 y 2025.
-#' @param base Base de datos que se descarga: \code{"muestra"} (por omisión) o \code{"resultados"} (solo 2025).
+#' @param year Año de la encuesta en formato numérico. Es obligatorio. Los años disponibles, desde 2015, se consultan con \code{bases_importinegi("cpv_intercensal")}: la lista se actualiza sin instalar otra versión del paquete.
+#' @param base Base de datos que se descarga: \code{"muestra"} (por omisión) o \code{"resultados"} (desde 2025).
 #' @param estado Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de México"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayúsculas ni acentos, y varias entidades a la vez. \code{"nacional"} devuelve la base de todo el país. Por omisión, \code{"Aguascalientes"} en la muestra y \code{"nacional"} en \code{"resultados"}.
 #' @param tabla Tabla o tablas de la muestra que se devuelven: \code{"personas"} (por omisión, con un aviso), \code{"viviendas"} y, en 2025, \code{"migrantes"}.
 #' @param nivel Solo para \code{base = "resultados"}: \code{"nacional"}, \code{"entidad"}, \code{"municipio"} y \code{"localidad"}. Acepta varios niveles, o \code{"todos"} para conservar todas las filas. Por omisión, el nivel de mayor detalle (\code{"localidad"}).

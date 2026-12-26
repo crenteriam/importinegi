@@ -26,19 +26,19 @@ Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importi
 
 # Censo de Población y Vivienda
 
-La función `cpv_censo()` descarga todas las bases de datos de los Censos de Población y Vivienda de 1990, 2000, 2010 y 2020. La sintaxis de la función tiene cinco parámetros, de los cuales solo el primero es indispensable.
+La función `cpv_censo()` descarga todas las bases de datos de los Censos de Población y Vivienda, desde el de 1990. La sintaxis de la función tiene cinco parámetros, de los cuales solo el primero es indispensable.
 
-El primer parámetro es el año del censo (`year`) en formato numérico. Los años disponibles son 1990, 2000, 2010 y 2020. Los Conteos de Población y Vivienda (1995 y 2005) se descargan con la función `cpv_conteo()` y las Encuestas Intercensales (2015 y 2025), con la función `cpv_intercensal()`; ambas se explican más adelante.
+El primer parámetro es el año del censo (`year`) en formato numérico. Los años disponibles se consultan con `bases_importinegi("cpv_censo")`, que se actualiza sin necesidad de instalar otra versión del paquete. Los Conteos de Población y Vivienda (1995 y 2005) se descargan con la función `cpv_conteo()` y las Encuestas Intercensales, con la función `cpv_intercensal()`; ambas se explican más adelante.
 
 El segundo parámetro es la base de datos (`base`) en formato alfanumérico. La selección por omisión es `iter`. No todas las bases de datos están disponibles para todos los años censales, como se muestra en la siguiente tabla. Esta información se puede consultar también con `bases_importinegi(proyecto = "cpv_censo")`.
 
 | `base` | Base de datos | Años disponibles |
 |:-------|:--------------|:-----------------|
-| `iter` | Principales resultados por localidad (ITER) | 1990, 2000, 2010 y 2020 |
-| `ageb` | Principales resultados por AGEB y manzana urbana | 2010 y 2020 |
-| `muestra` | Microdatos de la muestra censal (cuestionario ampliado desde 2000; en 1990, extracto del 10 % de las viviendas) | 1990, 2000, 2010 y 2020 |
-| `localidades` | Características de las localidades pequeñas | 2010 y 2020 |
-| `entorno` | Características del entorno urbano, por manzana | 2010 y 2020 |
+| `iter` | Principales resultados por localidad (ITER) | Desde 1990 |
+| `ageb` | Principales resultados por AGEB y manzana urbana | Desde 2010 |
+| `muestra` | Microdatos de la muestra censal (cuestionario ampliado desde 2000; en 1990, extracto del 10 % de las viviendas) | Desde 1990 |
+| `localidades` | Características de las localidades pequeñas | Desde 2010 |
+| `entorno` | Características del entorno urbano, por manzana | Desde 2010 |
 
 El tercer parámetro es la entidad federativa (`estado`) en formato alfanumérico. La selección por omisión es `nacional`, que descarga los datos de todo el país, salvo en la muestra, en el entorno urbano y en las bases que se publican solamente por entidad, donde es `Aguascalientes` (ver el siguiente párrafo). Las entidades se pueden escribir con su nombre, su abreviatura o su clave del INEGI, sin distinguir entre mayúsculas y minúsculas ni entre letras con y sin acento (p. ej. `San Luis Potosi`, `slp` o `24`). También se pueden indicar varias entidades a la vez, que la función combina en una sola base de datos.
 
@@ -127,7 +127,7 @@ personas05 = cpv_conteo(2005, base = "muestra", estado = "nacional")
 
 # Encuesta Intercensal
 
-La Encuesta Intercensal se levanta a la mitad del periodo entre dos censos, como los Conteos, pero no entrevista a toda la población: el INEGI visita una muestra de viviendas particulares habitadas. Por eso, sus resultados son estimaciones, y cada registro de la muestra trae un factor de expansión (`FACTOR`), que indica cuántas personas o viviendas representa. `cpv_intercensal()` descarga las encuestas de 2015 y 2025 con los mismos parámetros que `cpv_censo()` y `cpv_conteo()`. El parámetro `base` elige entre `"muestra"` (por omisión), con los microdatos de la encuesta, y `"resultados"`, con los principales resultados por localidad de 50,000 y más habitantes de 2025.
+La Encuesta Intercensal se levanta a la mitad del periodo entre dos censos, como los Conteos, pero no entrevista a toda la población: el INEGI visita una muestra de viviendas particulares habitadas. Por eso, sus resultados son estimaciones, y cada registro de la muestra trae un factor de expansión (`FACTOR`), que indica cuántas personas o viviendas representa. `cpv_intercensal()` descarga las encuestas, desde la de 2015, con los mismos parámetros que `cpv_censo()` y `cpv_conteo()`. El parámetro `base` elige entre `"muestra"` (por omisión), con los microdatos de la encuesta, y `"resultados"`, con los principales resultados por localidad de 50,000 y más habitantes de 2025.
 
 - **2015.** La encuesta se levantó del 2 al 27 de marzo de 2015, con cifras referidas al 15 de marzo. Se visitaron 7.9 millones de viviendas, de las cuales 5.9 millones estaban habitadas, y en 814 de los 2,457 municipios se visitaron todas las viviendas. La muestra tiene dos tablas: `personas` (por omisión) y `viviendas`.
 - **2025.** La encuesta se levantó del 6 de octubre al 14 de noviembre de 2025, con cifras referidas al 15 de octubre. La muestra efectiva fue de 7.3 millones de viviendas, y se planeó visitar todas las viviendas de 753 municipios: los que tenían menos de 1,300 viviendas habitadas, los de rezago social muy alto con 10 mil viviendas o menos, y aquellos donde al menos 30 % de la población habla una lengua indígena y no habla español o se reconoce afrodescendiente. La muestra tiene tres tablas: `personas` (por omisión), `viviendas` y `migrantes`, con los migrantes internacionales de cada vivienda.

@@ -305,15 +305,17 @@ test_that("las tablas de bases y programas son coherentes", {
     expect_true(all(bases$year[bases$programa == programa] %in% programas[[programa]]$years), info = programa)
   }
   expect_false(anyNA(poblacion_nombre_base(unique(bases$base))))
-  titulos <- vapply(seq_len(nrow(bases)), function(i) {
-    poblacion_titulo_base(bases$programa[i], bases$year[i], bases$base[i])
-  }, character(1))
-  expect_false(anyNA(titulos))
-  expect_identical(poblacion_titulo_base("censo", 1990L, "muestra"), "Muestra (extracto del 10 % de las viviendas)")
-  expect_identical(poblacion_titulo_base("censo", 2000L, "muestra"), "Muestra (cuestionario ampliado)")
-  expect_identical(poblacion_titulo_base("conteo", 1995L, "muestra"), "Muestra (encuesta del Conteo, cuestionario ampliado)")
-  expect_identical(poblacion_titulo_base("conteo", 2005L, "muestra"), "Muestra (extracto del 10 % de las viviendas)")
-  expect_identical(poblacion_titulo_base("intercensal", 2015L, "muestra"), "Muestra (microdatos de la encuesta)")
+  # Una base que el registro agregue despues no tiene nombre propio en los mensajes
+  expect_identical(poblacion_nombre_base("nueva"), "la base \"nueva\"")
+  expect_true(all(nzchar(bases$titulo)))
+  muestra <- function(programa, year) {
+    bases$titulo[bases$programa == programa & bases$year == year & bases$base == "muestra"]
+  }
+  expect_identical(muestra("censo", 1990), "Muestra (extracto del 10 % de las viviendas)")
+  expect_identical(muestra("censo", 2000), "Muestra (cuestionario ampliado)")
+  expect_identical(muestra("conteo", 1995), "Muestra (encuesta del Conteo, cuestionario ampliado)")
+  expect_identical(muestra("conteo", 2005), "Muestra (extracto del 10 % de las viviendas)")
+  expect_identical(muestra("intercensal", 2015), "Muestra (microdatos de la encuesta)")
   # Ningun año pertenece a dos programas
   expect_identical(anyDuplicated(unlist(lapply(programas, function(p) p$years))), 0L)
 })
@@ -348,7 +350,7 @@ test_that("el registro del paquete tiene las columnas que usan las funciones", {
                     "tamano", "bytes", "ruta", "url") %in% names(registro)))
   expect_gt(nrow(registro), 1000)
   expect_match(registro_generado(), "^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
-  withr::local_options(importinegi.registro = registro[1:3, ])
+  withr::local_options(importinegi.registro_archivos = registro[1:3, ])
   expect_identical(nrow(registro_inegi()), 3L)
 })
 
@@ -416,7 +418,7 @@ test_that("poblacion_descomprimir() extrae solo la tabla pedida cuando puede dec
 })
 
 test_that("poblacion_archivos() reconoce las cuatro formas de describir los archivos del registro", {
-  base <- registro_archivos[0, ]
+  base <- registro_paquete()$archivos[0, ]
   fila <- function(proyecto, edicion, titulo, ruta, formato = "csv", descripcion = "Descarga") {
     data.frame(proyecto = proyecto, edicion = edicion, id_api = 1L, id_archivo = "1", titulo = titulo,
                descripcion = descripcion, anio = edicion, formato = formato,
@@ -435,7 +437,7 @@ test_that("poblacion_archivos() reconoce las cuatro formas de describir los arch
          "/programas/eic/2025/microdatos/eic2025_micro_105", "xlsx")
   )
   attr(registro, "generado") <- "2026-11-22"
-  withr::local_options(importinegi.registro = registro)
+  withr::local_options(importinegi.registro_archivos = registro)
   expect_identical(poblacion_archivos("intercensal", 2015L, "muestra")$clave, c("06", "15"))
   expect_identical(poblacion_archivos("intercensal", 2025L, "muestra")$clave, "06")
   resultados <- poblacion_archivos("intercensal", 2025L, "resultados")

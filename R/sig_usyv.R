@@ -1,6 +1,6 @@
 #' Información de la Carta de Uso del Suelo y Vegetación a escala 1:250 000 (USYV)
 #'
-#' Descarga las capas de la Información de la Carta de Uso del Suelo y Vegetación a escala 1:250 000 (USYV) del INEGI, de la serie I (1985) a la serie VIII (2023), y devuelve cada una como un objeto de clase \code{sf}.
+#' Descarga las capas de la Información de la Carta de Uso del Suelo y Vegetación a escala 1:250 000 (USYV) del INEGI, desde la serie I (1985), y devuelve cada una como un objeto de clase \code{sf}.
 #'
 #' La Carta de Uso del Suelo y Vegetación muestra cómo se distribuyen en el país la vegetación natural e inducida y los usos agrícola, pecuario y forestal del suelo. El INEGI la publica por series. Cada serie describe la situación de un año base (\code{year}), que no es el de su publicación: la serie VIII, con año base 2023, se publicó en 2026. La serie I se elaboró en la década de 1980; esta función la identifica con 1985, el año que usa el INEGI en sus estadísticas.
 #'
@@ -19,7 +19,7 @@
 #'
 #' De la serie VI existen dos versiones de la capa unión. La función descarga la del Conjunto Nacional, que el INEGI publicó en 2017 con las otras trece capas de la serie y tiene 148,294 polígonos. La anterior, de 2016, es un producto aparte (clave 889463173359), con 142,760 polígonos: la función no la descarga, pero se puede obtener en el sitio del INEGI. Tampoco descarga la vegetación primaria a escala 1:1 000 000 (clave 702825293246), que no pertenece a ninguna serie, ni los mapas municipales, que son imágenes.
 #'
-#' La función toma la dirección de cada serie del registro de archivos del INEGI que se distribuye con el paquete, descarga en una carpeta temporal solo los archivos de la capa que se pide y la lee. Requiere conexión a internet y el paquete \code{sf}, que no se instala junto con \code{importinegi}: se instala con \code{install.packages("sf")}. El archivo de cada serie pesa de 206 MB a 1.2 GB. Las capas más grandes son la unión de 2023 (583 MB), la vegetación de 1993 (309 MB) y la unión de 2018 (278 MB); las demás pesan menos de 260 MB, y las de puntos, menos de 1 MB. La unión de 2023 ocupa 2.8 GB en el disco mientras se lee y, ya leída, cerca de 1.3 GB de memoria; al leerla, R usa unos 4 GB. La función avisa antes de las descargas de más de 50 MB.
+#' La función toma la dirección de cada serie del registro de bases de datos del paquete, que se actualiza en línea, descarga en una carpeta temporal solo los archivos de la capa que se pide y la lee. Requiere conexión a internet y el paquete \code{sf}, que no se instala junto con \code{importinegi}: se instala con \code{install.packages("sf")}. El archivo de cada serie pesa de 206 MB a 1.2 GB. Las capas más grandes son la unión de 2023 (583 MB), la vegetación de 1993 (309 MB) y la unión de 2018 (278 MB); las demás pesan menos de 260 MB, y las de puntos, menos de 1 MB. La unión de 2023 ocupa 2.8 GB en el disco mientras se lee y, ya leída, cerca de 1.3 GB de memoria; al leerla, R usa unos 4 GB. La función avisa antes de las descargas de más de 50 MB.
 #'
 #' @section Contenido de las tablas:
 #' La función devuelve cada capa como la publica el INEGI: conserva sus columnas, con los nombres en mayúsculas, y la geometría. Convierte en \code{NA} el texto \code{"NULL"} y las marcas \code{"No aplicable"}, \code{"No aplica"} y \code{"N/A"}, con mayúsculas o minúsculas. Conserva como texto \code{"No disponible"}, \code{"Ninguno"} y \code{"Ninguna"}. En las especies de 2002, dos puntos no tienen coordenadas válidas en el archivo del INEGI: la función los conserva con sus datos y con la geometría vacía, y lo avisa. En las capas de polígonos puede haber geometrías que \code{sf} considera no válidas (menos de 1,000 por capa); se corrigen con \code{sf::st_make_valid()}.
@@ -33,7 +33,7 @@
 #'
 #' El datum es ITRF92 de 2002 a 2014 (equivale a EPSG:6362) y en 2023. El archivo de 2018 no lo declara; el INEGI indica ITRF92 en la ficha del producto. Los de 1985 y 1993 tampoco lo declaran, y su proyección está escrita en un formato que \code{sf} no reconoce: la función asigna la que declara el archivo y lo avisa.
 #'
-#' @param year Año base de la serie en formato numérico. Es obligatorio. Los años disponibles son 1985 (serie I), 1993 (II), 2002 (III), 2007 (IV), 2011 (V), 2014 (VI), 2018 (VII) y 2023 (VIII).
+#' @param year Año base de la serie en formato numérico. Es obligatorio. Los años disponibles son 1985 (serie I), 1993 (II), 2002 (III), 2007 (IV), 2011 (V), 2014 (VI), 2018 (VII), 2023 (VIII) y los de las series posteriores, que se consultan con \code{bases_importinegi("sig_usyv")}: la lista se actualiza sin instalar otra versión del paquete.
 #' @param capa Capa en formato alfanumérico. Es obligatorio. Las opciones se describen en Detalles.
 #'
 #' @examples

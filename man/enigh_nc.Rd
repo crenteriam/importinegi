@@ -44,7 +44,7 @@ Cada edición se publica en varias tablas, que cambian con el tiempo, y tiene la
 
 \code{\link{bases_importinegi}} lista las tablas de cada edición sin descargar nada: \code{bases_importinegi("enigh_nc")}.
 
-La función toma la dirección de cada archivo del registro de archivos del INEGI que se distribuye con el paquete, descarga los archivos en una carpeta temporal y lee las tablas en formato DBF. Cada tabla viene en su propio archivo y una edición completa pesa entre 8 y 25 MB. La excepción es la tabla \code{"noagro"} de 2010: el archivo DBF del INEGI contiene una copia de la tabla \code{"agro"}, así que la función la lee del archivo CSV y le da a cada columna el tipo que el INEGI declara para ella. Requiere conexión a internet.
+La función toma la dirección de cada archivo del registro de bases de datos del paquete, que se actualiza en línea, descarga los archivos en una carpeta temporal y lee las tablas en formato DBF. Cada tabla viene en su propio archivo y una edición completa pesa entre 8 y 25 MB. La excepción es la tabla \code{"noagro"} de 2010: el archivo DBF del INEGI contiene una copia de la tabla \code{"agro"}, así que la función la lee del archivo CSV y le da a cada columna el tipo que el INEGI declara para ella. Requiere conexión a internet.
 }
 \section{Entidades federativas}{
 

@@ -3,12 +3,14 @@
 # El INEGI publica el Marco Geoestadistico por dos vias:
 #
 #   A. Productos completos: un zip por edicion con todos sus mapas. Los 27
-#      productos estan en el objeto interno `mg_productos`.
+#      productos estan en la tabla `mg_productos` del registro.
 #   B. Descarga por capa: un zip por edicion, mapa y area (todo el pais o una
-#      entidad), de 2017 a 2026. Sus direcciones siguen un patron; el objeto
-#      interno `mg_capas` dice cuales existen y cuanto pesa el nacional.
+#      entidad), de 2017 a 2026. Sus direcciones siguen un patron, que esta en
+#      la tabla `mg_ediciones`; la tabla `mg_capas` dice cuales existen y cuanto
+#      pesa el nacional.
 #
-# Los dos objetos se generan con data-raw/marcogeo.R.
+# Las tablas `mg_productos` y `mg_capas` se generan con data-raw/marcogeo.R;
+# `mg_ediciones` se edita a mano (marcogeo_ediciones.csv, en data-raw).
 #
 # Cada edicion se descarga por una de tres rutas (columna `via`):
 #
@@ -24,46 +26,28 @@
 
 # Ediciones -----------------------------------------------------------------------
 
-# Una fila por edicion. `year` es el año de edicion del INEGI. `version` es la
-# distincion que hace el INEGI entre las ediciones de un mismo año (vacia si el
-# año tiene una sola); `etiqueta`, el texto con que el INEGI identifica una
-# edicion unica, que tambien se acepta en el argumento `version`. `clave` es la
-# clave del producto en `mg_productos`.
+# Ediciones del Marco Geoestadistico, del registro: una fila por edicion.
+#   year      Año de edicion del INEGI.
+#   version   Distincion que hace el INEGI entre las ediciones de un mismo año
+#             (vacia si el año tiene una sola).
+#   etiqueta  Texto con que el INEGI identifica una edicion unica, que tambien
+#             se acepta en el argumento `version`.
+#   clave     Clave del producto en `mg_productos`.
+#   via       Ruta de descarga: "A", "B" o "P".
+#   omision   "si" en la edicion que se descarga cuando no se indica `version`.
+#             En los años que tuvieron varias desde el principio no hay ninguna
+#             y `version` es obligatorio. Cuando el INEGI publica otra edicion en
+#             un año que tenia una, la primera conserva la marca: la llamada que
+#             funcionaba sigue dando lo mismo (reglas D-13 e I-15).
+#   ruta_nacional, ruta_entidad
+#             Direccion de los archivos de la descarga por capa (via "B"), con
+#             los espacios {year}, {clave} (la de la entidad) y {capa}.
 marcogeo_ediciones <- function() {
-  utils::read.table(
-    text = "
-1995||conteo 1995|702825292836|A
-2000||censo 2000|702825292843|A
-2005||1.0|702825292850|A
-2007||censos agropecuarios 2007|702825292867|A
-2009||4.3|702825292782|A
-2010|4.3||702825296520|A
-2010|5.0||702825292812|A
-2010|5.0.A||702825292805|A
-2010|5.0.A 1:20 000||702825296629|A
-2013||6.0|702825292829|A
-2014||6.2|702825004386|A
-2016||junio|702825217341|A
-2017|junio||889463142683|A
-2017|diciembre||889463171829|B
-2018|febrero||889463526636|P
-2018|junio||889463592587|P
-2018|diciembre||889463674658|B
-2019||septiembre|889463776079|B
-2020||censo de poblacion y vivienda 2020|889463807469|B
-2021||diciembre|889463849568|B
-2022||diciembre|889463770541|B
-2023|censo agropecuario 2022||794551067284|P
-2023|diciembre||794551067314|B
-2024||2024|794551132173|B
-2025||2025|794551163061|B
-2026|encuesta intercensal 2025||794551196649|B
-2026|2026||794551207543|P",
-    sep = "|", quote = "", strip.white = TRUE, stringsAsFactors = FALSE,
-    col.names = c("year", "version", "etiqueta", "clave", "via"),
-    colClasses = c("integer", "character", "character", "character", "character"),
-    na.strings = character()
-  )
+  ediciones <- registro_tabla("mg_ediciones")
+  distincion <- ifelse(nzchar(ediciones$version), ediciones$version, ediciones$etiqueta)
+  ediciones <- ediciones[registro_se_lee("sig_mg", ediciones$year, distincion), , drop = FALSE]
+  rownames(ediciones) <- NULL
+  ediciones
 }
 
 # Texto para comparar versiones: sin mayusculas, acentos, puntuacion ni espacios.
@@ -182,6 +166,11 @@ marcogeo_edicion <- function(year, version = NULL, capa = NULL, estado = NULL) {
       if (is.null(marcogeo_es_entidad(estado))) {
         marcogeo_pista_version("estado", estado, numero, del_year)
       }
+      primera <- which(del_year$omision == "si")
+      if (length(primera) == 1) {
+        marcogeo_avisar_version(numero, del_year, primera)
+        return(del_year[primera, ])
+      }
       detener(
         "`year = ", numero, "` tiene ", nrow(del_year), " ediciones del Marco Geoestad\u00edstico. ",
         "Indica una en `version`: ", enumerar(del_year$version), "."
@@ -194,6 +183,9 @@ marcogeo_edicion <- function(year, version = NULL, capa = NULL, estado = NULL) {
   halladas <- marcogeo_coincidencias(version, del_year)
   if (length(halladas) == 1) {
     return(del_year[halladas, ])
+  }
+  if (length(halladas) == 0) {
+    registro_exigir_version("sig_mg", numero, version)
   }
   sugerencia <- if (length(halladas) == 0) {
     marcogeo_sugerir_year(version, ediciones[ediciones$year != numero, ])
@@ -212,11 +204,22 @@ marcogeo_edicion <- function(year, version = NULL, capa = NULL, estado = NULL) {
   )
 }
 
+# Aviso de la edicion que se descarga cuando un año tiene varias y no se indica
+# `version`: es la primera que publico el INEGI.
+marcogeo_avisar_version <- function(year, del_year, primera) {
+  nombres <- ifelse(nzchar(del_year$version), del_year$version, del_year$etiqueta)
+  message(
+    "No indicaste `version`: se descarga ", comillas(nombres[primera]), ", la primera edici\u00f3n de ", year,
+    ". Otras ediciones de ese a\u00f1o: ", enumerar(nombres[-primera]), "."
+  )
+}
+
 # Fila de `mg_productos` de una edicion.
 marcogeo_producto <- function(edicion) {
-  producto <- mg_productos[mg_productos$clave == edicion$clave, ]
+  producto <- registro_tabla("mg_productos")
+  producto <- producto[producto$clave == edicion$clave, ]
   if (nrow(producto) != 1) {
-    detener("El registro del paquete no tiene el producto ", edicion$clave, " del Marco Geoestad\u00edstico.")
+    detener("El registro de bases de datos no tiene el producto ", edicion$clave, " del Marco Geoestad\u00edstico.")
   }
   producto
 }
@@ -225,12 +228,23 @@ marcogeo_url_producto <- function(edicion) {
   inegi_url(marcogeo_producto(edicion)$ruta)
 }
 
-# Direccion de una capa en la descarga por capa del INEGI.
+# Direccion de una capa en la descarga por capa del INEGI, con el patron de la
+# edicion de ese año. Si el registro todavia no tiene el año, con el de la mas
+# reciente: asi se busca una edicion nueva (data-raw/marcogeo.R).
 marcogeo_url_capa <- function(year, clave, capa) {
-  inegi_url(paste0(
-    "/contenidos/descargadenue/MGdescarga/MGN", year, "/", if (clave != "00") paste0(clave, "/"),
-    year, "_1_", clave, "_", capa, ".zip"
-  ))
+  ediciones <- registro_tabla("mg_ediciones")
+  ediciones <- ediciones[ediciones$via == "B", ]
+  fila <- match(year, ediciones$year, nomatch = nrow(ediciones))
+  patron <- if (clave == "00") ediciones$ruta_nacional[fila] else ediciones$ruta_entidad[fila]
+  inegi_url(registro_llenar(patron, year = year, clave = clave, capa = capa))
+}
+
+# Filas de `mg_capas` de un año o de una de sus capas (con el codigo del INEGI).
+# Las que no estan en el vocabulario de esta version se omiten: solo las conoce
+# una version posterior.
+marcogeo_capas_registro <- function(year, capa = marcogeo_mapas()$capa) {
+  capas <- registro_tabla("mg_capas")
+  capas[capas$year == year & capas$capa %in% capa, ]
 }
 
 # Mapas -----------------------------------------------------------------------------
@@ -363,8 +377,8 @@ marcogeo_mapas_edicion <- function(edicion) {
   }
   con_capa <- mapas[!is.na(mapas$capa), ]
   if (edicion$via == "B") {
-    publicadas <- mg_capas$capa[mg_capas$year == edicion$year & mg_capas$faltan != "todas"]
-    return(con_capa$mapa[con_capa$capa %in% publicadas])
+    capas <- marcogeo_capas_registro(edicion$year)
+    return(con_capa$mapa[con_capa$capa %in% capas$capa[capas$faltan != "todas"]])
   }
   # Productos por entidad: los poligonos externos existen desde diciembre de 2018
   if (edicion$year < 2019) con_capa$mapa[!con_capa$capa %in% c("PE", "PEM")] else con_capa$mapa
@@ -482,7 +496,7 @@ marcogeo_tiene_nacional <- function(edicion) {
 marcogeo_avisar_omision <- function(edicion, mapa) {
   mapas <- marcogeo_mapas()
   detalle <- if (edicion$via == "B" && mapa != "frentes") {
-    capa <- mg_capas[mg_capas$year == edicion$year & mg_capas$capa == mapas$capa[mapas$mapa == mapa], ]
+    capa <- marcogeo_capas_registro(edicion$year, mapas$capa[mapas$mapa == mapa])
     paste0("archivo nacional de ", tamano_texto(capa$bytes))
   } else if (edicion$via == "B") {
     "32 archivos, con m\u00e1s de 11 millones de l\u00edneas en total"
@@ -807,7 +821,7 @@ marcogeo_via_a <- function(edicion, mapa, claves) {
 marcogeo_via_b <- function(edicion, mapa, claves) {
   mapas <- marcogeo_mapas()
   capa <- mapas$capa[mapas$mapa == mapa]
-  registro <- mg_capas[mg_capas$year == edicion$year & mg_capas$capa == capa, ]
+  registro <- marcogeo_capas_registro(edicion$year, capa)
   faltan <- strsplit(registro$faltan, " ", fixed = TRUE)[[1]]
   if (identical(claves, "00") && capa == "FM") {
     # El archivo nacional de frentes de manzana no se usa: el de 2025 esta
@@ -1000,7 +1014,7 @@ marcogeo_bases <- function() {
     edicion <- ediciones[i, ]
     producto <- marcogeo_producto(edicion)
     bytes <- if (edicion$via == "B") {
-      sumar_bytes(mg_capas$bytes[mg_capas$year == edicion$year])
+      sumar_bytes(marcogeo_capas_registro(edicion$year)$bytes)
     } else {
       producto$bytes
     }

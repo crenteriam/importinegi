@@ -50,29 +50,29 @@ filas_muestra <- function() {
 # Registro del paquete con las filas de las muestras
 registro_muestra <- function() {
   muestras <- filas_muestra()
-  filas <- registro_archivos[registro_archivos$proyecto == "cndhf", ][seq_len(nrow(muestras)), ]
+  filas <- registro_paquete()$archivos[registro_paquete()$archivos$proyecto == "cndhf", ][seq_len(nrow(muestras)), ]
   filas$proyecto <- "cntaippdpf"
   filas$edicion <- muestras$edicion
   filas$titulo <- muestras$titulo
   filas$ruta <- muestras$ruta
   filas$url <- paste0("https://www.inegi.org.mx/contenidos", muestras$ruta, filas$sufijo)
   # Sin las filas del censo que ya tenga el registro: las muestras no dependen de ellas
-  registro <- rbind(registro_archivos[registro_archivos$proyecto != "cntaippdpf", ], filas)
+  registro <- rbind(registro_paquete()$archivos[registro_paquete()$archivos$proyecto != "cntaippdpf", ], filas)
   rownames(registro) <- NULL
-  attr(registro, "generado") <- attr(registro_archivos, "generado")
+  attr(registro, "generado") <- attr(registro_paquete(), "generado")
   registro
 }
 
 con_muestras <- function(entorno = parent.frame()) {
   withr::local_options(
-    importinegi.base = "http://127.0.0.1:9", importinegi.registro = registro_muestra(),
+    importinegi.base = "http://127.0.0.1:9", importinegi.registro_archivos = registro_muestra(),
     .local_envir = entorno
   )
 }
 
 transparencia_local <- function(entorno = parent.frame()) {
   servidor <- censo_local(entorno)
-  withr::local_options(importinegi.registro = registro_muestra(), .local_envir = entorno)
+  withr::local_options(importinegi.registro_archivos = registro_muestra(), .local_envir = entorno)
   servidor
 }
 
@@ -179,7 +179,7 @@ test_that("el a\u00f1o con que empieza un titulo es la edicion del tema", {
   registro <- registro_muestra()
   registro$titulo[registro$proyecto == "cntaippdpf" & registro$edicion == 2019] <-
     paste0("2018|", estructura)
-  withr::local_options(importinegi.registro = registro)
+  withr::local_options(importinegi.registro_archivos = registro)
   expect_false(2018L %in% gobierno_temas("cntaippdpf")$year)
 })
 

@@ -12,13 +12,13 @@ La versión `2.0.0`, la última versión estable en CRAN, descarga los datos de 
 
 ### Información Demográfica y Social
 
-- Censo de Población y Vivienda (1990, 2000, 2010 y 2020), con la función `cpv_censo()`
+- Censo de Población y Vivienda (desde 1990), con la función `cpv_censo()`
 - Conteo de Población y Vivienda (1995 y 2005), con la función `cpv_conteo()`
-- Encuesta Intercensal (2015 y 2025), con la función `cpv_intercensal()`
+- Encuesta Intercensal (desde 2015), con la función `cpv_intercensal()`
 - Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), serie tradicional (1984-2014), con la función `enigh_tradicional()`
 - Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), Nueva construcción (2008-2014), con la función `enigh_nc()`
-- Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), Nueva serie (2016-2024), con la función `enigh_ns()`
-- Encuesta Nacional de Ocupación y Empleo (ENOE), trimestral (2005-2026), con la función `enoe()`
+- Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH), Nueva serie (desde 2016), con la función `enigh_ns()`
+- Encuesta Nacional de Ocupación y Empleo (ENOE), trimestral (desde 2005), con la función `enoe()`
 - Encuesta Telefónica de Ocupación y Empleo (ETOE), mensual (abril, mayo y junio de 2020), con la función `etoe()`
 
 ### Información Económica
@@ -27,15 +27,17 @@ Todavía no hay funciones para los proyectos de este programa. Se incorporarán 
 
 ### Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano
 
-- Marco Geoestadístico (1995-2026), con la función `sig_mg()`
-- Red Nacional de Caminos (RNC) (2014-2026), con la función `sig_rnc()`
+- Marco Geoestadístico (desde 1995), con la función `sig_mg()`
+- Red Nacional de Caminos (RNC) (desde 2014), con la función `sig_rnc()`
 
 ### Información de Gobierno, Seguridad Pública e Impartición de Justicia
 
-- Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD) (2011-2025), con la función `cngmd()`
-- Censo Nacional de Derechos Humanos Federal (CNDHF) (2017-2025), con la función `cndhf()`
+- Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD) (desde 2011), con la función `cngmd()`
+- Censo Nacional de Derechos Humanos Federal (CNDHF) (desde 2017), con la función `cndhf()`
 
-La función `bases_importinegi()` muestra los años, las bases de datos y las tablas que se pueden descargar con estas funciones. La función `catalogo_inegi()` consulta el catálogo de proyectos estadísticos del INEGI y da acceso a la documentación de cada proyecto.
+La función `bases_importinegi()` muestra los años, las bases de datos y las tablas que se pueden descargar con estas funciones. Desde la versión `2.1.0`, esa lista se actualiza por separado del paquete, en un registro que se publica en este repositorio: cuando el INEGI publica una nueva edición de un proyecto, se agrega al registro y se puede descargar sin instalar otra versión. Por eso, las bases de datos disponibles se consultan siempre con `bases_importinegi()`.
+
+La función `catalogo_inegi()` consulta el catálogo de proyectos estadísticos del INEGI y da acceso a la documentación de cada proyecto.
 
 La versión `2.1.0` está en desarrollo en este repositorio.
 
