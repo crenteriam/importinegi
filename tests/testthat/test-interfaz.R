@@ -78,6 +78,19 @@ test_that("etoe() tiene los argumentos de enoe(), con `mes` en lugar de `trimest
   expect_identical(names(etoe_versiones())[1], "cpv2020")
 })
 
+test_that("enut() se exporta con sus cuatro argumentos", {
+  expect_true("enut" %in% getNamespaceExports("importinegi"))
+  argumentos <- formals(enut)
+  expect_identical(names(argumentos), c("year", "base", "estado", "tabla"))
+  # Los mismos de cpv_censo(), en el mismo orden, sin `nivel`
+  expect_identical(names(argumentos), setdiff(names(formals(cpv_censo)), "nivel"))
+  expect_identical(argumentos$year, quote(expr = ))
+  # Por omision, la base general, todo el pais y todas las tablas
+  expect_identical(argumentos$base, "general")
+  expect_null(argumentos$estado)
+  expect_null(argumentos$tabla)
+})
+
 test_that("enigh_nuevaconstruccion() ya no se exporta y enigh_nc() la sustituye", {
   expect_false("enigh_nuevaconstruccion" %in% getNamespaceExports("importinegi"))
   expect_true("enigh_nc" %in% getNamespaceExports("importinegi"))
@@ -168,7 +181,7 @@ test_that("`estado` va antes de `tabla` en todas las funciones que tienen los do
   }
   expect_setequal(
     con_los_dos,
-    c("cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_tradicional", "enigh_nc", "enigh_ns", "enoe", "etoe", "ce",
+    c("cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_tradicional", "enigh_nc", "enigh_ns", "enoe", "enut", "etoe", "ce",
       "cngmd")
   )
 })

@@ -467,6 +467,14 @@ contrato_llamadas <- function() {
     censo = quote(enoe(2024, 1, integrar = TRUE)),
     censo = quote(enoe(2024, 1, estado = "Jalisco")),
     censo = quote(enoe(2024, 1, tabla = "sdem", estado = "Jalisco")),
+    # Dos columnas de la ENUT 2002 tienen una letra que no es ASCII en el nombre
+    censo = quote(enut(2002, tabla = "hogar")),
+    censo = quote(enut(2014)),
+    censo = quote(enut(2014, "indigena", tabla = "modulo")),
+    censo = quote(enut(2019, estado = "Jalisco")),
+    censo = quote(enut(2019, "indigena", tabla = "sdem")),
+    censo = quote(enut(2024)),
+    censo = quote(enut(2024, estado = "Jalisco", tabla = "modulo")),
     censo = quote(etoe(2020, "abril")),
     censo = quote(etoe(2020, "abril", tabla = "sdem", estado = "Jalisco")),
     censo = quote(etoe(2020, "abril", integrar = TRUE)),
@@ -656,6 +664,9 @@ vivo_llamadas <- function() {
     quote(enigh_nc(2014)),
     quote(enigh_ns(2024, estado = "Colima")),
     quote(enoe(2024, 1, estado = "Colima", tabla = "viv")),
+    # Dos columnas con una letra que no es ASCII en el nombre
+    quote(enut(2002, tabla = "hogar")),
+    quote(enut(2019, "indigena", tabla = "vivienda")),
     quote(etoe(2020, "abril", tabla = "viv")),
     # Las dos formas de los Censos Economicos: sin y con marca de orden de bytes,
     # tabuladores en las claves y una coma de mas en cada fila

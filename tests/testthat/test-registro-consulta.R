@@ -8,8 +8,9 @@ fecha <- function(registro) attr(registro, "generado")
 test_that("la copia del paquete trae todas las tablas, con sus tipos", {
   registro <- registro_paquete()
   expect_setequal(names(registro), c(
-    "archivos", "poblacion_bases", "poblacion_tablas", "enigh_tablas", "ce_ediciones", "mg_ediciones", "mg_productos",
-    "mg_capas", "rnc_productos", "rnc_capas", "usyv_productos", "usyv_capas", "gobierno_modulos", "patrones", "versiones"
+    "archivos", "poblacion_bases", "poblacion_tablas", "enigh_tablas", "enut_bases", "enut_tablas", "ce_ediciones",
+    "mg_ediciones", "mg_productos", "mg_capas", "rnc_productos", "rnc_capas", "usyv_productos", "usyv_capas",
+    "gobierno_modulos", "patrones", "versiones"
   ))
   expect_match(fecha(registro), "^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
   expect_true(all(startsWith(attr(registro, "direcciones"), "https://")))
@@ -52,11 +53,30 @@ test_that("las tablas del registro concuerdan entre si", {
   clave <- function(tabla) paste(tabla$programa, tabla$year, tabla$base)
   expect_true(all(clave(registro$poblacion_tablas) %in% clave(registro$poblacion_bases)))
   expect_setequal(unique(registro$enigh_tablas$programa), names(enigh_programas()))
+  # Cada base de la ENUT tiene su zip y sus tablas, y todas se ofrecen
+  enut <- registro$enut_tablas
+  expect_identical(unique(paste(enut$year, enut$base)), paste(registro$enut_bases$year, registro$enut_bases$base))
+  expect_identical(enut_ediciones()[c("year", "base", "formato")], registro$enut_bases[c("year", "base", "formato")])
+  expect_true(all(registro$enut_bases$formato %in% c("dbf", "csv")))
+  expect_true(all(nzchar(registro$enut_bases$titulo)))
+  # Los nombres se comparan en minusculas; las columnas van en mayusculas
+  for (columna in c("base", "tabla", "archivos", "lugar")) {
+    expect_identical(enut[[columna]], tolower(enut[[columna]]), info = columna)
+  }
+  expect_identical(enut$llave, toupper(enut$llave))
+  expect_true(all(nzchar(enut$archivos) & nzchar(enut$llave)))
+  # Donde la entidad es la de la vivienda, la base tiene esa tabla, con su columna
+  de_vivienda <- unique(enut[enut$entidad == "vivienda", c("year", "base")])
+  de_vivienda <- merge(de_vivienda, enut[enut$tabla == "vivienda", ])
+  expect_identical(de_vivienda$entidad, "CVE_ENT")
+  otras <- setdiff(enut$entidad, c("", "vivienda"))
+  expect_identical(otras, toupper(otras))
   expect_setequal(unique(registro$gobierno_modulos$programa), gobierno_programas()$programa)
   # Las expresiones regulares se pueden usar
   patrones <- c(
     registro$poblacion_bases$reconoce, registro$poblacion_bases$ruta, registro$poblacion_tablas$patron,
-    registro$enigh_tablas$archivo, registro$enigh_tablas$patron, registro$gobierno_modulos$patron
+    registro$enigh_tablas$archivo, registro$enigh_tablas$patron, registro$enut_bases$archivo,
+    registro$gobierno_modulos$patron
   )
   for (patron in unique(patrones[nzchar(patrones)])) expect_no_error(grepl(patron, "texto"))
   expect_named(registro_partes("ce2019_ags", registro$ce_ediciones$archivo[2]), c("year", "entidad"))

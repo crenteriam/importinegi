@@ -41,9 +41,9 @@
 #   usyv_productos, usyv_capas
 #                     usyv_productos.csv y usyv_capas.csv (usyv.R).
 #   Las demas se editan a mano cuando el INEGI publica una edicion:
-#   poblacion_bases, poblacion_tablas, enigh_tablas, ce_ediciones, mg_ediciones
-#   (marcogeo_ediciones.csv), gobierno_modulos y patrones. Cada columna se
-#   explica junto a la funcion que lee la tabla, en R/.
+#   poblacion_bases, poblacion_tablas, enigh_tablas, enut_bases, enut_tablas,
+#   ce_ediciones, mg_ediciones (marcogeo_ediciones.csv), gobierno_modulos y
+#   patrones. Cada columna se explica junto a la funcion que lee la tabla, en R/.
 #   versiones         Ediciones que cambiaron de forma y desde que version del
 #                     paquete se leen (ver registro_pide_version()).
 #   direcciones.csv   Lugares donde se publica el registro. El paquete usa los de
@@ -79,6 +79,7 @@ origen <- c(
   archivos = "registro_inegi",
   poblacion_bases = "poblacion_bases", poblacion_tablas = "poblacion_tablas",
   enigh_tablas = "enigh_tablas",
+  enut_bases = "enut_bases", enut_tablas = "enut_tablas",
   ce_ediciones = "ce_ediciones",
   mg_ediciones = "marcogeo_ediciones", mg_productos = "marcogeo_productos", mg_capas = "marcogeo_capas",
   rnc_productos = "rnc_productos", rnc_capas = "rnc_capas",
@@ -112,7 +113,8 @@ direcciones <- leer_csv("direcciones")$direccion
 # Columnas que no se repiten en cada tabla que se edita a mano
 claves <- list(
   poblacion_bases = c("programa", "year", "base"), poblacion_tablas = c("programa", "year", "base", "tabla"),
-  enigh_tablas = c("programa", "year", "tabla"), ce_ediciones = "edicion",
+  enigh_tablas = c("programa", "year", "tabla"), enut_bases = c("year", "base"),
+  enut_tablas = c("year", "base", "tabla"), ce_ediciones = "edicion",
   mg_ediciones = c("year", "version", "etiqueta"), gobierno_modulos = c("programa", "modulo"), patrones = "clave",
   versiones = c("funcion", "year", "detalle")
 )
@@ -223,6 +225,8 @@ ofrece <- function(registro) {
   claves <- paste0(
     bases$proyecto, " ", bases$year, " ", ifelse(is.na(bases$modulo), "", paste0(bases$modulo, " ")), bases$base
   )
+  # Por omision se descarga la primera tabla o, en estas encuestas, todas
+  tablas <- ifelse(bases$proyecto %in% c("enoe", "enut", "etoe"), bases$tablas, sub(",.*$", "", bases$tablas))
   # La primera edicion de cada censo economico es la que se descarga por omision
   ce <- bases[bases$proyecto == "ce", ]
   ce <- ce[!duplicated(ce$year), ]
@@ -234,7 +238,7 @@ ofrece <- function(registro) {
       paste(bases$descripcion, bases$tablas, bases$cobertura, bases$formato, sep = " | "), claves
     ),
     omision = stats::setNames(
-      c(sub(",.*$", "", bases$tablas), ce$base, mg$clave),
+      c(tablas, ce$base, mg$clave),
       c(paste("tabla de", claves), paste("edicion de ce", ce$year), paste("edicion de sig_mg", mg$year))
     ),
     urls = stats::setNames(

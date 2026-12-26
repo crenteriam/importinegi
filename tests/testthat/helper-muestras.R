@@ -421,6 +421,27 @@ servidor_prueba <- function(entorno = parent.frame()) {
   app$get("/etoe/descargas", function(req, res) {
     res$send(as.character(req$app$locals$descargas_etoe))
   })
+  # Archivos de la Encuesta Nacional sobre Uso del Tiempo, en las rutas del
+  # registro del paquete. Responde con las muestras de fixtures/enut, que se
+  # llaman como los archivos del INEGI (enut_2002_dbf.zip, bd_enut14_dbf.zip);
+  # para el resto, como el INEGI cuando un archivo no existe.
+  app$locals$descargas_enut <- 0
+  app$get(webfakes::new_regexp("^/contenidos/programas/enut/[0-9]{4}/microdatos/"), function(req, res) {
+    locales <- req$app$locals
+    locales$descargas_enut <- locales$descargas_enut + 1
+    archivo <- basename(req$path)
+    carpeta <- file.path(locales$carpeta, "enut")
+    if (file.exists(file.path(carpeta, archivo))) {
+      res$send_file(archivo, root = carpeta)
+    } else {
+      res$set_status(200L)
+      res$set_type("text/html")
+      res$send("<!DOCTYPE html><html><head><title>Pagina no encontrada</title></head></html>")
+    }
+  })
+  app$get("/enut/descargas", function(req, res) {
+    res$send(as.character(req$app$locals$descargas_enut))
+  })
   # Archivos del Marco Geoestadistico, con las muestras de fixtures/sig: los
   # productos completos ("producto_" mas el nombre del archivo) y la descarga
   # por capa ("capa_" mas el nombre del archivo). Los productos de la Red
@@ -587,6 +608,11 @@ descargas_enoe <- function(servidor) {
 # Numero de archivos de la ETOE que se han pedido al servidor local.
 descargas_etoe <- function(servidor) {
   as.integer(httr2::resp_body_string(httr2::req_perform(httr2::request(servidor$url("/etoe/descargas")))))
+}
+
+# Numero de archivos de la ENUT que se han pedido al servidor local.
+descargas_enut <- function(servidor) {
+  as.integer(httr2::resp_body_string(httr2::req_perform(httr2::request(servidor$url("/enut/descargas")))))
 }
 
 # Las pruebas en vivo consultan el sitio real del INEGI. Solo corren cuando la

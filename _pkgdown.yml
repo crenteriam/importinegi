@@ -11,9 +11,9 @@ template:
 home:
   title: Descargar datos del INEGI en R (censos, encuestas y capas geográficas)
   description: >-
-    Paquete de R para descargar y leer los datos abiertos del INEGI: Censo de
-    Población y Vivienda, Encuesta Intercensal, ENIGH, ENOE, Marco
-    Geoestadístico y más.
+    Paquete de R para descargar los datos abiertos del INEGI: Censo de Población
+    y Vivienda, Encuesta Intercensal, ENIGH, ENOE, ENUT, Marco Geoestadístico y
+    más.
 
 reference:
 - title: El paquete
@@ -37,6 +37,7 @@ reference:
   - enigh_ns
   - enoe
   - etoe
+  - enut
 - title: Información Económica
   contents:
   - ce
@@ -61,6 +62,7 @@ articles:
   - censo-poblacion-vivienda
   - enigh
   - enoe-etoe
+  - enut
 - title: Información Económica
   navbar: ~
   contents:

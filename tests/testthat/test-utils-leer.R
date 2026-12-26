@@ -197,6 +197,66 @@ test_that("dbf_quitar_sobrantes() no quita columnas con datos o con nombre", {
   expect_message(dbf_quitar_sobrantes(vacia, archivo, list(aviso, otro)), "X1A")
 })
 
+# Copia de un DBF con el nombre de un campo cambiado por otro de bytes dados,
+# del mismo largo. `pagina` es el byte del encabezado con la pagina de codigos.
+dbf_con_nombre <- function(origen, campo, nombre, destino, pagina = NULL) {
+  bytes <- readBin(origen, "raw", n = file.size(origen))
+  bytes[32 * campo + seq_along(nombre)] <- nombre
+  if (!is.null(pagina)) {
+    bytes[30] <- pagina
+  }
+  writeBin(bytes, destino)
+  destino
+}
+
+test_that("leer_dbf() lee los nombres de columna con \u00f1 y los devuelve en UTF-8", {
+  original <- withr::local_tempfile(fileext = ".dbf")
+  datos <- data.frame(FOLIO = c("0100001", "0100002"), TAMANO_LOC = c("1", "2"), TAMANO = c(3L, 4L),
+                      NOMBRE = c("Le\u00f3n", "Colima"), stringsAsFactors = FALSE)
+  foreign::write.dbf(datos, original)
+  esperado <- leer_dbf(original)
+  expect_named(esperado, names(datos))
+
+  # Los nombres de la tabla de hogares de la ENUT 2002: la letra es el byte D1
+  # de la pagina de codigos 1252
+  raya <- charToRaw("TAMANO_LOC")
+  raya[5] <- as.raw(0xd1)
+  archivo <- withr::local_tempfile(fileext = ".dbf")
+  dbf_con_nombre(original, 2, raya, archivo)
+  dbf_con_nombre(archivo, 3, raya[1:6], archivo)
+  expect_identical(dbf_nombres(archivo)[[2]], raya)
+  if (l10n_info()[["UTF-8"]]) {
+    expect_error(foreign::read.dbf(archivo, as.is = TRUE), "multibyte")
+  }
+  antes <- list.files(tempdir(), pattern = "^importinegi_")
+  leidos <- leer_dbf(archivo)
+  expect_identical(list.files(tempdir(), pattern = "^importinegi_"), antes)
+  expect_named(leidos, c("FOLIO", "TAMA\u00d1O_LOC", "TAMA\u00d1O", "NOMBRE"))
+  expect_true(all(validUTF8(names(leidos))))
+  expect_identical(Encoding(names(leidos)), c("unknown", "UTF-8", "UTF-8", "unknown"))
+  # Lo demas es igual: los valores, los tipos y los atributos
+  names(leidos) <- names(datos)
+  expect_identical(leidos, esperado)
+
+  # Si el archivo declara otra pagina de codigos, se usa esa: en la 850, la
+  # letra es el byte A5
+  raya[5] <- as.raw(0xa5)
+  dbf_con_nombre(original, 2, raya, archivo, pagina = as.raw(0x02))
+  expect_identical(dbf_codificacion(archivo), "CP850")
+  expect_identical(names(leer_dbf(archivo))[2], "TAMA\u00d1O_LOC")
+})
+
+test_that("dbf_nombres() devuelve los nombres de los campos y tolera un encabezado que no se puede leer", {
+  archivo <- withr::local_tempfile(fileext = ".dbf")
+  foreign::write.dbf(data.frame(CLAVE = "A001", UN_NOMBRE_ = 1L, stringsAsFactors = FALSE), archivo)
+  expect_identical(vapply(dbf_nombres(archivo), rawToChar, character(1)), c("CLAVE", "UN_NOMBRE_"))
+  expect_identical(nrow(dbf_nombres_no_ascii(archivo, NA_character_)), 0L)
+  vacio <- withr::local_tempfile(fileext = ".dbf")
+  file.create(vacio)
+  expect_identical(dbf_nombres(vacio), list())
+  expect_identical(nrow(dbf_nombres_no_ascii(vacio, NA_character_)), 0L)
+})
+
 test_that("dbf_campos() devuelve NA si el encabezado no se puede leer", {
   vacio <- withr::local_tempfile(fileext = ".dbf")
   file.create(vacio)
