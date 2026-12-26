@@ -83,6 +83,28 @@ registro_chico <- function(fecha, direcciones = character()) {
   registro
 }
 
+# Lo que tienen en comun el registro del paquete y uno ya publicado: las tablas
+# del paquete, con las columnas que trae el archivo. Una rama que agrega una tabla
+# o una columna no la encuentra en el publicado hasta que llega a master. El
+# atributo "faltan" dice cuales son (una columna, como tabla$columna).
+registro_en_comun <- function(archivo, modelo = registro_paquete()) {
+  tablas <- jsonlite::fromJSON(archivo)$tablas
+  comun <- list()
+  faltan <- character()
+  for (nombre in names(modelo)) {
+    columnas <- intersect(names(modelo[[nombre]]), tablas[[nombre]]$columnas)
+    if (length(columnas) == 0) {
+      faltan <- c(faltan, nombre)
+      next
+    }
+    comun[[nombre]] <- modelo[[nombre]][columnas]
+    nuevas <- setdiff(names(modelo[[nombre]]), columnas)
+    faltan <- c(faltan, if (length(nuevas) > 0) paste0(nombre, "$", nuevas))
+  }
+  attr(comun, "faltan") <- faltan
+  comun
+}
+
 # Prepara una prueba de la consulta en linea sin red: la copia del paquete es del
 # 15 de enero de 2027; la ultima copia consultada esta en una carpeta temporal, y
 # `en_linea` dice que archivo entrega cada direccion (NULL si no responde). Las
