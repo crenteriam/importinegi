@@ -29,6 +29,9 @@ permissions: read-all
 
 jobs:
   publicar:
+    # Lo que se publica llega a todos los usuarios: a mano, tampoco se puede
+    # publicar el registro de otra rama
+    if: ${{ github.ref == 'refs/heads/master' }}
     runs-on: ubuntu-latest
     concurrency:
       group: publicar-registro
