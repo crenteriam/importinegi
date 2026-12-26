@@ -46,6 +46,7 @@ Información de Gobierno, Seguridad Pública e Impartición de Justicia:
 \itemize{
 \item \code{\link{cngmd}}: Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México, desde 2011, por módulo y tema.
 \item \code{\link{cndhf}}: Censo Nacional de Derechos Humanos Federal, desde 2017, por módulo y tema.
+\item \code{\link{cndhe}}: Censo Nacional de Derechos Humanos Estatal, desde 2017, por módulo y tema.
 \item \code{\link{cntaippdpf}}: Censo Nacional de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal, de 2016 a 2023, por módulo y tema.
 }
 }

@@ -476,6 +476,46 @@ test_that("se lee un tema cuyo zip tiene nombres que no son UTF-8 y barra invert
                "no es una tabla")
 })
 
+# Listas de municipios publicadas por partes ------------------------------------------------
+
+test_that("en 2021 las listas de municipios se unen en una sola tabla, con un aviso", {
+  censo_local()
+  avisos <- character()
+  hechos <- withCallingHandlers(cndhf(2021, "proteccion", "hechos violatorios"), message = function(m) {
+    avisos <<- c(avisos, conditionMessage(m))
+    invokeRestart("muffleMessage")
+  })
+  expect_named(hechos, c("m2s9p1", "m2s9p2", "m2s9p4"))
+  # Un solo informante: la fila "Resto de los municipios" es una, la 99998
+  expect_identical(hechos$m2s9p1$UBICAGEO_C, c("01001", "01002", "01003", "02002", "14039", "14120", "99997", "99999"))
+  expect_identical(hechos$m2s9p1$HEVIDH1, c(1L, 0L, 4L, 0L, 2L, 1L, NA, 0L))
+  expect_named(hechos$m2s9p2, c("UBICAGEO_C", "MUNICIP1", "HVICRF1", "HVICOE1", "HVICOM1"))
+  expect_identical(hechos$m2s9p2$HVICOE1, c(0L, 0L, 2L, 0L, 2L, 1L, NA, 0L))
+  expect_identical(attr(hechos, "indice")$TABLA, names(hechos))
+  expect_match(attr(hechos, "indice")$CONTENIDO[2], "seg\u00fan \u00e1mbito de gobierno")
+  aviso <- avisos[!grepl("^Descargando ", avisos)]
+  expect_length(aviso, 1)
+  expect_match(aviso, "y cndhf() las une: \"m2s9p1\" y \"m2s9p1a\", en \"m2s9p1\"; \"m2s9p2a\", ", fixed = TRUE)
+  expect_error(
+    suppressMessages(cndhf(2021, "proteccion", "hechos violatorios", tabla = "m2s9p1a")),
+    "`tabla = \"m2s9p1a\"` no se pide aparte: .* cndhf\\(\\) las une. Usa `tabla = \"m2s9p1\"`"
+  )
+})
+
+test_that("en 2020 las dos tablas de cada lista se devuelven como las publica el INEGI, sin aviso", {
+  censo_local()
+  avisos <- character()
+  eventos <- withCallingHandlers(cndhf(2020, "proteccion", "capacitaci\u00f3n"), message = function(m) {
+    avisos <<- c(avisos, conditionMessage(m))
+    invokeRestart("muffleMessage")
+  })
+  expect_named(eventos, c("m2p7", "m2p7a"))
+  expect_identical(eventos$m2p7$UBICAGEO_B, c("01001", "02002", "99997", "99998", "99999"))
+  expect_identical(eventos$m2p7$TOTALCA1, c(20L, 4L, NA, 14L, 28L))
+  expect_identical(eventos$m2p7a$TOTALCA1, c("NSS", "NSS", "NSS", "14"))
+  expect_match(avisos, "^Descargando ")
+})
+
 # bases_importinegi() ---------------------------------------------------------------------
 
 test_that("bases_importinegi() lista los temas del censo de derechos humanos federal", {
@@ -498,6 +538,6 @@ test_that("bases_importinegi() lista los temas del censo de derechos humanos fed
   )
   expect_identical(unique(bases_importinegi()$proyecto),
                    c("cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "enut",
-                     "etoe", "ce", "sig_mg", "sig_rnc", "sig_usyv", "cndhf", "cngmd", "cntaippdpf"))
+                     "etoe", "ce", "sig_mg", "sig_rnc", "sig_usyv", "cndhe", "cndhf", "cngmd", "cntaippdpf"))
   expect_error(bases_importinegi("cndh"), "Proyectos disponibles: .*\"cndhf\", \"cngmd\"")
 })

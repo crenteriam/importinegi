@@ -432,5 +432,5 @@ test_that("bases_importinegi() lista los temas del censo despues de los del CNGM
   expect_identical(nrow(bases_importinegi("cntaippdpf", 2016)), 1L)
   gobierno <- bases_importinegi(c("cntaippdpf", "cngmd", "cndhf"))
   expect_identical(unique(gobierno$proyecto), c("cndhf", "cngmd", "cntaippdpf"))
-  expect_identical(tail(bases_proyectos(), 3), c("cndhf", "cngmd", "cntaippdpf"))
+  expect_identical(tail(bases_proyectos(), 4), c("cndhe", "cndhf", "cngmd", "cntaippdpf"))
 })

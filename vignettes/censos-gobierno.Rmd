@@ -1,8 +1,8 @@
 ---
-title: "Censos Nacionales de Gobierno del INEGI en R: CNGMD, CNDHF y CNTAIPPDPF"
+title: "Censos Nacionales de Gobierno del INEGI en R: CNGMD, CNDHF, CNDHE y CNTAIPPDPF"
 description: >-
-  Cómo descargar en R, con importinegi, las tablas de tres Censos Nacionales de
-  Gobierno del INEGI: CNGMD, CNDHF y CNTAIPPDPF.
+  Cómo descargar en R, con importinegi, las tablas de cuatro Censos Nacionales
+  de Gobierno del INEGI: CNGMD, CNDHF, CNDHE y CNTAIPPDPF.
 author: "Cesar Renteria"
 date: "`r Sys.Date()`"
 output:
@@ -10,7 +10,7 @@ output:
     fig_caption: yes
 vignette: >
   %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteIndexEntry{Censos Nacionales de Gobierno del INEGI en R: CNGMD, CNDHF y CNTAIPPDPF}
+  %\VignetteIndexEntry{Censos Nacionales de Gobierno del INEGI en R: CNGMD, CNDHF, CNDHE y CNTAIPPDPF}
   %\VignetteEncoding{UTF-8}
 ---
 
@@ -21,7 +21,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las tablas del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD), del Censo Nacional de Derechos Humanos Federal (CNDHF) y del Censo Nacional de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal (CNTAIPPDPF) del INEGI, con las funciones `cngmd()`, `cndhf()` y `cntaippdpf()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las tablas del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD), del Censo Nacional de Derechos Humanos Federal (CNDHF), del Censo Nacional de Derechos Humanos Estatal (CNDHE) y del Censo Nacional de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal (CNTAIPPDPF) del INEGI, con las funciones `cngmd()`, `cndhf()`, `cndhe()` y `cntaippdpf()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
 
 # Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México
 
@@ -156,6 +156,82 @@ datos.municipios = cndhf(2025, modulo = "proteccion", tema = "hechos violatorios
 # Clave de cinco dígitos del municipio, a partir de las claves de la entidad y del municipio
 datos.municipios$CVEGEO = paste0(datos.municipios$ENTICVE1, datos.municipios$MUNICVE1)
 ```
+
+En 2020 y 2021, el INEGI publica las listas de municipios del CNDHF en varias tablas: la primera tiene 25 municipios y suma los demás en la fila "Resto de los municipios", y otra desglosa esa fila. En el CNDHF de 2021, la función une esas tablas en una sola, con el nombre de la primera; sustituye la fila "Resto de los municipios" por los municipios que suma, y lo avisa con un mensaje. Por ejemplo, la tabla `m2s9p1` reúne las tablas `m2s9p1` y `m2s9p1a` del INEGI. En el CNDHF de 2020, la función devuelve las dos tablas por separado, porque la segunda no tiene datos por municipio.
+
+# Censo Nacional de Derechos Humanos Estatal
+
+La función `cndhe()` descarga las tablas del Censo Nacional de Derechos Humanos Estatal (CNDHE), un proyecto estadístico sobre la gestión y el desempeño de los organismos públicos de derechos humanos de las 32 entidades federativas. El censo se levanta cada año y pregunta por el año anterior; por ejemplo, el CNDHE de 2025 informa de 2024. La función se utiliza de la misma manera que `cndhf()` y tiene los mismos tres parámetros indispensables: `year`, `modulo` y `tema`. Hay una edición por año desde 2017, y las disponibles se consultan con `bases_importinegi("cndhe")`. Además, tiene el parámetro opcional `estado`, porque en este censo informa un organismo por cada entidad federativa.
+
+El CNDHE tiene los mismos dos módulos que el CNDHF, disponibles en todos los años de levantamiento, como se muestra en la siguiente tabla.
+
+| `modulo` | Módulo | Temas del CNDHE de 2025 |
+|:---------|:-------|:------------------------|
+| `estructura` | Estructura organizacional y recursos | 12 temas; entre ellos, Consejo Consultivo u homólogo, recursos humanos, recursos presupuestales, y control interno y anticorrupción |
+| `proteccion` | Capacitación, difusión, defensa y protección de los derechos humanos | 10 temas; entre ellos, solicitudes de queja, expedientes calificados, expedientes concluidos y seguimiento |
+
+El CNDHE tiene entre 17 y 22 temas en cada edición, y sus nombres cambian de una edición a otra. Se recomienda consultar los temas de cada módulo y año de levantamiento con la función `bases_importinegi()`, como se muestra en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Temas del CNDHE 2025, con su módulo y el tamaño de cada descarga
+temas.2025 = bases_importinegi(proyecto = "cndhe", year = 2025)
+
+# Temas del módulo de protección de derechos humanos en todas las ediciones
+temas = bases_importinegi(proyecto = "cndhe")
+temas.proteccion = temas[temas$modulo == "proteccion", ]
+```
+
+La función descarga una lista de R con las tablas del tema; con el parámetro `tabla` se descarga una sola tabla, o una lista con las tablas indicadas. Las tablas se nombran igual que en el CNDHF, y desde 2020 cada tema incluye un índice, que se obtiene con `tabla = "indice"`. En el siguiente bloque de código, se descarga el tema "Solicitudes de queja" del módulo `proteccion` y se extrae la tabla de las solicitudes por forma de recepción; después, se descarga una sola tabla del tema "Recursos presupuestales" del módulo `estructura`.
+
+```{r, eval = FALSE}
+# Descargar el tema "Solicitudes de queja" del CNDHE 2025
+datos.quejas = cndhe(year = 2025, modulo = "proteccion", tema = "solicitudes de queja")
+
+# Extraer la tabla de las solicitudes por forma de recepción con su nombre
+datos.recepcion = datos.quejas$m2s3p1
+
+# Descargar una sola tabla: presupuesto de cada organismo
+datos.presupuesto = cndhe(2025, modulo = "estructura", tema = "recursos presupuestales", tabla = "m1s5p1")
+
+# Descargar dos tablas del tema "Consejo Consultivo u homólogo", en una lista
+tablas.consejo = cndhe(2025, modulo = "estructura", tema = "consejo consultivo", tabla = c("m1s1p1", "m1s1p2"))
+```
+
+La primera columna de todas las tablas es la clave de la entidad federativa del organismo que informa. El INEGI cambia el nombre de esa columna y la manera de escribir la clave entre ediciones: es `ENTIDAD` de 2017 a 2019, `ENTIDAD_A` de 2020 a 2024 y `CVEGEO` desde 2025. La función la devuelve siempre como texto de dos dígitos (`01`), para que se pueda combinar con las tablas de otras ediciones y de otros proyectos. Con el parámetro `estado`, la función conserva las filas de los organismos de una o varias entidades; por omisión, devuelve las de todo el país. Algunas tablas tienen una fila por entidad y otras, varias: por ejemplo, una por cada medio de recepción de las quejas, por persona consejera o por municipio. Los nombres de las entidades están en uno de los catálogos del tema, como se ilustra en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Solicitudes de queja de los organismos de Jalisco y Nuevo León
+quejas.dos = cndhe(2025, modulo = "proteccion", tema = "solicitudes de queja", estado = c("Jalisco", "Nuevo León"))
+
+# Agregar el nombre de cada entidad con el catálogo del tema
+catalogos = cndhe(2025, modulo = "estructura", tema = "recursos presupuestales", tabla = "catalogos")
+datos.presupuesto = merge(datos.presupuesto, catalogos$cve_ent, by = c("CVEGEO", "CVE_ENT"))
+
+# Presupuesto ejercido por cada organismo, de mayor a menor
+orden = order(datos.presupuesto$PRESUP3, decreasing = TRUE)
+datos.presupuesto[orden, c("NOM_ENT", "PRESUP3")]
+```
+
+El contenido de las tablas sigue las mismas reglas que en el CNGMD y en el CNDHF. En el CNDHE, las siglas que el INEGI escribe en lugar de un dato son frecuentes: `NSS` (el informante no cuenta con elementos para responder), `ND` (información no disponible) y, en 2017, `NS`. La función las conserva, y cerca de cuatro de cada diez columnas se devuelven como texto por esa razón. Para hacer cálculos con ellas, primero hay que decidir cómo tratar las siglas y convertir la columna a número, como en el siguiente bloque de código. En el CNDHE de 2024 no hay información del organismo de Baja California Sur: sus filas dicen `ND` o `NO DISPONIBLE` y, en las variables codificadas, traen el código `98` o `998` (información no disponible). Por eso, en esa edición hay más columnas de texto. Las coordenadas de las oficinas y de los archivos se devuelven siempre como texto, porque la manera de escribirlas cambia de una edición a otra.
+
+```{r, eval = FALSE}
+# Solicitudes remitidas por otros organismos: la sigla NSS pasa a ser NA
+datos.recepcion$REMITIDAS = suppressWarnings(as.numeric(datos.recepcion$FRECEP2))
+
+# Total de las solicitudes remitidas, sin contar a los organismos que reportan NSS
+sum(datos.recepcion$REMITIDAS, na.rm = TRUE)
+```
+
+Desde el CNDHE de 2020, algunas tablas desglosan la información por municipio, y la clave del municipio viene como en el CNDHF: en una sola columna, de cinco dígitos, de 2020 a 2022, y en la columna `MUNICVE1`, de tres dígitos, desde 2023. Las claves que terminan en `997` y en `999` no son de un municipio: reúnen los casos sin municipio especificado o identificado. Desde 2023, en las entidades con menos de 99 municipios, la segunda es casi siempre `099`.
+
+En 2020 y 2021, el INEGI también publica estas listas de municipios en varias tablas: la primera tiene hasta 25 municipios por entidad y suma los demás en la fila "Resto de los municipios", y otra desglosa esa fila. Si se apilaran las dos tablas, esos municipios se contarían dos veces. Por lo tanto, la función las une en una sola tabla, con el nombre de la primera; sustituye la fila "Resto de los municipios" por los municipios que suma, y lo avisa con un mensaje. En el siguiente bloque de código, la tabla `m2p7` reúne las tablas `m2p7` y `m2p7a` del INEGI.
+
+```{r, eval = FALSE}
+# Eventos de capacitación y difusión por municipio en 2020 (2,466 municipios)
+datos.eventos = cndhe(2020, modulo = "proteccion", tema = "capacitación y difusión", tabla = "m2p7")
+```
+
+Finalmente, los archivos del CNDHE tienen algunas particularidades. En 2017, tres tablas faltan en los datos abiertos del INEGI (`desccons`, `infoesta` y `presfunc`), y la función las lee de los microdatos de la misma edición. En 2018 y 2019, algunas letras con acento vienen dañadas, y en la tabla `m2s9p3` de 2023, la clave del municipio trae pegada la de la entidad en nueve entidades; la función corrige los dos defectos. En dos entidades, las listas de municipios vienen incompletas: 42 municipios de Chihuahua en los eventos de capacitación (2020 y 2021) y 545 de Oaxaca en los hechos violatorios (2020) dicen `NSS`, y sus cantidades están sumadas en la clave que termina en `997`. Además, una tabla puede llamarse igual en el CNDHE y en el CNDHF y corresponder a otra pregunta; antes de combinar los dos censos, conviene comparar los índices de sus temas.
 
 # Censo Nacional de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal
 

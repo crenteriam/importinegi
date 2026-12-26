@@ -352,3 +352,39 @@ reparar_acentos <- function(valores) {
   valores[candidatos] <- textos
   valores
 }
+
+# Repara una tabla completa cuyo texto, escrito en Windows-1252, se leyo como si
+# estuviera en la pagina de codigos 850 de DOS y despues se guardo en UTF-8. Asi
+# publica el INEGI, en el censo de derechos humanos estatal, el catalogo de
+# entidades de 20 de los 21 temas de 2018 y de los 20 de 2019, y seis tablas de
+# 2019 ("Michoac\u00dfn", "COORDINACI\u00cbN"; leidos el 25 de diciembre de 2026).
+#
+# reparar_acentos() no sirve aqui, porque decide palabra por palabra: en este dano
+# la e con acento queda como U con acento ("M\u00daxico"), que es una letra del espanol.
+# Como el dano es de toda la tabla, basta con encontrar en ella una letra o un signo
+# que no exista en espanol y que este dano deja en lugar de una letra con acento o de
+# una enie; entonces se deshace la conversion en todos sus textos. Un texto que ya
+# trae una letra con acento o una enie bien escritas no cambia: el dano no las
+# produce, salvo la U con acento.
+reparar_pagina850 <- function(datos) {
+  textos <- names(datos)[vapply(datos, is.character, logical(1))]
+  # Lo que queda de las letras a, i, o y enie, y O, enie, I, A, E y U mayusculas
+  ajenos <- "[\u00df\u00dd\u00be\u00b1\u00cb\u00d0\u2550\u2534\u2554\u250c]"
+  danada <- any(vapply(datos[textos], function(valores) any(grepl(ajenos, valores)), logical(1)))
+  if (!danada) {
+    return(datos)
+  }
+  buenos <- "[\u00e1\u00e9\u00ed\u00f3\u00fa\u00f1\u00c1\u00c9\u00cd\u00d3\u00d1]"
+  datos[textos] <- lapply(datos[textos], function(valores) {
+    unicos <- unique(valores)
+    unicos <- enc2utf8(unicos[!is.na(unicos) & grepl("[^ -~]", unicos, perl = TRUE) & !grepl(buenos, unicos)])
+    reparados <- vapply(unicos, function(texto) {
+      puntos <- acentos_paso(utf8ToInt(texto), "dw")
+      if (is.null(puntos)) texto else intToUtf8(puntos)
+    }, character(1), USE.NAMES = FALSE)
+    lugar <- match(valores, unicos)
+    valores[!is.na(lugar)] <- reparados[lugar[!is.na(lugar)]]
+    valores
+  })
+  datos
+}

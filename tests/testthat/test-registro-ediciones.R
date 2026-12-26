@@ -37,7 +37,7 @@ tablas_siguientes <- function() {
     archivos = rbind(
       actual$archivos, trimestre, archivos_nuevos("ccpv", 2020, 2030), archivos_nuevos("eic", 2025, 2035),
       archivos_nuevos("enigh_ns", 2024, 2026), archivos_nuevos("enut", 2024, 2029), archivos_nuevos("ce", 2024, 2029),
-      archivos_nuevos("cngmd", 2025, 2027), archivos_nuevos("cndhf", 2025, 2026)
+      archivos_nuevos("cngmd", 2025, 2027), archivos_nuevos("cndhe", 2025, 2026), archivos_nuevos("cndhf", 2025, 2026)
     ),
     poblacion_bases = agregar_filas(bases, de_la_encuesta(bases), year = 2035L),
     poblacion_tablas = agregar_filas(tablas, de_la_encuesta(tablas), year = 2035L),
@@ -82,8 +82,8 @@ test_that("cada funcion ofrece la edicion siguiente con solo agregarla al regist
   ultima <- function(proyecto, year) antes[antes$proyecto == proyecto & antes$year == year, ]
   for (caso in list(
     list("cpv_censo", 2020, 2030), list("cpv_intercensal", 2025, 2035), list("enigh_ns", 2024, 2026),
-    list("enut", 2024, 2029), list("cngmd", 2025, 2027), list("cndhf", 2025, 2026), list("sig_mg", 2025, 2027),
-    list("sig_rnc", 2024, 2027), list("sig_usyv", 2023, 2028)
+    list("enut", 2024, 2029), list("cngmd", 2025, 2027), list("cndhe", 2025, 2026), list("cndhf", 2025, 2026),
+    list("sig_mg", 2025, 2027), list("sig_rnc", 2024, 2027), list("sig_usyv", 2023, 2028)
   )) {
     vieja <- ultima(caso[[1]], caso[[2]])
     nueva <- nuevas[nuevas$proyecto == caso[[1]] & nuevas$year == caso[[3]], ]
@@ -105,6 +105,8 @@ test_that("cada funcion ofrece la edicion siguiente con solo agregarla al regist
   expect_match(primera_descarga(sig_rnc(2027, "puente"))$url, "/contenidos/rnc2027_s[.]zip$")
   expect_match(primera_descarga(sig_usyv(2028, "union"))$url, "/contenidos/usyv2028_s[.]zip$")
   expect_match(primera_descarga(sig_usyv(2030, "union"))$error, "series I a IX. Registro consultado", fixed = TRUE)
+  tema <- nuevas[nuevas$proyecto == "cndhe", ][1, ]
+  expect_match(primera_descarga(cndhe(2026, tema$modulo, tema$base, "Colima"))$url, "/programas/cndhe/2026/")
   tema <- nuevas[nuevas$proyecto == "cndhf", ][1, ]
   expect_match(primera_descarga(cndhf(2026, tema$modulo, tema$base))$url, "/programas/cndhf/2026/")
   tema <- nuevas[nuevas$proyecto == "cngmd", ][1, ]
@@ -217,9 +219,9 @@ test_that("sig_mg() sigue devolviendo la primera edicion cuando aparece otra en 
 
 versiones_de_prueba <- function(version) {
   data.frame(
-    funcion = c("cpv_censo", "enigh_ns", "enoe", "enut", "ce", "sig_mg", "sig_rnc", "sig_usyv", "cndhf"),
-    year = c(2030L, 2026L, 2026L, 2029L, 2029L, 2027L, 2027L, 2028L, 2026L),
-    detalle = c("", "", "trim4", "", "", "2027", "", "", ""),
+    funcion = c("cpv_censo", "enigh_ns", "enoe", "enut", "ce", "sig_mg", "sig_rnc", "sig_usyv", "cndhf", "cndhe"),
+    year = c(2030L, 2026L, 2026L, 2029L, 2029L, 2027L, 2027L, 2028L, 2026L, 2026L),
+    detalle = c("", "", "trim4", "", "", "2027", "", "", "", ""),
     version = version,
     stringsAsFactors = FALSE
   )
@@ -245,6 +247,7 @@ test_that("una edicion que pide una version posterior del paquete lo dice", {
   expect_identical(primera_descarga(sig_rnc(2027, "puente"))$error, esperado("2027", "sig_rnc"))
   expect_identical(primera_descarga(sig_usyv(2028, "union"))$error, esperado("2028", "sig_usyv"))
   expect_identical(primera_descarga(cndhf(2026, "estructura"))$error, esperado("2026", "cndhf"))
+  expect_identical(primera_descarga(cndhe(2026, "estructura"))$error, esperado("2026", "cndhe"))
   # Lo demas no cambia: ni los otros trimestres del año ni las otras ediciones
   expect_match(primera_descarga(enoe(2026, "trim3"))$url, "enoe_2026_trim3")
   expect_match(primera_descarga(enigh_ns(2024))$url, "enigh2024")
@@ -321,6 +324,21 @@ test_that("lo que el registro agrega para un proyecto que esta version no conoce
   expect_silent(ahora <- bases_importinegi())
   expect_identical(ahora, antes)
   expect_match(primera_descarga(cpv_censo(2020))$url, "/ccpv/2020/")
+})
+
+test_that("un registro sin un censo que esta version descarga no detiene a los demas proyectos", {
+  # Asi compara data-raw/armar.R el registro anterior con el que agrega un censo.
+  # Las funciones no llegan a usar uno asi: registro_es_anterior() lo descarta
+  antes <- bases_importinegi()
+  actual <- registro_paquete()
+  local_registro(
+    archivos = actual$archivos[actual$archivos$proyecto != "cndhe", ],
+    gobierno_modulos = actual$gobierno_modulos[actual$gobierno_modulos$programa != "cndhe", ]
+  )
+  expect_identical(nrow(gobierno_modulos("cndhe")), 0L)
+  ahora <- bases_importinegi()
+  expect_identical(ahora, antes[antes$proyecto != "cndhe", ], ignore_attr = TRUE)
+  expect_error(gobierno_modulos("cnxyz"), "No se reconoce el censo de gobierno")
 })
 
 test_that("una base que el registro agrega a un proyecto conocido se puede descargar", {
