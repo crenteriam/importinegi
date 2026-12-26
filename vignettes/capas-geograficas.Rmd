@@ -1,8 +1,8 @@
 ---
-title: "Mapas de México en R: Marco Geoestadístico, Red Nacional de Caminos y Uso del Suelo y Vegetación del INEGI"
+title: "Mapas de México en R: Marco Geoestadístico, colonias, Red Nacional de Caminos y Uso del Suelo y Vegetación del INEGI"
 description: >-
   Cómo descargar en R, con importinegi, las capas geográficas del INEGI para
-  hacer mapas de México: entidades, municipios, AGEB, manzanas, caminos y
+  hacer mapas de México: municipios, colonias, AGEB, manzanas, caminos y
   vegetación.
 author: "Cesar Renteria"
 date: "`r Sys.Date()`"
@@ -11,7 +11,7 @@ output:
     fig_caption: yes
 vignette: >
   %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteIndexEntry{Mapas de México en R: Marco Geoestadístico, Red Nacional de Caminos y Uso del Suelo y Vegetación del INEGI}
+  %\VignetteIndexEntry{Mapas de México en R: Marco Geoestadístico, colonias, Red Nacional de Caminos y Uso del Suelo y Vegetación del INEGI}
   %\VignetteEncoding{UTF-8}
 ---
 
@@ -22,7 +22,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las capas geográficas del INEGI para hacer mapas de México: las del Marco Geoestadístico, con la función `sig_mg()`; las de la Red Nacional de Caminos, con la función `sig_rnc()`, y las de la Carta de Uso del Suelo y Vegetación, con la función `sig_usyv()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las capas geográficas del INEGI para hacer mapas de México: las del Marco Geoestadístico, con la función `sig_mg()`; la de la Delimitación de Colonias y otros Asentamientos Humanos, con la función `sig_dcah()`; las de la Red Nacional de Caminos, con la función `sig_rnc()`, y las de la Carta de Uso del Suelo y Vegetación, con la función `sig_usyv()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
 
 # Marco Geoestadístico
 
@@ -48,6 +48,41 @@ De diciembre de 2017 en adelante, el parámetro `capa` acepta también el códig
 Casi todas las capas usan la proyección cartográfica Cónica Conforme de Lambert con los mismos parámetros: meridiano central a 102 grados oeste, latitud de origen a 12 grados norte, paralelos estándar a 17.5 y 29.5 grados norte, falso este de 2,500,000 metros, falso norte de 0 y elipsoide GRS80. Las coordenadas están en metros. El datum es ITRF92 de 1995 a 2013 e ITRF2008 de 2016 en adelante; las excepciones se describen en la documentación de la función.
 
 De diciembre de 2017 en adelante, el INEGI publica un archivo por edición, capa y entidad, y otro con todo el país; la función descarga solo el que se pide. De 1995 a junio de 2017, cada edición es un solo archivo con todo el país y todas sus capas, de 35 a 202 MB, que la función descarga completo. Las ediciones de febrero y junio de 2018, la del Censo Agropecuario 2022 y la de 2026 pesan de 2.4 a 2.9 GB y se publican por entidad: la función descarga solo la parte de la entidad indicada, de 27 a 203 MB, y con `estado = "nacional"` descarga y combina las partes de las 32 entidades, salvo en las cuatro capas de las ediciones del Censo Agropecuario 2022 y de 2026 que el INEGI publica también para todo el país (`entidades`, `municipios`, `localidades_amanzanadas` y `localidades_rurales`). Los archivos de las ediciones de 1995 a junio de 2017 y las partes por entidad de esas cuatro ediciones se conservan en una carpeta temporal durante la sesión de R: pedir otra capa de la misma edición, o de la misma entidad, no repite la descarga.
+
+# Delimitación de Colonias y otros Asentamientos Humanos
+
+La función `sig_dcah()` descarga los polígonos de la Delimitación de Colonias y otros Asentamientos Humanos (DCAH) desde 2023. La DCAH reúne los límites, los nombres y los tipos de las colonias, fraccionamientos, barrios, pueblos, ejidos y otros asentamientos del país. Los municipios los entregan o los validan, y el INEGI los integra cada año sobre la cartografía del Marco Geoestadístico. Esta función utiliza el paquete `sf`, que se instala aparte. Las ediciones se consultan con `bases_importinegi("sig_dcah")`.
+
+La sintaxis de la función tiene dos parámetros, de los cuales uno es indispensable: el año de la edición, en formato numérico. El segundo parámetro, `estado`, limita la capa a una o varias entidades federativas. Si no se especifica, la función descarga la capa de todo el país. Cada edición tiene una sola capa, por lo que no es necesario especificarla.
+
+La delimitación no cubre todo el país. De 2023 a 2026 pasó de 68,071 asentamientos en 1,047 municipios a 85,485 en 1,278, de los 2,478 municipios que tiene el país. La cobertura es desigual: catorce entidades tienen datos de todos sus municipios, mientras que en el Estado de México hay datos de 17 de los 125 y en Veracruz, de 12 de los 212. Al terminar la descarga, la función indica en un mensaje cuántos asentamientos y cuántos municipios trae la capa.
+
+El resultado es un objeto espacial de la clase `sf`, con una fila por asentamiento. La función conserva las columnas con las que el INEGI publica la capa y devuelve sus nombres en mayúsculas; la columna con la geometría se llama `GEOMETRY`. La clave del asentamiento (`CVEGEO`) une las claves de la entidad, el municipio, la localidad y el asentamiento (`CVE_ENT`, `CVE_MUN`, `CVE_LOC` y `CVE_ASEN`). Las demás columnas son el nombre (`NOM_ASEN`), el tipo (`TIPO`), el código postal (`CP`), la fecha de actualización (`FECHA_ACT`) y la institución municipal que dio el visto bueno (`INSTITUCIO`). El INEGI escribe `00000` en el código postal de los asentamientos de los que no tiene el dato (28 de cada 100 en la edición de 2026). La función conserva ese valor, por lo que conviene descartarlo antes de contar los códigos o de unir la capa con otra tabla.
+
+Cada edición reúne los asentamientos que se han delimitado hasta ese año, y no solamente los nuevos. La clave de un asentamiento casi siempre se conserva de una edición a otra: de las 67,024 claves de 2023 que siguen en 2026, 92 señalan otro lugar. En cambio, los nombres, los tipos y los límites se corrigen entre ediciones, y la función no los equipara. En la edición de 2026, nueve asentamientos tienen una clave `CVEGEO` que no coincide con las otras cuatro; la función los devuelve como los publica el INEGI y lo avisa con un mensaje.
+
+La proyección cartográfica es la misma del Marco Geoestadístico desde 2016: la Cónica Conforme de Lambert, con datum ITRF2008. Sin embargo, el INEGI la declara con otros nombres en la edición de 2025 y en algunas capas del Marco Geoestadístico, y `sf` las trata como distintas. Para combinar dos ediciones, o una edición con una capa de `sig_mg()`, primero hay que transformar una de las dos con `sf::st_transform()`, que en este caso no cambia las coordenadas. La función descarga solamente los archivos de la capa, que pesa unos 40 MB para todo el país y menos de 5 MB por entidad.
+
+En el siguiente bloque de código se descargan los asentamientos de Jalisco y se dibujan los de Guadalajara. Después, se agrega el nombre del municipio, que la capa no trae, y se identifica el asentamiento en el que se encuentra un punto.
+
+```{r, eval = FALSE}
+# Obtener los asentamientos de Jalisco de la edición de 2026
+mapa.jalisco = sig_dcah(year = 2026, estado = "Jalisco")
+
+# Dibujar los de Guadalajara, que se eligen con la clave del municipio
+mapa.guadalajara = mapa.jalisco[mapa.jalisco$CVE_MUN == "039", ]
+plot(sf::st_geometry(mapa.guadalajara))
+
+# Agregar el nombre del municipio, que se toma del MGN de 2025
+municipios = sig_mg(year = 2025, capa = "municipios", estado = "Jalisco")
+municipios = sf::st_drop_geometry(municipios)
+mapa.jalisco = merge(mapa.jalisco, municipios[, c("CVE_ENT", "CVE_MUN", "NOMGEO")])
+
+# Identificar el asentamiento de un punto, dado en longitud y latitud
+punto = sf::st_sfc(sf::st_point(c(-103.347, 20.677)), crs = 4326)
+punto = sf::st_transform(punto, sf::st_crs(mapa.guadalajara))
+mapa.guadalajara[punto, ]
+```
 
 # Red Nacional de Caminos
 

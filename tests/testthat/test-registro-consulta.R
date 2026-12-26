@@ -9,6 +9,7 @@ test_that("la copia del paquete trae todas las tablas, con sus tipos", {
   registro <- registro_paquete()
   expect_setequal(names(registro), c(
     "archivos", "poblacion_bases", "poblacion_tablas", "enigh_tablas", "enut_bases", "enut_tablas", "ce_ediciones",
+    "dcah_productos", "dcah_archivos",
     "mg_ediciones", "mg_productos", "mg_capas", "rnc_productos", "rnc_capas", "usyv_productos", "usyv_capas",
     "gobierno_modulos", "patrones", "versiones"
   ))
@@ -42,7 +43,8 @@ test_that("las tablas del registro concuerdan entre si", {
   expect_true(all(mg$omision[!mg$year %in% mg$year[duplicated(mg$year)]] == "si"))
   expect_setequal(unique(registro$rnc_capas$year), registro$rnc_productos$edicion)
   expect_setequal(unique(registro$usyv_capas$year), registro$usyv_productos$year)
-  for (nombre in c("mg_productos", "rnc_productos", "usyv_productos")) {
+  expect_setequal(unique(registro$dcah_archivos$year), registro$dcah_productos$year)
+  for (nombre in c("dcah_archivos", "mg_productos", "rnc_productos", "usyv_productos")) {
     expect_true(all(startsWith(registro[[nombre]]$ruta, "/")), info = nombre)
   }
   # Cada censo economico tiene una sola edicion por omision

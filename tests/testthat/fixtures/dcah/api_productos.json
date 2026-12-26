@@ -1,0 +1,76 @@
+{
+  "success": true,
+  "list": {
+    "columnas": [],
+    "mapas": [
+      {
+        "key": "794551207598",
+        "titulo": "Delimitación de colonias y otros asentamientos humanos 2026",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2026,
+        "escala": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 411,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/delimitaciones/794551207598_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "794551163078",
+        "titulo": "Delimitación de colonias y otros asentamientos humanos 2025",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2025,
+        "escala": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 530,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/delimitaciones/794551163078_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "794551132180",
+        "titulo": "Delimitación de colonias y otros asentamientos humanos 2024",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2024,
+        "escala": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 68.2,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/delimitaciones/794551132180_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "794551104538",
+        "titulo": "Delimitación de colonias y otros asentamientos humanos 2023",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2024,
+        "escala": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 59.2,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/delimitaciones/794551104538_s.zip"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 # Arma el registro que consulta el paquete con las tablas de data-raw.
 #
 # Uso, desde la carpeta raiz del paquete, despues de cambiar cualquiera de los
-# CSV (a mano o con registro.R, marcogeo.R, rnc.R o usyv.R):
+# CSV (a mano o con registro.R, dcah.R, marcogeo.R, rnc.R o usyv.R):
 #
 #   Rscript data-raw/armar.R
 #   Rscript data-raw/armar.R --permitir-cambios
@@ -34,6 +34,8 @@
 # Las tablas:
 #
 #   archivos          registro_inegi.csv, que genera registro.R.
+#   dcah_productos, dcah_archivos
+#                     dcah_productos.csv y dcah_archivos.csv (dcah.R).
 #   mg_productos, mg_capas
 #                     marcogeo_productos.csv y marcogeo_capas.csv (marcogeo.R).
 #   rnc_productos, rnc_capas
@@ -81,6 +83,7 @@ origen <- c(
   enigh_tablas = "enigh_tablas",
   enut_bases = "enut_bases", enut_tablas = "enut_tablas",
   ce_ediciones = "ce_ediciones",
+  dcah_productos = "dcah_productos", dcah_archivos = "dcah_archivos",
   mg_ediciones = "marcogeo_ediciones", mg_productos = "marcogeo_productos", mg_capas = "marcogeo_capas",
   rnc_productos = "rnc_productos", rnc_capas = "rnc_capas",
   usyv_productos = "usyv_productos", usyv_capas = "usyv_capas",
@@ -129,7 +132,7 @@ for (nombre in names(claves)) {
 }
 
 # Un producto sin direccion es una fila que se anoto a mano y falta completar
-for (nombre in c("mg_productos", "rnc_productos", "usyv_productos")) {
+for (nombre in c("dcah_archivos", "mg_productos", "rnc_productos", "usyv_productos")) {
   if (!all(startsWith(tablas[[nombre]]$ruta, "/"))) {
     terminar("data-raw/", origen[[nombre]], ".csv tiene un producto sin direccion: corre antes el script que lo genera.")
   }
@@ -163,8 +166,9 @@ forma <- function(registro) {
   unlist(lapply(names(registro), function(nombre) c(nombre, paste0(nombre, "$", names(registro[[nombre]])))))
 }
 
-# El registro anterior. Una tabla o una columna que todavia no tenia se completa
-# para que se pueda comparar; el atributo "forma" dice las que tenia.
+# El registro anterior. Una tabla que todavia no tenia queda sin filas, y una
+# columna, vacia, para que se pueda comparar; el atributo "forma" dice las que
+# tenia.
 leer_anterior <- function() {
   crudo <- tryCatch(jsonlite::fromJSON(archivo_json), error = function(e) NULL)
   modelo <- lapply(crudo$tablas, function(tabla) stats::setNames(as.list(tabla$columnas), tabla$columnas))
@@ -174,7 +178,7 @@ leer_anterior <- function() {
   }
   for (nombre in names(tablas)) {
     if (is.null(registro[[nombre]])) {
-      registro[[nombre]] <- interna("registro_tipificar")(tablas[[nombre]])
+      registro[[nombre]] <- interna("registro_tipificar")(tablas[[nombre]])[0, ]
     }
     registro[[nombre]][setdiff(names(tablas[[nombre]]), names(registro[[nombre]]))] <- ""
   }
@@ -242,9 +246,14 @@ ofrece <- function(registro) {
       c(paste("tabla de", claves), paste("edicion de ce", ce$year), paste("edicion de sig_mg", mg$year))
     ),
     urls = stats::setNames(
-      c(archivos$url, registro$mg_productos$ruta, registro$rnc_productos$ruta, registro$usyv_productos$ruta),
+      c(
+        archivos$url, registro$dcah_archivos$ruta, registro$mg_productos$ruta, registro$rnc_productos$ruta,
+        registro$usyv_productos$ruta
+      ),
       c(
         paste(archivos$proyecto, archivos$edicion, archivos$id_archivo, archivos$titulo, archivos$formato),
+        # recycle0: el registro anterior puede no tener todavia esta tabla
+        paste("sig_dcah", registro$dcah_archivos$year, registro$dcah_archivos$entidad, recycle0 = TRUE),
         paste("sig_mg", registro$mg_productos$clave), paste("sig_rnc", registro$rnc_productos$clave),
         paste("sig_usyv", registro$usyv_productos$clave)
       )

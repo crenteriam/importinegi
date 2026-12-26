@@ -31,6 +31,7 @@ tablas_siguientes <- function() {
   bases <- agregar_filas(bases, del_censo(bases), year = 2030L)
   bases$ilegible[bases$year == 2030] <- gsub("2020", "2030", bases$ilegible[bases$year == 2030], fixed = TRUE)
   tablas <- agregar_filas(tablas, del_censo(tablas), year = 2030L)
+  dcah <- actual$dcah_archivos
   mg <- actual$mg_productos
   rnc <- actual$rnc_productos
   list(
@@ -48,6 +49,13 @@ tablas_siguientes <- function() {
     enut_tablas = agregar_filas(actual$enut_tablas, actual$enut_tablas$year == 2024, year = 2029L),
     ce_ediciones = agregar_filas(
       actual$ce_ediciones, actual$ce_ediciones$edicion == 2024, edicion = 2029L, scian = 2028L, omision = "2029"
+    ),
+    dcah_productos = agregar_filas(
+      actual$dcah_productos, actual$dcah_productos$year == 2026, year = 2027L, clave = "dcah2027", titulo = "DCAH 2027"
+    ),
+    dcah_archivos = agregar_filas(
+      dcah, dcah$year == 2026, year = 2027L,
+      ruta = sub("794551207598", "dcah2027", dcah$ruta[dcah$year == 2026], fixed = TRUE)
     ),
     mg_ediciones = agregar_filas(
       actual$mg_ediciones, actual$mg_ediciones$year == 2025, year = 2027L, etiqueta = "2027", clave = "mg2027"
@@ -83,7 +91,7 @@ test_that("cada funcion ofrece la edicion siguiente con solo agregarla al regist
   for (caso in list(
     list("cpv_censo", 2020, 2030), list("cpv_intercensal", 2025, 2035), list("enigh_ns", 2024, 2026),
     list("enut", 2024, 2029), list("cngmd", 2025, 2027), list("cndhe", 2025, 2026), list("cndhf", 2025, 2026),
-    list("sig_mg", 2025, 2027), list("sig_rnc", 2024, 2027), list("sig_usyv", 2023, 2028)
+    list("sig_dcah", 2026, 2027), list("sig_mg", 2025, 2027), list("sig_rnc", 2024, 2027), list("sig_usyv", 2023, 2028)
   )) {
     vieja <- ultima(caso[[1]], caso[[2]])
     nueva <- nuevas[nuevas$proyecto == caso[[1]] & nuevas$year == caso[[3]], ]
@@ -101,6 +109,8 @@ test_that("cada funcion ofrece la edicion siguiente con solo agregarla al regist
   expect_match(trimestre$url, "/enoe_2026_trim4_dbf[.]zip$")
   expect_no_match(paste(trimestre$mensajes, collapse = " "), "posterior al registro")
   expect_match(primera_descarga(ce(2029, estado = "Colima"))$url, "/ce/2029/.*_ce_col_2029_csv[.]zip$")
+  expect_match(primera_descarga(sig_dcah(2027))$url, "/delimitaciones/dcah2027/00_integrado[.]zip$")
+  expect_match(primera_descarga(sig_dcah(2027, "Colima"))$url, "/delimitaciones/dcah2027/06_colima[.]zip$")
   expect_match(primera_descarga(sig_mg(2027, "municipios"))$url, "/MGN2027/2027_1_00_MUN[.]zip$")
   expect_match(primera_descarga(sig_rnc(2027, "puente"))$url, "/contenidos/rnc2027_s[.]zip$")
   expect_match(primera_descarga(sig_usyv(2028, "union"))$url, "/contenidos/usyv2028_s[.]zip$")
@@ -153,7 +163,8 @@ test_that("agregar ediciones no cambia lo que ya se podia descargar", {
   llamadas <- expression(
     cpv_censo(2020), cpv_intercensal(2025), enigh_ns(2024), enoe(2026, "trim3"), enut(2024),
     enut(2019, "indigena", tabla = "sdem"), ce(2024), ce(2019, "Colima"), ce(2014, scian = 2018),
-    sig_mg(2025, "municipios"), sig_mg(2024, "manzanas"), sig_rnc(2024, "puente"), sig_usyv(2014, "vegetacion"),
+    sig_dcah(2024), sig_dcah(2026, "Colima"), sig_mg(2025, "municipios"), sig_mg(2024, "manzanas"),
+    sig_rnc(2024, "puente"), sig_usyv(2014, "vegetacion"),
     cndhf(2025, "estructura", "indice")
   )
   probar <- function() lapply(llamadas, function(llamada) eval(bquote(primera_descarga(.(llamada)))))
@@ -219,9 +230,11 @@ test_that("sig_mg() sigue devolviendo la primera edicion cuando aparece otra en 
 
 versiones_de_prueba <- function(version) {
   data.frame(
-    funcion = c("cpv_censo", "enigh_ns", "enoe", "enut", "ce", "sig_mg", "sig_rnc", "sig_usyv", "cndhf", "cndhe"),
-    year = c(2030L, 2026L, 2026L, 2029L, 2029L, 2027L, 2027L, 2028L, 2026L, 2026L),
-    detalle = c("", "", "trim4", "", "", "2027", "", "", "", ""),
+    funcion = c(
+      "cpv_censo", "enigh_ns", "enoe", "enut", "ce", "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv", "cndhf", "cndhe"
+    ),
+    year = c(2030L, 2026L, 2026L, 2029L, 2029L, 2027L, 2027L, 2027L, 2028L, 2026L, 2026L),
+    detalle = c("", "", "trim4", "", "", "", "2027", "", "", "", ""),
     version = version,
     stringsAsFactors = FALSE
   )
@@ -243,6 +256,7 @@ test_that("una edicion que pide una version posterior del paquete lo dice", {
   expect_identical(primera_descarga(enoe(2026, "trim4"))$error, esperado("2026 (trim4)", "enoe"))
   expect_identical(primera_descarga(enut(2029))$error, esperado("2029", "enut"))
   expect_identical(primera_descarga(ce(2029))$error, esperado("2029", "ce"))
+  expect_identical(primera_descarga(sig_dcah(2027))$error, esperado("2027", "sig_dcah"))
   expect_identical(primera_descarga(sig_mg(2027, "municipios"))$error, esperado("2027", "sig_mg"))
   expect_identical(primera_descarga(sig_rnc(2027, "puente"))$error, esperado("2027", "sig_rnc"))
   expect_identical(primera_descarga(sig_usyv(2028, "union"))$error, esperado("2028", "sig_usyv"))
@@ -317,6 +331,7 @@ test_that("lo que el registro agrega para un proyecto que esta version no conoce
     archivos = ajena("archivos", "proyecto"), poblacion_bases = ajena("poblacion_bases", "programa"),
     poblacion_tablas = ajena("poblacion_tablas", "programa"), enigh_tablas = ajena("enigh_tablas", "programa"),
     gobierno_modulos = ajena("gobierno_modulos", "programa"), patrones = ajena("patrones", "clave"),
+    dcah_archivos = agregar_filas(actual$dcah_archivos, 1, entidad = "99"),
     mg_capas = capa_nueva("mg_capas", 2025), rnc_capas = capa_nueva("rnc_capas", 2024),
     usyv_capas = capa_nueva("usyv_capas", 2014),
     versiones = data.frame(funcion = "proyecto_nuevo", year = 2027L, detalle = "", version = "99.1.0")

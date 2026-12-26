@@ -476,6 +476,9 @@ servidor_prueba <- function(entorno = parent.frame()) {
   # por capa ("capa_" mas el nombre del archivo). Los productos de la Red
   # Nacional de Caminos (carpeta "caminos" del sitio) salen de fixtures/rnc, y
   # los de Uso del Suelo y Vegetacion ("tematicas/uso_suelo"), de fixtures/usyv.
+  # Los de la Delimitacion de Colonias ("delimitaciones") salen de fixtures/dcah,
+  # con las mismas carpetas del sitio: los de cada entidad se llaman igual en
+  # todas las ediciones.
   # Como el servidor del INEGI, atiende las solicitudes parciales (cabecera
   # Range) con el codigo 206 y la cabecera Content-Range, y responde con una
   # pagina HTML y el codigo 200 cuando el archivo no existe. Lleva la cuenta
@@ -526,6 +529,9 @@ servidor_prueba <- function(entorno = parent.frame()) {
   app$get(
     webfakes::new_regexp("^/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/"),
     function(req, res) {
+      if (grepl("/geografia/delimitaciones/", req$path, fixed = TRUE)) {
+        return(req$app$locals$enviar_sig(req, res, sub("^.*/delimitaciones/", "", req$path), "dcah"))
+      }
       carpeta <- if (grepl("/geografia/caminos/", req$path, fixed = TRUE)) {
         "rnc"
       } else if (grepl("/geografia/tematicas/uso_suelo/", req$path, fixed = TRUE)) {
@@ -547,8 +553,9 @@ servidor_prueba <- function(entorno = parent.frame()) {
   })
   # Servicio de productos del INEGI: responde con la muestra a la consulta de
   # la coleccion del Marco Geoestadistico y a las de los programas de la Red
-  # Nacional de Caminos y de Uso del Suelo y Vegetacion y, a cualquier otra,
-  # como el servicio real cuando faltan parametros. El servicio distingue los
+  # Nacional de Caminos, de la Delimitacion de Colonias y de Uso del Suelo y
+  # Vegetacion y, a cualquier otra, como el servicio real cuando faltan
+  # parametros. El servicio distingue los
   # campos nulos de los vacios: las consultas por programa llevan `tema` nulo.
   # Los productos de Uso del Suelo y Vegetacion se entregan por paginas, como
   # los pide la consulta (`pag`, desde 0, y `tam`).
@@ -558,6 +565,8 @@ servidor_prueba <- function(entorno = parent.frame()) {
       res$send_file(file.path("sig", "api_productos.json"), root = req$app$locals$carpeta)
     } else if (identical(consulta$prog, "3221") && "tema" %in% names(consulta) && is.null(consulta$tema)) {
       res$send_file(file.path("rnc", "api_productos.json"), root = req$app$locals$carpeta)
+    } else if (identical(consulta$prog, "3374") && "tema" %in% names(consulta) && is.null(consulta$tema)) {
+      res$send_file(file.path("dcah", "api_productos.json"), root = req$app$locals$carpeta)
     } else if (identical(consulta$prog, "3220") && "tema" %in% names(consulta) && is.null(consulta$tema)) {
       respuesta <- jsonlite::fromJSON(
         file.path(req$app$locals$carpeta, "usyv", "api_productos.json"), simplifyVector = FALSE
@@ -571,6 +580,17 @@ servidor_prueba <- function(entorno = parent.frame()) {
     } else {
       res$set_type("application/json")
       res$send("{\"success\":false,\"error\":true,\"message\":\"Par\u00e1metros de consulta nulos.\"}")
+    }
+  })
+  # Ficha de un producto: hay muestras de las ediciones de la Delimitacion de
+  # Colonias
+  app$get("/app/api/productos/interna_v2/ficha/datos", function(req, res) {
+    ficha <- file.path("dcah", paste0("api_ficha_", req$query$upc, ".json"))
+    if (file.exists(file.path(req$app$locals$carpeta, ficha))) {
+      res$send_file(ficha, root = req$app$locals$carpeta)
+    } else {
+      res$set_type("application/json")
+      res$send("{\"success\":false,\"info\":null}")
     }
   })
   app$get("/sig/descargas", function(req, res) {
@@ -714,6 +734,28 @@ usyv_local <- function(entorno = parent.frame()) {
     importinegi.cache = FALSE,
     .local_envir = entorno
   )
+  servidor
+}
+
+# Servidor local con las muestras de la Delimitacion de Colonias. Empieza y termina
+# sin las descargas que sig_dcah() conserva durante la sesion y sin lo que guarda en
+# la memoria. `cola`, como en ce_local().
+dcah_local <- function(entorno = parent.frame(), cola = 1500) {
+  testthat::skip_if_not_installed("sf")
+  limpiar <- function() {
+    unlink(file.path(tempdir(), "importinegi", "dcah"), recursive = TRUE)
+    memoria_borrar()
+  }
+  limpiar()
+  withr::defer(limpiar(), envir = entorno)
+  servidor <- servidor_prueba(entorno)
+  withr::local_options(
+    importinegi.base = sub("/$", "", servidor$url("/")),
+    importinegi.espera = 0,
+    importinegi.cache = FALSE,
+    .local_envir = entorno
+  )
+  testthat::local_mocked_bindings(zip_tamano_cola = function() cola, .package = "importinegi", .env = entorno)
   servidor
 }
 

@@ -158,7 +158,12 @@ test_that("sig_caminos_descarga() y sig_caminos_extrae() ya no se exportan y sig
 
 test_that("las funciones de informacion georreferenciada se llaman sig_ y las siglas del proyecto", {
   exportadas <- getNamespaceExports("importinegi")
-  expect_identical(sort(grep("^sig_", exportadas, value = TRUE)), c("sig_mg", "sig_rnc", "sig_usyv"))
+  expect_identical(sort(grep("^sig_", exportadas, value = TRUE)), c("sig_dcah", "sig_mg", "sig_rnc", "sig_usyv"))
+})
+
+test_that("sig_dcah() no tiene `capa`, y `estado` es opcional", {
+  # Cada edicion es una sola capa (decision del autor, 25-dic-2026)
+  expect_identical(formals(sig_dcah), as.pairlist(alist(year = , estado = NULL)))
 })
 
 test_that("sig_usyv() tiene los argumentos de sig_rnc(), los dos obligatorios", {
