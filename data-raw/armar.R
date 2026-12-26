@@ -49,6 +49,11 @@
 #   direcciones.csv   Lugares donde se publica el registro. El paquete usa los de
 #                     su copia y los del ultimo registro que consulto: un
 #                     respaldo nuevo se agrega aqui.
+#
+# Se pueden agregar tablas y columnas, pero no quitar: las versiones instaladas
+# del paquete rechazan un registro al que le falta algo de lo que usan, y se
+# quedarian con su ultima copia. El script se detiene si desaparece una. Si
+# hiciera falta otra forma, se publica en registro/v2 y la v1 se conserva.
 
 if (!file.exists("DESCRIPTION") || !file.exists("data-raw/registro_inegi.csv")) {
   stop("Ejecuta este script desde la carpeta raiz del paquete importinegi.")
@@ -151,8 +156,13 @@ escribir <- function(fecha, archivo) {
   writeBin(charToRaw(enc2utf8(texto)), conexion)
 }
 
+# Nombres de las tablas de un registro y de sus columnas (tabla$columna).
+forma <- function(registro) {
+  unlist(lapply(names(registro), function(nombre) c(nombre, paste0(nombre, "$", names(registro[[nombre]])))))
+}
+
 # El registro anterior. Una tabla o una columna que todavia no tenia se completa
-# para que se pueda comparar.
+# para que se pueda comparar; el atributo "forma" dice las que tenia.
 leer_anterior <- function() {
   crudo <- tryCatch(jsonlite::fromJSON(archivo_json), error = function(e) NULL)
   modelo <- lapply(crudo$tablas, function(tabla) stats::setNames(as.list(tabla$columnas), tabla$columnas))
@@ -166,11 +176,20 @@ leer_anterior <- function() {
     }
     registro[[nombre]][setdiff(names(tablas[[nombre]]), names(registro[[nombre]]))] <- ""
   }
+  attr(registro, "forma") <- forma(modelo)
   registro
 }
 anterior <- if (file.exists(archivo_json)) leer_anterior()
 fecha <- as.character(Sys.Date())
 if (!is.null(anterior)) {
+  perdidas <- setdiff(attr(anterior, "forma"), forma(tablas))
+  if (length(perdidas) > 0) {
+    terminar(
+      "Al registro nuevo le faltan tablas o columnas que tenia el anterior: ", paste(perdidas, collapse = ", "),
+      ". Las versiones instaladas del paquete lo rechazarian y se quedarian con su ultima copia: regresa las tablas ",
+      "o las columnas."
+    )
+  }
   # No retrocede, aunque el anterior se haya armado donde ya era el dia siguiente
   # (las tareas de GitHub usan la hora UTC)
   fecha <- max(fecha, attr(anterior, "generado"))

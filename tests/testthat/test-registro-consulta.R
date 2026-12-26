@@ -106,6 +106,22 @@ test_that("registro_leer() ignora lo que esta version no conoce", {
   expect_identical(registro_leer(escribir_registro(mas)), registro)
 })
 
+test_that("una rama que agrega tablas o columnas reconoce el registro ya publicado", {
+  # Lo usa la prueba en vivo: lo nuevo se publica cuando la rama llega a master
+  publicado <- escribir_registro(registro_chico("2027-02-01"))
+  comun <- registro_en_comun(publicado)
+  expect_identical(attr(comun, "faltan"), character())
+  expect_identical(registro_leer(publicado, modelo = comun), registro_leer(publicado))
+
+  rama <- registro_paquete()
+  rama$ce_ediciones$columna_nueva <- "x"
+  rama$tabla_nueva <- data.frame(year = 2027L, ruta = "/nueva")
+  expect_null(registro_leer(publicado, modelo = rama))
+  comun <- registro_en_comun(publicado, modelo = rama)
+  expect_identical(attr(comun, "faltan"), c("ce_ediciones$columna_nueva", "tabla_nueva"))
+  expect_identical(registro_leer(publicado, modelo = comun), registro_leer(publicado))
+})
+
 test_that("registro_leer() rechaza lo que no es un registro completo", {
   registro <- registro_chico("2027-02-01")
   expect_false(is.null(registro_leer(escribir_registro(registro))))
