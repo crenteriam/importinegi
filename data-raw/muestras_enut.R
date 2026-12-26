@@ -33,6 +33,15 @@
 #                         tabla. Una persona no especifico el tiempo que dedico
 #                         a dormir (99).
 #
+# Otras tres son las mismas, con algo que falta, para probar lo que dice la
+# funcion si el INEGI cambia sus archivos. Se guardan aqui, y no se arman en la
+# prueba, porque utils::zip() necesita el programa externo zip (H-36):
+#
+#   enut_2002_sin_trabajo.zip  Sin el zip interno del modulo.
+#   enut_2019_incompleto.zip   Sin la carpeta de la base indigena y con otro
+#                              nombre en la columna CVE_ENT de las viviendas.
+#   enut_2024_sin_modulo.zip   Sin el archivo del modulo.
+#
 # En todas hay tres viviendas (dos de la Ciudad de Mexico y una de Jalisco),
 # cuatro hogares, ocho residentes y seis personas de 12 años o mas. En 2002 no
 # hay tabla de viviendas y el modulo tiene una fila por residente. Las bases de
@@ -99,6 +108,12 @@ escribir_csv <- function(datos, sueltas = character(), marca = FALSE) {
   archivo
 }
 
+# Quita un archivo de los que van en un zip.
+sin <- function(archivos, nombre) {
+  stopifnot(nombre %in% names(archivos))
+  archivos[names(archivos) != nombre]
+}
+
 # Viviendas, hogares y residentes ---------------------------------------------
 
 # Cada residente: vivienda, hogar, renglon, parentesco, sexo y edad.
@@ -150,17 +165,17 @@ noresidentes <- tabla(
 )
 enies <- c(TAMANO_LOC = "TAMA\u00d1O_LOC", TAMANO = "TAMA\u00d1O")
 documento <- list("documento.pdf" = "%PDF-1.4 (muestra)")
-escribir_zip(
-  "enut_2002_dbf.zip", tablas = list(), otros = list("cuest_enut02.pdf" = "%PDF-1.4 (muestra)"),
-  binarios = c(
-    "descripcion_02.zip" = zip_interno("descripcion_02.zip", list(), otros = documento),
-    "clasificacion_02.zip" = zip_interno("clasificacion_02.zip", list(), otros = documento),
-    "hogares_02.zip" = zip_interno("hogares_02.zip", list(), binarios = c("hogares.dbf" = escribir_dbf(hogares, enies))),
-    "poblacion_02.zip" = zip_interno("poblacion_02.zip", list("poblacion.dbf" = sdem)),
-    "residentes_02.zip" = zip_interno("residentes_02.zip", list("no_residentes.dbf" = noresidentes)),
-    "trabajo_02.zip" = zip_interno("trabajo_02.zip", list("trabajo.dbf" = modulo))
-  )
+cuestionario <- list("cuest_enut02.pdf" = "%PDF-1.4 (muestra)")
+archivos_2002 <- c(
+  "descripcion_02.zip" = zip_interno("descripcion_02.zip", list(), otros = documento),
+  "clasificacion_02.zip" = zip_interno("clasificacion_02.zip", list(), otros = documento),
+  "hogares_02.zip" = zip_interno("hogares_02.zip", list(), binarios = c("hogares.dbf" = escribir_dbf(hogares, enies))),
+  "poblacion_02.zip" = zip_interno("poblacion_02.zip", list("poblacion.dbf" = sdem)),
+  "residentes_02.zip" = zip_interno("residentes_02.zip", list("no_residentes.dbf" = noresidentes)),
+  "trabajo_02.zip" = zip_interno("trabajo_02.zip", list("trabajo.dbf" = modulo))
 )
+escribir_zip("enut_2002_dbf.zip", tablas = list(), otros = cuestionario, binarios = archivos_2002)
+escribir_zip("enut_2002_sin_trabajo.zip", tablas = list(), otros = cuestionario, binarios = sin(archivos_2002, "trabajo_02.zip"))
 
 # 2009 y 2014 -----------------------------------------------------------------
 
@@ -287,20 +302,24 @@ tablas_2019 <- function(personas, general) {
 }
 general19 <- tablas_2019(residentes, general = TRUE)
 indigena19 <- tablas_2019(indigenas, general = FALSE)
-escribir_zip(
-  "enut_2019_bd_csv.zip", tablas = list(), otros = list("enut_2019/nota_bd_enut_2019.txt" = nota("FAC_VIV, FAC_HOG y FAC_PER")),
-  binarios = c(
-    # Los factores van con comillas o sin ellas, como en los archivos del INEGI
-    "enut_2019/THOGAR.csv" = escribir_csv(general19$THOGAR, "FAC_HOG"),
-    "enut_2019/TMODULO.csv" = escribir_csv(general19$TMODULO, "FAC_PER"),
-    "enut_2019/TSDEM.csv" = escribir_csv(general19$TSDEM, "FAC_PER"),
-    "enut_2019/TVIVIENDA.csv" = escribir_csv(general19$TVIVIENDA),
-    "enut_2019_indigena/THOGAR.csv" = escribir_csv(indigena19$THOGAR, "FAC_HOG", marca = TRUE),
-    "enut_2019_indigena/TMODULO.csv" = escribir_csv(indigena19$TMODULO, "FAC_PER"),
-    "enut_2019_indigena/TSDEM.csv" = escribir_csv(indigena19$TSDEM, c("FAC_HOG", "FAC_PER"), marca = TRUE),
-    "enut_2019_indigena/TVIVIENDA.csv" = escribir_csv(indigena19$TVIVIENDA, "FAC_VIV", marca = TRUE)
-  )
+nota_2019 <- list("enut_2019/nota_bd_enut_2019.txt" = nota("FAC_VIV, FAC_HOG y FAC_PER"))
+# Los factores van con comillas o sin ellas, como en los archivos del INEGI
+archivos_2019 <- c(
+  "enut_2019/THOGAR.csv" = escribir_csv(general19$THOGAR, "FAC_HOG"),
+  "enut_2019/TMODULO.csv" = escribir_csv(general19$TMODULO, "FAC_PER"),
+  "enut_2019/TSDEM.csv" = escribir_csv(general19$TSDEM, "FAC_PER"),
+  "enut_2019/TVIVIENDA.csv" = escribir_csv(general19$TVIVIENDA),
+  "enut_2019_indigena/THOGAR.csv" = escribir_csv(indigena19$THOGAR, "FAC_HOG", marca = TRUE),
+  "enut_2019_indigena/TMODULO.csv" = escribir_csv(indigena19$TMODULO, "FAC_PER"),
+  "enut_2019_indigena/TSDEM.csv" = escribir_csv(indigena19$TSDEM, c("FAC_HOG", "FAC_PER"), marca = TRUE),
+  "enut_2019_indigena/TVIVIENDA.csv" = escribir_csv(indigena19$TVIVIENDA, "FAC_VIV", marca = TRUE)
 )
+escribir_zip("enut_2019_bd_csv.zip", tablas = list(), otros = nota_2019, binarios = archivos_2019)
+incompletos <- archivos_2019[startsWith(names(archivos_2019), "enut_2019/")]
+otro_nombre <- general19$TVIVIENDA
+names(otro_nombre)[names(otro_nombre) == "CVE_ENT"] <- "ENTIDAD"
+incompletos[["enut_2019/TVIVIENDA.csv"]] <- escribir_csv(otro_nombre)
+escribir_zip("enut_2019_incompleto.zip", tablas = list(), otros = nota_2019, binarios = incompletos)
 
 # 2024 ------------------------------------------------------------------------
 
@@ -340,24 +359,24 @@ dormir <- tabla(
 # Tiempos de las variables creadas: texto de 21 caracteres
 horas_24 <- function(x) sprintf("%021.17f", x)
 trabajo <- c(62.5, 48.25, 0, 71 + 1 / 3, 12, 55.75)
-escribir_zip(
-  "enut_2024_bd_csv.zip", tablas = list(), otros = list("enut_2024_cat.xlsx" = "(muestra: no es una tabla)"),
-  binarios = c(
-    "tvivienda.csv" = escribir_csv(unir(llaves_24(v, 1), tabla(P1_1 = "1"), comunes_24(v), tabla(FAC_VIV = factor_viv(v)), identificacion_24(v, 1)), "FAC_VIV"),
-    "thogar.csv" = escribir_csv(unir(llaves_24(h, 2), tabla(P2_4_1 = NA), comunes_24(h), tabla(FAC_HOG = factor_hog(h)), identificacion_24(h, 2)), "FAC_HOG"),
-    "tsdem.csv" = escribir_csv(
-      unir(llaves_24(residentes, 3, "LLAVESDE"), tabla(PAREN = residentes$paren, SEXO = residentes$sexo, EDAD = sprintf("%02d", residentes$edad)),
-           comunes_24(residentes), tabla(FAC_HOG = factor_hog(residentes)), identificacion_24(residentes, 3)), "FAC_HOG"
-    ),
-    "tmodulo.csv" = escribir_csv(
-      unir(llaves_24(p, 3, "LLAVEMOD"), tabla(SEXO = p$sexo, EDAD_V = sprintf("%02d", p$edad), P4_1C = "0934"), dormir, comunes_24(p),
-           tabla(FAC_PER = factor_per(p)), identificacion_24(p, 3)), "FAC_PER"
-    ),
-    "tvar_crea.csv" = escribir_csv(
-      unir(llaves_24(p, 3, "LLAVEMOD"), tabla(ACTIV_PROD_CON_CP = horas_24(trabajo + 1), ACTIV_PROD_SIN_CP = horas_24(trabajo), EDAD = sprintf("%02d", p$edad), SEXO = p$sexo),
-           comunes_24(p), tabla(COND_IND = c("1", "2", "2", "2", "2", "9"), FAC_PER = factor_per(p)), identificacion_24(p, 3))[c(2, 1, 3:6), ], "FAC_PER"
-    )
+catalogo_2024 <- list("enut_2024_cat.xlsx" = "(muestra: no es una tabla)")
+archivos_2024 <- c(
+  "tvivienda.csv" = escribir_csv(unir(llaves_24(v, 1), tabla(P1_1 = "1"), comunes_24(v), tabla(FAC_VIV = factor_viv(v)), identificacion_24(v, 1)), "FAC_VIV"),
+  "thogar.csv" = escribir_csv(unir(llaves_24(h, 2), tabla(P2_4_1 = NA), comunes_24(h), tabla(FAC_HOG = factor_hog(h)), identificacion_24(h, 2)), "FAC_HOG"),
+  "tsdem.csv" = escribir_csv(
+    unir(llaves_24(residentes, 3, "LLAVESDE"), tabla(PAREN = residentes$paren, SEXO = residentes$sexo, EDAD = sprintf("%02d", residentes$edad)),
+         comunes_24(residentes), tabla(FAC_HOG = factor_hog(residentes)), identificacion_24(residentes, 3)), "FAC_HOG"
+  ),
+  "tmodulo.csv" = escribir_csv(
+    unir(llaves_24(p, 3, "LLAVEMOD"), tabla(SEXO = p$sexo, EDAD_V = sprintf("%02d", p$edad), P4_1C = "0934"), dormir, comunes_24(p),
+         tabla(FAC_PER = factor_per(p)), identificacion_24(p, 3)), "FAC_PER"
+  ),
+  "tvar_crea.csv" = escribir_csv(
+    unir(llaves_24(p, 3, "LLAVEMOD"), tabla(ACTIV_PROD_CON_CP = horas_24(trabajo + 1), ACTIV_PROD_SIN_CP = horas_24(trabajo), EDAD = sprintf("%02d", p$edad), SEXO = p$sexo),
+         comunes_24(p), tabla(COND_IND = c("1", "2", "2", "2", "2", "9"), FAC_PER = factor_per(p)), identificacion_24(p, 3))[c(2, 1, 3:6), ], "FAC_PER"
   )
 )
+escribir_zip("enut_2024_bd_csv.zip", tablas = list(), otros = catalogo_2024, binarios = archivos_2024)
+escribir_zip("enut_2024_sin_modulo.zip", tablas = list(), otros = catalogo_2024, binarios = sin(archivos_2024, "tmodulo.csv"))
 
 message("Muestras de la ENUT escritas en ", destino, ": ", paste(list.files(destino), collapse = ", "))

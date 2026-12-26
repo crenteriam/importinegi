@@ -35,24 +35,18 @@ bases_enut <- function() {
   )
 }
 
-# Zip de una muestra sin uno de sus archivos, con otro contenido o con el nombre
-# de otra edicion, en una carpeta que sirve como copia local: enut() lo lee sin
-# descargar nada. `year` es la edicion a la que corresponde.
-con_zip_modificado <- function(archivo, year, cambiar = function() NULL, entorno = parent.frame()) {
-  skip_if(!nzchar(Sys.which("zip")), "El programa zip no esta disponible")
-  carpeta <- withr::local_tempdir(.local_envir = entorno)
-  cache <- withr::local_tempdir(.local_envir = entorno)
-  utils::unzip(muestra(file.path("enut", archivo)), exdir = carpeta)
-  withr::with_dir(carpeta, {
-    cambiar()
-    withr::local_options(
-      importinegi.base = "http://127.0.0.1:9", importinegi.cache = TRUE, importinegi.cache_dir = cache,
-      importinegi.registro_archivos = NULL, .local_envir = entorno
-    )
-    destino <- ruta_cache(enut_elegir(year)$url)
-    dir.create(dirname(destino), recursive = TRUE, showWarnings = FALSE)
-    utils::zip(destino, list.files(".", recursive = TRUE), flags = "-r9Xq")
-  })
+# Pone una muestra en una carpeta que sirve como copia local, con el nombre del zip
+# de la edicion `year`: enut() la lee sin descargar nada. Sirve para leer una
+# muestra a la que le falta algo o la de otra edicion.
+con_muestra <- function(archivo, year, entorno = parent.frame()) {
+  withr::local_options(
+    importinegi.base = "http://127.0.0.1:9", importinegi.cache = TRUE,
+    importinegi.cache_dir = withr::local_tempdir(.local_envir = entorno), importinegi.registro_archivos = NULL,
+    .local_envir = entorno
+  )
+  destino <- ruta_cache(enut_elegir(year)$url)
+  dir.create(dirname(destino), recursive = TRUE, showWarnings = FALSE)
+  file.copy(muestra(file.path("enut", archivo)), destino)
   invisible(destino)
 }
 
@@ -534,7 +528,7 @@ test_that("enut() no deja archivos temporales", {
 })
 
 test_that("enut() dice que le falta al zip cuando el INEGI cambia sus archivos", {
-  con_zip_modificado("enut_2024_bd_csv.zip", 2024, function() unlink("tmodulo.csv"))
+  con_muestra("enut_2024_sin_modulo.zip", 2024)
   expect_error(enut_silencio(2024), paste0(
     "El archivo enut_2024_bd_csv.zip no contiene \"tmodulo.csv\". Contiene: .*\"tvivienda.csv\".*",
     "https://github.com/crenteriam/importinegi/issues"
@@ -548,11 +542,7 @@ test_that("enut() dice que le falta al zip cuando el INEGI cambia sus archivos",
 })
 
 test_that("enut() dice que falta una carpeta, un zip interno o una columna", {
-  con_zip_modificado("enut_2019_bd_csv.zip", 2019, function() {
-    unlink("enut_2019_indigena", recursive = TRUE)
-    lineas <- readLines("enut_2019/TVIVIENDA.csv")
-    writeLines(sub("\"CVE_ENT\"", "\"ENTIDAD\"", lineas), "enut_2019/TVIVIENDA.csv")
-  })
+  con_muestra("enut_2019_incompleto.zip", 2019)
   expect_error(
     enut_silencio(2019, base = "indigena"),
     "no contiene \"tvivienda.csv\" en la carpeta \"enut_2019_indigena\". Contiene: nada", fixed = TRUE
@@ -563,7 +553,7 @@ test_that("enut() dice que falta una carpeta, un zip interno o una columna", {
     enut_silencio(2019, tabla = "sdem", estado = "Jalisco"), "Una tabla de la ENUT no tiene la columna \"CVE_ENT\"",
     fixed = TRUE
   )
-  con_zip_modificado("enut_2002_dbf.zip", 2002, function() unlink("trabajo_02.zip"))
+  con_muestra("enut_2002_sin_trabajo.zip", 2002)
   expect_error(enut_silencio(2002), "El archivo enut_2002_dbf.zip no contiene \"trabajo_02.zip\"", fixed = TRUE)
   expect_identical(nrow(enut_silencio(2002, tabla = "hogar")), 4L)
 })
@@ -618,7 +608,7 @@ test_that("enut() lee una edicion que el registro agrega", {
   censo_local()
   de_2024 <- enut_silencio(2024)
   con_edicion_nueva(2024, 2029)
-  con_zip_modificado("enut_2024_bd_csv.zip", 2029)
+  con_muestra("enut_2024_bd_csv.zip", 2029)
   mensajes <- testthat::capture_messages(tablas <- enut(2029))
   expect_match(mensajes[1], "enut_2029_bd_csv.zip", fixed = TRUE)
   expect_named(tablas, names(de_2024))
@@ -638,7 +628,7 @@ test_that("enut() lee una edicion que el registro agrega", {
 test_that("enut() lee una edicion con las bases, los nombres y las llaves de 2019", {
   censo_local()
   con_edicion_nueva(2019, 2029)
-  con_zip_modificado("enut_2019_bd_csv.zip", 2029)
+  con_muestra("enut_2019_bd_csv.zip", 2029)
   # Los hogares toman la entidad de su vivienda, con la llave que dice el registro
   tablas <- enut_silencio(2029, estado = "Jalisco", tabla = c("hogar", "modulo"))
   expect_identical(vapply(tablas, nrow, integer(1)), c(hogar = 1L, modulo = 1L))
