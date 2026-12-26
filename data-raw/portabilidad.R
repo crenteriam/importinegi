@@ -250,6 +250,7 @@ interno <- function(nombre) {
 servidor_local <- function(familia, entorno) {
   switch(familia,
     censo = censo_local(entorno),
+    dcah = dcah_local(entorno),
     mg = marcogeo_local(entorno),
     rnc = rnc_local(entorno),
     usyv = usyv_local(entorno),
@@ -485,6 +486,10 @@ contrato_llamadas <- function() {
     ce = quote(ce(2019, "Colima", nivel = "clase", scian = 2018)),
     ce = quote(ce(2024, tabla = "catalogos")),
     ce = quote(ce(2004, tabla = "diccionario", scian = 2018)),
+    # Las tres maneras de declarar la codificacion: "ISO 88591", ninguna y UTF-8
+    dcah = quote(sig_dcah(2023)),
+    dcah = quote(sig_dcah(2025, "Colima")),
+    dcah = quote(sig_dcah(2026, c("Colima", "Nayarit"))),
     mg = quote(sig_mg(2025, "municipios")),
     mg = quote(sig_mg(2025, "municipios", estado = "Colima")),
     mg = quote(sig_mg(2025, "manzanas")),
@@ -567,6 +572,7 @@ rutas_caso <- function(nombre, carpeta) {
     censo = quote(enigh_ns(2024, estado = "Colima")),
     censo = quote(cngmd(2021, "ayuntamiento", "alcaldias")),
     ce = quote(ce(2024, "Colima")),
+    dcah = quote(sig_dcah(2026, "Colima")),
     mg = quote(sig_mg(2025, "municipios", estado = "Colima")),
     rnc = quote(sig_rnc(2024, "puente")),
     usyv = quote(sig_usyv(2014, "union"))
@@ -675,6 +681,11 @@ vivo_llamadas <- function() {
     quote(ce(2024, "Colima", nivel = "sector")),
     quote(ce(2004, "Colima", scian = 2018)),
     quote(ce(2024, tabla = "catalogos")),
+    # Texto en Latin-1 con el .cpg "ISO 88591", que GNU libiconv no reconoce, y sin
+    # .cpg
+    quote(sig_dcah(2023, "Colima")),
+    quote(sig_dcah(2025, "Colima")),
+    quote(sig_dcah(2026, "Colima")),
     quote(sig_mg(2025, "municipios", estado = "Colima")),
     quote(sig_mg(2018, "municipios", estado = "Colima", version = "febrero")),
     # Producto con zip anidados y comprimidos, nombres que no son ASCII y
