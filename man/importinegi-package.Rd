@@ -27,6 +27,7 @@ Información Demográfica y Social:
 \item \code{\link{enigh_ns}}: Encuesta Nacional de Ingresos y Gastos de los Hogares, Nueva serie, desde 2016, por tabla y por entidad federativa.
 \item \code{\link{enoe}}: Encuesta Nacional de Ocupación y Empleo, desde 2005, por trimestre.
 \item \code{\link{etoe}}: Encuesta Telefónica de Ocupación y Empleo, de abril, mayo y junio de 2020, por mes.
+\item \code{\link{enut}}: Encuesta Nacional sobre Uso del Tiempo, desde 2002, por tabla.
 }
 
 Información Económica:
@@ -80,7 +81,7 @@ Las funciones \code{\link{sig_mg}}, \code{\link{sig_rnc}} y \code{\link{sig_usyv
 \section{Guía de uso}{
 
 
-La guía general del paquete, \code{vignette("importinegi")}, explica la configuración de la sesión, la sintaxis de las funciones y el registro de bases de datos. Cada familia de proyectos tiene su propia viñeta, con ejemplos: \code{vignette("censo-poblacion-vivienda")}, \code{vignette("enigh")}, \code{vignette("enoe-etoe")}, \code{vignette("censos-economicos")}, \code{vignette("capas-geograficas")} y \code{vignette("censos-gobierno")}.
+La guía general del paquete, \code{vignette("importinegi")}, explica la configuración de la sesión, la sintaxis de las funciones y el registro de bases de datos. Cada familia de proyectos tiene su propia viñeta, con ejemplos: \code{vignette("censo-poblacion-vivienda")}, \code{vignette("enigh")}, \code{vignette("enoe-etoe")}, \code{vignette("enut")}, \code{vignette("censos-economicos")}, \code{vignette("capas-geograficas")} y \code{vignette("censos-gobierno")}.
 }
 
 \seealso{

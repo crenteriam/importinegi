@@ -1,0 +1,205 @@
+---
+title: "Microdatos de la ENUT en R: Encuesta Nacional sobre Uso del Tiempo"
+description: >-
+  Cómo descargar en R, con importinegi, los microdatos de la ENUT del INEGI,
+  desde 2002, unir sus tablas y calcular el tiempo dedicado a cada actividad.
+author: "Cesar Renteria"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_vignette:
+    fig_caption: yes
+vignette: >
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteIndexEntry{Microdatos de la ENUT en R: Encuesta Nacional sobre Uso del Tiempo}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` los microdatos de la Encuesta Nacional sobre Uso del Tiempo (ENUT) del INEGI, con la función `enut()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+
+# Encuesta Nacional sobre Uso del Tiempo
+
+La función `enut()` descarga las tablas de la Encuesta Nacional sobre Uso del Tiempo (ENUT), que mide el tiempo que las personas de 12 años o más dedican en una semana al trabajo para el mercado, al trabajo no remunerado de los hogares y a sus demás actividades, como el estudio, la convivencia o el descanso. La función incluye las ediciones publicadas desde 2002. Las ediciones disponibles se consultan con `bases_importinegi("enut")`, que se actualiza sin necesidad de instalar otra versión del paquete. La edición de 2002 fue un módulo de la Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH); desde 2009, la ENUT es una encuesta independiente, que el INEGI levanta cada cinco años. Todas las ediciones son representativas del país y, desde 2019, también de cada entidad federativa.
+
+La sintaxis de la función tiene cuatro parámetros, de los cuales solo el primero es indispensable. El primer parámetro es el año del levantamiento (`year`) en formato numérico. El segundo parámetro es la base de datos (`base`), que puede ser `general`, la selección por omisión, o `indigena`, la base de población indígena, que existe en 2014 y 2019. El tercer parámetro es la entidad federativa (`estado`); la selección por omisión descarga los datos de todo el país. El cuarto parámetro es la tabla (`tabla`) en formato alfanumérico; la selección por omisión devuelve todas las tablas de la edición.
+
+## Tablas de la encuesta
+
+Cada edición se publica en varias tablas, que cambian con el tiempo. La siguiente tabla muestra el contenido de cada una y las ediciones en las que existe. Esta información se puede consultar también con `bases_importinegi(proyecto = "enut")`.
+
+| `tabla` | Contenido | Ediciones |
+|:--------|:----------|:----------|
+| `vivienda` | Características de las viviendas | Desde 2009 |
+| `hogar` | Características de los hogares y, en 2002, de sus viviendas | Todas |
+| `sdem` | Características sociodemográficas de los residentes del hogar, de cualquier edad | Todas |
+| `modulo` | Tiempo que cada persona de 12 años o más dedicó a sus actividades | Todas |
+| `cuidados` | Tiempo de cuidado, con una fila por persona que cuida y persona cuidada | 2009 |
+| `noresidentes` | Personas que no residen en el hogar y ayudaron en él | 2002, 2009 y 2014 |
+| `var_crea` | Tiempos que el INEGI calcula para cada persona de 12 años o más, como el trabajo total | Desde 2024 |
+
+La tabla `modulo` contiene el cuestionario de uso del tiempo, que es la parte central de la encuesta. Tiene una fila por persona de 12 años o más que respondió, salvo en 2002, cuando tiene una fila por residente del hogar, de cualquier edad. El INEGI la publica dividida en dos archivos en 2009 y en tres en 2014; la función los une, por lo que `modulo` es una sola tabla en todas las ediciones.
+
+La función solo acepta los nombres del paquete, que son los mismos en todas las ediciones. Son los nombres que el INEGI da a sus archivos desde 2009, sin la T inicial (`TSDem`, `TMODULO`, `TVAR_CREA`). En 2002, el INEGI llama a los suyos de otra forma: la tabla `hogar` corresponde al archivo `hogares`; `sdem`, a `poblacion`; `modulo`, a `trabajo`, y `noresidentes`, a `no_residentes`.
+
+Por omisión, la función devuelve una lista de R con todas las tablas de la edición, y cada una se extrae de la lista con su nombre. Si se indica una sola tabla, la función devuelve directamente la tabla (data.frame); si se indican varias, una lista con esas tablas. En el siguiente bloque de código se presentan tres ejemplos de descarga.
+
+```{r, eval = FALSE}
+# Por omisión: todas las tablas de la ENUT 2024, en una lista
+tablas24 = enut(year = 2024)
+
+# Revisar los nombres de las tablas y extraer la de uso del tiempo
+names(tablas24)
+modulo24 = tablas24$modulo
+
+# Descargar solamente la tabla de uso del tiempo de la ENUT 2019
+modulo19 = enut(year = 2019, tabla = "modulo")
+
+# Descargar dos tablas de la ENUT 2019, en una lista
+tablas19 = enut(year = 2019, tabla = c("sdem", "modulo"))
+```
+
+El INEGI publica cada edición en un solo archivo, que pesa de 2.5 a 17 MB. La función descarga el archivo completo aunque se pida una tabla, pero solo lee las tablas que se piden. La más grande es `modulo` de 2024, que ocupa unos 400 MB de memoria.
+
+## Población indígena
+
+En 2014 y 2019, el INEGI publica además una base de población indígena, que se descarga con `base = "indigena"`. Esta base reúne las viviendas con hablantes de lengua indígena de la muestra nacional y de una muestra adicional, levantada en localidades donde 90% o más de los habitantes hablan una lengua indígena. Tiene las mismas tablas que la base general, con sus propios factores de expansión. La tabla `modulo` solo incluye a los hablantes de lengua indígena, mientras que `sdem` incluye a todos los residentes de sus hogares.
+
+```{r, eval = FALSE}
+# Descargar la base de población indígena de la ENUT 2019
+indigena19 = enut(year = 2019, base = "indigena")
+```
+
+Las dos bases no se deben unir ni apilar, porque la base indígena repite viviendas de la base general. En 2024, el INEGI publica una sola base, que incluye la muestra adicional. En esa edición, las personas que se consideran indígenas se identifican con la variable `COND_IND` de la tabla `var_crea`.
+
+## Entidades federativas
+
+El parámetro `estado` conserva los datos de una o varias entidades federativas, que se pueden escribir con su nombre, su abreviatura o su clave del INEGI. El INEGI publica la ENUT en archivos nacionales, por lo que la función descarga el archivo completo de la edición aunque se indique una entidad.
+
+```{r, eval = FALSE}
+# Descargar las tablas de Jalisco de la ENUT 2024
+tablas24.jal = enut(year = 2024, estado = "Jalisco")
+
+# Descargar la tabla de uso del tiempo de Jalisco y de Colima de la ENUT 2019
+modulo19.occ = enut(year = 2019, tabla = "modulo", estado = c("Jalisco", "Colima"))
+```
+
+La función solo elige las filas de una entidad donde el INEGI publica la entidad de cada observación, en una variable o en su documentación. La siguiente tabla muestra de dónde la toma en cada edición. En las demás bases, la función devuelve los datos de todo el país y lo avisa con un mensaje.
+
+| Edición y base | Entidad de cada observación |
+|:---------------|:----------------------------|
+| Desde 2024 | Variable `CVE_ENT`, en todas las tablas |
+| 2019, base general | Variable `CVE_ENT`, en `vivienda` y `modulo`; en `hogar` y `sdem`, la de su vivienda |
+| 2009 | Dos primeros dígitos de `CONTROL`, según el descriptor de archivos |
+| 2002 | Dos primeros dígitos de `FOLIO`, según el documento de clasificación que acompaña a los datos |
+| 2019, base indígena | No se publica |
+| 2014, las dos bases | No se publica |
+
+Desde 2019, la muestra se diseña para dar resultados por entidad. En 2002 y 2009 se pueden elegir las filas de una entidad, pero no son una muestra representativa de ella.
+
+## Llaves y factores de expansión
+
+Las tablas de una misma edición se unen con las variables que identifican a la vivienda, al hogar y a la persona, que cambian con la edición. Cada tabla lleva en su atributo `llave` los nombres de las columnas que identifican sus filas.
+
+| Edición | Vivienda | Hogar | Persona |
+|:--------|:---------|:------|:--------|
+| 2002 | | `FOLIO` | `FOLIO` y `NR` |
+| 2009 y 2014 | `CONTROL` y `VIV_SEL` | Las de la vivienda y `HOGAR` | Las del hogar y `N_REN` |
+| 2019 | `UPM` y `VIV_SEL` | Las de la vivienda y `HOGAR` | Las del hogar y `N_REN` |
+| Desde 2024 | `LLAVEVIV` | `LLAVEHOG` | `LLAVESDE` en `sdem`; `LLAVEMOD` en `modulo` y `var_crea` |
+
+El siguiente bloque de código une a la tabla de uso del tiempo el parentesco de cada persona (`PAREN`), que solo se encuentra en la tabla `sdem`. Desde 2024, la llave de la persona tiene un nombre distinto en cada tabla, pero los mismos valores.
+
+```{r, eval = FALSE}
+# Unir el parentesco de cada persona a la tabla de uso del tiempo de la ENUT 2019
+llave19 = attr(tablas19$modulo, "llave")
+personas19 = merge(tablas19$modulo, tablas19$sdem[, c(llave19, "PAREN")], by = llave19)
+
+# Unir las mismas tablas en la ENUT 2024
+parentesco24 = tablas24$sdem[, c("LLAVESDE", "PAREN")]
+personas24 = merge(tablas24$modulo, parentesco24, by.x = "LLAVEMOD", by.y = "LLAVESDE")
+```
+
+La ENUT es una encuesta por muestreo, por lo que las estimaciones deben utilizar el factor de expansión, que indica cuántas viviendas, hogares o personas representa cada fila de la muestra. Su nombre depende de la edición y de la tabla, como se muestra a continuación.
+
+| Edición | Factores, y tablas que los incluyen |
+|:--------|:------------------------------------|
+| 2002 | `FACTOR`, en todas |
+| 2009 | `FAC_VIV`, en `vivienda`, `hogar` y `sdem`; `FAC_PER`, en `sdem`, `modulo`, `cuidados` y `noresidentes` |
+| 2014 | `FAC_VIV`, en `vivienda`, `hogar` y `sdem`; `FAC_PER`, en `sdem` y `modulo`. La tabla `noresidentes` no tiene |
+| 2019 | `FAC_VIV`, en `vivienda`; `FAC_HOG`, en `hogar` y `sdem`; `FAC_PER`, en `sdem` y `modulo` |
+| Desde 2024 | `FAC_VIV`, en `vivienda`; `FAC_HOG`, en `hogar` y `sdem`; `FAC_PER`, en `modulo` y `var_crea` |
+
+En 2014 y 2019, el factor `FAC_PER` de la tabla `sdem` solo tiene valor en las personas que están en `modulo`; en las demás es cero o está en blanco. Para estimar el total de residentes se utiliza el factor del hogar: `FAC_VIV` en 2014 y `FAC_HOG` en 2019.
+
+Desde 2009, las variables del diseño muestral, que sirven para calcular la precisión de las estimaciones, se encuentran en las mismas tablas que los factores: el estrato (`EST_DIS`, o `EDIS` en la base general de 2014) y la unidad primaria de muestreo (`UPM_DIS`). La edición de 2002 no las incluye.
+
+El 28 de agosto de 2025, el INEGI reemplazó las bases generales de 2014 y 2019 para actualizar sus factores de expansión. Por esa razón, las cifras que se publicaron antes de esa fecha no coinciden con las que se calculan con los archivos actuales. La función muestra la nota del INEGI al descargar esas bases y la conserva en el atributo `nota` del objeto.
+
+## Tiempo dedicado a cada actividad
+
+Desde 2009, el tiempo de cada actividad ocupa cuatro columnas de la tabla `modulo`: las horas y los minutos de lunes a viernes, y las horas y los minutos de sábado y domingo. El INEGI las declara como texto, por lo que se deben convertir en números antes de sumarlas. El siguiente bloque de código calcula las horas a la semana que cada persona dedicó a dormir, según la ENUT 2024, y su promedio nacional. En esa pregunta, el código 99 en las horas y en los minutos indica que la persona no especificó el tiempo, por lo que esas respuestas se excluyen del cálculo. El resultado, 52.5 horas, es la cifra que publicó el INEGI.
+
+```{r, eval = FALSE}
+# Convertir en números las cuatro columnas del tiempo dedicado a dormir
+dormir24 = sapply(modulo24[, c("P6_1_1_1", "P6_1_1_2", "P6_1_1_3", "P6_1_1_4")], as.numeric)
+
+# Excluir a quienes no especificaron el tiempo (código 99 en los minutos)
+dormir24[which(dormir24[, 2] == 99), ] = NA
+
+# Sumar las horas y los minutos de toda la semana
+horas24 = dormir24[, 1] + dormir24[, 2] / 60 + dormir24[, 3] + dormir24[, 4] / 60
+
+# Calcular el promedio de horas a la semana, con el factor de expansión
+weighted.mean(horas24, modulo24$FAC_PER, na.rm = TRUE)
+```
+
+En la edición de 2002, cada actividad ocupa una sola columna numérica, con las horas que la persona le dedicó en la semana.
+
+La edición de 2024 incluye, además, la tabla `var_crea`, con los tiempos que el INEGI calcula a partir del cuestionario. Entre ellos se encuentran el trabajo total, el trabajo para el mercado, el trabajo no remunerado de los hogares y el cuidado de otras personas, por grupo de edad. Varios de estos tiempos se presentan en dos versiones: con los cuidados pasivos, que consisten en estar al pendiente de alguien mientras se hace otra cosa (`_CON_CP`), y sin ellos (`_SIN_CP`). La tabla incluye también variables para clasificar a las personas, como el sexo, la edad y la escolaridad.
+
+El siguiente bloque de código calcula el promedio de horas a la semana de trabajo total, remunerado y no remunerado, de las personas que trabajaron. El resultado nacional, 59.6 horas, es la cifra que publicó el INEGI, que no incluye los cuidados pasivos.
+
+```{r, eval = FALSE}
+# Extraer los tiempos calculados y convertir en número el trabajo total
+tiempos24 = tablas24$var_crea
+tiempos24$TRABAJO = as.numeric(tiempos24$ACTIV_PROD_SIN_CP)
+
+# Conservar a las personas que trabajaron en la semana
+trabajaron24 = tiempos24[which(tiempos24$TRABAJO > 0), ]
+
+# Calcular el promedio nacional, con el factor de expansión
+weighted.mean(trabajaron24$TRABAJO, trabajaron24$FAC_PER)
+
+# Calcular el promedio de las mujeres
+mujeres24 = trabajaron24[trabajaron24$SEXO == "2", ]
+weighted.mean(mujeres24$TRABAJO, mujeres24$FAC_PER)
+```
+
+## Contenido y documentación de las tablas
+
+La función devuelve las columnas con los nombres que utiliza el INEGI, todos en mayúsculas, y con el tipo de dato que el INEGI les da: casi todas se almacenan como texto, para conservar los ceros a la izquierda, y los factores de expansión se almacenan como números. En la tabla `hogar` de 2002, dos nombres llevan ñ: `TAMAÑO_LOC` (tamaño de la localidad) y `TAMAÑO` (tamaño del hogar). Los datos que el INEGI deja en blanco se codifican como valores perdidos (`NA`). Los códigos de "no sabe" y "no especificado" se conservan.
+
+El INEGI describe las tablas y las variables de cada edición en su descriptor de archivos. La dirección de ese documento queda almacenada en el objeto, junto con la dirección del archivo descargado. La documentación de la encuesta se puede buscar también en el catálogo de proyectos del INEGI, como se muestra en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Consultar la dirección del descriptor de archivos de la edición
+attr(modulo19, "descriptor")
+
+# Consultar la dirección del archivo descargado
+attr(modulo19, "fuente")
+
+# Buscar la documentación de la encuesta en el catálogo de proyectos del INEGI
+catalogo_inegi(buscar = "uso del tiempo")
+```
+
+## Comparación entre ediciones
+
+Las preguntas y los nombres de las variables cambian de una edición a otra, por lo que las tablas de dos ediciones no se pueden combinar sin revisarlas. Según el INEGI, las ediciones de 2009, 2014 y 2019 son las más comparables entre sí, y la de 2024 mantiene la metodología de las dos anteriores.
+
+Los tiempos de cuidado requieren más atención. En 2009, el tiempo se registró por cada persona cuidada, en la tabla `cuidados`; desde 2014, se registra por grupo de personas cuidadas, en la tabla `modulo`. En 2024 se agregaron los cuidados emocionales, que el INEGI excluye cuando compara esa edición con las de 2014 y 2019. Por esa razón, las cifras de 2024 en sus series históricas son distintas de las que publica solo para ese año.

@@ -35,17 +35,10 @@
 #' # Consulta los trimestres de la ENOE de 2020, con su edición y su cuestionario
 #' bases_importinegi(proyecto = "enoe", year = 2020)
 #'
-#' # Consulta los meses de la ETOE, con las versiones de sus ponderadores
-#' bases_importinegi(proyecto = "etoe")
-#'
 #' # Consulta las ediciones del Marco Geoestadístico y las capas de la edición de 2025
 #' marco = bases_importinegi(proyecto = "sig_mg")
 #' marco[, c("year", "base", "descripcion")]
 #' marco$tablas[marco$year == 2025]
-#'
-#' # Consulta las capas de la edición de 2014 de la Red Nacional de Caminos
-#' rnc = bases_importinegi(proyecto = "sig_rnc")
-#' rnc$tablas[rnc$year == 2014]
 #'
 #' # Consulta la fecha del registro del que sale la tabla
 #' attr(bases, "registro")
@@ -65,11 +58,13 @@
 #'
 #' Las filas van por programa de información del INEGI, en el orden de su sitio, y dentro de cada programa, por proyecto en orden alfabético y por año. La tabla lleva el atributo \code{"registro"}, con la fecha del registro.
 #'
-#' En \code{"enigh_tradicional"}, \code{"enigh_nc"} y \code{"enigh_ns"} hay una fila por edición: \code{base} vale \code{"microdatos"}, \code{tablas} lista las tablas que se pueden pedir con el argumento \code{tabla} de la función (la primera es la que se descarga por omisión) y \code{tamano_mb} es el peso de todos los archivos de la edición.
+#' En \code{"enigh_tradicional"}, \code{"enigh_nc"} y \code{"enigh_ns"} hay una fila por edición: \code{base} vale \code{"microdatos"} y \code{tamano_mb} es el peso de todos los archivos de la edición.
 #'
 #' En \code{"enoe"} hay una fila por trimestre: \code{base} es el trimestre, como se escribe en el argumento \code{trimestre} de la función (\code{"trim1"}); \code{descripcion} indica la edición de la encuesta y el cuestionario de ocupación y empleo que se aplicó (básico o ampliado), y \code{tablas} lista las cinco tablas del trimestre, que se descargan todas por omisión.
 #'
 #' En \code{"etoe"} hay una fila por mes: \code{base} es el mes, como se escribe en el argumento \code{mes} de la función (\code{"abril"}); \code{descripcion} indica las versiones de los ponderadores en que se publica el mes, como se escriben en el argumento \code{poblacion} (\code{"cpv2020"} y \code{"conapo"}); \code{tablas} lista las cinco tablas del mes, que se descargan todas por omisión, y \code{tamano_mb} es el tamaño del archivo de la versión que se descarga por omisión.
+#'
+#' En \code{"enut"} hay una fila por edición y base de datos: \code{base} es la base, como se escribe en el argumento \code{base} de la función (\code{"general"} o \code{"indigena"}); \code{tablas} lista las tablas de la edición, que se descargan todas por omisión, y \code{tamano_mb} es el tamaño del archivo de la edición, que en 2014 y 2019 contiene las dos bases.
 #'
 #' En \code{"ce"} hay una fila por censo y edición: \code{base} es el clasificador de actividades de la edición, como se escribe en el argumento \code{scian} de la función (en cada censo, la primera es la que se descarga por omisión); \code{tablas} lista lo que se pide con el argumento \code{tabla}, y \code{tamano_mb} es el peso del archivo nacional, que trae solo los totales del país.
 #'
@@ -114,7 +109,7 @@ bases_importinegi <- function(proyecto = NULL, year = NULL) {
 # la funcion que lo descarga.
 bases_proyectos <- function() {
   c(
-    "cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "etoe",
+    "cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "enut", "etoe",
     "ce",
     "sig_mg", "sig_rnc", "sig_usyv",
     "cndhf", "cngmd", "cntaippdpf"
@@ -212,11 +207,12 @@ bases_tabla <- function(pedidos = NULL, years = NULL) {
       stringsAsFactors = FALSE
     )
   })
-  # Censos de gobierno, ENIGH, ocupacion, Censos Economicos e informacion
-  # georreferenciada (Marco Geoestadistico, Red Nacional de Caminos y Uso del
-  # Suelo y Vegetacion)
+  # Censos de gobierno, ENIGH, ocupacion, uso del tiempo, Censos Economicos e
+  # informacion georreferenciada (Marco Geoestadistico, Red Nacional de Caminos y
+  # Uso del Suelo y Vegetacion)
   partes <- c(poblacion, list(
-    gobierno_bases(), enigh_bases(), enoe_bases(), etoe_bases(), ce_bases(), marcogeo_bases(), rnc_bases(), usyv_bases()
+    gobierno_bases(), enigh_bases(), enoe_bases(), enut_bases(), etoe_bases(), ce_bases(), marcogeo_bases(), rnc_bases(),
+    usyv_bases()
   ))
   partes <- partes[vapply(partes, function(parte) is.data.frame(parte) && nrow(parte) > 0, logical(1))]
   if (length(partes) == 0) {

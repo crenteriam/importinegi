@@ -11,6 +11,12 @@ Bases de datos disponibles:
 * En `sig_mg()`, cuando el INEGI publica otra edicion en un año que tenia una sola, la llamada sin `version` sigue descargando la primera y avisa que existe la otra.
 * `vignette("importinegi")` explica el registro en una seccion nueva. La ayuda y las viñetas dicen desde que año hay datos de cada proyecto y remiten a `bases_importinegi()` para los años disponibles.
 
+Informacion Demografica y Social:
+
+* `enut()`, nueva, descarga los microdatos de la Encuesta Nacional sobre Uso del Tiempo (ENUT) de 2002, 2009, 2014, 2019 y 2024, y la base de poblacion indigena de 2014 y 2019: `enut(year, base, estado, tabla)`. Sin `tabla` devuelve todas las tablas de la edicion, en una lista.
+* `bases_importinegi("enut")` lista las ediciones, sus bases y sus tablas.
+* `vignette("enut")`, nueva, explica la funcion con ejemplos.
+
 Informacion Economica:
 
 * `ce()`, nueva, descarga los resultados de los Censos Economicos (CE) de 2004, 2009, 2014, 2019 y 2024: `ce(year, estado, tabla, nivel, scian)`. Sin `estado` devuelve los totales del pais; con una o varias entidades, sus resultados y los de sus municipios.
