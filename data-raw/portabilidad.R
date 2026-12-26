@@ -502,6 +502,8 @@ contrato_llamadas <- function() {
     censo = quote(cndhf(2025, "proteccion", "hechos violatorios")),
     censo = quote(cndhf(2025, "protecci\u00f3n", "hechos violatorios", tabla = "catalogos")),
     censo = quote(cndhf(2021, "proteccion", "seguimiento", tabla = "indice")),
+    censo = quote(cndhe(2019, "estructura", "funciones espec\u00edficas")),
+    censo = quote(cndhe(2017, "estructura", "Estructura organizacional", tabla = "desccons")),
     cat = quote(catalogo_inegi()),
     cat = quote(catalogo_inegi(buscar = "poblaci\u00f3n")),
     cat = quote(catalogo_inegi(year = 2020)),
@@ -689,6 +691,10 @@ vivo_llamadas <- function() {
     quote(cngmd(2015, "catastro", "estructura_organizacional_catastro")),
     quote(cndhf(2017, "estructura", "admon_archivo_gestion")),
     quote(cndhf(2025, "proteccion", "hechos violatorios")),
+    # Acentos danados, listas de municipios que se unen y una tabla en DBF
+    quote(cndhe(2019, "estructura", "funciones espec\u00edficas")),
+    quote(cndhe(2020, "proteccion", "capacitaci\u00f3n")),
+    quote(cndhe(2017, "estructura", "Estructura organizacional")),
     quote(catalogo_inegi(buscar = "poblaci\u00f3n y vivienda")),
     quote(bases_importinegi("enoe", 2024))
   )
