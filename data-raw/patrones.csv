@@ -1,3 +1,6 @@
 "clave","patron"
 "enoe_archivo","^/programas/enoe/15ymas/microdatos/[a-z_]*(?<year>[0-9]{4})_?trim(?<trimestre>[1-4])$"
 "enoe_direccion","/contenidos/programas/enoe/15ymas/microdatos/enoe_{year}_trim{trimestre}_dbf.zip"
+"denue_titulo","^[|]?(?<edicion>[0-9]{4}(?:/[0-9]{2})?)(?: .*)?$"
+"denue_archivo","^/masiva/denue/(?:(?<carpeta>[0-9A-Z_]+)/)?(?<archivo>denue_(?:00_)?(?<inicio>[0-9]+)(?:-(?<final>[0-9]+))?(?:_(?<parte>[0-9]))?)(?:_(?:[0-9]{4}|[0-9]{8}))?$"
+"denue_direccion","/contenidos/masiva/denue/{year}_{mes}/{archivo}_{mes}{corto}{sufijo}"

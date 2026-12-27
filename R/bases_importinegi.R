@@ -64,6 +64,8 @@
 #'
 #' En \code{"ce"} hay una fila por censo y edición: \code{base} es el clasificador de actividades de la edición, como se escribe en el argumento \code{scian} de la función (en cada censo, la primera es la que se descarga por omisión); \code{tablas} lista lo que se pide con el argumento \code{tabla}, y \code{tamano_mb} es el peso del archivo nacional, que trae solo los totales del país.
 #'
+#' En \code{"denue_mapas"} y \code{"denue_tablas"} hay una fila por edición: \code{base} es el mes, como se escribe en el argumento \code{mes} de las dos funciones, y \code{descripcion} indica el clasificador de actividades.
+#'
 #' En \code{"endutih"} hay una fila por edición: \code{base} vale \code{"microdatos"}; \code{tablas} lista las cuatro tablas, que se descargan todas por omisión, y \code{tamano_mb} es el tamaño que publica el INEGI, que en algunas ediciones no es el del archivo actual.
 #'
 #' En \code{"sig_dcah"} hay una fila por edición: \code{base} vale \code{"dcah"} y \code{tamano_mb} es el peso de la capa de todo el país.
@@ -110,7 +112,7 @@ bases_importinegi <- function(proyecto = NULL, year = NULL) {
 bases_proyectos <- function() {
   c(
     "cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "enut", "etoe",
-    "ce", "endutih",
+    "ce", "denue_mapas", "denue_tablas", "endutih",
     "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv",
     "cndhe", "cndhf", "cngmd", "cntaippdpe", "cntaippdpf"
   )
@@ -118,8 +120,8 @@ bases_proyectos <- function() {
 
 # Convierte `proyecto` en nombres de proyectos. Acepta el nombre de la funcion
 # (con mayusculas, espacios o parentesis) o una de sus partes: "enigh" son las
-# tres series; "cpv", los tres proyectos de poblacion; "censo", "rnc" o "mg",
-# el suyo.
+# tres series; "cpv", los tres proyectos de poblacion; "denue", la tabla y la
+# capa; "censo", "rnc" o "mg", el suyo.
 bases_validar_proyecto <- function(proyecto, proyectos) {
   disponibles <- paste0("Proyectos disponibles: ", enumerar(proyectos), ".")
   if (!is.character(proyecto) || length(proyecto) == 0 || anyNA(proyecto)) {
@@ -213,7 +215,9 @@ bases_tabla <- function(pedidos = NULL, years = NULL) {
   # del Suelo y Vegetacion)
   partes <- c(poblacion, list(
     gobierno_bases(), enigh_bases(), enoe_bases(), encuesta_bases("enut"), etoe_bases(), ce_bases(),
-    encuesta_bases("endutih"), dcah_bases(), marcogeo_bases(), rnc_bases(), usyv_bases()
+    encuesta_bases("endutih"), dcah_bases(), marcogeo_bases(), rnc_bases(), usyv_bases(),
+    # Directorio de establecimientos
+    denue_bases()
   ))
   partes <- partes[vapply(partes, function(parte) is.data.frame(parte) && nrow(parte) > 0, logical(1))]
   if (length(partes) == 0) {

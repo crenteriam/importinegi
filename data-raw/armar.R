@@ -48,7 +48,7 @@
 #                     usyv_productos.csv y usyv_capas.csv (usyv.R).
 #   Las demas se editan a mano cuando el INEGI publica una edicion:
 #   poblacion_bases, poblacion_tablas, enigh_tablas, enut_bases, enut_tablas,
-#   endutih_bases, endutih_tablas, ce_ediciones, mg_ediciones
+#   endutih_bases, endutih_tablas, ce_ediciones, denue_ediciones, mg_ediciones
 #   (marcogeo_ediciones.csv), gobierno_modulos y patrones. Cada columna se explica
 #   junto a la funcion que lee la tabla, en R/.
 #   versiones         Ediciones que cambiaron de forma y desde que version del
@@ -89,6 +89,7 @@ origen <- c(
   enut_bases = "enut_bases", enut_tablas = "enut_tablas",
   endutih_bases = "endutih_bases", endutih_tablas = "endutih_tablas",
   ce_ediciones = "ce_ediciones",
+  denue_ediciones = "denue_ediciones",
   dcah_productos = "dcah_productos", dcah_archivos = "dcah_archivos",
   mg_ediciones = "marcogeo_ediciones", mg_productos = "marcogeo_productos", mg_capas = "marcogeo_capas",
   rnc_productos = "rnc_productos", rnc_capas = "rnc_capas",
@@ -124,7 +125,7 @@ claves <- list(
   poblacion_bases = c("programa", "year", "base"), poblacion_tablas = c("programa", "year", "base", "tabla"),
   enigh_tablas = c("programa", "year", "tabla"), enut_bases = c("year", "base"),
   enut_tablas = c("year", "base", "tabla"), endutih_bases = c("year", "base"),
-  endutih_tablas = c("year", "base", "tabla"), ce_ediciones = "edicion",
+  endutih_tablas = c("year", "base", "tabla"), ce_ediciones = "edicion", denue_ediciones = c("year", "mes"),
   mg_ediciones = c("year", "version", "etiqueta"), gobierno_modulos = c("programa", "modulo"), patrones = "clave",
   versiones = c("funcion", "year", "detalle")
 )
@@ -241,6 +242,7 @@ ofrece <- function(registro) {
   # La primera edicion de cada censo economico es la que se descarga por omision
   ce <- bases[bases$proyecto == "ce", ]
   ce <- ce[!duplicated(ce$year), ]
+  denue <- registro$denue_ediciones[registro$denue_ediciones$omision == "si", ]
   mg <- interna("marcogeo_ediciones")()
   mg <- mg[mg$omision == "si", ]
   archivos <- registro$archivos
@@ -249,8 +251,11 @@ ofrece <- function(registro) {
       paste(bases$descripcion, bases$tablas, bases$cobertura, bases$formato, sep = " | "), claves
     ),
     omision = stats::setNames(
-      c(tablas, ce$base, mg$clave),
-      c(paste("tabla de", claves), paste("edicion de ce", ce$year), paste("edicion de sig_mg", mg$year))
+      c(tablas, ce$base, denue$clave, mg$clave),
+      c(
+        paste("tabla de", claves), paste("edicion de ce", ce$year), paste("edicion del DENUE de", denue$year, recycle0 = TRUE),
+        paste("edicion de sig_mg", mg$year)
+      )
     ),
     urls = stats::setNames(
       c(

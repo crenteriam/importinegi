@@ -41,6 +41,8 @@ reference:
 - title: Información Económica
   contents:
   - ce
+  - denue_tablas
+  - denue_mapas
   - endutih
 - title: Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano
   contents:
@@ -71,6 +73,7 @@ articles:
   navbar: ~
   contents:
   - censos-economicos
+  - denue
   - endutih
 - title: Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano
   navbar: ~

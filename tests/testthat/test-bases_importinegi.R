@@ -15,8 +15,12 @@ test_that("bases_importinegi() lista las bases del paquete sin conexion", {
   expect_true(all(is.na(bases$modulo[!gobierno])) && !anyNA(bases$modulo[gobierno]))
   expect_true(all(is.na(bases$tablas[gobierno])))
   # Las bases de una sola tabla tampoco tienen tablas que elegir: NA, no "" (H-75).
-  # Son 14 de los proyectos de poblacion y las cuatro ediciones de sig_dcah()
-  expect_identical(sum(is.na(bases$tablas[!gobierno])), 18L)
+  # Son 14 de los proyectos de poblacion, las cuatro ediciones de sig_dcah() y las
+  # del DENUE, 25 en cada una de sus dos funciones
+  denue <- bases$proyecto %in% c("denue_mapas", "denue_tablas")
+  expect_identical(sum(denue), 50L)
+  expect_true(all(is.na(bases$tablas[denue])))
+  expect_identical(sum(is.na(bases$tablas[!gobierno & !denue])), 18L)
   expect_false(any(!is.na(bases$tablas) & !nzchar(bases$tablas)))
   expect_true(all(bases$tamano_mb > 0))
   expect_true(all(bases$cobertura %in% c("nacional y por entidad", "por entidad", "nacional")))
@@ -170,7 +174,8 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   # Por programa del INEGI y, dentro de cada uno, en orden alfabetico (H-78)
   proyectos <- c(
     "cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "enut",
-    "etoe", "ce", "endutih", "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv", "cndhe", "cndhf", "cngmd", "cntaippdpe",
+    "etoe", "ce", "denue_mapas", "denue_tablas", "endutih", "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv", "cndhe", "cndhf",
+    "cngmd", "cntaippdpe",
     "cntaippdpf"
   )
   expect_identical(unique(bases_importinegi()$proyecto), proyectos)
@@ -179,14 +184,15 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   expect_identical(unique(de_2020$year), 2020L)
   # Cinco bases del censo, los 18 temas de cada censo de derechos humanos, los 28
   # y 29 de los de transparencia, la Nueva serie de la ENIGH, tres trimestres de la
-  # ENOE, los tres meses de la ETOE, la ENDUTIH, una edicion del Marco
-  # Geoestadistico y una de la Red Nacional de Caminos
+  # ENOE, los tres meses de la ETOE, dos ediciones del DENUE en cada una de sus dos
+  # funciones, la ENDUTIH, una edicion del Marco Geoestadistico y una de la Red
+  # Nacional de Caminos
   expect_identical(
     unique(de_2020$proyecto),
-    c("cpv_censo", "enigh_ns", "enoe", "etoe", "endutih", "sig_mg", "sig_rnc", "cndhe", "cndhf", "cntaippdpe",
-      "cntaippdpf")
+    c("cpv_censo", "enigh_ns", "enoe", "etoe", "denue_mapas", "denue_tablas", "endutih", "sig_mg", "sig_rnc", "cndhe",
+      "cndhf", "cntaippdpe", "cntaippdpf")
   )
-  expect_identical(nrow(de_2020), 108L)
+  expect_identical(nrow(de_2020), 112L)
   expect_identical(bases_importinegi("cpv_censo", "2020"),
                    structure(de_2020[de_2020$proyecto == "cpv_censo", ], registro = registro_generado()))
   varios <- bases_importinegi(year = c(1990, 2000))
@@ -203,12 +209,15 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   )
 
   # En 2015 y 2025 hay Encuesta Intercensal, censo de gobiernos municipales,
-  # ENOE, ENDUTIH y Red Nacional de Caminos; en 2025, tambien los dos censos de
+  # ENOE, DENUE, ENDUTIH y Red Nacional de Caminos; en 2025, tambien los dos censos de
   # derechos humanos, Delimitacion de Colonias y Marco Geoestadistico
   de_2015_y_2025 <- bases_importinegi(year = c(2015, 2025))
   expect_identical(
     unique(de_2015_y_2025$proyecto),
-    c("cpv_intercensal", "enoe", "endutih", "sig_dcah", "sig_mg", "sig_rnc", "cndhe", "cndhf", "cngmd")
+    c(
+      "cpv_intercensal", "enoe", "denue_mapas", "denue_tablas", "endutih", "sig_dcah", "sig_mg", "sig_rnc", "cndhe", "cndhf",
+      "cngmd"
+    )
   )
   intercensales <- bases_importinegi("cpv_intercensal", year = c(2015, 2025))
   expect_identical(intercensales, structure(de_2015_y_2025[de_2015_y_2025$proyecto == "cpv_intercensal", ],
@@ -247,6 +256,7 @@ test_that("bases_importinegi() acepta una parte del nombre del proyecto", {
   expect_identical(unique(bases_importinegi("enigh")$proyecto), c("enigh_nc", "enigh_ns", "enigh_tradicional"))
   expect_identical(unique(bases_importinegi("cpv")$proyecto), c("cpv_censo", "cpv_conteo", "cpv_intercensal"))
   expect_identical(unique(bases_importinegi("SIG")$proyecto), c("sig_dcah", "sig_mg", "sig_rnc", "sig_usyv"))
+  expect_identical(unique(bases_importinegi("denue")$proyecto), c("denue_mapas", "denue_tablas"))
   expect_identical(bases_importinegi("censo"), bases_importinegi("cpv_censo"))
   expect_identical(bases_importinegi("rnc"), bases_importinegi("sig_rnc"))
   expect_identical(bases_importinegi("tradicional"), bases_importinegi("enigh_tradicional"))
@@ -274,6 +284,7 @@ test_that("los proyectos van por programa del INEGI y, dentro de cada uno, en or
   }
   # Son los proyectos de las funciones de descarga
   funciones <- c(
+    "denue_mapas", "denue_tablas",
     vapply(poblacion_programas(), function(programa) programa$funcion, character(1)),
     gobierno_programas()$programa, names(enigh_programas()), "enoe", "enut", "etoe", "ce", "endutih", "sig_dcah", "sig_mg", "sig_rnc",
     "sig_usyv"

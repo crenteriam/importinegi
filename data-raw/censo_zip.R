@@ -333,7 +333,9 @@ resumir_censo <- function(censo) {
 # ningun zip suyo los pone en aprietos. Se avisa, sin fallar, si alguno empieza a
 # traer nombres que no son ASCII, "\" como separador o nombres que solo cambian en
 # las mayusculas; y, en cualquier zip, si una ruta interna llega a 256 bytes, el
-# limite a partir del cual fallan cuatro de los cinco motores.
+# limite a partir del cual fallan cuatro de los cinco motores. denue_tablas() y
+# denue_mapas() no dependen de los nombres: seis zip de 2010 traen acentos en una
+# pagina de codigos de DOS, y su capa se extrae con otro nombre.
 
 # Formatos del registro que lee el paquete en cada proyecto (del Marco
 # Geoestadistico, de la Delimitacion de Colonias, de la Red Nacional de Caminos y
@@ -344,7 +346,7 @@ censo_formatos_leidos <- list(
   cngmd = c("csv", "dbf"), cndhe = c("csv", "dbf"), cndhf = c("csv", "dbf"),
   cntaippdpe = "csv", cntaippdpf = "csv",
   enigh_trad = c("csv", "dbf"), enigh_nc = c("csv", "dbf"), enigh_ns = c("csv", "dbf"),
-  enoe = "dbf", enut = c("csv", "dbf", "zip"), etoe = "dbf", ce = "csv", endutih = "dbf"
+  enoe = "dbf", enut = c("csv", "dbf", "zip"), etoe = "dbf", ce = "csv", denue = c("csv", "shp"), endutih = "dbf"
 )
 censo_mapas <- c(
   "marco geoestadistico", "delimitacion de colonias", "red de caminos", "uso del suelo y vegetacion"

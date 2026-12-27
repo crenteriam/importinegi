@@ -27,6 +27,23 @@ agregar_filas <- function(tabla, filas, ...) {
   unidas
 }
 
+# Archivos del registro cuando el INEGI publica otra edicion del DENUE ("2027/05"):
+# la nueva queda en las direcciones sin fecha, donde estaba la ultima, y esa pasa a
+# las suyas, con fecha.
+archivos_denue_siguiente <- function(nueva, ultima = "2026/11", archivos = registro_paquete()$archivos) {
+  # El listado del INEGI enlaza Jalisco de mayo de 2024 con la direccion sin fecha
+  suyos <- archivos$proyecto == "denue" & grepl("^/masiva/denue/denue_[0-9]", archivos$ruta) &
+    !startsWith(archivos$titulo, "|2024/05")
+  nuevos <- archivos[suyos, ]
+  nuevos$titulo <- sub(paste0("^[|]", ultima), paste0("|", nueva), nuevos$titulo)
+  con_fecha <- paste0(
+    sub("/", "_", ultima), "/", basename(archivos$ruta[suyos]), "_", substr(ultima, 6, 7), substr(ultima, 3, 4)
+  )
+  archivos$ruta[suyos] <- paste0("/masiva/denue/", con_fecha)
+  archivos$url[suyos] <- paste0("https://www.inegi.org.mx/contenidos", archivos$ruta[suyos], archivos$sufijo[suyos])
+  rbind(archivos, nuevos)
+}
+
 # Ejecuta una llamada con la red sustituida y devuelve la direccion del primer
 # archivo que pide, los mensajes que da y el error con que se detiene, si no
 # llega a pedir ninguno.

@@ -6,7 +6,7 @@ Bases de datos disponibles:
 
 * Las ediciones de cada proyecto y la direccion de sus archivos ya no dependen de la version instalada del paquete. Estan en un registro que se publica en el repositorio del paquete en GitHub y que se actualiza por separado: cuando el INEGI publica una edicion nueva o cambia la direccion de un archivo, se puede descargar sin instalar otra version. Otra version solo es necesaria para un proyecto nuevo o para una edicion cuyos archivos cambian de forma.
 * `bases_importinegi()` muestra lo que contiene el registro, que es lo que se puede descargar. Su atributo `"registro"` es la fecha del registro que se uso.
-* El paquete consulta el registro en linea una vez al dia como maximo. Si no lo puede consultar, lo avisa y usa la ultima copia consultada, un archivo de unos 130 KB que se guarda en la carpeta que R asigna al paquete, o la copia que trae el paquete. Con `options(importinegi.registro = "paquete")` usa solo la copia que trae el paquete.
+* El paquete consulta el registro en linea una vez al dia como maximo. Si no lo puede consultar, lo avisa y usa la ultima copia consultada, un archivo de unos 190 KB que se guarda en la carpeta que R asigna al paquete, o la copia que trae el paquete. Con `options(importinegi.registro = "paquete")` usa solo la copia que trae el paquete.
 * El error de un año que no esta disponible dice la fecha del registro consultado. Si una edicion necesita una version posterior del paquete, el error dice cual.
 * En `sig_mg()`, cuando el INEGI publica otra edicion en un año que tenia una sola, la llamada sin `version` sigue descargando la primera y avisa que existe la otra.
 * `vignette("importinegi")` explica el registro en una seccion nueva. La ayuda y las viñetas dicen desde que año hay datos de cada proyecto y remiten a `bases_importinegi()` para los años disponibles.
@@ -33,6 +33,13 @@ Informacion Economica:
 * En `ce()`, `nivel` elige el desglose por area, actividad economica y estrato de personal ocupado; `scian`, la edicion de los datos (la de 2024, con el SCIAN 2023, o la de 2019, con el SCIAN 2018), y `tabla`, los datos, los catalogos o el diccionario.
 * `bases_importinegi("ce")` lista los censos y sus ediciones.
 * `vignette("censos-economicos")`, nueva, explica la funcion con ejemplos.
+* `denue_tablas()` y `denue_mapas()`, nuevas, descargan el Directorio Estadistico Nacional de Unidades Economicas (DENUE) de 2010 a 2026: la primera, como `data.frame`; la segunda, como una capa de puntos de clase `sf`. Tienen los mismos argumentos: `denue_tablas(year, mes, estado, actividad, scian)`. Sin `estado` descargan Aguascalientes.
+* En las dos, `mes` elige la edicion en los años que tienen dos; `actividad` conserva los establecimientos de una o varias claves de actividad, y `scian` comprueba el clasificador de la edicion. Los nombres de las columnas son los mismos en todas las ediciones.
+* En las dos, cuando el INEGI publica otra edicion en un año que tenia una sola, la llamada sin `mes` sigue descargando la primera y avisa que existe la otra.
+* `denue_mapas()` no usa siete archivos SHP que el INEGI publico incompletos o dañados entre 2012 y 2021: arma sus puntos con la latitud y la longitud de la tabla, y lo avisa.
+* Las dos reponen las letras con acento y las ñ que faltan en los archivos del INEGI (`JUÃ?REZ` se devuelve como `JUÁREZ`), sobre todo en trece SHP de marzo de 2017 y de 2018 y en las ediciones de noviembre de 2023 y de 2024. La letra se deduce de las que la rodean o de la misma palabra, completa en otro renglon.
+* `bases_importinegi("denue")` lista las ediciones, con su mes y su clasificador.
+* `vignette("denue")`, nueva, explica las dos funciones con ejemplos.
 * `endutih()`, nueva, descarga los microdatos de la Encuesta Nacional sobre Disponibilidad y Uso de Tecnologias de la Informacion en los Hogares (ENDUTIH) de 2015 a 2025: `endutih(year, estado, tabla)`. Sin `tabla` devuelve las cuatro tablas de la edicion (`"viviendas"`, `"hogares"`, `"residentes"` y `"usuarios"`), en una lista.
 * `endutih()` une en una sola tabla, `"usuarios"`, los dos archivos en que el INEGI la publica desde 2020, y lo avisa.
 * `bases_importinegi("endutih")` lista las ediciones y sus tablas.

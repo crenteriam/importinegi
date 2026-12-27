@@ -65,7 +65,7 @@ registro_direcciones <- function(guardado = NULL) {
 # tablas.
 registro_clases <- function() {
   c(
-    edicion = "integer", id_api = "integer", anio = "integer", year = "integer", scian = "integer",
+    edicion = "integer", id_api = "integer", anio = "integer", year = "integer", mes = "integer", scian = "integer",
     bytes = "numeric", bytes_capa = "numeric", bytes_sin_comprimir = "numeric"
   )
 }
@@ -162,7 +162,7 @@ registro_pedir <- function(direccion, destino) {
   !is.null(respuesta) && httr2::resp_status(respuesta) == 200
 }
 
-# Ultima copia consultada. Es un solo archivo, de unos 130 KB, que se sustituye
+# Ultima copia consultada. Es un solo archivo, de unos 190 KB, que se sustituye
 # en cada consulta: la unica excepcion a la regla de no guardar nada en la
 # computadora si el usuario no activa la copia local (reglas R-5 y D-4).
 registro_ruta_copia <- function() {

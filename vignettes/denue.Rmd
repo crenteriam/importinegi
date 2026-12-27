@@ -1,0 +1,171 @@
+---
+title: "DENUE del INEGI en R: directorio de establecimientos, como tabla y como mapa"
+description: >-
+  Cómo descargar en R, con importinegi, los establecimientos del DENUE del INEGI,
+  desde 2010, por entidad y actividad económica, como tabla o como mapa.
+author: "Cesar Renteria"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_vignette:
+    fig_caption: yes
+vignette: >
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteIndexEntry{DENUE del INEGI en R: directorio de establecimientos, como tabla y como mapa}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` el Directorio Estadístico Nacional de Unidades Económicas (DENUE) del INEGI. La función `denue_tablas()` descarga los establecimientos como una tabla y la función `denue_mapas()`, como una capa de puntos. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+
+# Directorio Estadístico Nacional de Unidades Económicas
+
+El DENUE es un directorio con los datos de identificación, ubicación, actividad económica y tamaño de los establecimientos del país. En la edición de noviembre de 2026 son 6.1 millones. A diferencia de los [Censos Económicos](censos-economicos.html), que publican resultados agregados, en el DENUE cada fila es un establecimiento. No contiene ingresos, gastos ni el número exacto de personas ocupadas.
+
+La sintaxis de las dos funciones es la misma y tiene cinco parámetros. El primer parámetro es el año de la edición (`year`) en formato numérico, que siempre es obligatorio. El segundo parámetro es el mes (`mes`), que es obligatorio en los años con dos ediciones. El tercer parámetro es la entidad federativa (`estado`); la selección por omisión es Aguascalientes. El cuarto parámetro es la actividad económica (`actividad`) y el quinto, el clasificador de actividades (`scian`).
+
+El siguiente bloque de código descarga los establecimientos de Jalisco.
+
+```{r, eval = FALSE}
+# Descargar los establecimientos de Jalisco, edición de noviembre de 2026
+jalisco26 = denue_tablas(year = 2026, mes = "noviembre", estado = "Jalisco")
+```
+
+El parámetro `estado` acepta una o varias entidades, que se combinan en una sola tabla. Todo el país se pide con `estado = "nacional"`: son 584 MB en la edición de noviembre de 2026, y la tabla ocupa 3.5 GB de memoria. Por esa razón, conviene elegir las entidades o las actividades que se necesitan.
+
+## Ediciones
+
+El INEGI publica el directorio completo una o dos veces al año, desde julio de 2010. No hay edición de 2014. Las ediciones disponibles se consultan con `bases_importinegi("denue_tablas")`, que se actualiza sin necesidad de instalar otra versión del paquete. La columna `base` es el mes de cada edición, como se escribe en el parámetro `mes`, y la columna `descripcion` indica su clasificador de actividades.
+
+```{r, eval = FALSE}
+# Consultar las ediciones disponibles, con su mes, su clasificador y su tamaño
+bases_importinegi("denue_tablas")
+```
+
+Es necesario indicar el mes, con su nombre o su número, en los nueve años que tienen dos ediciones: de 2016 a 2022, 2024 y 2026. Si el INEGI publica otra edición en un año que tenía una sola, la función sigue descargando la primera cuando no se especifica el mes, y lo avisa con un mensaje.
+
+En 2013, el INEGI publicó el directorio en julio y lo volvió a publicar en octubre, con el mismo total de establecimientos y más columnas. `denue_tablas()` y `denue_mapas()` descargan la edición de octubre. La de julio quedó fuera porque su archivo de la Ciudad de México trae 214,154 de los 428,755 establecimientos.
+
+## Actividad económica
+
+El parámetro `actividad` conserva solamente los establecimientos de una o varias actividades. Se escribe con las claves del Sistema de Clasificación Industrial de América del Norte (SCIAN), de dos dígitos (el sector) a seis (la clase). La función conserva los establecimientos cuya clave empieza con la que se pide.
+
+```{r, eval = FALSE}
+# Todo el comercio al por menor de Colima (sector 46)
+comercio.col = denue_tablas(2026, "noviembre", estado = "Colima", actividad = "46")
+
+# Tiendas de abarrotes de todo el país (clase 461110)
+abarrotes = denue_tablas(2026, "noviembre", estado = "nacional", actividad = "461110")
+
+# Industrias manufactureras de Nuevo León y Coahuila (sector 31-33)
+manufactura = denue_tablas(2026, "noviembre", estado = c("Nuevo León", "Coahuila"),
+                          actividad = "31-33")
+```
+
+Desde 2015, el INEGI publica cada edición por entidad y también por actividad para todo el país. Cuando se indica una actividad, la función descarga los archivos que pesan menos y conserva solamente lo que se pidió. En el ejemplo de las tiendas de abarrotes descarga un archivo de 62 MB, en lugar de los 33 archivos por entidad. Son 33, y no 32, porque el Estado de México viene en dos archivos, que la función une en una sola tabla.
+
+## Clasificador de actividades
+
+El SCIAN se actualiza periódicamente, y cada edición del directorio usa una sola versión, como se muestra en la siguiente tabla.
+
+| Ediciones | Clasificador |
+|:----------|:-------------|
+| De julio de 2010 a octubre de 2013 | SCIAN 2007 |
+| De enero de 2015 a marzo de 2018 | SCIAN 2013 |
+| De noviembre de 2018 a mayo de 2024 | SCIAN 2018 |
+| De noviembre de 2024 a noviembre de 2026 | SCIAN 2023 |
+
+Las claves cambian de una versión a otra. Algunas desaparecen: los restaurantes tenían la clave `7221` o `7222` en el SCIAN 2007 y tienen la `7225` desde el de 2013. Otras cambian de contenido: la clave `469110` incluye las ventas por internet en el SCIAN 2018, pero no en el de 2023, donde esas ventas están en la clase de cada producto.
+
+Para comparar ediciones con distinto clasificador hay que revisar antes las claves. El parámetro `scian` ayuda a no confundirlas: si la edición usa otro clasificador, la función se detiene antes de descargar. En 2018 y 2024, además, elige la edición, porque las dos de esos años usan clasificadores distintos.
+
+```{r, eval = FALSE}
+# Edición de 2024 con el SCIAN 2018, que es la de mayo
+ventas24 = denue_tablas(2024, estado = "Jalisco", actividad = "469110", scian = 2018)
+```
+
+La misma llamada con `mes = "noviembre"` se detiene, porque esa edición usa el SCIAN 2023. Las equivalencias entre versiones están en las tablas comparativas que publica el INEGI.
+
+## Contenido de la tabla
+
+La siguiente tabla muestra los grupos de columnas de la edición de noviembre de 2026.
+
+| Contenido | Columnas |
+|:----------|:---------|
+| Identificación | `ID`, `CLEE`, `NOM_ESTAB`, `RAZ_SOCIAL` |
+| Actividad y tamaño | `CODIGO_ACT`, `NOMBRE_ACT`, `PER_OCU` |
+| Domicilio | De `TIPO_VIAL` a `COD_POSTAL` |
+| Área geográfica | `CVEGEO`, `CVE_ENT`, `ENTIDAD`, `CVE_MUN`, `MUNICIPIO`, `CVE_LOC`, `LOCALIDAD`, `CVE_AGEB`, `CVE_MZA` |
+| Contacto | `TELEFONO`, `CORREOELEC`, `WWW` |
+| Otras | `TIPOUNIECO`, `LATITUD`, `LONGITUD`, `FECHA_ALTA` |
+
+El número de personas ocupadas está en siete estratos (`PER_OCU`), de `0 a 5 personas` a `251 y más personas`. El siguiente bloque de código cuenta los establecimientos de cada municipio de Jalisco por estrato.
+
+```{r, eval = FALSE}
+# Contar los establecimientos de cada municipio por estrato de personal ocupado
+table(jalisco26$MUNICIPIO, jalisco26$PER_OCU)
+```
+
+Las ediciones de 2010 a 2013 tienen menos columnas y el INEGI las nombraba de otra manera. La función les asigna los nombres actuales, para que las ediciones se puedan juntar. Las que ya no existen, como el segundo teléfono (`TELEFONO2`) o el fax (`FAX`), conservan el nombre corto de esos años. En 2012, además, el nombre de la actividad (`NOMBRE_ACT`) no es el de la clase, sino el de sus niveles superiores, y en Guerrero está vacío; por eso conviene usar la clave (`CODIGO_ACT`). El archivo de Guerrero de ese año tampoco incluye los nombres de los municipios y de las localidades ni el estrato de personal, del que solo publica la clave (`EST_PEROCU`).
+
+La función corrige tres tipos de errores de los archivos del INEGI. En 2012, los títulos de dos columnas están cambiados: los de la extensión y el segundo teléfono en 30 entidades, y los de la latitud y la longitud en Jalisco. En 23 archivos de 2012 a 2020, las claves geográficas perdieron los ceros a la izquierda, que la función repone. En varias ediciones, sobre todo en las de noviembre de 2023 y de 2024, a algunos nombres les falta una letra con acento o una ñ. La función la deduce de las letras que la rodean o de la misma palabra, completa en otro renglón.
+
+Muchos datos de contacto están vacíos. La razón social no se publica cuando el propietario es una persona física. `FECHA_ALTA` es el mes en que el establecimiento entró al directorio, no el mes en que abrió.
+
+## Mapa de los establecimientos
+
+La función `denue_mapas()` descarga los mismos establecimientos, con las mismas columnas, como un objeto de clase `sf`, en el que cada establecimiento es un punto. Requiere el paquete `sf`, que se instala con `install.packages("sf")`. El siguiente bloque de código dibuja las farmacias de Colima sobre los municipios del Marco Geoestadístico, que se descargan con la función `sig_mg()`.
+
+```{r, eval = FALSE}
+# Descargar las farmacias de Colima, con y sin minisúper
+farmacias = denue_mapas(2026, "noviembre", estado = "Colima",
+                       actividad = c("464111", "464112"))
+
+# Descargar los municipios de Colima
+municipios = sig_mg(2025, "municipios", estado = "Colima")
+
+# Transformar los puntos a la proyección cartográfica de los municipios
+farmacias.ccl = sf::st_transform(farmacias, sf::st_crs(municipios))
+
+# Dibujar las dos capas
+plot(sf::st_geometry(municipios))
+plot(sf::st_geometry(farmacias.ccl), add = TRUE, pch = 20)
+```
+
+Desde 2012, los puntos no tienen proyección cartográfica: sus coordenadas son geográficas, con datum WGS 84. En 2010 y 2011 usan la proyección Cónica Conforme de Lambert. La función lo indica en un mensaje al terminar.
+
+La capa pesa el doble que la tabla, y la tabla también incluye la latitud y la longitud. Conviene usar `denue_mapas()` solamente cuando se necesita la geometría.
+
+Siete de los archivos que el INEGI publicó para los mapas entre 2012 y 2021 están incompletos o dañados. Por ejemplo, el de Aguascalientes de noviembre de 2019 ubica todos los puntos en un mismo lugar del Pacífico. En esos casos, la función construye los puntos con la latitud y la longitud de la tabla, y lo indica en un mensaje. En varias ediciones hay algunos puntos fuera del país o de su entidad, que la función conserva.
+
+Otros trece archivos, uno de marzo de 2017 y doce de marzo de 2018, perdieron todas las letras Á e Í mayúsculas, y la función las repone de la misma manera. De las letras repuestas, 99.99 % coincide con la tabla. Las diferencias están en palabras poco comunes y en nombres que existen con las dos letras, como Morán y Morín: si se necesita el nombre exacto, conviene tomarlo de `denue_tablas()`.
+
+## Comparación entre ediciones
+
+Desde 2015, la columna `ID` identifica al establecimiento y se conserva de una edición a otra. El siguiente bloque de código identifica los establecimientos de Colima que estaban en el directorio en mayo de 2024 y siguen en noviembre de 2026.
+
+```{r, eval = FALSE}
+# Descargar las dos ediciones
+colima24 = denue_tablas(2024, "mayo", estado = "Colima")
+colima26 = denue_tablas(2026, "noviembre", estado = "Colima")
+
+# Unir los establecimientos que están en las dos
+siguen = merge(colima24, colima26, by = "ID", suffixes = c(".24", ".26"))
+
+# Calcular qué proporción de los de 2024 sigue en 2026
+nrow(siguen) / nrow(colima24)
+```
+
+La diferencia entre dos ediciones no equivale a los establecimientos que abrieron y cerraron entre una y otra. El INEGI actualiza el directorio completo con los Censos Económicos, cada cinco años, y solo una parte en las demás ediciones. En Aguascalientes, por ejemplo, 97 % o más de los establecimientos de cada edición ya estaba en la anterior, salvo en las de noviembre de 2019 y noviembre de 2024, en las que era 57 % y 60 %.
+
+La dirección de los archivos descargados queda almacenada en el objeto, como se muestra en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Consultar la dirección de los archivos descargados
+attr(farmacias, "fuente")
+```

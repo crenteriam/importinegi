@@ -328,15 +328,16 @@ zip_remoto_solicitar <- function(url, rango, destino = NULL, progreso = FALSE) {
       # un zip, es la pagina de "no encontrado" del INEGI: el archivo no existe
       inicio <- if (is.null(destino)) httr2::resp_body_raw(respuesta) else readBin(destino, what = "raw", n = 2)
       if (length(inicio) < 2 || !identical(inicio[1:2], as.raw(c(0x50, 0x4b)))) {
-        detener(
-          "El INEGI no tiene publicado el archivo ", url, " ",
-          "(su sitio respondi\u00f3 con una p\u00e1gina de \"no encontrado\"). ",
-          "Es posible que la direcci\u00f3n haya cambiado; puedes reportarlo en ",
-          "https://github.com/crenteriam/importinegi/issues"
-        )
+        detener_no_publicado(url)
       }
       stop(structure(
         class = c("importinegi_sin_parcial", "error", "condition"),
+        list(message = mensaje, call = NULL)
+      ))
+    }
+    if (estado == 404) {
+      stop(structure(
+        class = c("importinegi_no_publicado", "error", "condition"),
         list(message = mensaje, call = NULL)
       ))
     }
@@ -614,12 +615,7 @@ zip_fuente_remota <- function(url, completo, tamano = NULL) {
     return(memoria_guardar(clave, fuente))
   }
   if (estado == 404 || (estado < 400 && !es_zip(recibido))) {
-    detener(
-      "El INEGI no tiene publicado el archivo ", url, " ",
-      "(su sitio respondi\u00f3 con una p\u00e1gina de \"no encontrado\"). ",
-      "Es posible que la direcci\u00f3n haya cambiado; puedes reportarlo en ",
-      "https://github.com/crenteriam/importinegi/issues"
-    )
+    detener_no_publicado(url)
   }
   if (estado >= 400) {
     detener("El INEGI respondi\u00f3 con el c\u00f3digo ", estado, " al solicitar ", url, ".")

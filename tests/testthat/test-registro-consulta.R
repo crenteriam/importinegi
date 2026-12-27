@@ -9,6 +9,7 @@ test_that("la copia del paquete trae todas las tablas, con sus tipos", {
   registro <- registro_paquete()
   expect_setequal(names(registro), c(
     "archivos", "poblacion_bases", "poblacion_tablas", "enigh_tablas", "enut_bases", "enut_tablas", "ce_ediciones",
+    "denue_ediciones",
     "endutih_bases", "endutih_tablas",
     "dcah_productos", "dcah_archivos",
     "mg_ediciones", "mg_productos", "mg_capas", "rnc_productos", "rnc_capas", "usyv_productos", "usyv_capas",
@@ -52,6 +53,17 @@ test_that("las tablas del registro concuerdan entre si", {
   censos <- unlist(strsplit(registro$ce_ediciones$omision, " ", fixed = TRUE))
   expect_setequal(censos, as.character(unique(ce_archivos()$year)))
   expect_identical(anyDuplicated(censos), 0L)
+  # Cada edicion del DENUE tiene sus archivos. La unica de su año se descarga sin
+  # indicar `mes`; en los años con dos, cuando mucho una
+  denue <- registro$denue_ediciones
+  expect_true(all(denue$clave %in% denue_archivos()$edicion))
+  expect_identical(anyDuplicated(denue$clave), 0L)
+  expect_identical(substr(denue$clave, 1, 4), as.character(denue$year))
+  con_mes <- nchar(denue$clave) > 4
+  expect_identical(substr(denue$clave, 6, 7)[con_mes], sprintf("%02d", denue$mes)[con_mes])
+  expect_true(all(denue$omision %in% c("si", "")))
+  expect_true(all(tapply(denue$omision == "si", denue$year, sum) <= 1))
+  expect_true(all(denue$omision[!denue$year %in% denue$year[duplicated(denue$year)]] == "si"))
   # Las tablas de una base pertenecen a una base que existe
   clave <- function(tabla) paste(tabla$programa, tabla$year, tabla$base)
   expect_true(all(clave(registro$poblacion_tablas) %in% clave(registro$poblacion_bases)))
@@ -88,6 +100,8 @@ test_that("las tablas del registro concuerdan entre si", {
   )
   for (patron in unique(patrones[nzchar(patrones)])) expect_no_error(grepl(patron, "texto"))
   expect_named(registro_partes("ce2019_ags", registro$ce_ediciones$archivo[2]), c("year", "entidad"))
+  con_partes <- registro$patrones$patron[!grepl("_direccion$", registro$patrones$clave)]
+  for (patron in con_partes) expect_no_error(registro_partes("texto", patron))
   expect_true(all(registro$versiones$funcion %in% bases_proyectos()))
 })
 

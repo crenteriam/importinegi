@@ -235,10 +235,14 @@ test_that("la lista de proyectos del paquete tiene el formato esperado", {
                    as.character(seq(2011, 2025, by = 2)))
   expect_false(anyDuplicated(proyectos$pagina) > 0)
   expect_true(all(grepl("^[a-z0-9_/]+$", proyectos$pagina)))
-  # Solo la ETOE esta fuera de la seccion de programas del sitio: su pagina se
-  # escribe con la ruta completa
-  expect_identical(proyectos$pagina[startsWith(proyectos$pagina, "/")], "/investigacion/etoe")
-  expect_identical(proyectos$proyecto[startsWith(proyectos$pagina, "/")], "etoe")
+  # Solo la ETOE y el DENUE estan fuera de la seccion de programas del sitio: su
+  # pagina se escribe con la ruta completa
+  expect_identical(
+    proyectos$pagina[startsWith(proyectos$pagina, "/")], c("/investigacion/etoe", "/temas/directorio")
+  )
+  expect_identical(proyectos$proyecto[startsWith(proyectos$pagina, "/")], c("etoe", "denue"))
+  # El directorio de establecimientos es el unico del tipo 6
+  expect_identical(proyectos$proyecto[proyectos$tipos == "6"], "denue")
   # Cada proyecto de la lista esta en el registro del paquete
   expect_setequal(unique(registro_paquete()$archivos$proyecto), unique(proyectos$proyecto))
 })

@@ -190,3 +190,13 @@ test_that("`estado` va antes de `tabla` en todas las funciones que tienen los do
       "endutih", "cndhe", "cngmd", "cntaippdpe")
   )
 })
+
+test_that("denue_tablas() y denue_mapas() tienen los mismos argumentos", {
+  expect_true(all(c("denue_tablas", "denue_mapas") %in% getNamespaceExports("importinegi")))
+  argumentos <- formals(denue_tablas)
+  expect_identical(names(argumentos), c("year", "mes", "estado", "actividad", "scian"))
+  expect_identical(formals(denue_mapas), argumentos)
+  # Solo `year` es obligatorio para todas las ediciones; en los años con dos, la
+  # funcion pide el mes
+  expect_true(all(vapply(argumentos[-1], is.null, logical(1))))
+})

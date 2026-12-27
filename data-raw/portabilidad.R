@@ -255,6 +255,7 @@ servidor_local <- function(familia, entorno) {
     rnc = rnc_local(entorno),
     usyv = usyv_local(entorno),
     ce = ce_local(entorno),
+    denue = denue_local(entorno),
     cat = {
       censo_local(entorno)
       interno("memoria_borrar")("catalogo_rnm")
@@ -492,6 +493,17 @@ contrato_llamadas <- function() {
     ce = quote(ce(2019, "Colima", nivel = "clase", scian = 2018)),
     ce = quote(ce(2024, tabla = "catalogos")),
     ce = quote(ce(2004, tabla = "diccionario", scian = 2018)),
+    denue = quote(denue_tablas(2026, "noviembre", "Colima")),
+    denue = quote(denue_tablas(2026, 11, "Jalisco", actividad = "61")),
+    denue = quote(denue_tablas(2016, "enero", "nacional", actividad = "517")),
+    denue = quote(denue_tablas(2012, estado = c("Colima", "Guerrero", "Jalisco"))),
+    denue = quote(denue_tablas(2015, estado = c("Aguascalientes", "Guanajuato"))),
+    denue = quote(denue_mapas(2026, 11, c("Aguascalientes", "Colima"))),
+    denue = quote(denue_mapas(2011, estado = c("Colima", "Zacatecas"))),
+    # El nombre de la capa y los de sus campos, con acentos en otra codificacion
+    denue = quote(denue_mapas(2010, estado = "M\u00e9xico")),
+    denue = quote(denue_mapas(2012, estado = "Coahuila")),
+    denue = quote(denue_mapas(2019, "noviembre", "Aguascalientes")),
     # Las tres maneras de declarar la codificacion: "ISO 88591", ninguna y UTF-8
     dcah = quote(sig_dcah(2023)),
     dcah = quote(sig_dcah(2025, "Colima")),
@@ -581,6 +593,9 @@ rutas_caso <- function(nombre, carpeta) {
     censo = quote(enigh_ns(2024, estado = "Colima")),
     censo = quote(cngmd(2021, "ayuntamiento", "alcaldias")),
     ce = quote(ce(2024, "Colima")),
+    denue = quote(denue_tablas(2026, 11, "Colima")),
+    # sf lee la capa dentro del zip: depende de la ruta de la copia
+    denue = quote(denue_mapas(2026, 11, "Colima")),
     dcah = quote(sig_dcah(2026, "Colima")),
     mg = quote(sig_mg(2025, "municipios", estado = "Colima")),
     rnc = quote(sig_rnc(2024, "puente")),
@@ -691,6 +706,11 @@ vivo_llamadas <- function() {
     quote(ce(2024, "Colima", nivel = "sector")),
     quote(ce(2004, "Colima", scian = 2018)),
     quote(ce(2024, tabla = "catalogos")),
+    # La edicion mas reciente y una de 2010, cuya capa tiene un nombre con acentos en
+    # una pagina de codigos de DOS (5 MB)
+    quote(denue_tablas(2026, "noviembre", "nacional", actividad = "55")),
+    quote(denue_mapas(2026, "noviembre", "nacional", actividad = "55")),
+    quote(denue_mapas(2010, estado = "Quer\u00e9taro")),
     # Texto en Latin-1 con el .cpg "ISO 88591", que GNU libiconv no reconoce, y sin
     # .cpg
     quote(sig_dcah(2023, "Colima")),

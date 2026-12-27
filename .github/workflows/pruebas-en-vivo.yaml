@@ -26,6 +26,9 @@
 #   Economicos, en sus dos ediciones (descarga cerca de 750 MB), y mide la memoria
 #   de las 32 entidades de 2024 juntas; los pull requests leen las nacionales y las
 #   de Colima.
+#   La opcion denue_completo lee Colima en todas las ediciones del DENUE, como tabla
+#   y como capa, y todo el pais en la mas reciente, y mide la memoria (descarga
+#   2.3 GB); los pull requests leen unos 110 MB.
 #   La opcion portabilidad no corre estas pruebas: ejecuta
 #   data-raw/portabilidad.R en Windows (con la version actual de R y con la
 #   4.1), macOS y Ubuntu, con varias configuraciones regionales y con una
@@ -68,6 +71,10 @@ on:
         description: 'Leer las tablas de las 32 entidades de los Censos Economicos, en sus dos ediciones (descarga 750 MB)'
         type: boolean
         default: false
+      denue_completo:
+        description: 'Leer Colima en todas las ediciones del DENUE y todo el pais en la mas reciente (descarga 2.3 GB)'
+        type: boolean
+        default: false
       portabilidad:
         description: 'En lugar de las pruebas en vivo: pruebas de portabilidad en Windows, macOS y Ubuntu (data-raw/portabilidad.R)'
         type: boolean
@@ -103,7 +110,7 @@ jobs:
     # serie de la ENIGH, que descarga 250 MB mas; la serie completa de la ENOE,
     # cerca de una hora mas. Las 27 ediciones del Marco Geoestadistico se dejan
     # con el mismo margen.
-    timeout-minutes: ${{ (inputs.enoe_serie || inputs.marcogeo_completo || inputs.rnc_completo || inputs.dcah_completo || inputs.ce_completo || inputs.medir_memoria) && 180 || 60 }}
+    timeout-minutes: ${{ (inputs.enoe_serie || inputs.marcogeo_completo || inputs.rnc_completo || inputs.dcah_completo || inputs.ce_completo || inputs.denue_completo || inputs.medir_memoria) && 180 || 60 }}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -114,6 +121,7 @@ jobs:
       IMPORTINEGI_RNC_COMPLETO: ${{ inputs.rnc_completo && 'true' || 'false' }}
       IMPORTINEGI_DCAH_COMPLETO: ${{ inputs.dcah_completo && 'true' || 'false' }}
       IMPORTINEGI_CE_COMPLETO: ${{ inputs.ce_completo && 'true' || 'false' }}
+      IMPORTINEGI_DENUE_COMPLETO: ${{ inputs.denue_completo && 'true' || 'false' }}
 
     steps:
       - uses: actions/checkout@v6
@@ -124,7 +132,7 @@ jobs:
         with:
           dependencies: '"hard"'
           # readxl: lo necesita la base "resultados" de cpv_intercensal().
-          # sf: lo necesitan sig_dcah(), sig_mg(), sig_rnc() y sig_usyv()
+          # sf: lo necesitan denue_mapas(), sig_dcah(), sig_mg(), sig_rnc() y sig_usyv()
           extra-packages: any::pkgload, any::testthat, any::withr, any::webfakes, any::readxl, any::sf
 
       - name: Pruebas en vivo contra el INEGI

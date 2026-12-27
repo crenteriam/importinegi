@@ -141,6 +141,14 @@ servidor_prueba <- function(entorno = parent.frame()) {
     function(req, res) {
       if (identical(req$query$idBiinegi, "1780") && identical(req$query$tipodocto, "4")) {
         res$send_file("api_1780.json", root = req$app$locals$carpeta)
+      } else if (identical(req$query$idBiinegi, "0") && identical(req$query$tipodocto, "6")) {
+        # Directorio de establecimientos: el area 0 son los archivos por
+        # actividad y las demas, los de cada entidad
+        area <- as.integer(req$query$areaGeografica)
+        archivo <- if (area == 0) "api_directorio_0.json" else "api_directorio_EE.json"
+        texto <- readLines(file.path(req$app$locals$carpeta, "denue", archivo), warn = FALSE, encoding = "UTF-8")
+        res$set_type("application/json")
+        res$send(gsub("EE", sprintf("%02d", area), paste(texto, collapse = ""), fixed = TRUE))
       } else {
         res$set_type("application/json")
         res$send("[]")
@@ -582,6 +590,29 @@ servidor_prueba <- function(entorno = parent.frame()) {
   app$get(webfakes::new_regexp("^/contenidos/programas/ce/(2019|2024)/[Dd]atosabiertos/"), function(req, res) {
     req$app$locals$enviar_sig(req, res, basename(req$path), "ce")
   })
+  # Archivos del DENUE, con las muestras de fixtures/denue, que se llaman como los
+  # del INEGI. La edicion mas reciente (noviembre de 2026) esta en una direccion
+  # sin fecha. "/denue/publicar?otra=" imita lo que pasa cuando el INEGI publica la
+  # siguiente:
+  #   no       Todavia no la publica: la direccion con fecha no existe.
+  #   si       La publico: la direccion sin fecha trae la siguiente, y la de
+  #            noviembre de 2026 esta en su direccion con fecha.
+  #   a_medias La direccion sin fecha ya trae la siguiente y la otra no existe.
+  app$locals$denue_otra <- "no"
+  app$get("/denue/publicar", function(req, res) {
+    req$app$locals$denue_otra <- req$query$otra
+    res$send("ok")
+  })
+  app$get(webfakes::new_regexp("^/contenidos/masiva/denue/"), function(req, res) {
+    locales <- req$app$locals
+    archivo <- basename(req$path)
+    if (grepl("/2026_11/", req$path, fixed = TRUE)) {
+      archivo <- if (locales$denue_otra == "si") sub("_1126_", "_", archivo, fixed = TRUE) else "no_existe.zip"
+    } else if (locales$denue_otra != "no" && dirname(req$path) == "/contenidos/masiva/denue") {
+      archivo <- sub("^denue_", "siguiente_", archivo)
+    }
+    locales$enviar_sig(req, res, archivo, "denue")
+  })
   # Servicio de productos del INEGI: responde con la muestra a la consulta de
   # la coleccion del Marco Geoestadistico y a las de los programas de la Red
   # Nacional de Caminos, de la Delimitacion de Colonias y de Uso del Suelo y
@@ -825,6 +856,34 @@ ce_local <- function(entorno = parent.frame(), cola = 1500) {
   servidor
 }
 
+# Servidor local con las muestras del DENUE. Empieza y termina sin las descargas
+# que se conservan durante la sesion para reintentar una llamada ni lo que se
+# guarda en la memoria.
+denue_local <- function(entorno = parent.frame()) {
+  limpiar <- function() {
+    unlink(file.path(tempdir(), "importinegi", "descargas"), recursive = TRUE)
+    memoria_borrar()
+  }
+  limpiar()
+  withr::defer(limpiar(), envir = entorno)
+  servidor <- servidor_prueba(entorno)
+  withr::local_options(
+    importinegi.base = sub("/$", "", servidor$url("/")),
+    importinegi.espera = 0,
+    importinegi.cache = FALSE,
+    .local_envir = entorno
+  )
+  servidor
+}
+
+# Indica al servidor local si el INEGI ya publico la edicion siguiente del DENUE
+# ("no", "si" o "a_medias").
+denue_publicar <- function(servidor, otra) {
+  httr2::req_perform(httr2::request(servidor$url(paste0("/denue/publicar?otra=", otra))))
+  memoria_borrar()
+  invisible(servidor)
+}
+
 # Direcciones de los archivos de un censo en una edicion de los Censos
 # Economicos, segun el registro del paquete.
 ce_archivos_url <- function(year, scian, claves) {
@@ -842,7 +901,7 @@ atender_rango <- function(servidor, atender = TRUE) {
 
 # Solicitudes atendidas y bytes enviados por el servidor local en los archivos
 # del Marco Geoestadistico, de la Red Nacional de Caminos, de Uso del Suelo y
-# Vegetacion y de los Censos Economicos.
+# Vegetacion, de los Censos Economicos y del DENUE.
 descargas_sig <- function(servidor) {
   texto <- httr2::resp_body_string(httr2::req_perform(httr2::request(servidor$url("/sig/descargas"))))
   valores <- as.numeric(strsplit(texto, " ", fixed = TRUE)[[1]])

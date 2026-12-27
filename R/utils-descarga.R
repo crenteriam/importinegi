@@ -179,6 +179,24 @@ inegi_ejecutar <- function(solicitud, destino = NULL) {
   )
 }
 
+# Error de un archivo que el INEGI no tiene publicado. Es de la clase
+# "importinegi_no_publicado", para quien pueda buscarlo en otra direccion (ver
+# denue_descargar()).
+detener_no_publicado <- function(url) {
+  stop(structure(
+    class = c("importinegi_no_publicado", "error", "condition"),
+    list(
+      message = paste0(
+        "El INEGI no tiene publicado el archivo ", url, " ",
+        "(su sitio respondi\u00f3 con una p\u00e1gina de \"no encontrado\"). ",
+        "Es posible que la direcci\u00f3n haya cambiado; puedes reportarlo en ",
+        "https://github.com/crenteriam/importinegi/issues"
+      ),
+      call = NULL
+    )
+  ))
+}
+
 # Un zip valido empieza con la firma "PK".
 es_zip <- function(archivo) {
   if (!file.exists(archivo) || file.size(archivo) < 4) {
@@ -296,12 +314,7 @@ inegi_descargar <- function(url, destino = NULL, tamano = NULL, silencioso = FAL
     )
   }
   if (estado == 404 || (estado < 400 && espera_zip && !es_zip(parcial))) {
-    detener(
-      "El INEGI no tiene publicado el archivo ", url, " ",
-      "(su sitio respondi\u00f3 con una p\u00e1gina de \"no encontrado\"). ",
-      "Es posible que la direcci\u00f3n haya cambiado; puedes reportarlo en ",
-      "https://github.com/crenteriam/importinegi/issues"
-    )
+    detener_no_publicado(url)
   }
   if (estado >= 400) {
     detener("El INEGI respondi\u00f3 con el c\u00f3digo ", estado, " al solicitar ", url, ".")

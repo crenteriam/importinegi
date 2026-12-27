@@ -36,7 +36,7 @@ tablas_siguientes <- function() {
   rnc <- actual$rnc_productos
   list(
     archivos = rbind(
-      actual$archivos, trimestre, archivos_nuevos("ccpv", 2020, 2030), archivos_nuevos("eic", 2025, 2035),
+      archivos_denue_siguiente("2027/05"), trimestre, archivos_nuevos("ccpv", 2020, 2030), archivos_nuevos("eic", 2025, 2035),
       archivos_nuevos("enigh_ns", 2024, 2026), archivos_nuevos("enut", 2024, 2029), archivos_nuevos("ce", 2024, 2029),
       archivos_nuevos("endutih", 2025, 2026), archivos_nuevos("cngmd", 2025, 2027), archivos_nuevos("cndhe", 2025, 2026),
       archivos_nuevos("cndhf", 2025, 2026), archivos_nuevos("cntaippdpe", 2023, 2025)
@@ -52,6 +52,10 @@ tablas_siguientes <- function() {
     endutih_tablas = agregar_filas(actual$endutih_tablas, actual$endutih_tablas$year == 2025, year = 2026L),
     ce_ediciones = agregar_filas(
       actual$ce_ediciones, actual$ce_ediciones$edicion == 2024, edicion = 2029L, scian = 2028L, omision = "2029"
+    ),
+    denue_ediciones = agregar_filas(
+      actual$denue_ediciones, actual$denue_ediciones$clave == "2026/11", clave = "2027/05", year = 2027L, mes = 5L,
+      omision = "si"
     ),
     dcah_productos = agregar_filas(
       actual$dcah_productos, actual$dcah_productos$year == 2026, year = 2027L, clave = "dcah2027", titulo = "DCAH 2027"
@@ -103,6 +107,11 @@ test_that("cada funcion ofrece la edicion siguiente con solo agregarla al regist
     expect_identical(nueva$tablas, vieja$tablas, info = caso[[1]])
     expect_identical(nueva$tamano_mb, vieja$tamano_mb, info = caso[[1]])
   }
+  # La del DENUE es como la segunda de 2026
+  denue <- antes[startsWith(antes$proyecto, "denue") & antes$year == 2026 & antes$base == "noviembre", ]
+  siguiente <- nuevas[startsWith(nuevas$proyecto, "denue"), ]
+  expect_identical(siguiente$base, c("mayo", "mayo"))
+  expect_identical(siguiente$tamano_mb, denue$tamano_mb)
 
   expect_match(primera_descarga(cpv_censo(2030, estado = "Colima"))$url, "/programas/ccpv/2030/.*[.]zip$")
   expect_match(primera_descarga(cpv_censo(2030, "muestra", "Colima", "migrantes"))$url, "/programas/ccpv/2030/")
@@ -114,6 +123,8 @@ test_that("cada funcion ofrece la edicion siguiente con solo agregarla al regist
   expect_match(trimestre$url, "/enoe_2026_trim4_dbf[.]zip$")
   expect_no_match(paste(trimestre$mensajes, collapse = " "), "posterior al registro")
   expect_match(primera_descarga(ce(2029, estado = "Colima"))$url, "/ce/2029/.*_ce_col_2029_csv[.]zip$")
+  expect_match(primera_descarga(denue_tablas(2027))$url, "/denue/2027_05/denue_01_0527_csv[.]zip$")
+  expect_match(primera_descarga(denue_mapas(2027, "mayo", "Colima"))$url, "/denue/2027_05/denue_06_0527_shp[.]zip$")
   expect_match(primera_descarga(sig_dcah(2027))$url, "/delimitaciones/dcah2027/00_integrado[.]zip$")
   expect_match(primera_descarga(sig_dcah(2027, "Colima"))$url, "/delimitaciones/dcah2027/06_colima[.]zip$")
   expect_match(primera_descarga(sig_mg(2027, "municipios"))$url, "/MGN2027/2027_1_00_MUN[.]zip$")
@@ -170,6 +181,7 @@ test_that("agregar ediciones no cambia lo que ya se podia descargar", {
   llamadas <- expression(
     cpv_censo(2020), cpv_intercensal(2025), enigh_ns(2024), enoe(2026, "trim3"), enut(2024),
     enut(2019, "indigena", tabla = "sdem"), ce(2024), ce(2019, "Colima"), ce(2014, scian = 2018),
+    denue_tablas(2025), denue_tablas(2026, "mayo"), denue_mapas(2024, "mayo", "Jalisco"),
     endutih(2025), endutih(2019, "Colima"),
     sig_dcah(2024), sig_dcah(2026, "Colima"), sig_mg(2025, "municipios"), sig_mg(2024, "manzanas"),
     sig_rnc(2024, "puente"), sig_usyv(2014, "vegetacion"),
@@ -177,6 +189,9 @@ test_that("agregar ediciones no cambia lo que ya se podia descargar", {
   )
   probar <- function() lapply(llamadas, function(llamada) eval(bquote(primera_descarga(.(llamada)))))
   esperado <- probar()
+  denue <- expression(denue_tablas(2026, "noviembre"), denue_mapas(2026, "noviembre", actividad = "46"))
+  ultima <- function() vapply(denue, function(llamada) eval(bquote(primera_descarga(.(llamada))))$url, character(1))
+  antes_denue <- ultima()
   do.call(local_registro, tablas_siguientes())
   ahora <- bases_importinegi()
   comunes <- ahora[paste(ahora$proyecto, ahora$year) %in% paste(antes$proyecto, antes$year), ]
@@ -186,6 +201,10 @@ test_that("agregar ediciones no cambia lo que ya se podia descargar", {
   comunes <- comunes[!agregadas, ]
   expect_identical(comunes, antes, ignore_attr = TRUE)
   expect_identical(probar(), esperado)
+  # El INEGI mueve la edicion mas reciente del DENUE a su direccion con fecha cuando
+  # publica otra: la funcion ya la buscaba ahi antes que en ninguna otra
+  expect_match(antes_denue, "/denue/2026_11/denue_.*_1126_(csv|shp)[.]zip$")
+  expect_identical(ultima(), antes_denue)
 })
 
 test_that("ce() conserva la edicion por omision de cada censo cuando el INEGI publica otra", {
@@ -234,15 +253,55 @@ test_that("sig_mg() sigue devolviendo la primera edicion cuando aparece otra en 
   }
 })
 
+test_that("las funciones del DENUE siguen devolviendo la primera edicion cuando aparece otra en el mismo `year`", {
+  # Sin el aviso de la descarga, que solo sale si no hay que buscar antes el archivo
+  pedir <- function(llamada) {
+    hecha <- eval(bquote(primera_descarga(.(substitute(llamada)))))
+    hecha$mensajes <- hecha$mensajes[!startsWith(hecha$mensajes, "Descargando")]
+    hecha
+  }
+  do.call(local_registro, tablas_siguientes())
+  antes <- pedir(denue_tablas(2027, estado = "Colima"))
+  expect_false(any(grepl("`mes`", antes$mensajes)))
+  # La de noviembre de 2027, con otro clasificador
+  ediciones <- registro_paquete()$denue_ediciones
+  ediciones <- agregar_filas(
+    ediciones, ediciones$clave == "2027/05", clave = "2027/11", mes = 11L, scian = 2028L, omision = ""
+  )
+  local_registro(
+    archivos = archivos_denue_siguiente("2027/11", "2027/05", registro_paquete()$archivos), denue_ediciones = ediciones
+  )
+  ahora <- pedir(denue_tablas(2027, estado = "Colima"))
+  expect_match(ahora$url, "/denue/2027_05/denue_06_0527_csv[.]zip$")
+  expect_identical(ahora$url, antes$url)
+  aviso <- paste0(
+    "No indicaste `mes`: se descarga \"mayo\", la primera edici\u00f3n de 2027. Otras ediciones de ese a\u00f1o: ",
+    "\"noviembre\".\n"
+  )
+  expect_identical(ahora$mensajes, c(aviso, antes$mensajes))
+  expect_identical(pedir(denue_mapas(2027, estado = "Colima"))$mensajes[1], aviso)
+  # Las dos se pueden pedir por su mes, o por su clasificador, sin ese mensaje
+  expect_identical(pedir(denue_tablas(2027, "mayo", "Colima")), antes)
+  segunda <- pedir(denue_tablas(2027, "noviembre", "Colima"))
+  expect_match(segunda$url, "/denue/2027_11/denue_06_1127_csv[.]zip$")
+  expect_identical(pedir(denue_tablas(2027, estado = "Colima", scian = 2028)), segunda)
+  expect_false(any(grepl("`mes`", segunda$mensajes)))
+  # En los años que tuvieron dos desde el principio, `mes` es obligatorio
+  for (year in c(2016:2022, 2024, 2026)) {
+    expect_match(primera_descarga(denue_tablas(year))$error, "Indica `mes = ", info = year)
+  }
+})
+
 # D-14: ediciones que esta version no lee ----------------------------------------------------
 
 versiones_de_prueba <- function(version) {
   data.frame(
     funcion = c(
-      "cpv_censo", "enigh_ns", "enoe", "enut", "ce", "endutih", "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv", "cndhf", "cndhe"
+      "cpv_censo", "enigh_ns", "enoe", "enut", "ce", "endutih", "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv", "cndhf", "cndhe",
+      "denue_tablas", "denue_mapas"
     ),
-    year = c(2030L, 2026L, 2026L, 2029L, 2029L, 2026L, 2027L, 2027L, 2027L, 2028L, 2026L, 2026L),
-    detalle = c("", "", "trim4", "", "", "", "", "2027", "", "", "", ""),
+    year = c(2030L, 2026L, 2026L, 2029L, 2029L, 2026L, 2027L, 2027L, 2027L, 2028L, 2026L, 2026L, 2027L, 2027L),
+    detalle = c("", "", "trim4", "", "", "", "", "2027", "", "", "", "", "", "mayo"),
     version = version,
     stringsAsFactors = FALSE
   )
@@ -264,6 +323,8 @@ test_that("una edicion que pide una version posterior del paquete lo dice", {
   expect_identical(primera_descarga(enoe(2026, "trim4"))$error, esperado("2026 (trim4)", "enoe"))
   expect_identical(primera_descarga(enut(2029))$error, esperado("2029", "enut"))
   expect_identical(primera_descarga(ce(2029))$error, esperado("2029", "ce"))
+  expect_identical(primera_descarga(denue_tablas(2027))$error, esperado("2027", "denue_tablas"))
+  expect_identical(primera_descarga(denue_mapas(2027, "mayo"))$error, esperado("2027", "denue_mapas"))
   expect_identical(primera_descarga(endutih(2026))$error, esperado("2026", "endutih"))
   expect_identical(primera_descarga(sig_dcah(2027))$error, esperado("2027", "sig_dcah"))
   expect_identical(primera_descarga(sig_mg(2027, "municipios"))$error, esperado("2027", "sig_mg"))
@@ -322,6 +383,28 @@ test_that("sig_mg() y cpv_*() distinguen la edicion y la base que piden otra ver
   expect_match(primera_descarga(cpv_censo(2020))$url, "/ccpv/2020/")
 })
 
+test_that("una edicion del DENUE puede pedir otra version en una de sus dos funciones", {
+  do.call(local_registro, tablas_siguientes())
+  ediciones <- registro_paquete()$denue_ediciones
+  # Otra en noviembre de 2027, cuya capa esta version no lee
+  ediciones <- agregar_filas(ediciones, ediciones$clave == "2027/05", clave = "2027/11", mes = 11L, omision = "")
+  local_registro(
+    archivos = archivos_denue_siguiente("2027/11", "2027/05", registro_paquete()$archivos), denue_ediciones = ediciones,
+    versiones = data.frame(funcion = "denue_mapas", year = 2027L, detalle = "noviembre", version = "99.1.0")
+  )
+  expect_match(primera_descarga(denue_tablas(2027, "noviembre"))$url, "/denue/2027_11/denue_01_1127_csv[.]zip$")
+  expect_match(
+    primera_descarga(denue_mapas(2027, "noviembre"))$error,
+    "La edici\u00f3n 2027 (noviembre) de denue_mapas() necesita la versi\u00f3n 99.1.0", fixed = TRUE
+  )
+  # La que esta version no lee no cuenta: el año tiene una sola edicion
+  capa <- primera_descarga(denue_mapas(2027))
+  expect_match(capa$url, "/denue/2027_05/denue_01_0527_shp[.]zip$")
+  expect_false(any(grepl("`mes`", capa$mensajes)))
+  bases <- suppressMessages(bases_importinegi("denue", 2027))
+  expect_identical(paste(bases$proyecto, bases$base), c("denue_mapas mayo", "denue_tablas mayo", "denue_tablas noviembre"))
+})
+
 # Versiones ya instaladas -----------------------------------------------------------------
 
 test_that("lo que el registro agrega para un proyecto que esta version no conoce se ignora", {
@@ -341,6 +424,8 @@ test_that("lo que el registro agrega para un proyecto que esta version no conoce
     poblacion_tablas = ajena("poblacion_tablas", "programa"), enigh_tablas = ajena("enigh_tablas", "programa"),
     gobierno_modulos = ajena("gobierno_modulos", "programa"), patrones = ajena("patrones", "clave"),
     dcah_archivos = agregar_filas(actual$dcah_archivos, 1, entidad = "99"),
+    # Una edicion anotada que todavia no tiene archivos
+    denue_ediciones = agregar_filas(actual$denue_ediciones, 1, clave = "2030/05", year = 2030L),
     mg_capas = capa_nueva("mg_capas", 2025), rnc_capas = capa_nueva("rnc_capas", 2024),
     usyv_capas = capa_nueva("usyv_capas", 2014),
     versiones = data.frame(funcion = "proyecto_nuevo", year = 2027L, detalle = "", version = "99.1.0")
