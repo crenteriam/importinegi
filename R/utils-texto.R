@@ -576,6 +576,10 @@ texto_quitar_restos <- function(x) {
 #   Entorno urbano de 2020   Trevi?o (vialidades; tampoco trae acentos)
 #   Red Nacional de Caminos  Jagã?Ey (localidades de 2015 a 2019); ca=ada y
 #                            Pe&uelas (puentes, en todas las ediciones)
+#   Marco Geoestadistico     Ni#os, Espaã?a, Biling?e y, antes de 2021, Bilingše (la
+#                            dieresis mayuscula de la pagina de DOS). Son cinco
+#                            servicios puntuales de 2017 a 2021; en 2022, el INEGI
+#                            ya los publica con su letra
 #
 # No se busca en otras bases, porque el mismo patron puede estar bien escrito: en
 # los programas de gobierno, "documento?id" es parte de una direccion de internet.
@@ -586,7 +590,8 @@ texto_signo_sustituto <- function(programa, base, year) {
     "conteo iter" = if (year == 1995) "[&\u00bf]",
     "censo entorno" = if (year == 2020) "[?]",
     "rnc localidad" = if (year %in% 2015:2019) "\u00e3[?]",
-    "rnc puente" = "[=&]"
+    "rnc puente" = "[=&]",
+    "mg servicios_punto" = if (year %in% 2017:2021) "(?:\u00e3?[?]|#|(?<=[Gg])\u0161)"
   )
 }
 

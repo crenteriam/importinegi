@@ -288,6 +288,12 @@ test_that("se pone la letra donde el INEGI dejo un signo, en las bases que lo ti
   # ITER de 2000 y de 1995, vialidades de 2020 y Red Nacional de Caminos
   expect_identical(poner(c("JAG\u00bfEY", "PARAG\u00bfITO"), "censo", "iter", 2000), c("JAG\u00dcEY", "PARAG\u00dcITO"))
   expect_identical(poner(c("BOLA&OS", "G\u00bfEROS"), "conteo", "iter", 1995), c("BOLA\u00d1OS", "G\u00dcEROS"))
+  # Servicios puntuales del Marco Geoestadistico, de 2017 a 2021
+  servicios <- c("Jard\u00edn de Ni#os Rayito de Luz", "Villas De Espa\u00e3?a", "Primaria Biling?e", "Primaria Biling\u0161e")
+  expect_identical(
+    poner(servicios, "mg", "servicios_punto", 2021),
+    c("Jard\u00edn de Ni\u00f1os Rayito de Luz", "Villas De Espa\u00f1a", "Primaria Biling\u00fce", "Primaria Biling\u00fce")
+  )
   expect_identical(poner(c("Ni?os Heroes", "Trevi?o"), "censo", "entorno", 2020), c("Ni\u00f1os Heroes", "Trevi\u00f1o"))
   expect_identical(poner(c("Jag\u00e3?Ey Blanco", "Mag\u00e3?Iras"), "rnc", "localidad", 2016), c("Jag\u00dcEy Blanco", "Mag\u00dcIras"))
   expect_identical(poner(c("la ca=ada", "Pe&uelas"), "rnc", "puente", 2024), c("la ca\u00f1ada", "Pe\u00f1uelas"))
@@ -329,12 +335,21 @@ test_that("un signo que no esta en lugar de una letra no cambia", {
   expect_identical(poner(iguales, "censo", "iter", 1990), iguales)
   expect_identical(poner("d[progreso]", "rnc", "puente", 2014), "d[progreso]")
   # En las demas bases, un signo entre dos vocales es un signo
-  for (base in list(list("censo", "iter", 2010), list("cngmd", "agua", 2015), list("rnc", "red_vial", 2016), list("conteo", "iter", 2005))) {
+  for (base in list(list("censo", "iter", 2010), list("cngmd", "agua", 2015), list("rnc", "red_vial", 2016), list("conteo", "iter", 2005),
+                    list("mg", "servicios_punto", 2022), list("mg", "servicios_area", 2021))) {
     expect_identical(do.call(poner, c(list("http://municipio.gob.mx/documento?id=3"), base)), "http://municipio.gob.mx/documento?id=3")
+  }
+  # Signos de los servicios puntuales de 2017 a 2021 que no estan en lugar de esas letras
+  iguales <- c(
+    "Escuela Secundaria #14 San Jos\u00e9 Viejo", "Telesecundaria # 5", "P?ochotita", "Jos+e Mar\u00eda Morelos", "Plaza J&K",
+    "?Misi\u00f3n Monte Los Olivos?", "Cd Guzn\u00bfman", "La casa \u0161", "Ko\u0161ice", NA
+  )
+  for (year in 2017:2021) {
+    expect_identical(poner(iguales, "mg", "servicios_punto", year), iguales)
   }
 })
 
-test_that("las funciones de poblacion y de la Red Nacional de Caminos ponen las letras", {
+test_that("las funciones de poblacion y de capas ponen las letras", {
   local_mocked_bindings(poblacion_leer = function(...) {
     data.frame(ENTIDAD = "06", MUN = "001", LOC = "0001", NOM_LOC = "CA#ADA DEL JAG\u00bfEY", NOMVIAL = "Ni?os", stringsAsFactors = FALSE)
   })
@@ -349,6 +364,14 @@ test_that("las funciones de poblacion y de la Red Nacional de Caminos ponen las 
   }, nombrar_geometria = identity)
   expect_identical(rnc_obtener(2016, "puente")$NOMBRE, c("la ca\u00f1ada", "Jag\u00e3?Ey"))
   expect_identical(rnc_obtener(2016, "localidad")$NOMBRE, c("la ca=ada", "Jag\u00dcEy"))
+  # Marco Geoestadistico: por capa y, en las dos primeras ediciones de 2018, por entidad
+  servicios <- function(edicion, mapa, claves) data.frame(NOMSERV = c("Ni#os", "Biling\u0161e"), stringsAsFactors = FALSE)
+  local_mocked_bindings(marcogeo_via_b = servicios, marcogeo_via_p = servicios, crs_mensaje = function(datos) "proyeccion")
+  nombres_mg <- function(...) suppressMessages(marcogeo_obtener(...))$NOMSERV
+  expect_identical(nombres_mg(2017, "servicios_punto", "Hidalgo", "diciembre"), c("Ni\u00f1os", "Biling\u00fce"))
+  expect_identical(nombres_mg(2018, "servicios_punto", "Hidalgo", "febrero"), c("Ni\u00f1os", "Biling\u00fce"))
+  expect_identical(nombres_mg(2021, "servicios_area", "Hidalgo"), c("Ni#os", "Biling\u0161e"))
+  expect_identical(nombres_mg(2022, "servicios_punto", "Hidalgo"), c("Ni#os", "Biling\u0161e"))
 })
 
 # Lectores --------------------------------------------------------------------------------
