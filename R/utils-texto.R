@@ -941,7 +941,11 @@ texto_ordenar_vectores <- function(vectores, declarada) {
     x
   }, vectores, altos)
   distintos <- unique(unlist(crudos, use.names = FALSE))
-  limpios <- texto_deshacer_doble(texto_decodificar(distintos, declarada))
+  # Algunos archivos en UTF-8 empiezan con una marca de tres bytes (BOM), que queda pegada
+  # al nombre de la primera columna: al leer, R la quita solo en una sesion en UTF-8. Sin
+  # quitarla aqui, ese nombre contaria como una palabra mal escrita de la tabla
+  sin_marca <- sub("^\\xef\\xbb\\xbf", "", distintos, perl = TRUE, useBytes = TRUE)
+  limpios <- texto_deshacer_doble(texto_decodificar(sin_marca, declarada))
   limpios <- texto_deshacer_perdidas(texto_deshacer_fijos(limpios))
   limpios <- texto_deshacer_pagina(texto_deshacer_restos(limpios))
   limpios <- texto_invisibles(texto_deshacer_control(texto_quitar_restos(limpios)))

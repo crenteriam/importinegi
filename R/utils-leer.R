@@ -319,8 +319,8 @@ leer_csv <- function(archivo) {
       }
     }
   )
-  # La marca de UTF-8 (BOM) queda pegada al nombre de la primera columna y la
-  # quita texto_ordenar(), con los demas signos que no se ven
+  # La marca de UTF-8 (BOM) queda pegada al nombre de la primera columna, salvo en
+  # una sesion en UTF-8, y la quita texto_ordenar()
   nulos_a_na(texto_ordenar(datos))
 }
 

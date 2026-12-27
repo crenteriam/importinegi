@@ -28,6 +28,8 @@ codigo_ayuda <- function(raiz) {
   codigo <- vapply(paginas, function(pagina) {
     salida <- tempfile(fileext = ".R")
     on.exit(unlink(salida))
+    # Sin decir la codificacion, R lee la pagina en la de la sesion
+    pagina <- tools::parse_Rd(pagina, encoding = "UTF-8")
     tools::Rd2ex(pagina, out = salida, commentDontrun = FALSE, commentDonttest = FALSE)
     if (!file.exists(salida)) "" else paste(leer_utf8(salida), collapse = "\n")
   }, character(1))
@@ -91,7 +93,7 @@ codigo_news <- function(raiz) {
     stats::setNames(gsub("^`|`$", "", hallados[[i]]), rep(paste0("NEWS, linea ", i), length(hallados[[i]])))
   }))
   analizable <- vapply(tramos, function(tramo) {
-    !inherits(tryCatch(parse(text = tramo, keep.source = FALSE), error = function(e) e), "error")
+    !inherits(tryCatch(parse(text = tramo, keep.source = FALSE, encoding = "UTF-8"), error = function(e) e), "error")
   }, logical(1))
   tramos[analizable]
 }

@@ -14,7 +14,7 @@ revisar_fuente <- function(codigo, minimo) {
   revisadas <- 0
   for (i in seq_along(codigo)) {
     origen <- names(codigo)[i]
-    expresiones <- tryCatch(parse(text = codigo[[i]], keep.source = FALSE), error = function(e) e)
+    expresiones <- tryCatch(parse(text = codigo[[i]], keep.source = FALSE, encoding = "UTF-8"), error = function(e) e)
     if (inherits(expresiones, "error")) {
       fail(paste0("El codigo de ", origen, " no se puede analizar: ", conditionMessage(expresiones)))
       next

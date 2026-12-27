@@ -65,6 +65,25 @@ test_that("se corrigen las columnas, los factores y los nombres de una tabla", {
   expect_identical(texto_ordenar(c("a", NA, "")), c("a", NA, ""))
 })
 
+test_that("la marca con que empieza un archivo en UTF-8 no cuenta como parte de una palabra", {
+  # R la quita al leer solo en una sesion en UTF-8: aqui se agrega a los textos ya leidos
+  con_marca <- function(x) c(paste0(rawToChar(as.raw(c(0xef, 0xbb, 0xbf))), x[1]), x[-1])
+  leer <- function(tabla) {
+    leida <- texto_ordenar(tabla)
+    expect_identical(names(leida), c("entidad", "descrip"))
+    leida$descrip
+  }
+  # El catalogo de entidades de cndhe() de 2018, que paso completo por la pagina de DOS.
+  # Son pocas palabras: una mas, mal escrita, impediria corregir "M\u00daxico"
+  entidades <- c("Ciudad de M\u00e9xico", "M\u00e9xico", "Michoac\u00e1n de Ocampo", "Nuevo Le\u00f3n", "Quer\u00e9taro", "San Luis Potos\u00ed")
+  tabla <- data.frame(entidad = c("09", "15", "16", "19", "22", "24"), descrip = leido_como(en_pagina(entidades, "CP1252"), "CP850"))
+  names(tabla) <- con_marca(names(tabla))
+  expect_identical(leer(tabla), entidades)
+  # Con las celdas en la pagina de Windows, el nombre no se lee en esa pagina
+  tabla$descrip <- en_pagina(entidades, "CP1252")
+  expect_identical(leer(tabla), entidades)
+})
+
 test_that("un archivo de texto se lee en UTF-8, en UTF-16 y en la pagina de Windows", {
   texto <- "Actualizaci\u00f3n de a\u00f1os\u00a0previos.\r\nM\u00e9xico"
   esperado <- "Actualizaci\u00f3n de a\u00f1os previos.\r\nM\u00e9xico"
