@@ -157,7 +157,14 @@ test_that("EN VIVO: la tabla y la capa de Colima son iguales de 2010 a 2015, con
     expect_identical(nrow(tabla), caso$colima, info = etiqueta)
     expect_identical(setdiff(names(tabla), c(vigentes, anteriores)), character(), info = etiqueta)
     revisar_tabla_denue(tabla, etiqueta)
-    comparar_denue(tabla, leer_denue(denue_mapas, caso$year, estado = "Colima"), etiqueta, oid = caso$year <= 2011)
+    capa <- leer_denue(denue_mapas, caso$year, estado = "Colima")
+    comparar_denue(tabla, capa, etiqueta, oid = caso$year <= 2011)
+    # La enie que en algunas celdas viene codificada dos veces, con un acento o un
+    # apostrofo como segundo caracter (texto_deshacer_doble()): en 97 de la tabla de 2010
+    for (datos in list(tabla, sf::st_drop_geometry(capa))) {
+      textos <- unlist(datos[vapply(datos, is.character, NA)], use.names = FALSE)
+      expect_identical(sum(grepl("\u00c3[`']", textos)), 0L, info = etiqueta)
+    }
   }
 })
 

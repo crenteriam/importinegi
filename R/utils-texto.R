@@ -265,7 +265,14 @@ texto_deshacer_fijos <- function(x) {
 # el primer caracter cambiado, solo si queda una letra del espanol. Si el texto
 # paso a minusculas despues de danarse (los servicios de 2017 a 2021 de sig_mg()),
 # la letra que vuelve tambien va en minuscula, salvo que la siguiente sea mayuscula.
+#
+# La enie mayuscula deja como segundo caracter una comilla. En el DENUE de 2010, y en unas
+# cuantas celdas de 2012 a 2015, esa comilla se guardo despues como un acento grave
+# ("NIÃ`OS") y, una vez, como un apostrofo ("OÃ'ATE"). Antes de una vocal solo puede ser
+# una enie; antes de una consonante, el apostrofo tambien es lo que queda de una O con el
+# acento al reves ("DIRECCIÒN"), y no cambia.
 texto_deshacer_doble <- function(x) {
+  x <- gsub("\u00c3[`'](?=[AEIOUaeiou])", "\u00d1", x, perl = TRUE)
   win <- texto_pagina("CP1252")
   segundo <- intToUtf8(unique(c(win[129:192], 128:191)))
   altos <- intToUtf8(unique(c(win[129:160], 128:159)))

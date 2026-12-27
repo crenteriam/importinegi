@@ -188,6 +188,26 @@ test_that("la letra que se recupera va en minuscula si el texto paso a minuscula
   expect_identical(texto_ordenar(crudo(antes)), c("Villas De Espa\u00f1a", "Tecnol\u00f3gicos", "Jag\u00dcEy"))
 })
 
+test_that("la enie codificada dos veces se recupera aunque su comilla se haya guardado como un acento o un apostrofo", {
+  # DENUE de 2010 (2,457 casos en todo el pais) y, sueltos, de 2012 a 2015
+  antes <- c(
+    "NI\u00c3`OS HEROES", "BA\u00c3`OS PUBLICOS", "PE\u00c3`U\u00c3`URI", "\u00c3`UCAHUA", "O\u00c3`ATE", "O\u00c3'ATE",
+    "DISE\u00c3`O\u00c2\u00a0"
+  )
+  despues <- c(
+    "NI\u00d1OS HEROES", "BA\u00d1OS PUBLICOS", "PE\u00d1U\u00d1URI", "\u00d1UCAHUA", "O\u00d1ATE", "O\u00d1ATE", "DISE\u00d1O"
+  )
+  # En 2010 el archivo esta en la pagina de Windows; en 2015, en UTF-8
+  expect_identical(texto_ordenar(en_pagina(antes, "CP1252")), despues)
+  expect_identical(texto_ordenar(crudo(antes)), despues)
+  for (i in seq_along(antes)) {
+    expect_identical(texto_ordenar(crudo(antes[i])), despues[i])
+  }
+  # Sin una vocal despues no se sabe que letra era, y sin esa A no es un dano
+  iguales <- c("DIRECCI\u00c3'N", "L'OREAL", "CALLE `A`", "S\u00c3O JOS\u00c9", "IRM\u00c3 'EVA'")
+  expect_identical(texto_ordenar(crudo(iguales)), iguales)
+})
+
 test_that("no cambian las letras ni los signos que estan bien escritos", {
   textos <- c(
     # Lenguas indigenas y otros idiomas
