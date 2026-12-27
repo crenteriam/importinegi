@@ -641,8 +641,7 @@ test_that("bases_importinegi() lista los temas del censo municipal", {
   )
   # Los demas proyectos no cambian y no tienen modulo
   expect_identical(nrow(bases_importinegi("cpv_censo", 2020)), 5L)
-  expect_identical(unique(bases_importinegi()$proyecto),
-                   c("cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "enut",
-                     "etoe", "ce", "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv", "cndhe", "cndhf", "cngmd", "cntaippdpe", "cntaippdpf"))
+  # La lista completa se comprueba en test-bases_importinegi.R
+  expect_identical(unique(bases_importinegi()$proyecto), bases_proyectos())
   expect_error(bases_importinegi("censo_municipal"), "Proyectos disponibles: .*\"cngmd\"")
 })

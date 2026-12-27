@@ -327,12 +327,12 @@ resumir_censo <- function(censo) {
 # cuentan los zip que el paquete ya sabe que no puede abrir y trata aparte
 # (poblacion_zip_ilegibles()).
 #
-# Hallazgo H-32: los motores de extraccion de cpv_*(), enoe(), enut() y etoe(),
-# sig_dcah(), sig_mg(), sig_rnc() y sig_usyv() usan el nombre que trae el zip (los
-# de mapas, salvo sig_mg(), solo para encontrar los archivos). Hoy ningun zip suyo
-# los pone en aprietos. Se avisa, sin fallar, si alguno empieza a traer nombres
-# que no son ASCII, "\" como separador o nombres que solo cambian en las
-# mayusculas; y, en cualquier zip, si una ruta interna llega a 256 bytes, el
+# Hallazgo H-32: los motores de extraccion de cpv_*(), enoe(), enut(), etoe(),
+# endutih(), sig_dcah(), sig_mg(), sig_rnc() y sig_usyv() usan el nombre que trae
+# el zip (los de mapas, salvo sig_mg(), solo para encontrar los archivos). Hoy
+# ningun zip suyo los pone en aprietos. Se avisa, sin fallar, si alguno empieza a
+# traer nombres que no son ASCII, "\" como separador o nombres que solo cambian en
+# las mayusculas; y, en cualquier zip, si una ruta interna llega a 256 bytes, el
 # limite a partir del cual fallan cuatro de los cinco motores.
 
 # Formatos del registro que lee el paquete en cada proyecto (del Marco
@@ -344,12 +344,12 @@ censo_formatos_leidos <- list(
   cngmd = c("csv", "dbf"), cndhe = c("csv", "dbf"), cndhf = c("csv", "dbf"),
   cntaippdpe = "csv", cntaippdpf = "csv",
   enigh_trad = c("csv", "dbf"), enigh_nc = c("csv", "dbf"), enigh_ns = c("csv", "dbf"),
-  enoe = "dbf", enut = c("csv", "dbf", "zip"), etoe = "dbf", ce = "csv"
+  enoe = "dbf", enut = c("csv", "dbf", "zip"), etoe = "dbf", ce = "csv", endutih = "dbf"
 )
 censo_mapas <- c(
   "marco geoestadistico", "delimitacion de colonias", "red de caminos", "uso del suelo y vegetacion"
 )
-censo_por_nombre <- c("ccpv", "eic", "enoe", "enut", "etoe", censo_mapas)
+censo_por_nombre <- c("ccpv", "eic", "enoe", "enut", "etoe", "endutih", censo_mapas)
 censo_largo_limite <- 256
 
 # Casos revisados, que no se avisan: zip con nombres que no son ASCII en

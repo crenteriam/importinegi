@@ -22,6 +22,7 @@
 #' Información Económica:
 #' \itemize{
 #'   \item \code{\link{ce}}: Censos Económicos, desde 2004, por entidad, municipio, actividad económica y estrato de personal ocupado.
+#'   \item \code{\link{endutih}}: Encuesta Nacional sobre Disponibilidad y Uso de Tecnologías de la Información en los Hogares, desde 2015, por tabla.
 #' }
 #'
 #' Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano:
@@ -65,7 +66,7 @@
 #'
 #' @section Guía de uso:
 #'
-#' La guía general del paquete, \code{vignette("importinegi")}, explica la configuración de la sesión, la sintaxis de las funciones y el registro de bases de datos. Cada familia de proyectos tiene su propia viñeta, con ejemplos: \code{vignette("censo-poblacion-vivienda")}, \code{vignette("enigh")}, \code{vignette("enoe-etoe")}, \code{vignette("enut")}, \code{vignette("censos-economicos")}, \code{vignette("capas-geograficas")} y \code{vignette("censos-gobierno")}.
+#' La guía general del paquete, \code{vignette("importinegi")}, explica la configuración de la sesión, la sintaxis de las funciones y el registro de bases de datos. Cada familia de proyectos tiene su propia viñeta, con ejemplos: \code{vignette("censo-poblacion-vivienda")}, \code{vignette("enigh")}, \code{vignette("enoe-etoe")}, \code{vignette("enut")}, \code{vignette("censos-economicos")}, \code{vignette("endutih")}, \code{vignette("capas-geograficas")} y \code{vignette("censos-gobierno")}.
 #'
 #' @keywords internal
 "_PACKAGE"

@@ -64,6 +64,8 @@
 #'
 #' En \code{"ce"} hay una fila por censo y edición: \code{base} es el clasificador de actividades de la edición, como se escribe en el argumento \code{scian} de la función (en cada censo, la primera es la que se descarga por omisión); \code{tablas} lista lo que se pide con el argumento \code{tabla}, y \code{tamano_mb} es el peso del archivo nacional, que trae solo los totales del país.
 #'
+#' En \code{"endutih"} hay una fila por edición: \code{base} vale \code{"microdatos"}; \code{tablas} lista las cuatro tablas, que se descargan todas por omisión, y \code{tamano_mb} es el tamaño que publica el INEGI, que en algunas ediciones no es el del archivo actual.
+#'
 #' En \code{"sig_dcah"} hay una fila por edición: \code{base} vale \code{"dcah"} y \code{tamano_mb} es el peso de la capa de todo el país.
 #'
 #' En \code{"sig_mg"} hay una fila por edición del Marco Geoestadístico: \code{year} es el año de edición; \code{base} es la versión de la edición, como se escribe en el argumento \code{version} de la función (solo hace falta indicarla en los años que tienen varias ediciones); \code{tablas} lista las capas de la edición, que se piden con el argumento \code{capa}, y \code{tamano_mb} es el peso de todas las capas de la edición para todo el país.
@@ -108,7 +110,7 @@ bases_importinegi <- function(proyecto = NULL, year = NULL) {
 bases_proyectos <- function() {
   c(
     "cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "enut", "etoe",
-    "ce",
+    "ce", "endutih",
     "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv",
     "cndhe", "cndhf", "cngmd", "cntaippdpe", "cntaippdpf"
   )
@@ -205,12 +207,13 @@ bases_tabla <- function(pedidos = NULL, years = NULL) {
       stringsAsFactors = FALSE
     )
   })
-  # Censos de gobierno, ENIGH, ocupacion, uso del tiempo, Censos Economicos e
-  # informacion georreferenciada (Delimitacion de Colonias, Marco Geoestadistico,
-  # Red Nacional de Caminos y Uso del Suelo y Vegetacion)
+  # Censos de gobierno, ENIGH, ocupacion, uso del tiempo, Censos Economicos,
+  # tecnologias de la informacion en los hogares e informacion georreferenciada
+  # (Delimitacion de Colonias, Marco Geoestadistico, Red Nacional de Caminos y Uso
+  # del Suelo y Vegetacion)
   partes <- c(poblacion, list(
-    gobierno_bases(), enigh_bases(), enoe_bases(), enut_bases(), etoe_bases(), ce_bases(), dcah_bases(), marcogeo_bases(),
-    rnc_bases(), usyv_bases()
+    gobierno_bases(), enigh_bases(), enoe_bases(), encuesta_bases("enut"), etoe_bases(), ce_bases(),
+    encuesta_bases("endutih"), dcah_bases(), marcogeo_bases(), rnc_bases(), usyv_bases()
   ))
   partes <- partes[vapply(partes, function(parte) is.data.frame(parte) && nrow(parte) > 0, logical(1))]
   if (length(partes) == 0) {

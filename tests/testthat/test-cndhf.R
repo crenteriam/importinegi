@@ -544,8 +544,7 @@ test_that("bases_importinegi() lista los temas del censo de derechos humanos fed
     gobierno_elegir_tema("cndhf", 2025, fila$modulo, fila$base)$url,
     gobierno_elegir_tema("cndhf", 2025, fila$modulo, fila$descripcion)$url
   )
-  expect_identical(unique(bases_importinegi()$proyecto),
-                   c("cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "enut",
-                     "etoe", "ce", "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv", "cndhe", "cndhf", "cngmd", "cntaippdpe", "cntaippdpf"))
+  # La lista completa se comprueba en test-bases_importinegi.R
+  expect_identical(unique(bases_importinegi()$proyecto), bases_proyectos())
   expect_error(bases_importinegi("cndh"), "Proyectos disponibles: .*\"cndhf\", \"cngmd\"")
 })

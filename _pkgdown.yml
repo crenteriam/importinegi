@@ -41,6 +41,7 @@ reference:
 - title: Información Económica
   contents:
   - ce
+  - endutih
 - title: Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano
   contents:
   - sig_dcah
@@ -70,6 +71,7 @@ articles:
   navbar: ~
   contents:
   - censos-economicos
+  - endutih
 - title: Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano
   navbar: ~
   contents:

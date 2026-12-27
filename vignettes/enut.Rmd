@@ -43,7 +43,7 @@ Cada edición se publica en varias tablas, que cambian con el tiempo. La siguien
 | `noresidentes` | Personas que no residen en el hogar y ayudaron en él | 2002, 2009 y 2014 |
 | `var_crea` | Tiempos que el INEGI calcula para cada persona de 12 años o más, como el trabajo total | Desde 2024 |
 
-La tabla `modulo` contiene el cuestionario de uso del tiempo, que es la parte central de la encuesta. Tiene una fila por persona de 12 años o más que respondió, salvo en 2002, cuando tiene una fila por residente del hogar, de cualquier edad. El INEGI la publica dividida en dos archivos en 2009 y en tres en 2014; la función los une, por lo que `modulo` es una sola tabla en todas las ediciones.
+La tabla `modulo` contiene el cuestionario de uso del tiempo, que es la parte central de la encuesta. Tiene una fila por persona de 12 años o más que respondió, salvo en 2002, cuando tiene una fila por residente del hogar, de cualquier edad. El INEGI la publica dividida en dos archivos en 2009 y en tres en 2014; la función los une, por lo que `modulo` es una sola tabla en todas las ediciones, y lo avisa con un mensaje.
 
 La función solo acepta los nombres del paquete, que son los mismos en todas las ediciones. Son los nombres que el INEGI da a sus archivos desde 2009, sin la T inicial (`TSDem`, `TMODULO`, `TVAR_CREA`). En 2002, el INEGI llama a los suyos de otra forma: la tabla `hogar` corresponde al archivo `hogares`; `sdem`, a `poblacion`; `modulo`, a `trabajo`, y `noresidentes`, a `no_residentes`.
 

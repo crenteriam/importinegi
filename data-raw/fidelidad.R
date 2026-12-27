@@ -5602,6 +5602,7 @@ texto_pedidos <- function(fila) {
     enoe = list(fila$year, fila$base),
     etoe = list(fila$year, fila$base),
     enut = list(fila$year, base = fila$base),
+    endutih = list(fila$year),
     ce = list(fila$year, scian = as.integer(fila$base)),
     enigh = list(fila$year),
     sig = list(fila$year),

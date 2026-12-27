@@ -176,6 +176,47 @@ test_that("leer_dbf() quita las columnas de mas y omite los registros borrados e
   expect_identical(leidos$CLAVE, c("A001", "A003"))
 })
 
+# Copia de un DBF cuya ultima columna es interna de Visual FoxPro: en el encabezado es
+# de tipo "0" y guarda bits, no texto.
+dbf_con_interna <- function(origen, destino) {
+  bytes <- readBin(origen, "raw", n = file.size(origen))
+  inicio <- sum(as.numeric(bytes[9:10]) * c(1, 256))
+  largo <- sum(as.numeric(bytes[11:12]) * c(1, 256))
+  registros <- sum(as.numeric(bytes[5:8]) * 256^(0:3))
+  bytes[32 * dbf_campos(origen) + 12] <- charToRaw("0")
+  bytes[inicio + seq_len(registros) * largo] <- as.raw(c(0x00, 0x06, 0xf4)[seq_len(registros)])
+  writeBin(bytes, destino)
+  destino
+}
+
+test_that("leer_dbf() quita la columna interna de Visual FoxPro", {
+  datos <- data.frame(CLAVE = c("A001", "A002", "A003"), NOM_LOC = c("Le\u00f3n", NA, "Colima"), N = c(1.5, NA, 3),
+                      stringsAsFactors = FALSE)
+  original <- withr::local_tempfile(fileext = ".dbf")
+  foreign::write.dbf(datos, original)
+  con_marca <- withr::local_tempfile(fileext = ".dbf")
+  foreign::write.dbf(cbind(datos, `_NullFlags` = "#", stringsAsFactors = FALSE), con_marca)
+  interna <- dbf_con_interna(con_marca, withr::local_tempfile(fileext = ".dbf"))
+  expect_identical(dbf_internas(interna), 4L)
+  expect_identical(dbf_internas(con_marca), integer())
+  expect_identical(dbf_internas(original), integer())
+
+  # foreign::read.dbf() la devuelve, y anuncia en ingles el nombre que le pone
+  expect_message(crudo <- foreign::read.dbf(interna, as.is = TRUE), "X_NullFlags", fixed = TRUE)
+  expect_identical(names(crudo), c(names(datos), "X_NullFlags"))
+  expect_no_message(leidos <- leer_dbf(interna))
+  expect_identical(leidos, leer_dbf(original))
+  expect_identical(attr(leidos, "data_types"), c("C", "C", "N"))
+
+  # Los DBF de Visual FoxPro traen ademas el espacio reservado en el encabezado
+  reservado <- dbf_con_reserva(interna, withr::local_tempfile(fileext = ".dbf"))
+  expect_no_message(leidos <- leer_dbf(reservado))
+  expect_identical(leidos, leer_dbf(original))
+
+  # Una columna de texto que se llame igual no es interna: se conserva
+  expect_identical(ncol(suppressMessages(leer_dbf(con_marca))), 4L)
+})
+
 test_that("dbf_quitar_sobrantes() no quita columnas con datos o con nombre", {
   archivo <- withr::local_tempfile(fileext = ".dbf")
   foreign::write.dbf(data.frame(CLAVE = c("A001", "A002"), stringsAsFactors = FALSE), archivo)

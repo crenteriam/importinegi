@@ -54,7 +54,7 @@ con_muestra <- function(archivo, year, entorno = parent.frame()) {
 
 test_that("el registro tiene las cinco ediciones de la ENUT, con su descriptor", {
   withr::local_options(importinegi.registro_archivos = NULL)
-  ediciones <- enut_ediciones()
+  ediciones <- encuesta_ediciones("enut")
   expect_named(ediciones, c("year", "base", "titulo", "formato", "url", "tamano", "bytes", "descriptor"))
   expect_false(anyNA(ediciones))
   # Una fila por edicion y base: las dos de 2014 vienen en el mismo zip, y las de 2019
@@ -84,7 +84,7 @@ test_that("el registro tiene las cinco ediciones de la ENUT, con su descriptor",
 })
 
 test_that("cada base tiene sus tablas, con su llave y sus archivos", {
-  tablas <- enut_tablas()
+  tablas <- encuesta_tablas("enut")
   expect_named(tablas, c("year", "base", "tabla", "archivos", "lugar", "llave", "entidad"))
   for (caso in bases_enut()) {
     propias <- tablas[tablas$year == caso$year & tablas$base == caso$base, ]
@@ -92,7 +92,7 @@ test_that("cada base tiene sus tablas, con su llave y sus archivos", {
   }
   expect_identical(nrow(tablas), sum(lengths(lapply(bases_enut(), `[[`, "tablas"))))
   # 38 archivos: el modulo de 2009 son dos y el de cada base de 2014, tres
-  expect_length(unlist(lapply(tablas$archivos, enut_partes)), 38)
+  expect_length(unlist(lapply(tablas$archivos, encuesta_partes)), 38)
   # `estado` solo elige filas donde el INEGI publica la entidad
   sin_entidad <- unique(paste(tablas$year, tablas$base)[is.na(tablas$entidad)])
   expect_identical(sin_entidad, c("2014 general", "2014 indigena", "2019 indigena"))
@@ -235,9 +235,9 @@ test_that("enut() devuelve todas las tablas de cada base en una lista", {
   )
   for (caso in bases_enut()) {
     etiqueta <- paste(caso$year, caso$base)
-    antes <- descargas_enut(servidor)
+    antes <- descargas_encuesta(servidor, "enut")
     tablas <- enut_silencio(caso$year, base = caso$base)
-    expect_identical(descargas_enut(servidor) - antes, 1L, info = etiqueta)
+    expect_identical(descargas_encuesta(servidor, "enut") - antes, 1L, info = etiqueta)
     expect_type(tablas, "list")
     expect_named(tablas, caso$tablas)
     filas <- esperadas[[caso$base]][caso$tablas]
@@ -323,21 +323,50 @@ test_that("enut() une los archivos en que el INEGI divide el modulo de 2009 y el
   expect_true(all(is.na(enut_silencio(2014, tabla = "hogar")$NUM_PER)))
 })
 
-test_that("enut_unir() se detiene si los archivos no tienen las mismas personas", {
+test_that("enut() avisa que une los archivos del modulo, y solo entonces", {
+  censo_local()
+  avisos <- function(...) {
+    mensajes <- testthat::capture_messages(enut(...))
+    sub("\n$", "", mensajes[grepl("El INEGI publica la tabla", mensajes)])
+  }
+  de_2009 <- paste0(
+    "El INEGI publica la tabla de uso del tiempo de la ENUT de 2009 en dos archivos: \"tmodulo1\" y \"tmodulo2\". ",
+    "enut() los une en una sola tabla, \"modulo\", con una fila por persona."
+  )
+  de_2014 <- paste0(
+    "El INEGI publica la tabla de uso del tiempo de la ENUT de 2014 en tres archivos: \"tmodulo1\", \"tmodulo2\" y ",
+    "\"tmodulo3\". enut() los une en una sola tabla, \"modulo\", con una fila por persona."
+  )
+  expect_identical(avisos(2009), de_2009)
+  expect_identical(avisos(2009, estado = "Jalisco", tabla = c("sdem", "modulo")), de_2009)
+  expect_identical(avisos(2014), de_2014)
+  expect_identical(avisos(2014, "indigena", tabla = "modulo"), de_2014)
+  # Ni en las demas ediciones ni si no se devuelve el modulo (regla A-11)
+  for (year in c(2002, 2019, 2024)) {
+    expect_identical(avisos(year), character(), info = year)
+  }
+  expect_identical(avisos(2009, tabla = c("hogar", "sdem", "cuidados")), character())
+})
+
+test_that("encuesta_unir() se detiene si los archivos no tienen las mismas personas", {
   parte <- data.frame(ID = c("1", "2", "3"), F = c(10L, 20L, 30L), A = c("a", "b", "c"), stringsAsFactors = FALSE)
   otra <- data.frame(ID = c("3", "1", "2"), F = c(30L, 10L, 20L), B = c("z", "x", "y"), stringsAsFactors = FALSE)
-  expect_identical(enut_unir(list(parte, otra), "ID"), cbind(parte, B = c("x", "y", "z")))
+  expect_identical(encuesta_unir(list(parte, otra), "ID", "modulo", "enut"), cbind(parte, B = c("x", "y", "z")))
   # Falta una persona, sobra una o hay una repetida
   mensaje <- "Los archivos en que el INEGI divide la tabla \"modulo\" no tienen las mismas personas"
-  expect_error(enut_unir(list(parte, otra[-1, ]), "ID"), mensaje, fixed = TRUE)
-  expect_error(enut_unir(list(parte[-1, ], otra), "ID"), mensaje, fixed = TRUE)
+  expect_error(encuesta_unir(list(parte, otra[-1, ]), "ID", "modulo", "enut"), mensaje, fixed = TRUE)
+  expect_error(encuesta_unir(list(parte[-1, ], otra), "ID", "modulo", "enut"), mensaje, fixed = TRUE)
   repetida <- parte
   repetida$ID[2] <- "1"
-  expect_error(enut_unir(list(repetida, otra), "ID"), mensaje, fixed = TRUE)
-  # Una columna repetida con otros valores: se conserva la del primer archivo, con una advertencia
-  otra$F[1] <- 31L
+  expect_error(encuesta_unir(list(repetida, otra), "ID", "modulo", "enut"), mensaje, fixed = TRUE)
+  # Una columna repetida con los mismos numeros, de otro tipo: no hay nada que advertir
+  otra$F <- as.numeric(otra$F)
+  expect_no_warning(unida <- encuesta_unir(list(parte, otra), "ID", "modulo", "enut"))
+  expect_identical(unida$F, parte$F)
+  # Con otros valores: se conserva la del primer archivo, con una advertencia
+  otra$F[1] <- 31
   expect_warning(
-    unida <- enut_unir(list(parte, otra), "ID"),
+    unida <- encuesta_unir(list(parte, otra), "ID", "modulo", "enut"),
     "Tabla \"modulo\": los valores de \"F\" no son los mismos en todos los archivos", fixed = TRUE
   )
   expect_identical(unida$F, parte$F)
@@ -373,9 +402,9 @@ test_that("`tabla` elige las tablas que se devuelven", {
   servidor <- censo_local()
   todas <- enut_silencio(2024)
   # Una tabla: un data.frame
-  antes <- descargas_enut(servidor)
+  antes <- descargas_encuesta(servidor, "enut")
   modulo <- enut_silencio(2024, tabla = "modulo")
-  expect_identical(descargas_enut(servidor) - antes, 1L)
+  expect_identical(descargas_encuesta(servidor, "enut") - antes, 1L)
   expect_s3_class(modulo, "data.frame")
   expect_identical(modulo, todas$modulo)
   # Varias: una lista, en el orden en que se pidieron
@@ -441,9 +470,9 @@ test_that("`estado` conserva las filas de las entidades donde el INEGI publica l
   tamanos <- c("2002" = "2.54 MB", "2009" = "5.01 MB", "2019" = "9.34 MB", "2024" = "17.1 MB")
   for (year in c(2002, 2009, 2019, 2024)) {
     todas <- enut_silencio(year)
-    antes <- descargas_enut(servidor)
+    antes <- descargas_encuesta(servidor, "enut")
     mensajes <- testthat::capture_messages(jalisco <- enut(year, estado = "Jalisco"))
-    expect_identical(descargas_enut(servidor) - antes, 1L)
+    expect_identical(descargas_encuesta(servidor, "enut") - antes, 1L)
     expect_true(any(grepl(paste0(
       "El INEGI publica la ENUT de ", year, " en un solo archivo nacional: se descarga ese archivo (",
       tamanos[[as.character(year)]], ") y se conservan las filas de Jalisco."
@@ -538,7 +567,7 @@ test_that("enut() dice que le falta al zip cuando el INEGI cambia sus archivos",
   # Un archivo que no es un zip
   roto <- withr::local_tempfile(fileext = ".zip")
   writeLines("no es un zip", roto)
-  expect_error(enut_contenido(roto), "No se pudo leer el contenido de")
+  expect_error(encuesta_contenido(roto), "No se pudo leer el contenido de")
 })
 
 test_that("enut() dice que falta una carpeta, un zip interno o una columna", {
@@ -578,8 +607,8 @@ test_that("enut() avisa cuando el INEGI o el registro no tienen el archivo", {
   expect_identical(attr(enut_silencio(2024, tabla = "hogar"), "descriptor"), NA_character_)
   withr::local_options(importinegi.registro_archivos = archivos[!de_la_enut, ])
   expect_error(enut(2024), "El registro de bases de datos no tiene los archivos de la ENUT")
-  expect_identical(nrow(enut_bases()), 0L)
-  expect_named(enut_bases(), names(enoe_bases()))
+  expect_identical(nrow(encuesta_bases("enut")), 0L)
+  expect_named(encuesta_bases("enut"), names(enoe_bases()))
 })
 
 # Lo que cambia en el registro, sin una version nueva del paquete ------------------------
@@ -634,7 +663,8 @@ test_that("enut() lee una edicion con las bases, los nombres y las llaves de 201
   expect_identical(vapply(tablas, nrow, integer(1)), c(hogar = 1L, modulo = 1L))
   expect_identical(nrow(enut_silencio(2029, "indigena", tabla = "vivienda")), 2L)
   expect_error(enut(2024, "indigena"), "el INEGI la publica en 2014, 2019 y 2029. En 2024, la muestra", fixed = TRUE)
-  expect_identical(enut_bases()$year, c(2002L, 2009L, 2014L, 2014L, 2019L, 2019L, 2024L, 2029L, 2029L))
+  esperados <- c(2002L, 2009L, 2014L, 2014L, 2019L, 2019L, 2024L, 2029L, 2029L)
+  expect_identical(encuesta_bases("enut")$year, esperados)
 })
 
 test_that("la entidad de la vivienda se toma con la llave y la columna del registro", {
@@ -643,10 +673,13 @@ test_that("la entidad de la vivienda se toma con la llave y la columna del regis
     llave = c("V1", "V2"), entidad = "ENTIDAD"
   )
   hogares <- data.frame(V2 = c("a", "b", "b", "a"), V1 = c("2", "1", "1", "1"), H = 1:4, stringsAsFactors = FALSE)
-  expect_identical(enut_filtrar(hogares, "14", "vivienda", viviendas)$H, 1:3)
-  expect_identical(enut_filtrar(hogares, "09", "vivienda", viviendas)$H, 4L)
-  expect_identical(enut_filtrar(viviendas$datos, "14", "ENTIDAD")$V2, c("b", "a"))
-  expect_error(enut_filtrar(hogares["H"], "14", "vivienda", viviendas), "no tiene las columnas \"V1\", \"V2\"", fixed = TRUE)
+  expect_identical(encuesta_filtrar(hogares, "14", "vivienda", "enut", viviendas)$H, 1:3)
+  expect_identical(encuesta_filtrar(hogares, "09", "vivienda", "enut", viviendas)$H, 4L)
+  expect_identical(encuesta_filtrar(viviendas$datos, "14", "ENTIDAD", "enut")$V2, c("b", "a"))
+  expect_error(
+    encuesta_filtrar(hogares["H"], "14", "vivienda", "enut", viviendas), "no tiene las columnas \"V1\", \"V2\"",
+    fixed = TRUE
+  )
 })
 
 test_that("enut() descarga una base que el registro agrega y la nombra como el registro", {
@@ -670,7 +703,7 @@ test_that("enut() descarga una base que el registro agrega y la nombra como el r
 
 test_that("otro archivo del INEGI en una edicion no cambia el que se descarga", {
   actual <- registro_paquete()
-  antes <- enut_ediciones()
+  antes <- encuesta_ediciones("enut")
   zip <- actual$archivos[actual$archivos$proyecto == "enut" & actual$archivos$formato == "csv", ]
   expect_identical(nrow(zip), 1L)
   # Los mismos datos en DBF, y un zip de tabulados en CSV
@@ -679,10 +712,10 @@ test_that("otro archivo del INEGI en una edicion no cambia el que se descarga", 
     transform(zip, ruta = "/programas/enut/2024/tabulados/enut_2024_tabulados")
   )
   local_registro(archivos = rbind(actual$archivos, otro))
-  expect_identical(enut_ediciones(), antes)
+  expect_identical(encuesta_ediciones("enut"), antes)
   # Con dos que pueden ser, la edicion no se ofrece: armar.R se detiene y lo dice
   local_registro(archivos = rbind(actual$archivos, zip))
-  expect_false(2024L %in% enut_ediciones()$year)
+  expect_false(2024L %in% encuesta_ediciones("enut")$year)
 })
 
 test_that("una edicion o una base que pide otra version del paquete se dice", {
@@ -700,10 +733,10 @@ test_that("una edicion o una base que pide otra version del paquete se dice", {
 test_that("con la copia local, enut() no vuelve a descargar la edicion", {
   servidor <- censo_local()
   withr::local_options(importinegi.cache = TRUE, importinegi.cache_dir = withr::local_tempdir())
-  antes <- descargas_enut(servidor)
+  antes <- descargas_encuesta(servidor, "enut")
   primera <- enut_silencio(2019, tabla = "modulo")
   expect_message(segunda <- enut(2019, tabla = "modulo"), "Usando la copia local de enut_2019_bd_csv.zip")
-  expect_identical(descargas_enut(servidor) - antes, 1L)
+  expect_identical(descargas_encuesta(servidor, "enut") - antes, 1L)
   expect_identical(segunda, primera)
 })
 
