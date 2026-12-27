@@ -467,6 +467,28 @@ test_that("se pone la letra donde el INEGI dejo un signo, en las bases que lo ti
   expect_identical(poner(c("la ca=ada", "Pe&uelas"), "rnc", "puente", 2024), c("la ca\u00f1ada", "Pe\u00f1uelas"))
 })
 
+test_that("se pone la enie con que empieza una palabra, en las vialidades de 2020", {
+  poner <- function(x, ...) texto_poner_letras(data.frame(n = 1, x = x, stringsAsFactors = FALSE), ...)$x
+  # Las catorce palabras con ese signo que hay en el archivo de todo el pais
+  antes <- c(
+    "?andu", "?andues", "?ado", "El ?eco", "?udee", "?u Mehay", "de ?esu", "de ?atipaa", "Norias la ?orica", "Yuku ?uu Cue?i",
+    "Ichi-?uu", "Ichi-Vee-?uu", "Binni Ra'?aa", "Binira'?aa"
+  )
+  despues <- c(
+    "\u00d1andu", "\u00d1andues", "\u00d1ado", "El \u00d1eco", "\u00d1udee", "\u00d1u Mehay", "de \u00d1esu", "de \u00d1atipaa",
+    "Norias la \u00d1orica", "Yuku \u00d1uu Cue\u00f1i", "Ichi-\u00d1uu", "Ichi-Vee-\u00d1uu", "Binni Ra'\u00f1aa", "Binira'\u00f1aa"
+  )
+  expect_identical(poner(antes, "censo", "entorno", 2020), despues)
+  expect_identical(poner(c("?ANDU (?ado)", "RA'?AA"), "censo", "entorno", 2020), c("\u00d1ANDU (\u00d1ado)", "RA'\u00d1AA"))
+  # Un signo solo, antes de una consonante o despues de una cifra o de una letra
+  iguales <- c("?", "??", "Condominio ?-31", "?ngeles", "1? de Mayo", "2?a Privada", "Cog?ac", "Jos?", NA)
+  expect_identical(poner(iguales, "censo", "entorno", 2020), iguales)
+  # Las demas bases, tambien las que tienen ese signo en lugar de otras letras
+  for (base in list(list("censo", "entorno", 2010), list("censo", "iter", 1990), list("rnc", "localidad", 2016), list("mg", "servicios_punto", 2021))) {
+    expect_identical(do.call(poner, c(list("La ?andu"), base)), "La ?andu", info = paste(base, collapse = " "))
+  }
+})
+
 test_that("se completa la primera letra que perdieron algunas localidades de la Red Nacional de Caminos", {
   poner <- function(x, ...) texto_poner_letras(data.frame(n = 1, x = x, stringsAsFactors = FALSE), ...)$x
   sanas <- c("Santa \u00darsula", "Los \u00c9banos", "El \u00c9bano", "\u00daltimo Paso", "Los \u00d3rganos", "Ornelas", NA)
@@ -519,13 +541,13 @@ test_that("un signo que no esta en lugar de una letra no cambia", {
 
 test_that("las funciones de poblacion y de capas ponen las letras", {
   local_mocked_bindings(poblacion_leer = function(...) {
-    data.frame(ENTIDAD = "06", MUN = "001", LOC = "0001", NOM_LOC = "CA#ADA DEL JAG\u00bfEY", NOMVIAL = "Ni?os", stringsAsFactors = FALSE)
+    data.frame(ENTIDAD = "06", MUN = "001", LOC = "0001", NOM_LOC = "CA#ADA DEL JAG\u00bfEY", NOMVIAL = "?andu Ni?o", stringsAsFactors = FALSE)
   })
   leer <- function(...) suppressMessages(suppressWarnings(poblacion_obtener(..., estado = "06", nivel = NULL)))
   expect_identical(leer("censo", 1990, "iter", tabla = NULL)$NOM_LOC, "CA\u00d1ADA DEL JAG\u00bfEY")
   expect_identical(leer("censo", 2000, "iter", tabla = NULL)$NOM_LOC, "CA#ADA DEL JAG\u00dcEY")
   expect_identical(leer("censo", 2010, "iter", tabla = NULL)$NOM_LOC, "CA#ADA DEL JAG\u00bfEY")
-  expect_identical(leer("censo", 2020, "entorno", tabla = "vialidades")$NOMVIAL, "Ni\u00f1os")
+  expect_identical(leer("censo", 2020, "entorno", tabla = "vialidades")$NOMVIAL, "\u00d1andu Ni\u00f1o")
   skip_if_not_installed("sf")
   local_mocked_bindings(rnc_leer_shp = function(edicion, capa, tabla) {
     data.frame(NOMBRE = c("la ca=ada", "Jag\u00e3?Ey"), stringsAsFactors = FALSE)

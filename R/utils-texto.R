@@ -772,7 +772,7 @@ texto_completar_signos <- function(datos) {
 #   ITER de 1990             CA#ADA, PE%A, CA&ADA, JAG?EY, PA$UELOS
 #   ITER de 1995             BOLA&OS, G¿EROS
 #   ITER de 2000             JAG¿EY
-#   Entorno urbano de 2020   Trevi?o (vialidades; tampoco trae acentos)
+#   Entorno urbano de 2020   Trevi?o y ?andu (vialidades; tampoco trae acentos)
 #   Red Nacional de Caminos  Jagã?Ey (localidades de 2015 a 2019); ca=ada y
 #                            Pe&uelas (puentes, en todas las ediciones)
 #   Marco Geoestadistico     Ni#os, Espaã?a, Biling?e y, antes de 2021, Bilingše (la
@@ -815,12 +815,25 @@ texto_poner_perdidas <- function(x) {
   )
 }
 
+# Pone la enie con que empieza una palabra, en las vialidades del entorno urbano de
+# 2020 ("?andu", "Yuku ?uu", "Ichi-?uu"). Antes de una vocal, como en
+# texto_poner_perdidas(), el signo solo puede ser una enie, y va en mayuscula: son
+# nombres propios. Despues de un apostrofo, que en zapoteco es parte de la palabra
+# ("Binni Ra'?aa"), va como la letra que sigue. Son 243 de las 466 palabras que se
+# quedaban con el signo en todo el pais, leido completo. Un signo suelto no cambia ("?",
+# "Condominio ?-31").
+texto_poner_enies <- function(x) {
+  x <- gsub("(?<=[A-Za-z]')[?](?=[aeiou])", "\u00f1", x, perl = TRUE)
+  gsub(paste0("(?<![0-9A-Za-z?", texto_letras, "])[?](?=[AEIOUaeiou])"), "\u00d1", x, perl = TRUE)
+}
+
 # Pone la letra donde el INEGI dejo un signo, en los textos de una tabla o de una
 # capa. La letra ya no esta en el archivo, pero en dos lugares el espanol solo
 # permite una: entre una G y una E o una I, la u con dieresis; entre dos vocales,
 # la enie. En cualquier otro lugar el signo se queda ("CAMPO # 1", "TE&HE"). La
-# letra va en mayuscula si la que sigue lo esta. En las localidades de 2018 y 2019
-# de la Red Nacional de Caminos, ademas, texto_poner_perdidas().
+# letra va en mayuscula si la que sigue lo esta. En dos bases se ponen ademas las que
+# van al principio de una palabra: las vialidades de 2020 (texto_poner_enies()) y las
+# localidades de 2018 y 2019 de la Red Nacional de Caminos (texto_poner_perdidas()).
 texto_poner_letras <- function(datos, programa, base, year) {
   signo <- texto_signo_sustituto(programa, base, year)
   if (is.null(signo)) {
@@ -839,6 +852,9 @@ texto_poner_letras <- function(datos, programa, base, year) {
       nuevos <- distintos
       for (i in seq_along(lugares)) {
         nuevos <- gsub(lugares[i], letras[i], nuevos, perl = TRUE)
+      }
+      if (paste(programa, base) == "censo entorno") {
+        nuevos <- texto_poner_enies(nuevos)
       }
       datos[[columna]][con] <- nuevos[match(textos, distintos)]
     }
