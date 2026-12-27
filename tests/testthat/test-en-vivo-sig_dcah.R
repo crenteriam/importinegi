@@ -177,10 +177,16 @@ test_that("EN VIVO: Colima en las cuatro ediciones", {
     for (destino in marco) {
       expect_equal(sf::st_coordinates(sf::st_transform(capa, destino)), sf::st_coordinates(capa), tolerance = 1e-9, info = year)
     }
-    # Los asentamientos caen en su municipio
+    # Los asentamientos caen en el municipio de su clave, salvo unos 25 de la
+    # frontera entre Colima (002) y Villa de Alvarez (010), que forman una sola
+    # ciudad: el catastro de uno entrego colonias que en el Marco Geoestadistico
+    # estan en el otro. En todo el pais son 140 de los 85,485 de 2026
     puntos <- suppressWarnings(sf::st_point_on_surface(sf::st_make_valid(sf::st_transform(capa, sf::st_crs(municipios)))))
-    dentro <- sf::st_join(puntos, municipios["CVE_MUN"])
-    expect_gt(mean(dentro$CVE_MUN.x == dentro$CVE_MUN.y, na.rm = TRUE), 0.98)
+    dentro <- sf::st_drop_geometry(sf::st_join(puntos, municipios["CVE_MUN"]))
+    expect_false(anyNA(dentro$CVE_MUN.y), info = year)
+    en_otro <- dentro[which(dentro$CVE_MUN.x != dentro$CVE_MUN.y), ]
+    expect_true(all(c(en_otro$CVE_MUN.x, en_otro$CVE_MUN.y) %in% c("002", "010")), info = year)
+    expect_lt(nrow(en_otro), 40)
     # No se descargo el zip completo
     carpeta <- file.path(getOption("importinegi.cache_dir"), "dcah")
     expect_true(file.exists(file.path(carpeta, paste0("dcah_", year, "_06.zip"))))
@@ -222,8 +228,10 @@ test_that("EN VIVO: los ejemplos de la ayuda y de la vi\u00f1eta", {
   esperar_un_mapa(guadalajara)
   expect_gt(nrow(guadalajara), 100)
   expect_true("Colonia" %in% names(table(guadalajara$TIPO)))
-  con_codigo <- guadalajara[guadalajara$CP != "00000", ]
+  # Dos de cada tres no tienen codigo postal; los de Guadalajara lo tienen todos
+  con_codigo <- jalisco[jalisco$CP != "00000", ]
   expect_false("00000" %in% con_codigo$CP)
+  expect_true(nrow(con_codigo) > 1000 && nrow(con_codigo) < nrow(jalisco), label = paste(nrow(con_codigo), "con codigo"))
   # El punto esta en el centro de Guadalajara
   punto <- sf::st_sfc(sf::st_point(c(-103.347, 20.677)), crs = 4326)
   punto <- sf::st_transform(punto, sf::st_crs(guadalajara))
@@ -235,8 +243,9 @@ test_that("EN VIVO: los ejemplos de la ayuda y de la vi\u00f1eta", {
   esperar_un_mapa(unida)
   expect_identical(nrow(unida), nrow(jalisco))
   expect_identical(unique(unida$NOMGEO[unida$CVE_MUN == "039"]), "Guadalajara")
-  cat("[en vivo] dcah ejemplos: ", nrow(guadalajara), " asentamientos en Guadalajara, ", nrow(con_codigo),
-      " con codigo postal; el punto esta en ", paste(hallado$TIPO, hallado$NOM_ASEN, collapse = " y "), "\n", sep = "")
+  cat("[en vivo] dcah ejemplos: ", nrow(jalisco), " asentamientos en Jalisco, ", nrow(con_codigo), " con codigo postal; ",
+      nrow(guadalajara), " en Guadalajara; el punto esta en ", paste(hallado$TIPO, hallado$NOM_ASEN, collapse = " y "),
+      "\n", sep = "")
 })
 
 test_that("EN VIVO: las 132 capas, y la de todo el pa\u00eds contra las de las entidades", {

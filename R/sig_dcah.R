@@ -41,7 +41,7 @@
 #' table(guadalajara$TIPO)
 #'
 #' # Conserva los que tienen código postal
-#' con.codigo = guadalajara[guadalajara$CP != "00000", ]
+#' con.codigo = jalisco[jalisco$CP != "00000", ]
 #'
 #' # Encuentra en qué asentamiento está un punto, dado en longitud y latitud
 #' punto = sf::st_sfc(sf::st_point(c(-103.347, 20.677)), crs = 4326)
