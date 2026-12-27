@@ -38,6 +38,7 @@
 #'   \item \code{\link{cndhf}}: Censo Nacional de Derechos Humanos Federal, desde 2017, por módulo y tema.
 #'   \item \code{\link{cndhe}}: Censo Nacional de Derechos Humanos Estatal, desde 2017, por módulo y tema.
 #'   \item \code{\link{cntaippdpf}}: Censo Nacional de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal, de 2016 a 2023, por módulo y tema.
+#'   \item \code{\link{cntaippdpe}}: Censo Nacional de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Estatal, desde 2016, por módulo y tema.
 #' }
 #'
 #' @section Registro de bases de datos:

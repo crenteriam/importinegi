@@ -509,6 +509,9 @@ contrato_llamadas <- function() {
     censo = quote(cndhf(2021, "proteccion", "seguimiento", tabla = "indice")),
     censo = quote(cndhe(2019, "estructura", "funciones espec\u00edficas")),
     censo = quote(cndhe(2017, "estructura", "Estructura organizacional", tabla = "desccons")),
+    censo = quote(cntaippdpe(2016, "estructura", "recursos humanos")),
+    censo = quote(cntaippdpe(2019, "estructura", "recursos humanos", tabla = "indice")),
+    censo = quote(cntaippdpe(2023, "garantia", "medios de impugnaci\u00f3n", estado = "Nuevo Le\u00f3n")),
     cat = quote(catalogo_inegi()),
     cat = quote(catalogo_inegi(buscar = "poblaci\u00f3n")),
     cat = quote(catalogo_inegi(year = 2020)),
@@ -706,6 +709,9 @@ vivo_llamadas <- function() {
     quote(cndhe(2019, "estructura", "funciones espec\u00edficas")),
     quote(cndhe(2020, "proteccion", "capacitaci\u00f3n")),
     quote(cndhe(2017, "estructura", "Estructura organizacional")),
+    # Indice que sale del diccionario y carpetas separadas con "\\"
+    quote(cntaippdpe(2017, "garantia", "denuncias_actos", tabla = "indice")),
+    quote(cntaippdpe(2023, "garantia", "denun_acto_omisi")),
     quote(catalogo_inegi(buscar = "poblaci\u00f3n y vivienda")),
     quote(bases_importinegi("enoe", 2024))
   )

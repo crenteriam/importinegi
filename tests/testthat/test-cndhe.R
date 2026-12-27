@@ -1,5 +1,5 @@
 # Pruebas de cndhe(). Usa el motor de los censos de gobierno (R/gobierno.R), que
-# se prueba tambien en test-cngmd.R, test-cndhf.R y test-cntaippdpf.R. Los
+# se prueba tambien en test-gobierno.R y en las pruebas de los otros censos. Los
 # archivos de muestra (fixtures/cndhe) son inventados y tienen la forma de los zip
 # del INEGI; los genera data-raw/muestras_cndhe.R. El servidor de pruebas los
 # entrega en las rutas del registro del paquete (helper-muestras.R).
@@ -487,6 +487,6 @@ test_that("bases_importinegi() lista los temas del censo antes que los del feder
   expect_identical(y2025$modulo, rep(c("estructura", "proteccion"), c(12L, 10L)))
   expect_identical(y2025$descripcion[y2025$base == "solicitud_queja"], "Solicitudes de queja")
   expect_identical(unique(bases_importinegi(c("cntaippdpf", "cndhf", "cndhe"))$proyecto), c("cndhe", "cndhf", "cntaippdpf"))
-  expect_identical(utils::tail(bases_proyectos(), 4), c("cndhe", "cndhf", "cngmd", "cntaippdpf"))
+  expect_identical(utils::tail(bases_proyectos(), 5), c("cndhe", "cndhf", "cngmd", "cntaippdpe", "cntaippdpf"))
   expect_error(bases_importinegi("cndh"), "Proyectos disponibles: .*\"cndhe\", \"cndhf\", \"cngmd\"")
 })

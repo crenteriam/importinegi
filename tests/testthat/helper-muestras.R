@@ -336,6 +336,33 @@ servidor_prueba <- function(entorno = parent.frame()) {
     }
   })
   # Archivos del Censo Nacional de Transparencia, Acceso a la Informacion
+  # Publica y Proteccion de Datos Personales Estatal, en las rutas del registro del
+  # paquete. Responde con las muestras de fixtures/cntaippdpe (cuatro temas de 2023
+  # y uno de 2016, 2017, 2019 y 2020); para el resto, como el INEGI cuando un
+  # archivo no existe.
+  app$get(webfakes::new_regexp("^/contenidos/programas/cntaippdpe/"), function(req, res) {
+    locales <- req$app$locals
+    locales$descargas_censo <- locales$descargas_censo + 1
+    reglas <- c(
+      cntaippdpe2023_medios = "/2023/datosabiertos/m2/medio_impugna_cntaippdpe2023_csv[.]zip$",
+      cntaippdpe2023_recursos = "/2023/datosabiertos/m1/estruc_orga_rec_cntaippdpe2023_csv[.]zip$",
+      cntaippdpe2023_sujetos = "/2023/datosabiertos/m3/sujeto_oblig_cntaippdpe2023_csv[.]zip$",
+      cntaippdpe2023_unidades = "/2023/datosabiertos/m3/unidad_transp_cntaippdpe2023_csv[.]zip$",
+      cntaippdpe2020_archivos = "/2020/datosabiertos/m1/admin_archivos_gestion_docu_cntaippdpe2020_csv[.]zip$",
+      cntaippdpe2019_recursos = "/2019/datosabiertos/m1/recursos_humanos_cntaippdpe2019_csv[.]zip$",
+      cntaippdpe2017_sujetos = "/2017/datosabiertos/m3/Sujetos_obligado_cntaippdpe2017_csv[.]zip$",
+      cntaippdpe2016_recursos = "/2016/datosabiertos/m1/Recursos_humanos_cntaippdpe2016_csv[.]zip$"
+    )
+    archivo <- names(reglas)[vapply(reglas, function(regla) grepl(regla, req$path), logical(1))]
+    if (length(archivo) == 1) {
+      res$send_file(paste0(archivo, ".zip"), root = file.path(locales$carpeta, "cntaippdpe"))
+    } else {
+      res$set_status(200L)
+      res$set_type("text/html")
+      res$send("<!DOCTYPE html><html><head><title>Pagina no encontrada</title></head></html>")
+    }
+  })
+  # Archivos del Censo Nacional de Transparencia, Acceso a la Informacion
   # Publica y Proteccion de Datos Personales Federal. Responde con las muestras
   # de fixtures/cntaippdpf (un tema y el registro de datos estadisticos de
   # 2023, un tema de 2017 y dos de 2016) en las rutas que las pruebas agregan

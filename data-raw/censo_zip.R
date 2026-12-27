@@ -341,7 +341,8 @@ resumir_censo <- function(censo) {
 # de 2019, que es un CSV, con el formato "zip".
 censo_formatos_leidos <- list(
   ccpv = c("csv", "dbf", "xlsx"), eic = c("csv", "dbf", "xlsx"),
-  cngmd = c("csv", "dbf"), cndhe = c("csv", "dbf"), cndhf = c("csv", "dbf"), cntaippdpf = "csv",
+  cngmd = c("csv", "dbf"), cndhe = c("csv", "dbf"), cndhf = c("csv", "dbf"),
+  cntaippdpe = "csv", cntaippdpf = "csv",
   enigh_trad = c("csv", "dbf"), enigh_nc = c("csv", "dbf"), enigh_ns = c("csv", "dbf"),
   enoe = "dbf", enut = c("csv", "dbf", "zip"), etoe = "dbf", ce = "csv"
 )

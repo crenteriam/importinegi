@@ -11,7 +11,7 @@ test_that("bases_importinegi() lista las bases del paquete sin conexion", {
   expect_false(anyNA(bases[setdiff(names(bases), c("modulo", "tablas"))]))
   expect_identical(anyDuplicated(bases[, c("proyecto", "year", "modulo", "base")]), 0L)
   # Solo los censos de gobierno tienen modulo, y no listan sus tablas
-  gobierno <- bases$proyecto %in% c("cndhe", "cndhf", "cngmd", "cntaippdpf")
+  gobierno <- bases$proyecto %in% c("cndhe", "cndhf", "cngmd", "cntaippdpe", "cntaippdpf")
   expect_true(all(is.na(bases$modulo[!gobierno])) && !anyNA(bases$modulo[gobierno]))
   expect_true(all(is.na(bases$tablas[gobierno])))
   # Las bases de una sola tabla tampoco tienen tablas que elegir: NA, no "" (H-75).
@@ -170,21 +170,21 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   # Por programa del INEGI y, dentro de cada uno, en orden alfabetico (H-78)
   proyectos <- c(
     "cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "enut",
-    "etoe", "ce", "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv", "cndhe", "cndhf", "cngmd", "cntaippdpf"
+    "etoe", "ce", "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv", "cndhe", "cndhf", "cngmd", "cntaippdpe", "cntaippdpf"
   )
   expect_identical(unique(bases_importinegi()$proyecto), proyectos)
   expect_identical(bases_importinegi(proyectos), bases_importinegi())
   de_2020 <- bases_importinegi(year = 2020)
   expect_identical(unique(de_2020$year), 2020L)
-  # Cinco bases del censo, los 18 temas de cada censo de derechos humanos,
-  # la Nueva serie de la ENIGH, tres trimestres de la ENOE, los tres meses de
-  # la ETOE, una edicion del Marco Geoestadistico y una de la Red Nacional de
-  # Caminos
+  # Cinco bases del censo, los 18 temas de cada censo de derechos humanos, los 28
+  # y 29 de los de transparencia, la Nueva serie de la ENIGH, tres trimestres de la
+  # ENOE, los tres meses de la ETOE, una edicion del Marco Geoestadistico y una de
+  # la Red Nacional de Caminos
   expect_identical(
     unique(de_2020$proyecto),
-    c("cpv_censo", "enigh_ns", "enoe", "etoe", "sig_mg", "sig_rnc", "cndhe", "cndhf", "cntaippdpf")
+    c("cpv_censo", "enigh_ns", "enoe", "etoe", "sig_mg", "sig_rnc", "cndhe", "cndhf", "cntaippdpe", "cntaippdpf")
   )
-  expect_identical(nrow(de_2020), 79L)
+  expect_identical(nrow(de_2020), 107L)
   expect_identical(bases_importinegi("cpv_censo", "2020"),
                    structure(de_2020[de_2020$proyecto == "cpv_censo", ], registro = registro_generado()))
   varios <- bases_importinegi(year = c(1990, 2000))

@@ -3,7 +3,7 @@
 # El INEGI publica cada censo nacional de gobierno por edicion, modulo y tema.
 # Cada tema es un zip con varias tablas, un catalogo por variable codificada y
 # un diccionario de datos. Este archivo reune lo que comparten las funciones de
-# esos censos: cngmd(), cndhe(), cndhf() y cntaippdpf().
+# esos censos: cngmd(), cndhe(), cndhf(), cntaippdpe() y cntaippdpf().
 #
 # Los temas salen del registro de archivos del INEGI: el titulo de cada archivo
 # es "Modulo|Tema". Se leen los archivos de datos abiertos (CSV); los DBF solo
@@ -27,12 +27,13 @@
 # como tablas; antes, el diccionario es un documento.
 gobierno_programas <- function() {
   data.frame(
-    programa = c("cngmd", "cndhe", "cndhf", "cntaippdpf"),
-    proyecto = c("cngmd", "cndhe", "cndhf", "cntaippdpf"),
+    programa = c("cngmd", "cndhe", "cndhf", "cntaippdpe", "cntaippdpf"),
+    proyecto = c("cngmd", "cndhe", "cndhf", "cntaippdpe", "cntaippdpf"),
     # Los archivos del registro de datos estadisticos de 2023 llevan ademas sus
     # propias siglas ("eds1_8_rdesotaf_cntaippdpf2023")
-    sufijo = c("_cng[a-z]+[0-9]{3,4}$", "_cndhe[0-9]{4}$", "_cndhf[0-9]{4}$", "(_rdesotaf)?_cntaippdpf[0-9]{4}$"),
-    documentado = c(2021L, 2020L, 2020L, 2020L),
+    sufijo = c("_cng[a-z]+[0-9]{3,4}$", "_cndhe[0-9]{4}$", "_cndhf[0-9]{4}$", "_cntaippdpe[0-9]{4}$",
+               "(_rdesotaf)?_cntaippdpf[0-9]{4}$"),
+    documentado = c(2021L, 2020L, 2020L, 2020L, 2020L),
     stringsAsFactors = FALSE
   )
 }
@@ -57,11 +58,11 @@ gobierno_dato <- function(programa, dato) {
 #     proteccion de derechos humanos" (2017 a 2019), "Proteccion de derechos
 #     humanos" (2020) y "Capacitacion, difusion, defensa y proteccion de los
 #     derechos humanos" (desde 2021).
-#   - CNTAIPPDPF: hasta 2019 terminan con el nombre del instituto, y el tercero
-#     se escribe con articulo o sin el ("Informacion de sujetos obligados",
-#     "Informacion de los sujetos obligados"). El cuarto solo existe en 2023: el
-#     registro de datos estadisticos de los sujetos obligados, que el INEGI
-#     publica como un tema aparte.
+#   - CNTAIPPDPF y CNTAIPPDPE: hasta 2019 terminan con el nombre del organismo, y
+#     el tercero se escribe con articulo o sin el ("Informacion de sujetos
+#     obligados", "Informacion de los sujetos obligados"). El cuarto solo existe en
+#     el censo federal de 2023: el registro de datos estadisticos de los sujetos
+#     obligados, que el INEGI publica como un tema aparte.
 #
 # De un censo que el registro no tiene devuelve una tabla sin filas: asi se puede
 # comparar con el un registro anterior a ese censo (data-raw/armar.R).
@@ -97,7 +98,7 @@ gobierno_temas <- function(programa, year = NULL, dbf = FALSE) {
   partes <- strsplit(filas$titulo, "|", fixed = TRUE)
   # Un titulo que empieza con un año ("2016|Modulo|Tema") dice la edicion del
   # archivo: asi lista el INEGI, en una misma pagina, las ediciones 2016 y 2017
-  # del censo de transparencia federal. Ese año es la edicion del tema.
+  # de los dos censos de transparencia. Ese año es la edicion del tema.
   con_year <- vapply(partes, function(p) length(p) > 2 && grepl("^[0-9]{4}$", trimws(p[1])), logical(1))
   edicion <- filas$edicion
   edicion[con_year] <- as.integer(vapply(partes[con_year], function(p) trimws(p[1]), character(1)))
@@ -489,6 +490,17 @@ gobierno_claves <- function(programa = "cngmd", modulo = NULL) {
       entidad = list(patron = "^enticve[0-9]*$", ancho = 2),
       mun = list(patron = "^municve[0-9]*$", ancho = 3)
     ),
+    # El censo de transparencia estatal tambien tiene un informante por entidad.
+    # Su clave es la primera columna de las 1,297 tablas (revisadas el 26 de
+    # diciembre de 2026): entidad (hasta 2019) o entidad_a (desde 2020, sin ceros a
+    # la izquierda). En 2023 viene otra vez como enticve1, igual en todas las filas,
+    # y cuatro tablas traen la del municipio (municve1). cvegeo y cve_ent son los
+    # nombres que el INEGI les da desde 2025 en el de derechos humanos.
+    cntaippdpe = list(
+      informante = list(patron = "^(entidad|entidad_a|cvegeo)$", ancho = 2),
+      entidad = list(patron = "^(enticve[0-9]*|cve_ent)$", ancho = 2),
+      mun = list(patron = "^municve[0-9]*$", ancho = 3)
+    ),
     # El censo de transparencia federal tampoco tiene clave del informante (es
     # uno solo, el INAI). Solo la edicion 2023 trae claves: la de la entidad y
     # la del municipio donde estan el Instituto y sus archivos (enticve1,
@@ -519,16 +531,16 @@ gobierno_megabytes <- function(bytes) {
 
 # Columnas que se devuelven siempre como texto, tal como las publica el INEGI
 # y sin completarlas con ceros (decisiones del autor, 27-nov y 25-dic). Las
-# coordenadas, en el censo de transparencia federal y en el de derechos humanos
+# coordenadas, en los dos censos de transparencia y en el de derechos humanos
 # estatal: la longitud trae un cero a la izquierda ("-099.186492"), la edicion
-# 2020 escribe los decimales con dos puntos y la edicion 2018 del estatal
+# 2020 escribe los decimales con dos puntos y la edicion 2018 del ultimo
 # (latitud, longitud) mezcla decimales con grados, minutos y segundos. Y, en el
 # registro de datos estadisticos de transparencia de 2023, los identificadores
 # con que se unen sus tablas. Sin esta regla, el tipo de una columna dependeria
 # de los valores de cada tabla: el folio de las solicitudes seria numero en una
 # tabla y texto en otra.
 gobierno_texto <- function(programa = "cngmd", modulo = NULL) {
-  if (!programa %in% c("cndhe", "cntaippdpf")) {
+  if (!programa %in% c("cndhe", "cntaippdpe", "cntaippdpf")) {
     return(character())
   }
   patrones <- "^(latitud|longitud?)[0-9]*$"
@@ -579,18 +591,18 @@ gobierno_solo_municipio <- function(municipio, entidad) {
 # ("NSS", "ND", "NS", "NO SE SABE") se conservan: dicen por que falta el dato.
 #
 # "No aplicable" entro en la regla general de las marcas el 20 de diciembre de
-# 2026, para la version 2.1.0. Aqui la convierten solo los dos censos de esa
-# version, el de transparencia federal y el de derechos humanos estatal: en los
-# otros dos no se ha comprobado si sus tablas la traen, y no cambian.
+# 2026, para la version 2.1.0. Aqui la convierten solo los tres censos de esa
+# version, los de transparencia y el de derechos humanos estatal: en los otros dos
+# no se ha comprobado si sus tablas la traen, y no cambian.
 #
 # En un catalogo, "No aplica" no es un dato que falta, sino el significado de un
 # codigo (el 0, en casi todos): se conserva, y solo las celdas sin texto pasan a
-# ser NA. Lo traen 2,952 de los 7,442 catalogos en CSV de los otros tres censos
-# (leidos el 24 de diciembre de 2026) y 490 de los 1,495 del censo de derechos
-# humanos estatal (leidos el dia siguiente).
+# ser NA. Lo traen 2,952 de los 7,442 catalogos en CSV de cngmd(), cndhf() y
+# cntaippdpf() (leidos el 24 de diciembre de 2026), 490 de los 1,495 de cndhe() (el
+# 25) y 544 de los 1,580 de cntaippdpe() (el 26).
 gobierno_no_aplica <- function(datos, programa = "cngmd", catalogo = FALSE) {
   siglas <- c("", "NA")
-  palabras <- c("N/A", "NO APLICA", if (programa %in% c("cndhe", "cntaippdpf")) "NO APLICABLE")
+  palabras <- c("N/A", "NO APLICA", if (programa %in% c("cndhe", "cntaippdpe", "cntaippdpf")) "NO APLICABLE")
   if (catalogo) {
     siglas <- ""
     palabras <- character()
@@ -840,8 +852,8 @@ gobierno_indice <- function(tablas, archivo = NA_character_, programa = "cngmd")
 
 # Indice de un tema de las ediciones que no lo traen, con lo que dice su
 # diccionario de datos, que viene en el mismo zip (decision del autor, 26-dic). Una
-# tabla que el diccionario no describe queda con NA. En los 444 temas de esas
-# ediciones, el diccionario describe 2,289 de las 2,365 tablas (revisado el 26 de
+# tabla que el diccionario no describe queda con NA. En los 548 temas de esas
+# ediciones, el diccionario describe 2,907 de las 2,983 tablas (revisado el 26 de
 # diciembre de 2026).
 gobierno_indice_diccionario <- function(tablas, archivos, programa, year) {
   descripciones <- gobierno_descripciones(archivos, programa)
@@ -903,6 +915,7 @@ gobierno_otro_nombre <- function(programa, year) {
       partes("spre_hu", 6, "spre_hum")
     ),
     "cngmd 2019" = stats::setNames(justicia, paste0(justicia, "_da1")),
+    "cntaippdpe 2016" = c(medaprem = "med_apre"),
     character()
   )
 }

@@ -38,7 +38,8 @@ tablas_siguientes <- function() {
     archivos = rbind(
       actual$archivos, trimestre, archivos_nuevos("ccpv", 2020, 2030), archivos_nuevos("eic", 2025, 2035),
       archivos_nuevos("enigh_ns", 2024, 2026), archivos_nuevos("enut", 2024, 2029), archivos_nuevos("ce", 2024, 2029),
-      archivos_nuevos("cngmd", 2025, 2027), archivos_nuevos("cndhe", 2025, 2026), archivos_nuevos("cndhf", 2025, 2026)
+      archivos_nuevos("cngmd", 2025, 2027), archivos_nuevos("cndhe", 2025, 2026), archivos_nuevos("cndhf", 2025, 2026),
+      archivos_nuevos("cntaippdpe", 2023, 2025)
     ),
     poblacion_bases = agregar_filas(bases, de_la_encuesta(bases), year = 2035L),
     poblacion_tablas = agregar_filas(tablas, de_la_encuesta(tablas), year = 2035L),
@@ -91,7 +92,8 @@ test_that("cada funcion ofrece la edicion siguiente con solo agregarla al regist
   for (caso in list(
     list("cpv_censo", 2020, 2030), list("cpv_intercensal", 2025, 2035), list("enigh_ns", 2024, 2026),
     list("enut", 2024, 2029), list("cngmd", 2025, 2027), list("cndhe", 2025, 2026), list("cndhf", 2025, 2026),
-    list("sig_dcah", 2026, 2027), list("sig_mg", 2025, 2027), list("sig_rnc", 2024, 2027), list("sig_usyv", 2023, 2028)
+    list("cntaippdpe", 2023, 2025), list("sig_dcah", 2026, 2027), list("sig_mg", 2025, 2027), list("sig_rnc", 2024, 2027),
+    list("sig_usyv", 2023, 2028)
   )) {
     vieja <- ultima(caso[[1]], caso[[2]])
     nueva <- nuevas[nuevas$proyecto == caso[[1]] & nuevas$year == caso[[3]], ]
@@ -119,6 +121,8 @@ test_that("cada funcion ofrece la edicion siguiente con solo agregarla al regist
   expect_match(primera_descarga(cndhe(2026, tema$modulo, tema$base, "Colima"))$url, "/programas/cndhe/2026/")
   tema <- nuevas[nuevas$proyecto == "cndhf", ][1, ]
   expect_match(primera_descarga(cndhf(2026, tema$modulo, tema$base))$url, "/programas/cndhf/2026/")
+  tema <- nuevas[nuevas$proyecto == "cntaippdpe", ][1, ]
+  expect_match(primera_descarga(cntaippdpe(2025, tema$modulo, tema$base, "Colima"))$url, "/programas/cntaippdpe/2025/")
   tema <- nuevas[nuevas$proyecto == "cngmd", ][1, ]
   expect_match(primera_descarga(cngmd(2027, tema$modulo, tema$base))$url, "/programas/cngmd/2027/")
 })

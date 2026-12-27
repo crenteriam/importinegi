@@ -6,7 +6,7 @@
 #'
 #' El registro se publica en el repositorio del paquete en GitHub y se actualiza por separado: una edición nueva aparece en esta tabla, y se puede descargar, en cuanto se agrega al registro. La función lo consulta en línea una vez al día como máximo; sin conexión a internet, usa la última copia consultada o la del paquete, y lo avisa. Una edición que solo lee una versión posterior del paquete no aparece en la tabla, y un mensaje lo dice. La ayuda de \code{\link{importinegi}} explica el registro.
 #'
-#' La tabla incluye todos los proyectos que descarga el paquete: el Censo de Población y Vivienda (\code{\link{cpv_censo}}), el Conteo de Población y Vivienda (\code{\link{cpv_conteo}}), la Encuesta Intercensal (\code{\link{cpv_intercensal}}), las tres series de la Encuesta Nacional de Ingresos y Gastos de los Hogares (\code{\link{enigh_tradicional}}, \code{\link{enigh_nc}} y \code{\link{enigh_ns}}), la Encuesta Nacional de Ocupación y Empleo (\code{\link{enoe}}), la Encuesta Telefónica de Ocupación y Empleo (\code{\link{etoe}}), la Encuesta Nacional sobre Uso del Tiempo (\code{\link{enut}}), los Censos Económicos (\code{\link{ce}}), la Delimitación de Colonias y otros Asentamientos Humanos (\code{\link{sig_dcah}}), el Marco Geoestadístico (\code{\link{sig_mg}}), la Red Nacional de Caminos (\code{\link{sig_rnc}}), la Información de la Carta de Uso del Suelo y Vegetación (\code{\link{sig_usyv}}), el Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (\code{\link{cngmd}}), los Censos Nacionales de Derechos Humanos Federal (\code{\link{cndhf}}) y Estatal (\code{\link{cndhe}}) y el Censo Nacional de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal (\code{\link{cntaippdpf}}). \code{\link{catalogo_inegi}}, en cambio, consulta todos los proyectos estadísticos que documenta el INEGI.
+#' La tabla incluye todos los proyectos que descarga el paquete, que la ayuda de \code{\link{importinegi}} presenta con la función de cada uno. \code{\link{catalogo_inegi}}, en cambio, consulta todos los proyectos estadísticos que documenta el INEGI.
 #'
 #' @param proyecto Proyecto o proyectos que se quieren consultar, con el nombre de la función que los descarga (por ejemplo, \code{"cpv_censo"} o \code{c("enoe", "etoe")}). También acepta una parte del nombre: \code{"enigh"} devuelve las tres series de la ENIGH. Por omisión, todos los proyectos.
 #' @param year Año o años que se quieren consultar, en formato numérico. Por omisión, todos los años.
@@ -43,7 +43,7 @@
 #' \describe{
 #'   \item{\code{proyecto}}{Proyecto estadístico, con el nombre de la función que lo descarga.}
 #'   \item{\code{year}}{Año del levantamiento.}
-#'   \item{\code{modulo}}{Solo en los censos nacionales de gobierno (\code{"cndhe"}, \code{"cndhf"}, \code{"cngmd"} y \code{"cntaippdpf"}): módulo al que pertenece el tema, como se escribe en el argumento \code{modulo} de la función. En los demás proyectos, \code{NA}.}
+#'   \item{\code{modulo}}{Solo en los censos nacionales de gobierno (\code{"cndhe"}, \code{"cndhf"}, \code{"cngmd"}, \code{"cntaippdpe"} y \code{"cntaippdpf"}): módulo al que pertenece el tema, como se escribe en el argumento \code{modulo} de la función. En los demás proyectos, \code{NA}.}
 #'   \item{\code{base}}{Nombre de la base de datos, como se escribe en el argumento \code{base} de la función. En los censos de gobierno, nombre del archivo del tema, que se puede escribir en el argumento \code{tema}.}
 #'   \item{\code{descripcion}}{Descripción de la base de datos. En los censos de gobierno, título que el INEGI le da al tema, que también se puede escribir en el argumento \code{tema}.}
 #'   \item{\code{tablas}}{Tablas de la base de datos, separadas por comas, cuando se publica en varias tablas. La primera es la que se descarga por omisión. Se eligen con el argumento \code{tabla} de la función de descarga. En las bases de una sola tabla, \code{NA}. En los censos de gobierno, también \code{NA}: las tablas de un tema se conocen al descargarlo.}
@@ -110,7 +110,7 @@ bases_proyectos <- function() {
     "cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "enut", "etoe",
     "ce",
     "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv",
-    "cndhe", "cndhf", "cngmd", "cntaippdpf"
+    "cndhe", "cndhf", "cngmd", "cntaippdpe", "cntaippdpf"
   )
 }
 
