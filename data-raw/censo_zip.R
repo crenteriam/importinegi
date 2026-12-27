@@ -38,6 +38,8 @@ censo_direcciones <- function() {
                formato = registro$formato, url = ns("registro_url")(registro), stringsAsFactors = FALSE),
     data.frame(origen = "marco geoestadistico", edicion = as.character(tablas$mg_productos$edicion),
                formato = "shp", url = ns("inegi_url")(tablas$mg_productos$ruta), stringsAsFactors = FALSE),
+    data.frame(origen = "delimitacion de colonias", edicion = as.character(tablas$dcah_archivos$year),
+               formato = "shp", url = ns("inegi_url")(tablas$dcah_archivos$ruta), stringsAsFactors = FALSE),
     data.frame(origen = "red de caminos", edicion = as.character(tablas$rnc_productos$edicion),
                formato = tablas$rnc_productos$formato, url = ns("inegi_url")(tablas$rnc_productos$ruta),
                stringsAsFactors = FALSE),
@@ -326,24 +328,26 @@ resumir_censo <- function(censo) {
 # (poblacion_zip_ilegibles()).
 #
 # Hallazgo H-32: los motores de extraccion de cpv_*(), enoe(), enut() y etoe(),
-# sig_mg(), sig_rnc() y sig_usyv() usan el nombre que trae el zip (los dos
-# ultimos, solo para encontrar los archivos). Hoy ningun zip suyo los pone en
-# aprietos. Se avisa, sin fallar, si alguno empieza a traer nombres
+# sig_dcah(), sig_mg(), sig_rnc() y sig_usyv() usan el nombre que trae el zip (los
+# de mapas, salvo sig_mg(), solo para encontrar los archivos). Hoy ningun zip suyo
+# los pone en aprietos. Se avisa, sin fallar, si alguno empieza a traer nombres
 # que no son ASCII, "\" como separador o nombres que solo cambian en las
 # mayusculas; y, en cualquier zip, si una ruta interna llega a 256 bytes, el
 # limite a partir del cual fallan cuatro de los cinco motores.
 
 # Formatos del registro que lee el paquete en cada proyecto (del Marco
-# Geoestadistico, de la Red Nacional de Caminos y de Uso del Suelo y Vegetacion
-# lee todos los productos). El INEGI anota la ENUT de 2019, que es un CSV, con el
-# formato "zip".
+# Geoestadistico, de la Delimitacion de Colonias, de la Red Nacional de Caminos y
+# de Uso del Suelo y Vegetacion lee todos los productos). El INEGI anota la ENUT
+# de 2019, que es un CSV, con el formato "zip".
 censo_formatos_leidos <- list(
   ccpv = c("csv", "dbf", "xlsx"), eic = c("csv", "dbf", "xlsx"),
   cngmd = c("csv", "dbf"), cndhe = c("csv", "dbf"), cndhf = c("csv", "dbf"), cntaippdpf = "csv",
   enigh_trad = c("csv", "dbf"), enigh_nc = c("csv", "dbf"), enigh_ns = c("csv", "dbf"),
   enoe = "dbf", enut = c("csv", "dbf", "zip"), etoe = "dbf", ce = "csv"
 )
-censo_mapas <- c("marco geoestadistico", "red de caminos", "uso del suelo y vegetacion")
+censo_mapas <- c(
+  "marco geoestadistico", "delimitacion de colonias", "red de caminos", "uso del suelo y vegetacion"
+)
 censo_por_nombre <- c("ccpv", "eic", "enoe", "enut", "etoe", censo_mapas)
 censo_largo_limite <- 256
 
@@ -351,7 +355,9 @@ censo_largo_limite <- 256
 # archivos que el paquete no extrae (el producto se lee igual en Linux, macOS
 # y Windows; claude/portabilidad-fase3.md, seccion 5.1). Se anotan con el
 # nombre del zip. En los seis, el archivo es un documento que acompana a las
-# capas, con el nombre en una pagina de codigos de DOS o de Windows.
+# capas, con el nombre en una pagina de codigos de DOS o de Windows. En los zip
+# por entidad de la Delimitacion de Colonias 2026 son los metadatos; como esos zip
+# se llaman igual en las demas ediciones, se reconocen por su carpeta.
 censo_conocidos <- list(
   no_ascii = c(
     "702825296520_s.zip", # Marco Geoestadistico 2010, version 4.3: "LEEME MARCO GEOESTADISTICO 2010 VERSION 4.3.docx"
@@ -360,7 +366,8 @@ censo_conocidos <- list(
     "702825007021_s.zip", # Uso del Suelo y Vegetacion, serie II: metadatos
     "702825007023_s.zip", # Uso del Suelo y Vegetacion, serie IV: metadatos
     "889463598459_s.zip"  # Uso del Suelo y Vegetacion, serie VI: metadatos
-  )
+  ),
+  carpeta_no_ascii = "/delimitaciones/794551207598/"
 )
 
 censo_juzgar <- function(censo) {
@@ -378,11 +385,11 @@ censo_juzgar <- function(censo) {
                stringsAsFactors = FALSE)
   }
   por_nombre <- leidos$origen %in% censo_por_nombre & propio
+  conocidos <- archivo %in% censo_conocidos$no_ascii | grepl(censo_conocidos$carpeta_no_ascii, leidos$url, fixed = TRUE)
   casos <- rbind(
     caso("falla", "metodo de compresion que R no abre", propio & leidos$otros_metodos > 0 & !archivo %in% previstos,
          paste("metodos", leidos$metodos)),
-    caso("aviso", "nombres que no son ASCII",
-         por_nombre & leidos$no_ascii > 0 & !archivo %in% censo_conocidos$no_ascii, leidos$ejemplo),
+    caso("aviso", "nombres que no son ASCII", por_nombre & leidos$no_ascii > 0 & !conocidos, leidos$ejemplo),
     caso("aviso", "\"\\\" como separador", por_nombre & leidos$barra > 0, leidos$ejemplo),
     caso("aviso", "nombres que solo cambian en las mayusculas", por_nombre & leidos$colisiones > 0),
     caso("aviso", paste("ruta interna de", censo_largo_limite, "bytes o mas"),

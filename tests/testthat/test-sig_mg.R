@@ -419,6 +419,53 @@ test_that("marcogeo_leer() lee el texto con la codificacion que corresponde a ca
   expect_false(validUTF8(directo$NOM_MUN[2]))
 })
 
+test_that("los acentos llegan bien con cada nombre que el INEGI le da a la codificacion en el .cpg", {
+  skip_if_not_installed("sf")
+  carpeta <- withr::local_tempdir()
+  # Una capa con el texto en Latin-1 o en UTF-8 y con el .cpg indicado; NULL, sin .cpg
+  # y sin la pagina de codigos en el DBF
+  escribir <- function(cpg, codificacion, extension = "cpg") {
+    municipios <- sf::st_sf(
+      CVE_MUN = c("001", "002"), NOM_MUN = c("Armer\u00eda", "Ca\u00f1adas de Obreg\u00f3n"),
+      geometry = sf::st_sfc(sf::st_point(c(2300000, 780000)), sf::st_point(c(2400000, 980000)), crs = 6372)
+    )
+    shp <- tempfile("capa_", tmpdir = carpeta, fileext = ".shp")
+    sf::st_write(municipios, shp, quiet = TRUE, layer_options = paste0("ENCODING=", codificacion))
+    unlink(sub("shp$", "cpg", shp))
+    dbf <- sub("shp$", "dbf", shp)
+    bytes <- readBin(dbf, "raw", n = file.size(dbf))
+    bytes[30] <- as.raw(0)
+    writeBin(bytes, dbf)
+    if (!is.null(cpg)) {
+      writeBin(charToRaw(cpg), sub("shp$", extension, shp))
+    }
+    shp
+  }
+  # "ISO 88591", con un espacio, es el del Marco Geoestadistico de 2016 y el de la
+  # Delimitacion de Colonias de 2023 y 2024. GNU libiconv, la biblioteca de sf en
+  # Windows, no reconoce ese nombre: hay que indicarle a GDAL el oficial
+  latin1 <- "ENCODING=ISO-8859-1"
+  casos <- list(
+    list("ISO 88591", "ISO-8859-1", latin1), list("ISO 88591\r\n", "ISO-8859-1", latin1),
+    list("iso 8859-1", "ISO-8859-1", latin1), list("ISO-8859-1", "ISO-8859-1", latin1), list(NULL, "ISO-8859-1", latin1),
+    # Los que GDAL traduce por su cuenta: la opcion no se usa
+    list("88591", "ISO-8859-1", NULL), list("1252", "ISO-8859-1", NULL), list("UTF-8", "UTF-8", NULL)
+  )
+  for (caso in casos) {
+    etiqueta <- paste0("\"", encodeString(caso[[1]] %||% "sin .cpg"), "\"")
+    shp <- escribir(caso[[1]], caso[[2]])
+    expect_identical(marcogeo_codificacion(shp), caso[[3]], info = etiqueta)
+    leida <- marcogeo_leer(shp)
+    expect_identical(leida$NOM_MUN, c("Armer\u00eda", "Ca\u00f1adas de Obreg\u00f3n"), info = etiqueta)
+  }
+  # La extension tambien viene en mayusculas
+  expect_identical(marcogeo_codificacion(escribir("ISO 88591", "ISO-8859-1", "CPG")), latin1)
+  # Otras codificaciones no se confunden con esa
+  for (otra in c("ISO 88592", "ISO 885915", "ISO-8859-15", "ANSI 1252")) {
+    expect_null(marcogeo_codificacion(escribir(otra, "ISO-8859-1")), info = otra)
+  }
+})
+
 test_that("marcogeo_leer() convierte en NA las marcas de \"no aplica\" y conserva \"N/D\", \"No Disponible\" y \"Ninguno\"", {
   skip_if_not_installed("sf")
   carpeta <- withr::local_tempdir()

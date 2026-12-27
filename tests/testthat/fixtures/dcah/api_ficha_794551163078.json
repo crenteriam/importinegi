@@ -1,0 +1,89 @@
+{
+  "success": true,
+  "info": {
+    "generales": {
+      "titulo": "Delimitación de colonias y otros asentamientos humanos 2025"
+    },
+    "multiarchivos": [
+      {
+        "nivel": 1,
+        "orden": 1,
+        "descrip": "Nacional",
+        "url": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/delimitaciones/794551163078_s.zip",
+        "img": "",
+        "imgns": "/img/ico/ico_shp.png",
+        "peso": 530,
+        "unidad": "MB",
+        "padre": true,
+        "absoluto": "",
+        "hijos": [
+          {
+            "nivel": 2,
+            "orden": 2,
+            "descrip": "Aguascalientes",
+            "url": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/delimitaciones/794551163078/01_aguascalientes.zip",
+            "img": "",
+            "imgns": "/img/ico/ico_shp.png",
+            "peso": 15.1,
+            "unidad": "MB",
+            "padre": false,
+            "absoluto": "",
+            "hijos": null
+          },
+          {
+            "nivel": 2,
+            "orden": 7,
+            "descrip": "Colima",
+            "url": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/delimitaciones/794551163078/06_colima.zip",
+            "img": "",
+            "imgns": "/img/ico/ico_shp.png",
+            "peso": 14.3,
+            "unidad": "MB",
+            "padre": false,
+            "absoluto": "",
+            "hijos": null
+          },
+          {
+            "nivel": 2,
+            "orden": 19,
+            "descrip": "Nayarit",
+            "url": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/delimitaciones/794551163078/18_nayarit.zip",
+            "img": "",
+            "imgns": "/img/ico/ico_shp.png",
+            "peso": 14.9,
+            "unidad": "MB",
+            "padre": false,
+            "absoluto": "",
+            "hijos": null
+          },
+          {
+            "nivel": 2,
+            "orden": 34,
+            "descrip": "Integrado",
+            "url": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/delimitaciones/794551163078/00_integrado.zip",
+            "img": "",
+            "imgns": "/img/ico/ico_shp.png",
+            "peso": 51.5,
+            "unidad": "MB",
+            "padre": false,
+            "absoluto": "",
+            "hijos": null
+          },
+          {
+            "nivel": 2,
+            "orden": 35,
+            "descrip": "Documentos",
+            "url": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/delimitaciones/794551163078/documentos.zip",
+            "img": "",
+            "imgns": "/img/ico/ico_zip.png",
+            "peso": 1.6,
+            "unidad": "MB",
+            "padre": false,
+            "absoluto": "",
+            "hijos": null
+          }
+        ]
+      }
+    ]
+  }
+}

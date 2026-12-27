@@ -14,8 +14,9 @@ test_that("bases_importinegi() lista las bases del paquete sin conexion", {
   gobierno <- bases$proyecto %in% c("cndhe", "cndhf", "cngmd", "cntaippdpf")
   expect_true(all(is.na(bases$modulo[!gobierno])) && !anyNA(bases$modulo[gobierno]))
   expect_true(all(is.na(bases$tablas[gobierno])))
-  # Las bases de una sola tabla tampoco tienen tablas que elegir: NA, no "" (H-75)
-  expect_identical(sum(is.na(bases$tablas[!gobierno])), 14L)
+  # Las bases de una sola tabla tampoco tienen tablas que elegir: NA, no "" (H-75).
+  # Son 14 de los proyectos de poblacion y las cuatro ediciones de sig_dcah()
+  expect_identical(sum(is.na(bases$tablas[!gobierno])), 18L)
   expect_false(any(!is.na(bases$tablas) & !nzchar(bases$tablas)))
   expect_true(all(bases$tamano_mb > 0))
   expect_true(all(bases$cobertura %in% c("nacional y por entidad", "por entidad", "nacional")))
@@ -169,7 +170,7 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   # Por programa del INEGI y, dentro de cada uno, en orden alfabetico (H-78)
   proyectos <- c(
     "cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "enut",
-    "etoe", "ce", "sig_mg", "sig_rnc", "sig_usyv", "cndhe", "cndhf", "cngmd", "cntaippdpf"
+    "etoe", "ce", "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv", "cndhe", "cndhf", "cngmd", "cntaippdpf"
   )
   expect_identical(unique(bases_importinegi()$proyecto), proyectos)
   expect_identical(bases_importinegi(proyectos), bases_importinegi())
@@ -201,10 +202,11 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
 
   # En 2015 y 2025 hay Encuesta Intercensal, censo de gobiernos municipales,
   # ENOE y Red Nacional de Caminos; en 2025, tambien los dos censos de derechos
-  # humanos y Marco Geoestadistico
+  # humanos, Delimitacion de Colonias y Marco Geoestadistico
   de_2015_y_2025 <- bases_importinegi(year = c(2015, 2025))
   expect_identical(
-    unique(de_2015_y_2025$proyecto), c("cpv_intercensal", "enoe", "sig_mg", "sig_rnc", "cndhe", "cndhf", "cngmd")
+    unique(de_2015_y_2025$proyecto),
+    c("cpv_intercensal", "enoe", "sig_dcah", "sig_mg", "sig_rnc", "cndhe", "cndhf", "cngmd")
   )
   intercensales <- bases_importinegi("cpv_intercensal", year = c(2015, 2025))
   expect_identical(intercensales, structure(de_2015_y_2025[de_2015_y_2025$proyecto == "cpv_intercensal", ],
@@ -242,7 +244,7 @@ test_that("bases_importinegi() valida sus argumentos", {
 test_that("bases_importinegi() acepta una parte del nombre del proyecto", {
   expect_identical(unique(bases_importinegi("enigh")$proyecto), c("enigh_nc", "enigh_ns", "enigh_tradicional"))
   expect_identical(unique(bases_importinegi("cpv")$proyecto), c("cpv_censo", "cpv_conteo", "cpv_intercensal"))
-  expect_identical(unique(bases_importinegi("SIG")$proyecto), c("sig_mg", "sig_rnc", "sig_usyv"))
+  expect_identical(unique(bases_importinegi("SIG")$proyecto), c("sig_dcah", "sig_mg", "sig_rnc", "sig_usyv"))
   expect_identical(bases_importinegi("censo"), bases_importinegi("cpv_censo"))
   expect_identical(bases_importinegi("rnc"), bases_importinegi("sig_rnc"))
   expect_identical(bases_importinegi("tradicional"), bases_importinegi("enigh_tradicional"))
@@ -262,13 +264,13 @@ test_that("los proyectos van por programa del INEGI y, dentro de cada uno, en or
   bases <- bases_importinegi()
   expect_identical(unique(bases$proyecto), orden)
   # Demografica y Social; Economica; Geografica; Gobierno
-  for (programa in list(orden[1:9], orden[10], orden[11:13], orden[14:16])) {
+  for (programa in list(orden[1:9], orden[10], orden[11:14], orden[15:18])) {
     expect_identical(programa, sort(programa, method = "radix"))
   }
-  # Son los proyectos de las dieciseis funciones de descarga
+  # Son los proyectos de las dieciocho funciones de descarga
   funciones <- c(
     vapply(poblacion_programas(), function(programa) programa$funcion, character(1)),
-    gobierno_programas()$programa, names(enigh_programas()), "enoe", "enut", "etoe", "ce", "sig_mg", "sig_rnc",
+    gobierno_programas()$programa, names(enigh_programas()), "enoe", "enut", "etoe", "ce", "sig_dcah", "sig_mg", "sig_rnc",
     "sig_usyv"
   )
   expect_setequal(orden, funciones)

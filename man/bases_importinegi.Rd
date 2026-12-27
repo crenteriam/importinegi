@@ -37,6 +37,8 @@ En \code{"enut"} hay una fila por edición y base de datos: \code{base} es la ba
 
 En \code{"ce"} hay una fila por censo y edición: \code{base} es el clasificador de actividades de la edición, como se escribe en el argumento \code{scian} de la función (en cada censo, la primera es la que se descarga por omisión); \code{tablas} lista lo que se pide con el argumento \code{tabla}, y \code{tamano_mb} es el peso del archivo nacional, que trae solo los totales del país.
 
+En \code{"sig_dcah"} hay una fila por edición: \code{base} vale \code{"dcah"} y \code{tamano_mb} es el peso de la capa de todo el país.
+
 En \code{"sig_mg"} hay una fila por edición del Marco Geoestadístico: \code{year} es el año de edición; \code{base} es la versión de la edición, como se escribe en el argumento \code{version} de la función (solo hace falta indicarla en los años que tienen varias ediciones); \code{tablas} lista las capas de la edición, que se piden con el argumento \code{capa}, y \code{tamano_mb} es el peso de todas las capas de la edición para todo el país.
 
 En \code{"sig_rnc"} hay una fila por edición de la Red Nacional de Caminos: \code{year} es el año de edición; \code{base} vale \code{"rnc"}; \code{tablas} lista las capas de la edición, que se piden con el argumento \code{capa}; \code{formato} es \code{"shp"} hasta 2024 y \code{"gpkg"} desde 2025, y \code{tamano_mb} es el peso del archivo de la edición, con todas sus capas (la función descarga solo la capa que se pide, salvo desde 2025).
@@ -51,7 +53,7 @@ La tabla sale del registro de bases de datos del paquete, el mismo que usan las 
 
 El registro se publica en el repositorio del paquete en GitHub y se actualiza por separado: una edición nueva aparece en esta tabla, y se puede descargar, en cuanto se agrega al registro. La función lo consulta en línea una vez al día como máximo; sin conexión a internet, usa la última copia consultada o la del paquete, y lo avisa. Una edición que solo lee una versión posterior del paquete no aparece en la tabla, y un mensaje lo dice. La ayuda de \code{\link{importinegi}} explica el registro.
 
-La tabla incluye todos los proyectos que descarga el paquete: el Censo de Población y Vivienda (\code{\link{cpv_censo}}), el Conteo de Población y Vivienda (\code{\link{cpv_conteo}}), la Encuesta Intercensal (\code{\link{cpv_intercensal}}), las tres series de la Encuesta Nacional de Ingresos y Gastos de los Hogares (\code{\link{enigh_tradicional}}, \code{\link{enigh_nc}} y \code{\link{enigh_ns}}), la Encuesta Nacional de Ocupación y Empleo (\code{\link{enoe}}), la Encuesta Telefónica de Ocupación y Empleo (\code{\link{etoe}}), los Censos Económicos (\code{\link{ce}}), el Marco Geoestadístico (\code{\link{sig_mg}}), la Red Nacional de Caminos (\code{\link{sig_rnc}}), la Información de la Carta de Uso del Suelo y Vegetación (\code{\link{sig_usyv}}), el Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (\code{\link{cngmd}}), los Censos Nacionales de Derechos Humanos Federal (\code{\link{cndhf}}) y Estatal (\code{\link{cndhe}}) y el Censo Nacional de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal (\code{\link{cntaippdpf}}). \code{\link{catalogo_inegi}}, en cambio, consulta todos los proyectos estadísticos que documenta el INEGI.
+La tabla incluye todos los proyectos que descarga el paquete: el Censo de Población y Vivienda (\code{\link{cpv_censo}}), el Conteo de Población y Vivienda (\code{\link{cpv_conteo}}), la Encuesta Intercensal (\code{\link{cpv_intercensal}}), las tres series de la Encuesta Nacional de Ingresos y Gastos de los Hogares (\code{\link{enigh_tradicional}}, \code{\link{enigh_nc}} y \code{\link{enigh_ns}}), la Encuesta Nacional de Ocupación y Empleo (\code{\link{enoe}}), la Encuesta Telefónica de Ocupación y Empleo (\code{\link{etoe}}), la Encuesta Nacional sobre Uso del Tiempo (\code{\link{enut}}), los Censos Económicos (\code{\link{ce}}), la Delimitación de Colonias y otros Asentamientos Humanos (\code{\link{sig_dcah}}), el Marco Geoestadístico (\code{\link{sig_mg}}), la Red Nacional de Caminos (\code{\link{sig_rnc}}), la Información de la Carta de Uso del Suelo y Vegetación (\code{\link{sig_usyv}}), el Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (\code{\link{cngmd}}), los Censos Nacionales de Derechos Humanos Federal (\code{\link{cndhf}}) y Estatal (\code{\link{cndhe}}) y el Censo Nacional de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal (\code{\link{cntaippdpf}}). \code{\link{catalogo_inegi}}, en cambio, consulta todos los proyectos estadísticos que documenta el INEGI.
 }
 \examples{
 
@@ -70,10 +72,6 @@ censo$year[censo$base == "ageb"]
 temas = bases_importinegi(proyecto = "cngmd", year = 2025)
 table(temas$modulo)
 
-# Consulta las tablas de una edición de la serie tradicional de la ENIGH
-ediciones = bases_importinegi(proyecto = "enigh_tradicional")
-ediciones$tablas[ediciones$year == 2010]
-
 # Consulta los trimestres de la ENOE de 2020, con su edición y su cuestionario
 bases_importinegi(proyecto = "enoe", year = 2020)
 
@@ -87,5 +85,5 @@ attr(bases, "registro")
 
 }
 \seealso{
-\code{\link{catalogo_inegi}} para consultar en línea el catálogo de proyectos estadísticos del INEGI y la documentación de cada uno. Cada base de datos se descarga con la función de su proyecto, que es la que nombra la columna \code{proyecto}. \code{\link{importinegi}} para las opciones de descarga de esas funciones. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
+\code{\link{catalogo_inegi}} para consultar en línea el catálogo de proyectos estadísticos del INEGI y la documentación de cada uno. \code{\link{importinegi}} para las opciones de descarga de esas funciones. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
 }

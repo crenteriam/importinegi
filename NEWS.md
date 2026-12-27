@@ -26,11 +26,17 @@ Informacion Economica:
 
 Informacion Geografica, Medio Ambiente, Ordenamiento Territorial y Urbano:
 
+* `sig_dcah()`, nueva, descarga los poligonos de la Delimitacion de Colonias y otros Asentamientos Humanos (DCAH), en sus cuatro ediciones, de 2023 a 2026.
+    * `sig_dcah(year, estado)`: `year` es obligatorio. Sin `estado` devuelve todo el pais; con una o varias entidades, solo sus asentamientos.
+    * Descarga solo los archivos de la capa y la devuelve como un objeto de clase `sf`, con los nombres de las columnas en mayusculas. Conserva el codigo postal `"00000"`, que el INEGI escribe en los asentamientos de los que no tiene el dato.
+    * La delimitacion no cubre todos los municipios del pais: al terminar, un mensaje dice cuantos trae la capa. Otro mensaje avisa si la capa trae claves `CVEGEO` que no coinciden con las demas columnas (nueve asentamientos en la edicion de 2026), que se devuelven sin corregir.
+    * `bases_importinegi("sig_dcah")` lista las ediciones. `vignette("capas-geograficas")` explica la funcion con ejemplos.
 * `sig_usyv()`, nueva, descarga las capas de la Informacion de la Carta de Uso del Suelo y Vegetacion a escala 1:250 000 (USYV): las ocho series publicadas, de la serie I (1985) a la serie VIII (2023), con 62 capas.
     * `sig_usyv(year, capa)`: los dos argumentos son obligatorios. `year` es el año base de la serie, que no es el de su publicacion. Los nombres de `capa` son iguales en todas las series.
     * Descarga solo los archivos de la capa que se pide y la devuelve como un objeto de clase `sf`, con los nombres de las columnas en mayusculas. Convierte en `NA` las marcas `"No aplicable"`, `"No aplica"` y `"N/A"`.
     * De la serie VI descarga la capa union del Conjunto Nacional de 2017. La que el INEGI publico aparte en 2016 no esta en el paquete; la ayuda y la viñeta dicen donde obtenerla.
     * `bases_importinegi("sig_usyv")` lista las series y las capas de cada una. `vignette("capas-geograficas")` explica la funcion con ejemplos.
+* En `sig_mg()`, los acentos y la ñ de la edicion de 2016 y de algunas capas de 2018 se leen bien en todos los sistemas operativos. Los archivos declaran su codificacion como `ISO 88591`, un nombre que no todos los sistemas reconocen: en la 2.0.0, ese texto podia llegar dañado en Windows y macOS.
 
 Informacion de Gobierno, Seguridad Publica e Imparticion de Justicia:
 
