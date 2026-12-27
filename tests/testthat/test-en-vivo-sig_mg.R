@@ -84,8 +84,9 @@ aviso_documentado <- function(year, mapa) {
 # Comprueba un mapa descargado y lo describe en el registro de la ejecucion.
 # `clave` es la entidad pedida, si se pidio una en la descarga por capa o por
 # entidad: todas las filas deben ser suyas. `aviso` es el final del aviso del
-# de la proyeccion cartografica que documenta la ayuda (ver aviso_documentado()).
-revisar_mapa <- function(etiqueta, resultado, proyeccion, clave = NULL, aviso = NULL) {
+# de la proyeccion cartografica que documenta la ayuda (ver aviso_documentado()), y
+# `sin_arreglo`, el de revisar_texto().
+revisar_mapa <- function(etiqueta, resultado, proyeccion, clave = NULL, aviso = NULL, sin_arreglo = 0) {
   mapa <- resultado$mapa
   # Siempre un solo mapa
   esperar_un_mapa(mapa)
@@ -94,8 +95,7 @@ revisar_mapa <- function(etiqueta, resultado, proyeccion, clave = NULL, aviso = 
 
   datos <- sf::st_drop_geometry(mapa)
   texto <- names(datos)[vapply(datos, is.character, logical(1))]
-  validos <- vapply(datos[texto], function(x) all(validUTF8(x)), logical(1))
-  expect_true(all(validos), info = paste(etiqueta, "texto no valido en:", paste(texto[!validos], collapse = ", ")))
+  revisar_texto(etiqueta, datos, sin_arreglo)
   # El texto "NULL" y las marcas de "no aplica" llegan como NA
   quedan <- vapply(datos[texto], function(x) {
     any(toupper(trimws(x[!is.na(x) & validUTF8(x)])) %in% c("NULL", marcas_no_aplica()))
@@ -295,12 +295,20 @@ test_that("EN VIVO: todos los mapas de los 13 productos completos, de 1995 a jun
   en_vivo()
   marcogeo_completo()
   skip_if_not_installed("sf")
+  # Capas con un nombre que no se puede corregir: "Nueva Jerusal?n", en 2007, y
+  # "Maya K'yin", con acento en la "y", en 2014
+  sin_arreglo <- c("2007 localidades_rurales", "2014 integracion_territorial")
   for (edicion in ediciones_via("A")) {
     nombre <- marcogeo_nombre_edicion(edicion)
     for (mapa in marcogeo_mapas_edicion(edicion)) {
       etiqueta <- paste(nombre, mapa)
       resultado <- mapa_en_vivo(edicion$year, mapa, version = version_de(edicion))
-      revisar_mapa(etiqueta, resultado, proyeccion_documentada(edicion$year, mapa), aviso = aviso_documentado(edicion$year, mapa))
+      revisar_mapa(etiqueta, resultado, proyeccion_documentada(edicion$year, mapa), aviso = aviso_documentado(edicion$year, mapa),
+                   sin_arreglo = as.integer(paste(edicion$year, mapa) %in% sin_arreglo))
+      if (mapa == "zonas_municipios" && edicion$version == "5.0.A 1:20 000") {
+        # En la pagina de DOS y con una sola palabra con acento
+        expect_true(any(grepl("Yucat\u00e1n", unlist(sf::st_drop_geometry(resultado$mapa)))), info = etiqueta)
+      }
       if (startsWith(mapa, "zonas_")) {
         next
       }

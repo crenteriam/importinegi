@@ -54,16 +54,40 @@ revisar_columnas <- function(etiqueta, datos, mensajes = character()) {
   expect_false(any(grepl("^Field name", mensajes)), info = paste(etiqueta, "mensajes de foreign::read.dbf()"))
 }
 
-# Comprueba que el texto sea UTF-8 valido y muestra algunos valores con acento.
-revisar_texto <- function(etiqueta, datos) {
-  texto <- names(datos)[vapply(datos, is.character, logical(1))]
-  validos <- vapply(datos[texto], function(x) all(validUTF8(x)), logical(1))
-  expect_true(all(validos), info = paste(etiqueta, "columnas con texto invalido:", paste(texto[!validos], collapse = ", ")))
-  nombres <- grep("^NOM_", texto, value = TRUE)
-  ejemplos <- unique(unlist(lapply(datos[nombres], function(x) grep("[^ -~]", x, value = TRUE))))
-  cat("[en vivo] ", etiqueta, " texto con acento: ",
-      if (length(ejemplos) > 0) paste(utils::head(ejemplos, 5), collapse = " | ") else "(ninguno en columnas NOM_)",
+# Textos distintos de una tabla, de una capa o de una lista de tablas.
+textos_distintos <- function(datos) {
+  if (inherits(datos, "sf")) {
+    datos <- sf::st_drop_geometry(datos)
+  }
+  tablas <- if (is.data.frame(datos)) list(datos) else datos
+  textos <- unlist(lapply(tablas, function(tabla) {
+    lapply(tabla[vapply(tabla, is.character, logical(1))], unique)
+  }), use.names = FALSE)
+  textos <- unique(as.character(textos))
+  textos[!is.na(textos)]
+}
+
+# Comprueba el texto de una tabla, de una capa o de una lista de tablas: que este
+# en UTF-8, que no tenga espacios en los extremos y que no queden textos danados
+# (texto_danado()). `sin_arreglo` es el numero de textos distintos que el INEGI
+# publica danados y que no se pueden corregir, porque les falta una letra. Muestra
+# los danados y algunos valores con acento.
+revisar_texto <- function(etiqueta, datos, sin_arreglo = 0) {
+  textos <- textos_distintos(datos)
+  validos <- validUTF8(textos)
+  expect_true(all(validos), info = paste(etiqueta, "texto que no es UTF-8"))
+  textos <- textos[validos]
+  expect_identical(
+    grep("^[ \t\r\n]|[ \t\r\n]$", textos, value = TRUE), character(), info = paste(etiqueta, "espacios en los extremos")
+  )
+  danados <- textos[texto_danado(textos)]
+  con_acento <- grep("[^ -~]", textos, value = TRUE)
+  cat("[en vivo] ", etiqueta, " textos distintos: ", length(textos), "; con acento: ", length(con_acento),
+      if (length(con_acento) > 0) paste0(" (", paste(utils::head(con_acento, 5), collapse = " | "), ")"),
+      if (length(danados) > 0) paste0("; danados: ", length(danados), " (", paste(utils::head(danados, 5), collapse = " | "), ")"),
       "\n", sep = "")
+  expect_lte(length(danados), sin_arreglo, label = paste(etiqueta, "textos danados"))
+  invisible(textos)
 }
 
 describir_tabla <- function(etiqueta, datos) {

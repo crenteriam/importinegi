@@ -22,8 +22,10 @@
 # etoe(); por ejemplo, ocupacion:enoe-2005-2006,etoe), ocupacion_ejemplos y
 # ocupacion_detalle, mapas (sig_mg() y sig_rnc(); por ejemplo, mapas:mg-1995-2000,rnc-2014),
 # mapas_ejemplos y mapas_detalle, consulta (catalogo_inegi() contra la Red Nacional
-# de Metadatos), consulta_ejemplos y consulta_detalle, y ce_ejemplos (los de la
-# ayuda y la viñeta de ce(); los datos los comprueba test-en-vivo-ce.R).
+# de Metadatos), consulta_ejemplos y consulta_detalle, ce_ejemplos (los de la
+# ayuda y la viñeta de ce(); los datos los comprueba test-en-vivo-ce.R), y texto
+# (acentos dañados en cualquier base; por ejemplo, texto:cngmd-2025,sig_rnc). Esta
+# ultima se corre con las ediciones que se agregan al registro, antes de publicarlo.
 #
 # Bloques de la familia poblacion:
 #   estructura  cada edicion, base y tabla, con la entidad de archivo mas chico:
@@ -114,6 +116,26 @@ texto_llamada <- function(nombre, argumentos) {
   paste0(nombre, "(", paste(partes, collapse = ", "), ")")
 }
 
+# Texto -----------------------------------------------------------------------------
+
+# Textos distintos de una tabla, de una capa o de una lista de tablas.
+textos_de <- function(datos) {
+  if (inherits(datos, "sf")) {
+    datos <- sf::st_drop_geometry(datos)
+  }
+  tablas <- if (is.data.frame(datos)) list(datos) else datos
+  textos <- unlist(lapply(tablas, function(tabla) {
+    lapply(tabla[vapply(tabla, is.character, logical(1))], unique)
+  }), use.names = FALSE)
+  textos <- unique(as.character(textos))
+  textos[!is.na(textos)]
+}
+# De unos textos, los que siguen dañados despues de leerlos: la misma revision que
+# hacen las pruebas en vivo (revisar_texto(), en tests/testthat/helper-en-vivo.R).
+danados_de <- function(textos) {
+  textos[interno("texto_danado")(textos)]
+}
+
 # Descripcion de una tabla --------------------------------------------------------
 
 patron_claves <- "^(ENTIDAD|ENT|CVE_ENT|MUN|CVE_MUN|LOC|CVE_LOC|LOC50K|AGEB|MZA|CVEGEO|ID_VIV|ID_PERSONA|ID_PER)$"
@@ -135,7 +157,7 @@ describir <- function(d) {
   marcas <- c("*" = 0, "N/D" = 0, "NULL" = 0, "NA" = 0, "ND" = 0, "(vacio)" = 0, "(espacios)" = 0)
   no_ascii <- 0
   invalidos <- 0
-  revueltos <- 0
+  danados <- 0
   casi <- character()
   enteras <- character()
   for (nombre in texto) {
@@ -154,7 +176,7 @@ describir <- function(d) {
     raros <- grepl("[^\x01-\x7f]", valores, useBytes = TRUE)
     no_ascii <- no_ascii + sum(raros)
     invalidos <- invalidos + sum(!validUTF8(valores[raros]))
-    revueltos <- revueltos + sum(grepl("\u00c3[\u0080-\u00bf]|\u00c2[\u0080-\u00bf]|\ufffd", valores[raros]))
+    danados <- danados + sum(valores %in% danados_de(unique(valores)))
     if (nombre %in% claves || grepl("^NOM|^LONGITUD$|^LATITUD$", nombre)) {
       next
     }
@@ -176,7 +198,7 @@ describir <- function(d) {
     filas = if (.row_names_info(d) < 0) "automaticas" else "de texto",
     atributos = paste(atributos, collapse = ","),
     claves = paste(de_clave, collapse = " "),
-    texto = sprintf("no_ascii=%d invalidos=%d revueltos=%d", no_ascii, invalidos, revueltos),
+    texto = sprintf("no_ascii=%d invalidos=%d danados=%d", no_ascii, invalidos, danados),
     marcas = paste(names(marcas)[marcas > 0], marcas[marcas > 0], sep = "=", collapse = " "),
     casi_numericas = paste(utils::head(casi, 12), collapse = " "),
     numericas_como_texto = paste(utils::head(enteras, 12), collapse = " "),
@@ -1378,7 +1400,7 @@ fidelidad_gobierno <- function() {
         marcas <- stats::setNames(numeric(length(siglas)), siglas)
         otras <- character()
         cuenta <- c(filas = 0, columnas = 0, texto = 0, vacias = 0, sin_filas = 0, minusculas = 0, inventadas = 0, repetidas = 0,
-                    invalidos = 0, revueltos = 0, espacios = 0, duplicadas = 0, todo_na = 0, ceros = 0,
+                    invalidos = 0, danados = 0, espacios = 0, duplicadas = 0, todo_na = 0, ceros = 0,
                     con_mun = 0, con_ent = 0, sin_clave = 0, mun_malas = 0, ent_malas = 0, ent_distinta = 0, filas_de_texto = 0)
         municipios <- 0
         ejemplo_mun <- character()
@@ -1437,7 +1459,7 @@ fidelidad_gobierno <- function() {
             }
             raros <- grepl("[^\x01-\x7f]", v, useBytes = TRUE)
             cuenta[["invalidos"]] <- cuenta[["invalidos"]] + sum(!validUTF8(v[raros]))
-            cuenta[["revueltos"]] <- cuenta[["revueltos"]] + sum(grepl("\u00c3[\u0080-\u00bf]|\u00c2[\u0080-\u00bf]|\ufffd", v[raros]))
+            cuenta[["danados"]] <- cuenta[["danados"]] + sum(v %in% danados_de(unique(v)))
             if (columna %in% de_clave) {
               next
             }
@@ -1463,6 +1485,8 @@ fidelidad_gobierno <- function() {
           paste0("catalogos=", if (inherits(catalogos, "error")) paste0("E:", recortar(conditionMessage(catalogos), 40)) else length(catalogos)),
           paste0("diccionario=", if (inherits(diccionario, "error")) paste0("E:", recortar(conditionMessage(diccionario), 40)) else
             paste0(NROW(diccionario), "x", NCOL(diccionario))),
+          paste0("textos dañados en catalogos=", if (inherits(catalogos, "error")) 0 else length(danados_de(textos_de(catalogos))),
+                 " en diccionario=", if (inherits(diccionario, "error")) 0 else length(danados_de(textos_de(diccionario)))),
           paste0("avisos=", length(todas$avisos), if (length(todas$avisos) > 0) paste0(":", recortar(todas$avisos[1], 120))),
           paste0("mensajes=", recortar(paste(todas$mensajes[!grepl("^Descargando|^Usando", todas$mensajes)], collapse = " // "), 160)),
           # Regla C-2: nombres en mayusculas en los catalogos, el indice y el diccionario
@@ -1543,7 +1567,7 @@ fidelidad_gobierno <- function() {
 # Censos de gobierno, de cerca: lo que salio distinto en la familia "gobierno".
 # Una linea por edicion y bloque: filas leidas contra lineas del CSV (gd1),
 # columnas de las tablas sin clave geografica (gd2), columnas de numeros que
-# quedan como texto (gd3), filas repetidas (gd4), texto revuelto (gd5),
+# quedan como texto (gd3), filas repetidas (gd4), texto dañado (gd5),
 # espacios (gd6) y claves fuera de catalogo (gd7); y las llamadas escritas en
 # la ayuda y en la vineta (gd8). Acepta el mismo filtro que "gobierno".
 fidelidad_gobierno_detalle <- function() {
@@ -1572,7 +1596,7 @@ fidelidad_gobierno_detalle <- function() {
       }
       a <- list(filas = 0, lineas = 0, tablas = 0, csv = 0, distintas = character(), avisos = character(), sin_clave = character(),
                 texto_num = c(ceros = 0, sin_ceros = 0, punto = 0, coma = 0, con_siglas = 0, espacios = 0), ej_num = character(),
-                dup = numeric(), revuelto = character(), filas_csv = 0, blancos = 0, bordes = 0, ej_bordes = character(), mun = character(), ent = character(),
+                dup = numeric(), danado = character(), filas_csv = 0, blancos = 0, bordes = 0, ej_bordes = character(), mun = character(), ent = character(),
                 errores = character(), nombres_sig = character())
       for (i in seq_len(nrow(de_year))) {
         tema <- de_year[i, ]
@@ -1644,9 +1668,9 @@ fidelidad_gobierno_detalle <- function() {
                 a$bordes <- a$bordes + con_borde
                 a$ej_bordes <- c(a$ej_bordes, paste0(donde, "$", columna))
               }
-              malo <- grep("\u00c3[\u0080-\u00bf]|\u00c2[\u0080-\u00bf]|\ufffd", v, value = TRUE)
+              malo <- danados_de(v)
               if (length(malo) > 0) {
-                a$revuelto <- c(a$revuelto, paste0(donde, "$", columna, "=", length(malo), " '", recortar(malo[1], 40), "'"))
+                a$danado <- c(a$danado, paste0(donde, "$", columna, "=", length(malo), " '", recortar(malo[1], 40), "'"))
               }
               limpio <- limpio[limpio != ""]
               if (length(limpio) == 0) {
@@ -1693,7 +1717,7 @@ fidelidad_gobierno_detalle <- function() {
       dup <- sort(unlist(a$dup), decreasing = TRUE)
       do.call(emitir, as.list(c("gd4repetidas", etiqueta, paste0("tablas con filas repetidas=", length(dup)), paste0("filas=", sum(dup)),
                                 paste(names(utils::head(dup, 8)), utils::head(dup, 8), sep = ":", collapse = " "))))
-      do.call(emitir, as.list(c("gd5revuelto", etiqueta, paste0("columnas=", length(a$revuelto)), recortar(paste(utils::head(a$revuelto, 8), collapse = " ; "), 900))))
+      do.call(emitir, as.list(c("gd5danado", etiqueta, paste0("columnas=", length(a$danado)), recortar(paste(utils::head(a$danado, 8), collapse = " ; "), 900))))
       do.call(emitir, as.list(c("gd6espacios", etiqueta, paste0("celdas solo con espacios=", a$blancos), paste0("celdas con espacios al borde=", a$bordes),
                                 paste0("columnas=", length(unique(a$ej_bordes))), recortar(paste(utils::head(unique(a$ej_bordes), 8), collapse = " "), 500))))
       do.call(emitir, as.list(c("gd7claves", etiqueta, paste0("municipio fuera de catalogo: ", top(a$mun, 15)), paste0("entidad fuera de catalogo: ", top(a$ent, 15)))))
@@ -2302,7 +2326,9 @@ fidelidad_gobierno_correcciones <- function() {
       datos <- contenido[contenido$tipo == "datos", ]
       extraido <- interno("gobierno_extraer")(zip, datos)
       lineas <- character()
-      cuenta <- c(celdas = 0, cambiadas = 0, danadas_antes = 0, danadas_despues = 0)
+      # Los dos temas de 2011 son la unica excepcion al metodo general de lectura
+      # (texto_ordenar()): se comparan los dos resultados
+      cuenta <- c(celdas = 0, distintas = 0, danadas_general = 0, danadas_por_palabra = 0)
       danada <- function(valores) {
         vapply(strsplit(valores, " ", fixed = TRUE), function(palabras) {
           any(vapply(palabras[nzchar(palabras)], function(p) interno("acentos_danado")(utf8ToInt(p)) > 0L, logical(1)))
@@ -2310,17 +2336,17 @@ fidelidad_gobierno_correcciones <- function() {
       }
       inicio <- Sys.time()
       for (j in seq_len(nrow(datos))) {
-        antes <- interno("gobierno_leer_tabla")(extraido$archivos[j], "dbf", programa, modulo, tabla = datos$tabla[j], acentos = FALSE)
-        despues <- interno("gobierno_leer_tabla")(extraido$archivos[j], "dbf", programa, modulo, tabla = datos$tabla[j], acentos = TRUE)
-        for (columna in names(antes)[clases(antes) == "character"]) {
-          raras <- which(!is.na(antes[[columna]]) & grepl("[^ -~]", antes[[columna]]))
+        general <- interno("gobierno_leer_tabla")(extraido$archivos[j], "dbf", programa, modulo, tabla = datos$tabla[j], acentos = FALSE)
+        por_palabra <- interno("gobierno_leer_tabla")(extraido$archivos[j], "dbf", programa, modulo, tabla = datos$tabla[j], acentos = TRUE)
+        for (columna in names(general)[clases(general) == "character"]) {
+          raras <- which(!is.na(general[[columna]]) & grepl("[^ -~]", general[[columna]]))
           if (length(raras) == 0) next
-          a <- antes[[columna]][raras]
-          d <- despues[[columna]][raras]
+          a <- general[[columna]][raras]
+          d <- por_palabra[[columna]][raras]
           cuenta[["celdas"]] <- cuenta[["celdas"]] + length(raras)
-          cuenta[["cambiadas"]] <- cuenta[["cambiadas"]] + sum(a != d)
-          cuenta[["danadas_antes"]] <- cuenta[["danadas_antes"]] + sum(danada(a))
-          cuenta[["danadas_despues"]] <- cuenta[["danadas_despues"]] + sum(danada(d))
+          cuenta[["distintas"]] <- cuenta[["distintas"]] + sum(a != d)
+          cuenta[["danadas_general"]] <- cuenta[["danadas_general"]] + sum(danada(a))
+          cuenta[["danadas_por_palabra"]] <- cuenta[["danadas_por_palabra"]] + sum(danada(d))
           pares <- unique(paste(paste0(modulo, "/", datos$tabla[j], "$", columna), uesc(a), uesc(d), sep = "|"))
           lineas <- c(lineas, pares)
         }
@@ -5160,7 +5186,7 @@ fidelidad_consulta <- function() {
     if (is.character(valores)) {
       presentes <- valores[!is.na(valores)]
       campos <- c(campos, paste0("vacios=", sum(!nzchar(presentes))), paste0("largo_max=", max(nchar(presentes))), paste0("no_ascii=", sum(grepl("[^\x01-\x7f]", presentes, useBytes = TRUE))),
-                  paste0("utf8_invalido=", sum(!validUTF8(presentes))), paste0("revueltos=", sum(grepl("Ã[\u0080-¿]|Â[\u0080-¿]|�", presentes))),
+                  paste0("utf8_invalido=", sum(!validUTF8(presentes))), paste0("danados=", length(danados_de(presentes))),
                   paste0("con_salto_de_linea=", sum(grepl("[\r\n]", presentes))), paste0("con_dos_espacios=", sum(grepl("  ", presentes, fixed = TRUE))),
                   paste0("espacios_en_los_extremos=", sum(presentes != trimws(presentes))), paste0("entidades_html=", sum(grepl("&[a-zA-Z]+;|&#[0-9]+;", presentes))),
                   paste0("marcas=", paste(names(table(presentes[toupper(presentes) %in% c("NULL", "NA", "N/A", "N/D", "ND", "S/D")])), collapse = ",")))
@@ -5546,6 +5572,84 @@ fidelidad_poblacion_forma <- function() {
   emitir("fin", "poblacion_forma")
 }
 
+# Texto de cualquier base -----------------------------------------------------------
+#
+# Lee las bases del registro y escribe los textos que siguen dañados despues de
+# leerlos (danados_de()), con los catalogos y los diccionarios de los censos de
+# gobierno. Una linea por tabla o por tema (bloque "tx"). Despues de dos puntos se
+# indican las funciones y, si se quiere, la edicion:
+#
+#   Rscript data-raw/fidelidad.R texto:cngmd-2025,sig_rnc
+#
+# Se corre con las ediciones que se agregan al registro, antes de publicarlo. Una
+# base por entidad se lee con la que la funcion descarga por omision.
+
+# Llamadas que leen una fila de bases_importinegi(), como listas de argumentos.
+texto_pedidos <- function(fila) {
+  tablas <- if (is.na(fila$tablas)) NULL else strsplit(fila$tablas, ", ", fixed = TRUE)[[1]]
+  familia <- sub("_.*$", "", fila$proyecto)
+  base <- switch(
+    familia,
+    cpv = list(fila$year, fila$base),
+    enoe = list(fila$year, fila$base),
+    etoe = list(fila$year, fila$base),
+    enut = list(fila$year, base = fila$base),
+    ce = list(fila$year, scian = as.integer(fila$base)),
+    enigh = list(fila$year),
+    sig = list(fila$year),
+    list(fila$year, fila$modulo, tema = fila$base)
+  )
+  if (fila$proyecto == "sig_mg") {
+    varias <- interno("marcogeo_ediciones")()
+    varias <- varias$version[varias$year == fila$year & nzchar(varias$version)]
+    base <- c(base, if (length(varias) > 0) list(version = fila$base))
+  }
+  if (familia %in% c("cngmd", "cndhf", "cndhe", "cntaippdpf")) {
+    return(list(base, c(base, list(tabla = "catalogos")), c(base, list(tabla = "diccionario"))))
+  }
+  # Una base de una sola tabla, o de una sola capa, no la nombra
+  if (is.null(tablas)) {
+    return(list(base))
+  }
+  lapply(tablas, function(tabla) c(base, stats::setNames(list(tabla), if (familia == "sig") "capa" else "tabla")))
+}
+
+fidelidad_texto <- function() {
+  emitir("inicio", "texto", R.version.string, paste0("filtro=", filtro))
+  options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_texto"))
+  bases <- suppressMessages(interno("bases_importinegi")())
+  if (!is.na(filtro)) {
+    pedidas <- strsplit(filtro, ",", fixed = TRUE)[[1]]
+    bases <- bases[bases$proyecto %in% pedidas | paste(bases$proyecto, bases$year, sep = "-") %in% pedidas, ]
+  }
+  total <- c(lecturas = 0, errores = 0, textos = 0, con_acento = 0, danados = 0)
+  for (i in seq_len(nrow(bases))) {
+    fila <- bases[i, ]
+    for (argumentos in texto_pedidos(fila)) {
+      resultado <- llamar(interno(fila$proyecto), argumentos)
+      llamada <- texto_llamada(fila$proyecto, argumentos)
+      sin_tabla <- inherits(resultado$valor, "error") &&
+        grepl("no incluye cat\u00e1logos|no es una tabla|no incluye", conditionMessage(resultado$valor))
+      if (inherits(resultado$valor, "error")) {
+        total[["errores"]] <- total[["errores"]] + !sin_tabla
+        emitir("tx", llamada, if (sin_tabla) "no existe" else "ERROR", recortar(conditionMessage(resultado$valor), 200))
+        next
+      }
+      textos <- textos_de(resultado$valor)
+      danados <- danados_de(textos)
+      con_acento <- sum(grepl("[^ -~]", textos))
+      total <- total + c(1, 0, length(textos), con_acento, length(danados))
+      emitir("tx", llamada, paste0("textos=", length(textos)), paste0("con_acento=", con_acento), paste0("danados=", length(danados)),
+             recortar(paste(utils::head(danados, 8), collapse = " ; "), 700))
+      rm(resultado)
+      invisible(gc())
+    }
+    unlink(getOption("importinegi.cache_dir"), recursive = TRUE)
+  }
+  emitir("tx_total", paste(names(total), total, sep = "=", collapse = " "))
+  emitir("fin", "texto")
+}
+
 # Ejecucion -----------------------------------------------------------------------
 
 familias <- list(poblacion_ejemplos = fidelidad_poblacion_ejemplos, gobierno_ejemplos = fidelidad_gobierno_ejemplos,
@@ -5569,7 +5673,7 @@ familias <- list(poblacion_ejemplos = fidelidad_poblacion_ejemplos, gobierno_eje
                  mapas_detalle = fidelidad_mapas_detalle,
                  consulta = fidelidad_consulta, consulta_ejemplos = fidelidad_consulta_ejemplos,
                  consulta_detalle = fidelidad_consulta_detalle, poblacion_nd = fidelidad_poblacion_nd,
-                 poblacion_forma = fidelidad_poblacion_forma)
+                 poblacion_forma = fidelidad_poblacion_forma, texto = fidelidad_texto)
 if (!familia %in% names(familias)) {
   stop("Familia desconocida: ", familia, ". Familias: ", paste(names(familias), collapse = ", "), ".")
 }

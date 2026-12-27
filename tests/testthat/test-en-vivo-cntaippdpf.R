@@ -63,13 +63,11 @@ test_that("EN VIVO: cntaippdpf() lee el tema mas pequeno de cada modulo y edicio
     for (nombre in names(tablas)) {
       expect_identical(names(tablas[[nombre]]), toupper(names(tablas[[nombre]])), info = paste(etiqueta, nombre))
     }
-    texto <- as.character(unlist(lapply(tablas, function(tabla) {
-      unlist(tabla[vapply(tabla, is.character, logical(1))], use.names = FALSE)
-    })))
-    expect_true(all(validUTF8(texto)), info = paste(etiqueta, "texto que no es UTF-8"))
+    texto <- revisar_texto(etiqueta, tablas)
     expect_false(any(texto %in% "NA"), info = paste(etiqueta, "queda la sigla NA"))
     expect_false(any(toupper(trimws(texto)) %in% c("", "N/A", "NO APLICA", "NO APLICABLE", "NULL")),
                  info = paste(etiqueta, "queda una marca"))
+    revisar_texto(paste(etiqueta, "catalogos"), catalogos)
 
     indice <- attr(tablas, "indice")
     expect_identical(indice$TABLA, names(tablas), info = etiqueta)
@@ -80,6 +78,7 @@ test_that("EN VIVO: cntaippdpf() lee el tema mas pequeno de cada modulo y edicio
                    info = paste(etiqueta, "diccionario:", if (inherits(diccionario, "error")) substr(conditionMessage(diccionario), 1, 300)))
       if (!inherits(diccionario, "error")) {
         expect_identical(setdiff(names(tablas), unique(diccionario$TABLA)), character(), info = paste(etiqueta, "tabla sin diccionario"))
+        revisar_texto(paste(etiqueta, "diccionario"), diccionario)
       }
     } else {
       expect_true(all(is.na(indice$CONTENIDO)), info = paste(etiqueta, "indice con contenido antes de 2020"))

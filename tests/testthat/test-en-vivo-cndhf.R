@@ -98,10 +98,11 @@ test_that("EN VIVO: cndhf() lee el tema mas pequeno de cada modulo y edicion", {
         revisar_claves(tablas[[nombre]], paste(etiqueta, nombre))
       }
     }
-    texto <- as.character(unlist(lapply(tablas, function(tabla) unlist(tabla[vapply(tabla, is.character, logical(1))], use.names = FALSE))))
-    expect_true(all(validUTF8(texto)), info = paste(etiqueta, "texto que no es UTF-8"))
+    texto <- revisar_texto(etiqueta, tablas)
     expect_false(any(texto %in% "NA"), info = paste(etiqueta, "queda la sigla NA"))
     expect_false(any(toupper(trimws(texto)) %in% c("N/A", "NO APLICA")), info = paste(etiqueta, "queda una marca de no aplica"))
+    catalogos <- tryCatch(suppressMessages(cndhf(tema$year, tema$modulo, tema$base, tabla = "catalogos")), error = function(e) list())
+    revisar_texto(paste(etiqueta, "catalogos"), catalogos)
 
     indice <- attr(tablas, "indice")
     expect_identical(indice$TABLA, names(tablas), info = etiqueta)
@@ -118,6 +119,7 @@ test_that("EN VIVO: cndhf() lee el tema mas pequeno de cada modulo y edicion", {
       if (!inherits(diccionario, "error")) {
         expect_identical(setdiff(unique(diccionario$TABLA), names(tablas)), character(), info = paste(etiqueta, "diccionario sin tabla"))
         expect_identical(setdiff(names(tablas), unique(diccionario$TABLA)), character(), info = paste(etiqueta, "tabla sin diccionario"))
+        revisar_texto(paste(etiqueta, "diccionario"), diccionario)
         cat("[en vivo] ", etiqueta, " diccionario: ", nrow(diccionario), " variables de ",
             length(unique(diccionario$TABLA)), " tablas; columnas: ", paste(names(diccionario), collapse = ", "), "\n", sep = "")
       }

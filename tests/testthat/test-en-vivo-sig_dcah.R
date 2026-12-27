@@ -76,11 +76,8 @@ revisar_dcah <- function(etiqueta, year, resultado) {
   propias <- datos[columnas_dcah_en_vivo]
   expect_true(all(vapply(propias, is.character, logical(1))), info = etiqueta)
   expect_false(anyNA(datos), info = etiqueta)
-  # Texto valido, sin acentos dañados y con alguno
-  valores <- unique(unlist(lapply(propias[c("NOM_ASEN", "TIPO", "INSTITUCIO")], unique), use.names = FALSE))
-  expect_true(all(validUTF8(valores)), info = etiqueta)
-  danados <- grep("\u00c3[^ -~]|\ufffd", valores, value = TRUE)
-  expect_identical(danados, character(), info = etiqueta)
+  # Texto en UTF-8, sin dañar y con acentos
+  valores <- revisar_texto(paste("dcah", etiqueta), datos)
   letras <- "[\u00c1\u00c9\u00cd\u00d3\u00da\u00d1\u00e1\u00e9\u00ed\u00f3\u00fa\u00f1]"
   con_acento <- grep(letras, valores, value = TRUE)
   expect_gt(length(con_acento), 10)
