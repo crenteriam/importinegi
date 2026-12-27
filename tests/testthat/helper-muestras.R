@@ -256,9 +256,9 @@ servidor_prueba <- function(entorno = parent.frame()) {
     }
   })
   # Archivos del Censo Nacional de Gobiernos Municipales, en las rutas del
-  # registro del paquete. Responde con las muestras de fixtures/gobierno (un tema
-  # de 2011 en CSV y otro en DBF, y uno de 2015, 2019, 2021 y 2025); para el
-  # resto, como el INEGI cuando un archivo no existe.
+  # registro del paquete. Responde con las muestras de fixtures/gobierno (dos temas
+  # de 2011, uno en CSV y otro en DBF; dos de 2019 y de 2021, y uno de 2013, 2015,
+  # 2023 y 2025); para el resto, como el INEGI cuando un archivo no existe.
   app$get(webfakes::new_regexp("^/contenidos/programas/cngmd/"), function(req, res) {
     locales <- req$app$locals
     locales$descargas_censo <- locales$descargas_censo + 1
@@ -267,6 +267,7 @@ servidor_prueba <- function(entorno = parent.frame()) {
       cngmd2021_alcaldias = "/2021/datosabiertos/m1/alcaldias_cdmx_cngmd2021_csv[.]zip$",
       cngmd2019_actividad = "/2019/datosabiertos/m1/actividad_ayuntami_cngmd2019_csv[.]zip$",
       cngmd2015_estructura = "/2015/datosabiertos/m1/conjunto_de_datos_estruct_aytto_cngmd2015_csv[.]zip$",
+      cngmd2013_recursos = "/2013/datosabiertos/recursos_cngmd2013_csv[.]zip$",
       cngmd2011_comisiones = "/2011/datosabiertos/ayu_comisiones_cngmd2011_csv[.]zip$",
       cngmd2011_agua = "/2011/microdatos/agua_cngmd2011_dbf[.]zip$",
       cngmd2021_agua = "/2021/datosabiertos/m5/administracion_cngmd2021_csv[.]zip$",

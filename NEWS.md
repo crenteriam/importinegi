@@ -56,6 +56,7 @@ Informacion de Gobierno, Seguridad Publica e Imparticion de Justicia:
 * `cntaippdpf()`, nueva, descarga el Censo Nacional de Transparencia, Acceso a la Informacion Publica y Proteccion de Datos Personales Federal (CNTAIPPDPF) de 2016 a 2023, por modulo y tema. Se usa como `cndhf()`, sin `estado`: `cntaippdpf(year, modulo, tema, tabla)`. Los modulos son `"estructura"`, `"garantia"`, `"sujetos"` y, solo en 2023, `"registro"`: el registro de datos estadisticos de los sujetos obligados, que se pide sin `tema`.
 * En `cntaippdpf()`, las coordenadas (`LATITUD1` y `LONGITU1`) y, en el modulo `"registro"`, los identificadores (`ID_SUJETO_OBLIGADO`, `RAMO`, `UNIDAD_RESPONSABLE`, `FOLIO_SOLICITUD` y `FOLIO_SOLICITUD_IMPUGNADA`) se devuelven siempre como texto.
 * `bases_importinegi("cntaippdpf")` lista los temas del censo, por edicion y modulo.
+* En los censos de gobierno, `tabla = "indice"` dice tambien que contienen las tablas de las ediciones anteriores a 2020 (a 2021, en `cngmd()`), con el texto del diccionario de datos del INEGI. En la 2.0.0, la columna `CONTENIDO` de esas ediciones era `NA`; ahora solo lo es en las tablas que el diccionario no describe.
 * En `cngmd()` y `cndhf()`, los catalogos (`tabla = "catalogos"`) conservan la descripcion `"No aplica"`, que casi siempre es la del codigo `0`. En la 2.0.0 se devolvia como `NA`.
 
 # importinegi 2.0.0

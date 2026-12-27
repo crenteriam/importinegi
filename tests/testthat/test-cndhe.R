@@ -263,7 +263,8 @@ test_that("en 2017 se lee de los microdatos la tabla que no esta en los datos ab
   temas <- estructura_2017()
   # La tabla del DBF va en su lugar, con las del CSV
   expect_named(temas, c("desccons", "oficfora", "unidadmi"))
-  expect_identical(attr(temas, "indice")$TABLA, names(temas))
+  # El diccionario de los datos abiertos describe tambien la tabla que falta en ellos
+  expect_identical(attr(temas, "indice"), data.frame(TABLA = names(temas), CONTENIDO = c("Muestra inventada", NA, NA)))
   consejeras <- temas$desccons
   expect_named(consejeras, c("ENTIDAD", "SEXO_NS", "NRANGEDA", "FECHAINI"))
   expect_identical(consejeras$ENTIDAD, c("01", "14", "14"))

@@ -81,7 +81,8 @@ test_that("EN VIVO: cntaippdpf() lee el tema mas pequeno de cada modulo y edicio
         revisar_texto(paste(etiqueta, "diccionario"), diccionario)
       }
     } else {
-      expect_true(all(is.na(indice$CONTENIDO)), info = paste(etiqueta, "indice con contenido antes de 2020"))
+      # La descripcion de cada tabla sale del diccionario del tema
+      expect_false(anyNA(indice$CONTENIDO), info = paste(etiqueta, "tabla sin descripcion en el diccionario"))
       # Hasta 2019 el diccionario es un documento: la funcion se detiene y lo
       # explica. Si R da ademas alguna advertencia al leerlo, se anota
       avisos <- character()

@@ -370,8 +370,9 @@ test_that("las ediciones 2016 y 2017 se leen de la pagina de 2017", {
   # "Ninguna" se conserva; la celda de solo espacios y "NO APLICA" pasan a ser NA
   expect_identical(denuncias$den_acom$OBSERVA, c("Ninguna", NA, NA))
   expect_identical(denuncias$den_sanc$TOTALSAN, c(2L, NA))
-  # Sin indice en el zip, el contenido de las tablas queda como NA
-  expect_identical(attr(denuncias, "indice")$CONTENIDO, c(NA_character_, NA_character_))
+  # Sin indice en el zip, el contenido de las tablas sale del diccionario, que no
+  # describe la segunda
+  expect_identical(attr(denuncias, "indice")$CONTENIDO, c("Muestra inventada", NA))
   # Hasta 2019 el diccionario es un documento
   expect_error(
     suppressMessages(cntaippdpf(2017, "garantia", "denuncias", tabla = "diccionario")),

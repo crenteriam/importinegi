@@ -83,7 +83,8 @@ test_that("EN VIVO: cndhe() lee el tema mas pequeno de cada modulo y edicion", {
         expect_setequal(diccionario$COLUMNA[diccionario$TABLA == nombre], names(tablas[[nombre]]))
       }
     } else {
-      expect_true(all(is.na(indice$CONTENIDO)), info = etiqueta)
+      # Hasta 2019 la descripcion de cada tabla sale del diccionario del tema
+      expect_false(anyNA(indice$CONTENIDO), info = paste(etiqueta, "tabla sin descripcion en el diccionario"))
       expect_error(suppressWarnings(pedir_cndhe(tema$year, tema$modulo, tema$archivo, tabla = "diccionario")),
                    "no es una tabla", info = etiqueta)
     }

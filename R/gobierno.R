@@ -817,10 +817,11 @@ gobierno_filtrar_entidades <- function(datos, entidades, programa = "cngmd", mod
 }
 
 # Indice de las tablas de un tema: el nombre de cada tabla y su contenido. El
-# INEGI incluye el indice en los zip desde la edicion 2021 (2020 en el censo de
-# derechos humanos federal); en las anteriores, el contenido queda como NA.
-# Sus columnas se llaman TABLA y CONTENIDO, en mayusculas como las de las
-# tablas; los nombres de las tablas van en minusculas, como se piden en `tabla`.
+# INEGI incluye el indice en los zip desde la edicion 2021 del censo municipal y
+# la 2020 de los demas; en las anteriores, el contenido sale del diccionario de
+# datos (ver gobierno_indice_diccionario()). Sus columnas se llaman TABLA y
+# CONTENIDO, en mayusculas como las de las tablas; los nombres de las tablas van
+# en minusculas, como se piden en `tabla`.
 gobierno_indice <- function(tablas, archivo = NA_character_, programa = "cngmd") {
   indice <- data.frame(TABLA = tablas, CONTENIDO = rep(NA_character_, length(tablas)),
                        stringsAsFactors = FALSE)
@@ -835,6 +836,75 @@ gobierno_indice <- function(tablas, archivo = NA_character_, programa = "cngmd")
   descritas <- gobierno_nombre_tabla(crudo[[match("archivo", nombres)]], programa)
   indice$CONTENIDO <- crudo[[match("contenido", nombres)]][match(indice$TABLA, descritas)]
   indice
+}
+
+# Indice de un tema de las ediciones que no lo traen, con lo que dice su
+# diccionario de datos, que viene en el mismo zip (decision del autor, 26-dic). Una
+# tabla que el diccionario no describe queda con NA. En los 444 temas de esas
+# ediciones, el diccionario describe 2,289 de las 2,365 tablas (revisado el 26 de
+# diciembre de 2026).
+gobierno_indice_diccionario <- function(tablas, archivos, programa, year) {
+  descripciones <- gobierno_descripciones(archivos, programa)
+  nombres <- tablas
+  otros <- gobierno_otro_nombre(programa, year)
+  cambian <- tablas %in% names(otros)
+  nombres[cambian] <- otros[tablas[cambian]]
+  data.frame(TABLA = tablas, CONTENIDO = descripciones$texto[match(nombres, descripciones$tabla)],
+             stringsAsFactors = FALSE)
+}
+
+# Descripcion de cada tabla en un diccionario de datos con forma de reporte, como
+# los publica el INEGI hasta 2019. Lo que se dice de cada tabla empieza con una
+# celda como estas; la segunda es de los modulos de agua y de residuos del censo
+# municipal de 2019:
+#
+#   Archivo: PERSO_OG.dbf (Contiene variables que caracterizan a ...)
+#   Tabla: secc_iii_td_m6_2019_orgn_rsur (Origen de los residuos)
+#
+# Las columnas que el diccionario lista despues de esa celda son las de la tabla
+# que nombra, tambien cuando la nombra dos veces (la descripcion es la misma). Se
+# lee por celdas y no por filas, porque el reporte no tiene la forma de una tabla.
+# Algunos no estan en UTF-8: la codificacion se decide con todas las celdas del
+# documento, como en las tablas (ver texto_ordenar()).
+gobierno_descripciones <- function(archivos, programa = "cngmd") {
+  celdas <- lapply(archivos, function(archivo) {
+    texto_ordenar(tryCatch(
+      suppressWarnings(scan(archivo, what = "", sep = ",", quote = "\"", encoding = "UTF-8", quiet = TRUE)),
+      error = function(e) character()
+    ))
+  })
+  celdas <- trimws(gsub("[[:space:]]+", " ", as.character(unlist(celdas))))
+  inicio <- "^(archivos?|tabla) ?:? ([a-z0-9_-]+) ?([.] ?(dbf|csv))? ?[(]"
+  celdas <- celdas[grepl(inicio, celdas, ignore.case = TRUE)]
+  tabla <- gobierno_nombre_tabla(sub(paste0(inicio, ".*$"), "\\2", celdas, ignore.case = TRUE), programa)
+  texto <- sub(inicio, "", celdas, ignore.case = TRUE)
+  # El ultimo parentesis cierra la descripcion, salvo que sea de una aclaracion
+  # ("(mayo - julio 2017)")
+  cuantos <- function(signo) nchar(gsub(paste0("[^", signo, "]"), "", texto))
+  sobra <- cuantos(")") > cuantos("(")
+  texto[sobra] <- sub(" ?[)][ .]*$", "", texto[sobra])
+  data.frame(tabla = tabla, texto = texto, stringsAsFactors = FALSE)
+}
+
+# Tablas que el diccionario de datos nombra de otra forma. Las que terminan en
+# numero son partes de una misma tabla, que el INEGI dividio porque tiene muchas
+# filas. En todas, las columnas que describe el diccionario son las de la tabla.
+gobierno_otro_nombre <- function(programa, year) {
+  partes <- function(prefijo, cuantas, nombre) {
+    stats::setNames(rep(nombre, cuantas), paste0(prefijo, seq_len(cuantas)))
+  }
+  justicia <- c("cargedad", "cargingr", "per_esco", "rechuman", "capcelda", "inframun", "supercel", "tipoceld")
+  switch(
+    paste(programa, year),
+    "cngmd 2011" = c(queja_ir = "queja_r"),
+    "cngmd 2013" = partes("ejer_fn", 2, "ejer_fnc"),
+    "cngmd 2015" = c(
+      re_pres = "rec_pres", partes("ejer_fn", 6, "ejer_fnc"), partes("fen_pert_", 3, "fen_pert"),
+      partes("spre_hu", 6, "spre_hum")
+    ),
+    "cngmd 2019" = stats::setNames(justicia, paste0(justicia, "_da1")),
+    character()
+  )
 }
 
 # Tabla a la que corresponde un archivo del diccionario de datos: el nombre de
@@ -1184,8 +1254,15 @@ gobierno_obtener <- function(programa, year, modulo, tema, tabla, estado = NULL)
   nombres <- gobierno_nombres_unidos(c(datos$tabla, solo_dbf), unidas)
   indice_del_tema <- function() {
     fila <- contenido[contenido$tipo == "indice", ]
-    archivo <- if (nrow(fila) > 0) extraer(fila[1, ]) else NA_character_
-    gobierno_indice_unido(gobierno_indice(c(datos$tabla, solo_dbf), archivo, programa), unidas)
+    indice <- if (nrow(fila) > 0) {
+      gobierno_indice(c(datos$tabla, solo_dbf), extraer(fila[1, ]), programa)
+    } else {
+      # Si el diccionario no se puede extraer, las tablas se devuelven sin descripcion
+      filas <- contenido[contenido$tipo == "diccionario", ]
+      archivos <- if (nrow(filas) > 0) tryCatch(extraer(filas), error = function(e) character())
+      gobierno_indice_diccionario(c(datos$tabla, solo_dbf), archivos, programa, year)
+    }
+    gobierno_indice_unido(indice, unidas)
   }
 
   if (identical(tabla, "indice")) {

@@ -99,6 +99,10 @@ test_that("EN VIVO: cngmd() lee el tema mas peque\u00f1o de cada modulo y edicio
         cat("[en vivo] ", etiqueta, " diccionario: ", nrow(diccionario), " variables de ",
             length(unique(diccionario$TABLA)), " tablas; columnas: ", paste(names(diccionario), collapse = ", "), "\n", sep = "")
       }
+    } else if (tema$year == 2019 || !tema$modulo %in% c("agua", "residuos")) {
+      # Hasta 2019 la descripcion de cada tabla sale del diccionario del tema. En
+      # agua y residuos, el diccionario casi nunca la trae antes de 2019
+      expect_false(anyNA(indice$CONTENIDO), info = paste(etiqueta, "tabla sin descripcion en el diccionario"))
     }
   }
 })
