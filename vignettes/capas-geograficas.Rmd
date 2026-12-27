@@ -1,8 +1,8 @@
 ---
-title: "Mapas de México en R: Marco Geoestadístico, colonias, Red Nacional de Caminos y Uso del Suelo y Vegetación del INEGI"
+title: "Mapas de México en R: Marco Geoestadístico, relieve, colonias, Red Nacional de Caminos y Uso del Suelo y Vegetación del INEGI"
 description: >-
   Cómo descargar en R, con importinegi, las capas geográficas del INEGI para
-  hacer mapas de México: municipios, colonias, AGEB, manzanas, caminos y
+  hacer mapas de México: municipios, colonias, AGEB, relieve, caminos y
   vegetación.
 author: "Cesar Renteria"
 date: "`r Sys.Date()`"
@@ -11,7 +11,7 @@ output:
     fig_caption: yes
 vignette: >
   %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteIndexEntry{Mapas de México en R: Marco Geoestadístico, colonias, Red Nacional de Caminos y Uso del Suelo y Vegetación del INEGI}
+  %\VignetteIndexEntry{Mapas de México en R: Marco Geoestadístico, relieve, colonias, Red Nacional de Caminos y Uso del Suelo y Vegetación del INEGI}
   %\VignetteEncoding{UTF-8}
 ---
 
@@ -22,7 +22,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las capas geográficas del INEGI para hacer mapas de México: las del Marco Geoestadístico, con la función `sig_mg()`; la de la Delimitación de Colonias y otros Asentamientos Humanos, con la función `sig_dcah()`; las de la Red Nacional de Caminos, con la función `sig_rnc()`, y las de la Carta de Uso del Suelo y Vegetación, con la función `sig_usyv()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las capas geográficas del INEGI para hacer mapas de México: las del Marco Geoestadístico, con la función `sig_mg()`; la del Continuo de Elevaciones Mexicano, con la función `sig_cem()`; la de la Delimitación de Colonias y otros Asentamientos Humanos, con la función `sig_dcah()`; las de la Red Nacional de Caminos, con la función `sig_rnc()`, y las de la Carta de Uso del Suelo y Vegetación, con la función `sig_usyv()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
 
 # Marco Geoestadístico
 
@@ -48,6 +48,52 @@ De diciembre de 2017 en adelante, el parámetro `capa` acepta también el códig
 Casi todas las capas usan la proyección cartográfica Cónica Conforme de Lambert con los mismos parámetros: meridiano central a 102 grados oeste, latitud de origen a 12 grados norte, paralelos estándar a 17.5 y 29.5 grados norte, falso este de 2,500,000 metros, falso norte de 0 y elipsoide GRS80. Las coordenadas están en metros. El datum es ITRF92 de 1995 a 2013 e ITRF2008 de 2016 en adelante; las excepciones se describen en la documentación de la función.
 
 De diciembre de 2017 en adelante, el INEGI publica un archivo por edición, capa y entidad, y otro con todo el país; la función descarga solo el que se pide. De 1995 a junio de 2017, cada edición es un solo archivo con todo el país y todas sus capas, de 35 a 202 MB, que la función descarga completo. Las ediciones de febrero y junio de 2018, la del Censo Agropecuario 2022 y la de 2026 pesan de 2.4 a 2.9 GB y se publican por entidad: la función descarga solo la parte de la entidad indicada, de 27 a 203 MB, y con `estado = "nacional"` descarga y combina las partes de las 32 entidades, salvo en las cuatro capas de las ediciones del Censo Agropecuario 2022 y de 2026 que el INEGI publica también para todo el país (`entidades`, `municipios`, `localidades_amanzanadas` y `localidades_rurales`). Los archivos de las ediciones de 1995 a junio de 2017 y las partes por entidad de esas cuatro ediciones se conservan en una carpeta temporal durante la sesión de R: pedir otra capa de la misma edición, o de la misma entidad, no repite la descarga.
+
+# Continuo de Elevaciones Mexicano
+
+La función `sig_cem()` descarga la altitud del terreno del Continuo de Elevaciones Mexicano (CEM) desde la versión 3.0 (2013). El CEM es un modelo digital de elevación: una cuadrícula que cubre el país y que da, en cada celda, la altitud del terreno en metros. Las demás capas de esta viñeta son puntos, líneas o polígonos; el CEM, en cambio, es un ráster. Por lo tanto, esta función no utiliza el paquete `sf`, sino el paquete `terra`, que se instala aparte. Las versiones del CEM y las resoluciones de cada una se consultan con `bases_importinegi("sig_cem")`.
+
+La sintaxis de la función tiene tres parámetros, de los cuales uno es indispensable: el año de la versión, en formato numérico. El INEGI no publica el CEM cada año, sino por versiones. La versión 3.0 se usa a partir de 2013 y se pide con `year = 2013`; la versión 4.0 se usa a partir de 2025 y se pide con `year = 2025`. Si se especifica otro año, por ejemplo 2020, la función se detiene y un mensaje explica qué versión estaba vigente y cómo pedirla. El segundo parámetro, `estado`, limita la capa a una o varias entidades federativas. Si no se especifica, la función descarga la capa de Aguascalientes y lo avisa con un mensaje. El tercer parámetro, `resolucion`, es la medida de cada celda, en metros: a mayor número, menos detalle y menos peso. La siguiente tabla presenta las opciones de cada versión y el peso de su descarga.
+
+| Versión | `year` | `resolucion` | Una entidad | Todo el país |
+|:--------|:-------|:-------------|:-------------------|:-------------|
+| 3.0 | 2013 | 15 | De 4 a 775 MB | 6.0 GB |
+| 3.0 | 2013 | 30 | De 1 a 247 MB | 1.7 GB |
+| 3.0 | 2013 | 60 | Menos de 70 MB | 740 MB |
+| 3.0 | 2013 | 90 | Menos de 35 MB | 269 MB |
+| 3.0 | 2013 | 120 | Menos de 20 MB | 160 MB |
+| 4.0 | 2025 | 15 | De 8 a 924 MB | 7.4 GB |
+
+La elección depende del uso. La versión 4.0 es la vigente y la única que incluye las islas alejadas de la costa, salvo algunas, como Clarión, San Benedicto e Isabel. La versión 3.0 es la única con celdas de más de 15 metros, que convienen cuando se necesita la capa de todo el país. Las dos versiones no son comparables, porque se elaboraron con fuentes distintas: la diferencia entre ellas no mide un cambio del terreno. El INEGI reporta un error medio cuadrático de 4.9 metros en la versión 3.0 y no reporta la exactitud de la 4.0. Una evaluación independiente, hecha en la cuenca del Papaloapan y citada en la documentación de la función, no recomienda usar la versión 3.0 en hidrología.
+
+En la versión 4.0, el archivo de cada entidad incluye una franja a su alrededor, de 5 kilómetros, o de 10 en las entidades con costa. Esa franja cambia cualquier estadística: el punto más alto de la capa de Colima, por ejemplo, está en Jalisco. La función la conserva y lo avisa con un mensaje. Antes de calcular una estadística de la entidad, la capa se recorta con el límite de la entidad en el Marco Geoestadístico, como se muestra en el ejemplo.
+
+El resultado es un objeto de la clase `SpatRaster` del paquete `terra`, con una sola capa, `ALTITUD`. La función conserva las altitudes que publica el INEGI, en metros sobre el nivel del mar y sin decimales; las celdas sin datos son `NA`. El objeto no guarda los datos en la memoria, sino que los lee de un archivo temporal que se borra al cerrar R, por lo que la capa se conserva con `terra::writeRaster()`. Cuando se especifican varias entidades, la función las une en una sola capa; la de todo el país a 15 y a 30 metros se arma de la misma manera. En la versión 3.0, cada entidad tiene su propia cuadrícula: para unirlas, la función mueve cada una menos de media celda, sin cambiar ninguna altitud, y lo avisa con un mensaje. En el límite entre dos entidades pueden quedar celdas sin dato, que la capa de todo el país a 60, 90 y 120 metros sí tiene.
+
+El CEM no tiene proyección cartográfica: sus coordenadas son geográficas (longitud y latitud, en grados), con datum ITRF2008 en la versión 4.0 y en la 3.0 a 15 metros, e ITRF92 en las demás resoluciones de la 3.0. Para combinarlo con una capa del Marco Geoestadístico, conviene transformar esa capa con `sf::st_transform()`, y no el CEM: al proyectar un ráster se calculan altitudes nuevas.
+
+En el siguiente bloque de código se descarga la versión 4.0 de Morelos, se le quita la franja y se calcula la altitud media de cada municipio. Después, se descarga la versión 3.0 de todo el país, a 120 metros.
+
+```{r, eval = FALSE}
+# Obtener la versión 4.0 de Morelos
+relieve = sig_cem(year = 2025, estado = "Morelos")
+
+# Quitar la franja, con el límite de la entidad en el MGN de 2025
+limite = sig_mg(year = 2025, capa = "entidades", estado = "Morelos")
+limite = terra::vect(sf::st_transform(limite, terra::crs(relieve)))
+relieve = terra::mask(terra::crop(relieve, limite), limite)
+terra::plot(relieve)
+
+# Calcular la altitud media de cada municipio y dibujarla
+mapa.municipios = sig_mg(year = 2025, capa = "municipios", estado = "Morelos")
+zonas = terra::vect(sf::st_transform(mapa.municipios, terra::crs(relieve)))
+mapa.municipios$ALTITUD = terra::zonal(relieve, zonas, "mean", na.rm = TRUE)$ALTITUD
+plot(mapa.municipios["ALTITUD"])
+
+# Obtener la versión 3.0 de todo el país, a 120 metros
+relieve.pais = sig_cem(year = 2013, estado = "nacional", resolucion = 120)
+terra::plot(relieve.pais)
+```
 
 # Delimitación de Colonias y otros Asentamientos Humanos
 

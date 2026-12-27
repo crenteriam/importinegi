@@ -158,7 +158,16 @@ test_that("sig_caminos_descarga() y sig_caminos_extrae() ya no se exportan y sig
 
 test_that("las funciones de informacion georreferenciada se llaman sig_ y las siglas del proyecto", {
   exportadas <- getNamespaceExports("importinegi")
-  expect_identical(sort(grep("^sig_", exportadas, value = TRUE)), c("sig_dcah", "sig_mg", "sig_rnc", "sig_usyv"))
+  expect_identical(
+    sort(grep("^sig_", exportadas, value = TRUE)), c("sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv")
+  )
+})
+
+test_that("sig_cem() no tiene `capa`, y agrega `resolucion` despues de `estado`", {
+  # Cada version es una sola capa, que el INEGI publica con varios tamaños de celda. Por
+  # omision, 15 metros: el unico que tienen todas las versiones (decision del autor,
+  # 27-dic-2026)
+  expect_identical(formals(sig_cem), as.pairlist(alist(year = , estado = NULL, resolucion = 15)))
 })
 
 test_that("sig_dcah() no tiene `capa`, y `estado` es opcional", {

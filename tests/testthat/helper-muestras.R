@@ -584,6 +584,32 @@ servidor_prueba <- function(entorno = parent.frame()) {
   app$get(webfakes::new_regexp("^/contenidos/descargadenue/MGdescarga/MGN[0-9]{4}/"), function(req, res) {
     req$app$locals$enviar_sig(req, res, paste0("capa_", basename(req$path)))
   })
+  # Aplicacion con que el INEGI entrega el Continuo de Elevaciones Mexicano, con las
+  # muestras de fixtures/cem. Las solicitudes se atienden y se cuentan como las de los
+  # mapas. A diferencia del resto del sitio, responde 404 si el archivo no existe.
+  app$get("/app/geo2/elevacionesmex/DownloadFile.do", function(req, res) {
+    archivo <- basename(req$query$file)
+    if (file.exists(file.path(req$app$locals$carpeta, "cem", archivo))) {
+      req$app$locals$enviar_sig(req, res, archivo, "cem")
+    } else {
+      res$send_status(404L)
+    }
+  })
+  # Sus servicios. Cuando no hay nada de lo que se pide responden con una lista vacia y, si
+  # la version no es un numero, con nada
+  app$get(webfakes::new_regexp("^/app/geo2/elevacionesmex/api/[a-z]+$"), function(req, res) {
+    consulta <- c(basename(req$path), req$query$version, req$query$opcion, req$query$clave)
+    respuestas <- jsonlite::fromJSON(file.path(req$app$locals$carpeta, "cem", "api.json"), simplifyVector = FALSE)
+    respuesta <- respuestas[[paste(consulta, collapse = "_")]]
+    res$set_type("text/html")
+    if (length(consulta) > 1 && !grepl("^[0-9]+$", consulta[2])) {
+      res$send("")
+    } else if (is.null(respuesta)) {
+      res$send("[]")
+    } else {
+      res$send(as.character(jsonlite::toJSON(respuesta, auto_unbox = TRUE)))
+    }
+  })
   # Datos abiertos de los Censos Economicos, con las muestras de fixtures/ce, que
   # se llaman como los archivos del INEGI. ce() descarga solo una parte de cada
   # zip: las solicitudes se atienden y se cuentan como las de los mapas.
@@ -833,6 +859,28 @@ dcah_local <- function(entorno = parent.frame(), cola = 1500) {
   servidor
 }
 
+# Servidor local con las muestras del Continuo de Elevaciones Mexicano. Empieza y termina
+# sin las descargas que sig_cem() conserva durante la sesion y sin lo que guarda en la
+# memoria. `cola`, como en ce_local().
+cem_local <- function(entorno = parent.frame(), cola = 1000) {
+  testthat::skip_if_not_installed("terra")
+  limpiar <- function() {
+    unlink(file.path(tempdir(), "importinegi", "cem"), recursive = TRUE)
+    memoria_borrar()
+  }
+  limpiar()
+  withr::defer(limpiar(), envir = entorno)
+  servidor <- servidor_prueba(entorno)
+  withr::local_options(
+    importinegi.base = sub("/$", "", servidor$url("/")),
+    importinegi.espera = 0,
+    importinegi.cache = FALSE,
+    .local_envir = entorno
+  )
+  testthat::local_mocked_bindings(zip_tamano_cola = function() cola, .package = "importinegi", .env = entorno)
+  servidor
+}
+
 # Servidor local con las muestras de los Censos Economicos. Empieza y termina sin
 # las descargas que ce() conserva durante la sesion y sin lo que guarda en la
 # memoria. `cola` son los bytes del final de cada zip que se piden para leer su
@@ -901,7 +949,7 @@ atender_rango <- function(servidor, atender = TRUE) {
 
 # Solicitudes atendidas y bytes enviados por el servidor local en los archivos
 # del Marco Geoestadistico, de la Red Nacional de Caminos, de Uso del Suelo y
-# Vegetacion, de los Censos Economicos y del DENUE.
+# Vegetacion, del Continuo de Elevaciones Mexicano, de los Censos Economicos y del DENUE.
 descargas_sig <- function(servidor) {
   texto <- httr2::resp_body_string(httr2::req_perform(httr2::request(servidor$url("/sig/descargas"))))
   valores <- as.numeric(strsplit(texto, " ", fixed = TRUE)[[1]])

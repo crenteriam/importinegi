@@ -47,6 +47,11 @@ Informacion Economica:
 
 Informacion Geografica, Medio Ambiente, Ordenamiento Territorial y Urbano:
 
+* `sig_cem()`, nueva, descarga la altitud del terreno del Continuo de Elevaciones Mexicano (CEM), en sus versiones 3.0 (2013) y 4.0 (2025).
+    * `sig_cem(year, estado, resolucion)`: `year` es obligatorio y es el año de la version, 2013 o 2025. Un año intermedio es un error que dice que version estaba vigente y como pedirla. Sin `estado` descarga Aguascalientes, con un aviso. `resolucion`, en metros, puede ser 15, 30, 60, 90 o 120 en la version 3.0 y solo 15 en la 4.0.
+    * Es la primera funcion del paquete que devuelve un raster: un objeto de clase `SpatRaster` del paquete `terra`, que se instala aparte. No cambia ninguna altitud, tampoco al unir varias entidades.
+    * Un mensaje avisa de la franja que la version 4.0 incluye alrededor de cada entidad y otro, de las islas que faltan en la 3.0.
+    * `bases_importinegi("sig_cem")` lista las versiones y sus resoluciones. `vignette("capas-geograficas")` explica la funcion con ejemplos.
 * `sig_dcah()`, nueva, descarga los poligonos de la Delimitacion de Colonias y otros Asentamientos Humanos (DCAH), en sus cuatro ediciones, de 2023 a 2026.
     * `sig_dcah(year, estado)`: `year` es obligatorio. Sin `estado` devuelve todo el pais; con una o varias entidades, solo sus asentamientos.
     * Descarga solo los archivos de la capa y la devuelve como un objeto de clase `sf`, con los nombres de las columnas en mayusculas. Conserva el codigo postal `"00000"`, que el INEGI escribe en los asentamientos de los que no tiene el dato.

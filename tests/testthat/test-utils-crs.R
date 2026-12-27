@@ -73,7 +73,9 @@ test_that("crs_datum() reconoce los tres datum del INEGI, escritos de cualquier 
   expect_identical(datum("International Terrestrial Reference Frame 2014"), "International Terrestrial Reference Frame 2014")
   expect_identical(datum("ITRF2000"), "ITRF2000")
   # Un datum desconocido es un datum que no se declara
-  for (nombre in c("D_unknown", "unknown", "Unknown based on GRS 1980 ellipsoid", "Not_specified_based_on_GRS_1980_ellipsoid")) {
+  for (nombre in c(
+    "D_unknown", "unknown", "Unknown based on GRS 1980 ellipsoid", "Not_specified_based_on_GRS_1980_ellipsoid", "unnamed"
+  )) {
     expect_identical(datum(nombre), NA_character_, info = nombre)
   }
   # Sin datum

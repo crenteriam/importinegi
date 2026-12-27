@@ -1,0 +1,234 @@
+{
+  "versiones": [
+    {
+      "id": 2,
+      "version": "4.0",
+      "capa": "cem4_hs:hs"
+    },
+    {
+      "id": 1,
+      "version": "3.0",
+      "capa": "cem30:hs"
+    }
+  ],
+  "resoluciones_1": [
+    {
+      "id": 1,
+      "resolucion": "15m",
+      "opcion": 15,
+      "capaWCS": "cem30_workespace:cem3_r15"
+    },
+    {
+      "id": 2,
+      "resolucion": "30m",
+      "opcion": 30,
+      "capaWCS": "cem30_workespace:cem3_r30"
+    },
+    {
+      "id": 3,
+      "resolucion": "60m",
+      "opcion": 60,
+      "capaWCS": "cem30_workespace:cem3_r60"
+    },
+    {
+      "id": 4,
+      "resolucion": "90m",
+      "opcion": 90,
+      "capaWCS": "cem30_workespace:cem3_r90"
+    },
+    {
+      "id": 5,
+      "resolucion": "120m",
+      "opcion": 120,
+      "capaWCS": "cem30_workespace:cem3_r120"
+    }
+  ],
+  "resoluciones_2": [
+    {
+      "id": 1,
+      "resolucion": "15m",
+      "opcion": 15,
+      "capaWCS": "cem4_workespace:cem15m_3857"
+    }
+  ],
+  "nacional_1": [
+    {
+      "clave": "00",
+      "entidad": "Estados Unidos Mexicanos"
+    },
+    {
+      "clave": "01",
+      "entidad": "Aguascalientes"
+    },
+    {
+      "clave": "06",
+      "entidad": "Colima"
+    },
+    {
+      "clave": "09",
+      "entidad": "Ciudad de México"
+    },
+    {
+      "clave": "17",
+      "entidad": "Morelos"
+    }
+  ],
+  "nacional_2": [
+    {
+      "clave": "00",
+      "entidad": "Estados Unidos Mexicanos"
+    },
+    {
+      "clave": "01",
+      "entidad": "Aguascalientes"
+    },
+    {
+      "clave": "06",
+      "entidad": "Colima"
+    },
+    {
+      "clave": "09",
+      "entidad": "Ciudad de México"
+    },
+    {
+      "clave": "17",
+      "entidad": "Morelos"
+    }
+  ],
+  "archivo_1_15_00": [
+    {
+      "titulo_archivo": "CEM 3.0 Nacional a 15m parte 2",
+      "nom_archivo": "CEM_V3_20170619_R15_NACIONAL_TIF.zip.002",
+      "url_archivo": "https://www.inegi.org.mx/app/geo2/elevacionesmex/DownloadFile.do?",
+      "size_archivo": "540.00 MB",
+      "tipo_archivo": "TIFF"
+    },
+    {
+      "titulo_archivo": "CEM 3.0 Nacional a 15m Completo",
+      "nom_archivo": "CEM_V3_20170619_R15_NACIONAL_TIF.zip",
+      "url_archivo": "https://www.inegi.org.mx/app/geo2/elevacionesmex/DownloadFile.do?",
+      "size_archivo": "5.71 GB",
+      "tipo_archivo": "TIFF"
+    },
+    {
+      "titulo_archivo": "CEM 3.0 Nacional a 15m parte 1",
+      "nom_archivo": "CEM_V3_20170619_R15_NACIONAL_TIF.zip.001",
+      "url_archivo": "https://www.inegi.org.mx/app/geo2/elevacionesmex/DownloadFile.do?",
+      "size_archivo": "540.00 MB",
+      "tipo_archivo": "TIFF"
+    }
+  ],
+  "archivo_1_15_09": [
+    {
+      "titulo_archivo": "CEM Ciudad de México a 15m",
+      "nom_archivo": "CEM_V3_20170619_R15_E09_TIF.zip",
+      "url_archivo": "https://www.inegi.org.mx/app/geo2/elevacionesmex/DownloadFile.do?",
+      "size_archivo": "6.36 MB",
+      "tipo_archivo": "TIFF"
+    }
+  ],
+  "archivo_1_15_17": [
+    {
+      "titulo_archivo": "CEM Morelos a 15m",
+      "nom_archivo": "CEM_V3_20170619_R15_E17_TIF.zip",
+      "url_archivo": "https://www.inegi.org.mx/app/geo2/elevacionesmex/DownloadFile.do?",
+      "size_archivo": "20.75 MB",
+      "tipo_archivo": "TIFF"
+    }
+  ],
+  "archivo_1_60_00": [
+    {
+      "titulo_archivo": "CEM 3.0 Nacional a 60m Parte 1",
+      "nom_archivo": "CEM_V3_20170619_R60_Nacional.zip.001",
+      "url_archivo": "https://www.inegi.org.mx/app/geo2/elevacionesmex/DownloadFile.do?",
+      "size_archivo": "512.00 MB",
+      "tipo_archivo": "BIL"
+    },
+    {
+      "titulo_archivo": "CEM 3.0 Nacional a 60m Parte 2",
+      "nom_archivo": "CEM_V3_20170619_R60_Nacional.zip.002",
+      "url_archivo": "https://www.inegi.org.mx/app/geo2/elevacionesmex/DownloadFile.do?",
+      "size_archivo": "227.91 MB",
+      "tipo_archivo": "BIL"
+    }
+  ],
+  "archivo_1_120_00": [
+    {
+      "titulo_archivo": "CEM 3.0 Nacional a 120m",
+      "nom_archivo": "CEM_V3_20170619_R120_Nacional.zip",
+      "url_archivo": "https://www.inegi.org.mx/app/geo2/elevacionesmex/DownloadFile.do?",
+      "size_archivo": "211.85 MB",
+      "tipo_archivo": "BIL"
+    }
+  ],
+  "archivo_1_120_06": [
+    {
+      "titulo_archivo": "CEM Colima a 120m",
+      "nom_archivo": "CEM_V3_20170619_R120_E06.zip",
+      "url_archivo": "https://www.inegi.org.mx/app/geo2/elevacionesmex/DownloadFile.do?",
+      "size_archivo": "0.61 MB",
+      "tipo_archivo": "BIL"
+    }
+  ],
+  "archivo_1_120_09": [
+    {
+      "titulo_archivo": "CEM Ciudad de México a 120m",
+      "nom_archivo": "CEM_V3_20170619_R120_E09.zip",
+      "url_archivo": "https://www.inegi.org.mx/app/geo2/elevacionesmex/DownloadFile.do?",
+      "size_archivo": "0.15 MB",
+      "tipo_archivo": "BIL"
+    }
+  ],
+  "archivo_1_120_17": [
+    {
+      "titulo_archivo": "CEM Morelos a 120m",
+      "nom_archivo": "CEM_V3_20170619_R120_E17.zip",
+      "url_archivo": "https://www.inegi.org.mx/app/geo2/elevacionesmex/DownloadFile.do?",
+      "size_archivo": "0.49 MB",
+      "tipo_archivo": "BIL"
+    }
+  ],
+  "archivo_2_15_00": [
+    {
+      "titulo_archivo": "CEM 4.0 Nacional a 15m Completo",
+      "nom_archivo": "e00_cem_r15_v4_tif.zip",
+      "url_archivo": "https://www.inegi.org.mx/app/geo2/elevacionesmex/DownloadFile.do?",
+      "size_archivo": "6.47 GB",
+      "tipo_archivo": "TIFF"
+    },
+    {
+      "titulo_archivo": "CEM 4.0 Nacional a 15m parte 1",
+      "nom_archivo": "e00_cem_r15_v4_tif.zip.001",
+      "url_archivo": "https://www.inegi.org.mx/app/geo2/elevacionesmex/DownloadFile.do?",
+      "size_archivo": "0.97 GB",
+      "tipo_archivo": "TIFF"
+    }
+  ],
+  "archivo_2_15_01": [
+    {
+      "titulo_archivo": "CEM 4.0 Aguascalientes a 15m",
+      "nom_archivo": "e01_cem_r15_v4_tif.zip",
+      "url_archivo": "https://www.inegi.org.mx/app/geo2/elevacionesmex/DownloadFile.do?",
+      "size_archivo": "23.70 MB",
+      "tipo_archivo": "TIFF"
+    }
+  ],
+  "archivo_2_15_09": [
+    {
+      "titulo_archivo": "CEM 4.0 Ciudad de México a 15m",
+      "nom_archivo": "e09_cem_r15_v4_tif.zip",
+      "url_archivo": "https://www.inegi.org.mx/app/geo2/elevacionesmex/DownloadFile.do?",
+      "size_archivo": "8.32 MB",
+      "tipo_archivo": "TIFF"
+    }
+  ],
+  "archivo_2_15_17": [
+    {
+      "titulo_archivo": "CEM 4.0 Morelos a 15m",
+      "nom_archivo": "e17_cem_r15_v4_tif.zip",
+      "url_archivo": "https://www.inegi.org.mx/app/geo2/elevacionesmex/DownloadFile.do?",
+      "size_archivo": "25.80 MB",
+      "tipo_archivo": "TIFF"
+    }
+  ]
+}

@@ -37,6 +37,7 @@ Suggests:
     readxl,
     rmarkdown,
     sf,
+    terra,
     testthat (>= 3.0.0),
     webfakes,
     withr

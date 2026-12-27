@@ -11,7 +11,7 @@ test_that("la copia del paquete trae todas las tablas, con sus tipos", {
     "archivos", "poblacion_bases", "poblacion_tablas", "enigh_tablas", "enut_bases", "enut_tablas", "ce_ediciones",
     "denue_ediciones",
     "endutih_bases", "endutih_tablas",
-    "dcah_productos", "dcah_archivos",
+    "cem_productos", "cem_archivos", "dcah_productos", "dcah_archivos",
     "mg_ediciones", "mg_productos", "mg_capas", "rnc_productos", "rnc_capas", "usyv_productos", "usyv_capas",
     "gobierno_modulos", "patrones", "versiones"
   ))
@@ -46,7 +46,13 @@ test_that("las tablas del registro concuerdan entre si", {
   expect_setequal(unique(registro$rnc_capas$year), registro$rnc_productos$edicion)
   expect_setequal(unique(registro$usyv_capas$year), registro$usyv_productos$year)
   expect_setequal(unique(registro$dcah_archivos$year), registro$dcah_productos$year)
-  for (nombre in c("dcah_archivos", "mg_productos", "rnc_productos", "usyv_productos")) {
+  # Cada version y resolucion del Continuo de Elevaciones Mexicano tiene sus 32 entidades
+  cem <- registro$cem_archivos[registro$cem_archivos$entidad != "00", ]
+  expect_identical(
+    unique(paste(cem$year, cem$resolucion)), paste(registro$cem_productos$year, registro$cem_productos$resolucion)
+  )
+  expect_true(all(table(paste(cem$year, cem$resolucion)) == 32))
+  for (nombre in c("cem_archivos", "dcah_archivos", "mg_productos", "rnc_productos", "usyv_productos")) {
     expect_true(all(startsWith(registro[[nombre]]$ruta, "/")), info = nombre)
   }
   # Cada censo economico tiene una sola edicion por omision

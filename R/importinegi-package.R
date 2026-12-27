@@ -28,6 +28,7 @@
 #'
 #' Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano:
 #' \itemize{
+#'   \item \code{\link{sig_cem}}: Continuo de Elevaciones Mexicano, desde la versión 3.0 (2013), por entidad y resolución.
 #'   \item \code{\link{sig_dcah}}: Delimitación de Colonias y otros Asentamientos Humanos, desde 2023, por entidad.
 #'   \item \code{\link{sig_mg}}: Marco Geoestadístico, desde 1995, por edición, capa y entidad.
 #'   \item \code{\link{sig_rnc}}: Red Nacional de Caminos, desde 2014, por capa.
@@ -63,7 +64,7 @@
 #'
 #' @section Paquetes opcionales:
 #'
-#' Las funciones \code{\link{denue_mapas}}, \code{\link{sig_dcah}}, \code{\link{sig_mg}}, \code{\link{sig_rnc}} y \code{\link{sig_usyv}} requieren el paquete \code{sf}, que no se instala junto con \code{importinegi}. Se instala con \code{install.packages("sf")}. La base \code{"resultados"} de \code{\link{cpv_intercensal}} requiere el paquete \code{readxl}, que se instala con \code{install.packages("readxl")}.
+#' Las funciones \code{\link{denue_mapas}}, \code{\link{sig_dcah}}, \code{\link{sig_mg}}, \code{\link{sig_rnc}} y \code{\link{sig_usyv}} requieren el paquete \code{sf}, que no se instala junto con \code{importinegi}. Se instala con \code{install.packages("sf")}. La función \code{\link{sig_cem}} requiere el paquete \code{terra}, que se instala con \code{install.packages("terra")}. La base \code{"resultados"} de \code{\link{cpv_intercensal}} requiere el paquete \code{readxl}, que se instala con \code{install.packages("readxl")}.
 #'
 #' @section Guía de uso:
 #'

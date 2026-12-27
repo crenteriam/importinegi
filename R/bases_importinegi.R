@@ -48,7 +48,7 @@
 #'   \item{\code{descripcion}}{Descripción de la base de datos. En los censos de gobierno, título que el INEGI le da al tema, que también se puede escribir en el argumento \code{tema}.}
 #'   \item{\code{tablas}}{Tablas de la base de datos, separadas por comas, cuando se publica en varias tablas. La primera es la que se descarga por omisión. Se eligen con el argumento \code{tabla} de la función de descarga. En las bases de una sola tabla, \code{NA}. En los censos de gobierno, también \code{NA}: las tablas de un tema se conocen al descargarlo.}
 #'   \item{\code{cobertura}}{\code{"nacional y por entidad"} si el INEGI publica un archivo nacional además de los archivos por entidad federativa, \code{"por entidad"} si solo publica archivos por entidad, o \code{"nacional"} si solo publica el archivo nacional.}
-#'   \item{\code{formato}}{Formato de los archivos que lee el paquete (\code{"dbf"}, \code{"csv"}, \code{"xlsx"}, \code{"shp"} o \code{"gpkg"}).}
+#'   \item{\code{formato}}{Formato de los archivos que lee el paquete (\code{"dbf"}, \code{"csv"}, \code{"xlsx"}, \code{"shp"}, \code{"gpkg"}, \code{"tif"} o \code{"bil"}).}
 #'   \item{\code{tamano_mb}}{Tamaño de la descarga de todo el país, en megabytes: el archivo nacional si existe o, si no, la suma de los archivos de todas las entidades.}
 #' }
 #'
@@ -67,6 +67,8 @@
 #' En \code{"denue_mapas"} y \code{"denue_tablas"} hay una fila por edición: \code{base} es el mes, como se escribe en el argumento \code{mes} de las dos funciones, y \code{descripcion} indica el clasificador de actividades.
 #'
 #' En \code{"endutih"} hay una fila por edición: \code{base} vale \code{"microdatos"}; \code{tablas} lista las cuatro tablas, que se descargan todas por omisión, y \code{tamano_mb} es el tamaño que publica el INEGI, que en algunas ediciones no es el del archivo actual.
+#'
+#' En \code{"sig_cem"} hay una fila por versión y resolución: \code{base} es la resolución, en metros.
 #'
 #' En \code{"sig_dcah"} hay una fila por edición: \code{base} vale \code{"dcah"} y \code{tamano_mb} es el peso de la capa de todo el país.
 #'
@@ -113,7 +115,7 @@ bases_proyectos <- function() {
   c(
     "cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "enut", "etoe",
     "ce", "denue_mapas", "denue_tablas", "endutih",
-    "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv",
+    "sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv",
     "cndhe", "cndhf", "cngmd", "cntaippdpe", "cntaippdpf"
   )
 }
@@ -211,11 +213,11 @@ bases_tabla <- function(pedidos = NULL, years = NULL) {
   })
   # Censos de gobierno, ENIGH, ocupacion, uso del tiempo, Censos Economicos,
   # tecnologias de la informacion en los hogares e informacion georreferenciada
-  # (Delimitacion de Colonias, Marco Geoestadistico, Red Nacional de Caminos y Uso
-  # del Suelo y Vegetacion)
+  # (Continuo de Elevaciones Mexicano, Delimitacion de Colonias, Marco
+  # Geoestadistico, Red Nacional de Caminos y Uso del Suelo y Vegetacion)
   partes <- c(poblacion, list(
     gobierno_bases(), enigh_bases(), enoe_bases(), encuesta_bases("enut"), etoe_bases(), ce_bases(),
-    encuesta_bases("endutih"), dcah_bases(), marcogeo_bases(), rnc_bases(), usyv_bases(),
+    encuesta_bases("endutih"), cem_bases(), dcah_bases(), marcogeo_bases(), rnc_bases(), usyv_bases(),
     # Directorio de establecimientos
     denue_bases()
   ))

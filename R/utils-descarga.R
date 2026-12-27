@@ -226,6 +226,13 @@ nombre_inegi <- function(archivo) {
   if (is.null(nombre)) basename(archivo) else nombre
 }
 
+# Nombre del archivo que esta en una direccion, para los mensajes. Casi siempre es lo
+# ultimo de la ruta; en la aplicacion del Continuo de Elevaciones Mexicano va en un
+# parametro ("DownloadFile.do?res=15&file=e01_cem_r15_v4_tif.zip").
+nombre_url <- function(url) {
+  sub("^.*[?&]file=", "", basename(url))
+}
+
 # Archivo donde se recibe una descarga antes de darle su nombre final. Es
 # distinto en cada llamada: dos sesiones de R que comparten la carpeta de la
 # copia local no escriben en el mismo archivo.
@@ -258,9 +265,9 @@ inegi_descargar <- function(url, destino = NULL, tamano = NULL, silencioso = FAL
     if (file.exists(destino)) {
       if (!espera_zip || zip_completo(destino)) {
         if (!silencioso) {
-          message("Usando la copia local de ", basename(url), ".")
+          message("Usando la copia local de ", nombre_url(url), ".")
         }
-        memoria_guardar(paste0("origen:", destino), basename(url))
+        memoria_guardar(paste0("origen:", destino), nombre_url(url))
         return(invisible(destino))
       }
       unlink(destino)
@@ -282,7 +289,7 @@ inegi_descargar <- function(url, destino = NULL, tamano = NULL, silencioso = FAL
   on.exit(unlink(parcial), add = TRUE)
   if (!silencioso) {
     message(
-      "Descargando ", basename(url),
+      "Descargando ", nombre_url(url),
       if (!is.null(tamano) && !is.na(tamano)) paste0(" (", tamano, ")"),
       " ..."
     )
@@ -303,13 +310,13 @@ inegi_descargar <- function(url, destino = NULL, tamano = NULL, silencioso = FAL
     }
     unlink(parcial)
     if (vuelta < intentos) {
-      message("La descarga de ", basename(url), " qued\u00f3 incompleta. Intento ", vuelta + 1, " de ", intentos, " ...")
+      message("La descarga de ", nombre_url(url), " qued\u00f3 incompleta. Intento ", vuelta + 1, " de ", intentos, " ...")
       Sys.sleep(espera * vuelta)
     }
   }
   if (cortado) {
     detener(
-      "La descarga de ", basename(url), " qued\u00f3 incompleta: al archivo recibido le falta el final. ",
+      "La descarga de ", nombre_url(url), " qued\u00f3 incompleta: al archivo recibido le falta el final. ",
       "Intenta de nuevo m\u00e1s tarde."
     )
   }
@@ -323,7 +330,7 @@ inegi_descargar <- function(url, destino = NULL, tamano = NULL, silencioso = FAL
   if (!file.rename(parcial, destino)) {
     file.copy(parcial, destino, overwrite = TRUE)
   }
-  memoria_guardar(paste0("origen:", destino), basename(url))
+  memoria_guardar(paste0("origen:", destino), nombre_url(url))
   invisible(destino)
 }
 

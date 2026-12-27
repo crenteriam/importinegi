@@ -352,7 +352,7 @@ zip_remoto_bytes <- function(url, desde, cuantos) {
   tramo <- paste0(zip_posicion(desde), "-", zip_posicion(desde + cuantos - 1))
   bytes <- httr2::resp_body_raw(zip_remoto_solicitar(url, tramo))
   if (length(bytes) != cuantos) {
-    detener("La descarga de una parte de ", basename(url), " qued\u00f3 incompleta. Intenta de nuevo.")
+    detener("La descarga de una parte de ", nombre_url(url), " qued\u00f3 incompleta. Intenta de nuevo.")
   }
   bytes
 }
@@ -375,7 +375,7 @@ zip_largo_rango <- function(rango) {
 # donde se conserva durante la sesion de R.
 zip_descargar_completo <- function(url, completo, tamano = NULL) {
   message(
-    "El servidor del INEGI no acept\u00f3 la descarga parcial de ", basename(url),
+    "El servidor del INEGI no acept\u00f3 la descarga parcial de ", nombre_url(url),
     ": se descarga el archivo completo",
     if (!is.null(tamano) && !is.na(tamano)) paste0(" (", tamano, ")"),
     ", que se conserva durante esta sesi\u00f3n de R."
@@ -436,21 +436,21 @@ zip_remoto_indice <- function(url) {
 zip_remoto_entrada <- function(url, entrada, destino, silencioso = FALSE) {
   url <- inegi_url(url)
   if (entrada$metodo != 0) {
-    zip_exigir_metodos(entrada, basename(url))
+    zip_exigir_metodos(entrada, nombre_url(url))
     if (!silencioso) {
       message(
         "Descargando ", basename(entrada$nombre), " (", tamano_texto(entrada$comprimido),
-        "; es una parte de ", basename(url), ") ..."
+        "; es una parte de ", nombre_url(url), ") ..."
       )
     }
-    fuente <- list(tipo = "remota", nombre = basename(url), url = url)
+    fuente <- list(tipo = "remota", nombre = nombre_url(url), url = url)
     return(zip_entrada_comprimida(fuente, entrada, destino, progreso = !silencioso))
   }
   encabezado <- httr2::resp_body_raw(zip_remoto_solicitar(
     url, paste0(zip_posicion(entrada$posicion), "-", zip_posicion(entrada$posicion + 29))
   ))
   if (!zip_firma(encabezado, 1, c(0x50, 0x4b, 0x03, 0x04))) {
-    detener("El \u00edndice de ", basename(url), " no corresponde a su contenido.")
+    detener("El \u00edndice de ", nombre_url(url), " no corresponde a su contenido.")
   }
   inicio <- entrada$posicion + 30 + zip_campo(encabezado, 1, 26, 2) + zip_campo(encabezado, 1, 28, 2)
 
@@ -460,7 +460,7 @@ zip_remoto_entrada <- function(url, entrada, destino, silencioso = FALSE) {
   if (!silencioso) {
     message(
       "Descargando ", basename(entrada$nombre), " (", tamano_texto(entrada$comprimido),
-      "; es una parte de ", basename(url), ") ..."
+      "; es una parte de ", nombre_url(url), ") ..."
     )
   }
   zip_remoto_solicitar(
@@ -609,7 +609,7 @@ zip_fuente_remota <- function(url, completo, tamano = NULL) {
       detener("El INEGI no indic\u00f3 el tama\u00f1o de ", url, "; no se puede leer su \u00edndice.")
     }
     fuente <- list(
-      tipo = "remota", nombre = basename(url), url = url, tamano = tamano,
+      tipo = "remota", nombre = nombre_url(url), url = url, tamano = tamano,
       cola = readBin(recibido, what = "raw", n = file.size(recibido))
     )
     return(memoria_guardar(clave, fuente))
