@@ -16,7 +16,7 @@ cntaippdpf(year, modulo, tema = NULL, tabla = NULL)
 \item{tabla}{Tabla o tablas del tema que se devuelven, con el nombre que les da el INEGI (\code{"denu_act"}, \code{"m3s4p1"}, \code{"eds1_8"}). Por omisión, todas. Tres valores devuelven la documentación del tema en lugar de sus datos: \code{"indice"}, \code{"catalogos"} y \code{"diccionario"}.}
 }
 \value{
-Si no se indica \code{tabla}, o si se indican varias tablas, una lista con un data.frame por tabla, cada uno con el nombre de su tabla. Si se indica una sola tabla, un data.frame. Con \code{tabla = "indice"}, un data.frame con el nombre de cada tabla y, desde la edición 2020, su contenido. Con \code{tabla = "catalogos"}, una lista con los catálogos del tema. Con \code{tabla = "diccionario"}, un data.frame con la descripción de las variables de cada tabla (ediciones de 2020 en adelante; en las anteriores, el diccionario es un documento que viene dentro del archivo del tema). El atributo \code{"fuente"} contiene la dirección del archivo descargado y, en las listas de tablas, el atributo \code{"indice"} contiene el índice del tema.
+Si no se indica \code{tabla}, o si se indican varias tablas, una lista con un data.frame por tabla, cada uno con el nombre de su tabla. Si se indica una sola tabla, un data.frame. Con \code{tabla = "indice"}, un data.frame con el nombre de cada tabla y su contenido. Con \code{tabla = "catalogos"}, una lista con los catálogos del tema. Con \code{tabla = "diccionario"}, un data.frame con la descripción de las variables de cada tabla (desde la edición 2020; antes es un documento dentro del archivo del tema). El atributo \code{"fuente"} contiene la dirección del archivo descargado y, en las listas de tablas, el atributo \code{"indice"}, el índice del tema.
 }
 \description{
 Descarga las bases de datos del Censo Nacional de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal (CNTAIPPDPF), de 2016 a 2023, y devuelve las tablas del tema que se indique.
@@ -32,11 +32,11 @@ El censo se organiza en módulos y cada módulo, en temas. El INEGI publica un a
 \item{\code{"registro"}}{Registro de datos estadísticos de los sujetos obligados del ámbito federal. Solo existe en la edición 2023 y tiene un solo tema, por lo que \code{tema} se omite.}
 }
 
-Los temas cambian de una edición a otra: cada edición tiene entre 23 y 46. \code{\link{bases_importinegi}} los lista, por ejemplo con \code{bases_importinegi("cntaippdpf", 2023)}. Algunos títulos se repiten en dos módulos de una edición ("Protección de datos personales"); el tema se busca solo en el módulo indicado. Si el texto de \code{tema} coincide con varios temas del módulo o con ninguno, la función se detiene y los muestra.
+Los temas cambian de una edición a otra: cada edición tiene entre 23 y 46. \code{bases_importinegi("cntaippdpf", 2023)} los lista. Algunos títulos se repiten en dos módulos de una edición ("Protección de datos personales"); el tema se busca solo en el módulo indicado. Si el texto de \code{tema} coincide con varios temas del módulo o con ninguno, la función se detiene y los muestra.
 
-Cada tema tiene entre 1 y 37 tablas. Hasta la edición 2019 tienen nombres cortos (\code{"denu_act"}). Desde la edición 2020 hay una tabla por cada pregunta del cuestionario: en 2020 su nombre indica el módulo y la pregunta (\code{"m2p40"}) y, desde 2021, el módulo, la sección y la pregunta (\code{"m3s4p1"}: módulo 3, sección 4, pregunta 1). Desde la edición 2020, cada archivo incluye un índice que describe el contenido de cada tabla; se obtiene con \code{tabla = "indice"}. En la edición 2023, casi todas las tablas de los tres primeros módulos son cuadros de 40 filas o menos.
+Cada tema tiene entre 1 y 37 tablas. Hasta la edición 2019 tienen nombres cortos (\code{"denu_act"}). Desde la edición 2020 hay una tabla por cada pregunta del cuestionario: en 2020 su nombre indica el módulo y la pregunta (\code{"m2p40"}) y, desde 2021, el módulo, la sección y la pregunta (\code{"m3s4p1"}). \code{tabla = "indice"} dice qué contiene cada tabla; hasta la edición 2019, con el texto del diccionario de datos. En 2023, casi todas las tablas de los tres primeros módulos tienen 40 filas o menos.
 
-La función toma la dirección de cada archivo del registro de bases de datos del paquete, que se actualiza en línea, descarga el archivo en una carpeta temporal y lo lee. Usa los archivos de datos abiertos del INEGI, en formato CSV. Requiere conexión a internet.
+La función toma la dirección de cada archivo del registro de bases de datos del paquete, que se actualiza en línea, descarga el archivo en una carpeta temporal y lo lee. Usa los datos abiertos del INEGI, en formato CSV. Requiere conexión a internet.
 }
 \section{Cómo unir las tablas}{
 
@@ -49,9 +49,16 @@ Tres tablas de la edición 2023 dan la ubicación del Instituto y de sus archivo
 
 \section{Contenido de las tablas}{
 
-Los nombres de las columnas son los del INEGI, en mayúsculas. La mayoría de las variables de clasificación están codificadas: la función devuelve los códigos, sin sustituirlos por su descripción. Casi todos los archivos incluyen un catálogo por cada variable codificada, con el nombre de su columna, en minúsculas; \code{tabla = "catalogos"} los devuelve.
+Los nombres de las columnas son los del INEGI, en mayúsculas. La mayoría de las variables de clasificación están codificadas: la función devuelve los códigos, no su descripción. Casi todos los archivos incluyen un catálogo por cada variable codificada, con el nombre de su columna, en minúsculas; \code{tabla = "catalogos"} los devuelve.
 
-En lugar de un dato, las tablas traen la sigla \code{"NA"} o la frase \code{"NO APLICA"} (no aplica), o la sigla \code{"NSS"} (el informante no cuenta con elementos para responder). La función convierte en \code{NA} las dos primeras, igual que \code{"N/A"} y \code{"No aplicable"}, y conserva \code{"NSS"}: las columnas de cantidades que la contienen se devuelven como texto, y las que solo contienen números, como número. La documentación del INEGI define además \code{"ND"} (información no disponible) y \code{"NP"} (no publicable por confidencialidad o por reserva de información), que no aparecen en las tablas publicadas. El texto \code{"NULL"}, que los diccionarios de datos listan entre los valores válidos sin definirlo, se convierte en \code{NA}.
+En lugar de un dato, las tablas traen \code{"NA"} o \code{"NO APLICA"} (no aplica), o \code{"NSS"} (el informante no cuenta con elementos para responder). La función convierte en \code{NA} las dos primeras, igual que \code{"N/A"} y \code{"No aplicable"}, y conserva \code{"NSS"}: las columnas de cantidades que la contienen se devuelven como texto, y las que solo contienen números, como número. También convierte en \code{NA} el texto \code{"NULL"}.
+}
+
+\section{Tablas que repiten sus totales}{
+
+En 2016, la mayoría de las tablas reúne varias preguntas del cuestionario y repite las mismas cantidades en cada una: en \code{rec_hum}, las 681 personas del INAI están siete veces. Antes de sumar hay que elegir una pregunta, con la columna \code{ESTRUCTU} y su catálogo. La función lo avisa.
+
+En 2017 y 2019, algunas tablas traen, entre las categorías, una fila con su total (en \code{perso_og}, \code{SEXO} igual a \code{3}).
 }
 
 \examples{
@@ -84,5 +91,5 @@ attr(consejo, "fuente")
 
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cndhe}}, \code{\link{cndhf}} y \code{\link{cngmd}} para los otros censos nacionales de gobierno, que se usan igual. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-gobierno")} explica la función con ejemplos.
+\code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cndhe}}, \code{\link{cndhf}}, \code{\link{cngmd}} y \code{\link{cntaippdpe}} para los otros censos nacionales de gobierno, que se usan igual. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-gobierno")} explica la función con ejemplos.
 }

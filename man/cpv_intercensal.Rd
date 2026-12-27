@@ -21,7 +21,7 @@ cpv_intercensal(
 
 \item{tabla}{Tabla o tablas de la muestra que se devuelven: \code{"personas"} (por omisión, con un aviso), \code{"viviendas"} y, en 2025, \code{"migrantes"}.}
 
-\item{nivel}{Solo para \code{base = "resultados"}: \code{"nacional"}, \code{"entidad"}, \code{"municipio"} y \code{"localidad"}. Acepta varios niveles, o \code{"todos"} para conservar todas las filas. Por omisión, el nivel de mayor detalle (\code{"localidad"}).}
+\item{nivel}{Solo para \code{base = "resultados"}: \code{"nacional"}, \code{"entidad"}, \code{"municipio"} y \code{"localidad"}. Acepta varios niveles, o \code{"todos"} para conservar todas las filas. Por omisión, \code{"localidad"}, con un aviso.}
 }
 \value{
 Un data.frame o, con varias tablas, una lista con un data.frame por tabla. El atributo \code{"fuente"} contiene la dirección de los archivos descargados.
