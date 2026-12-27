@@ -107,7 +107,34 @@ test_that("cpv_conteo() descarga Aguascalientes por omision en la muestra y lo a
   expect_match(mensajes[1], "32 archivos, 121 MB en total")
   # En las bases con archivo nacional no hay aviso
   mensajes <- testthat::capture_messages(cpv_conteo(2005, "viviendas"))
-  expect_false(any(grepl("No indicaste", mensajes)))
+  expect_false(any(grepl("No indicaste `estado`", mensajes, fixed = TRUE)))
+})
+
+test_that("cpv_conteo() avisa que filas quita cuando no se indica `nivel`", {
+  censo_local()
+  avisos <- function(...) {
+    mensajes <- testthat::capture_messages(cpv_conteo(...))
+    sub("\n$", "", mensajes[grepl("`nivel`", mensajes)])
+  }
+  # El ITER de 2005 de Colima tiene 8 filas: 3 localidades y 5 totales
+  expect_identical(avisos(2005, estado = "Colima"), paste0(
+    "No indicaste `nivel`: se devuelven solo las localidades. Se quitaron 5 filas que el INEGI publica en la base ",
+    "\"iter\" de 2005: los totales por entidad, por municipio y de las localidades de una y de dos viviendas. ",
+    "Para conservarlas usa nivel = \"todos\"."
+  ))
+  for (caso in list(list(1995, "iter"), list(2005, "viviendas"))) {
+    todas <- suppressMessages(cpv_conteo(caso[[1]], caso[[2]], nivel = "todos"))
+    localidades <- suppressMessages(cpv_conteo(caso[[1]], caso[[2]]))
+    quitadas <- nrow(todas) - nrow(localidades)
+    expect_gt(quitadas, 0)
+    expect_match(avisos(caso[[1]], caso[[2]]), paste0(
+      "Se quitaron ", quitadas, " filas que el INEGI publica en la base \"", caso[[2]], "\" de ", caso[[1]],
+      ": los totales del pa\u00eds, por entidad"
+    ), fixed = TRUE)
+  }
+  expect_identical(avisos(2005, "viviendas", nivel = "localidad"), character())
+  expect_identical(avisos(2005, estado = "Colima", nivel = "todos"), character())
+  expect_identical(avisos(2005, "muestra", estado = "Colima"), character())
 })
 
 test_that("cpv_conteo() devuelve varias tablas de la muestra en una lista, con una descarga por entidad", {

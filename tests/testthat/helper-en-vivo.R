@@ -54,6 +54,17 @@ revisar_columnas <- function(etiqueta, datos, mensajes = character()) {
   expect_false(any(grepl("^Field name", mensajes)), info = paste(etiqueta, "mensajes de foreign::read.dbf()"))
 }
 
+# Comprueba que, sin `nivel`, un aviso diga cuantas filas de totales se quitaron (regla
+# A-11). `niveles` es el nivel de todas las filas de la tabla y `detalle`, el que se
+# devuelve por omision.
+revisar_aviso_nivel <- function(etiqueta, mensajes, niveles, detalle) {
+  aviso <- grep("No indicaste `nivel`", mensajes, value = TRUE, fixed = TRUE)
+  expect_length(aviso, 1)
+  quitadas <- format(sum(niveles != detalle), big.mark = ",")
+  expect_true(any(grepl(paste("Se quitaron", quitadas, "filas"), aviso, fixed = TRUE)), info = etiqueta)
+  cat("[en vivo] ", etiqueta, " aviso: ", aviso, sep = "")
+}
+
 # Textos distintos de una tabla, de una capa o de una lista de tablas.
 textos_distintos <- function(datos) {
   if (inherits(datos, "sf")) {

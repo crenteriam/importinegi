@@ -48,12 +48,77 @@ test_that("poblacion_clasificar_nivel() identifica los totales por AGEB y manzan
 
 test_that("poblacion_filtrar_nivel() avisa si la tabla no tiene claves geograficas", {
   datos <- data.frame(A = 1:2, B = c("x", "y"), stringsAsFactors = FALSE)
-  expect_identical(poblacion_filtrar_nivel(datos, "iter", "todos", TRUE), datos)
-  expect_error(poblacion_filtrar_nivel(datos, "iter", "municipio", TRUE),
+  expect_identical(poblacion_filtrar_nivel(datos, 2010L, "iter", "todos", TRUE), datos)
+  expect_error(poblacion_filtrar_nivel(datos, 2010L, "iter", "municipio", TRUE),
                "No se puede filtrar por `nivel`.*Usa nivel = \"todos\"")
-  expect_warning(resultado <- poblacion_filtrar_nivel(datos, "iter", "localidad", FALSE),
+  expect_warning(resultado <- poblacion_filtrar_nivel(datos, 2010L, "iter", "localidad", FALSE),
                  "se devuelven todas las filas")
   expect_identical(resultado, datos)
+})
+
+test_that("poblacion_filtrar_nivel() avisa que filas quita solo si no se indico `nivel`", {
+  iter <- data.frame(ENTIDAD = "06", MUN = c("000", "001", "001", "001"), LOC = c("0000", "0000", "0001", "9998"),
+                     stringsAsFactors = FALSE)
+  expect_message(
+    localidades <- poblacion_filtrar_nivel(iter, 2010L, "iter", "localidad", FALSE),
+    paste0(
+      "No indicaste `nivel`: se devuelven solo las localidades. Se quitaron 3 filas que el INEGI publica en la base ",
+      "\"iter\" de 2010: los totales por entidad, por municipio y de las localidades de una y de dos viviendas. ",
+      "Para conservarlas usa nivel = \"todos\"."
+    ),
+    fixed = TRUE
+  )
+  expect_identical(localidades$LOC, "0001")
+  # Lo que se pide con `nivel` no lleva aviso
+  expect_no_message(pedidas <- poblacion_filtrar_nivel(iter, 2010L, "iter", "localidad", TRUE))
+  expect_identical(pedidas, localidades)
+  # Ni una tabla que solo tiene localidades: no se quita nada
+  expect_no_message(iguales <- poblacion_filtrar_nivel(localidades, 2010L, "iter", "localidad", FALSE))
+  expect_identical(iguales, localidades)
+})
+
+test_that("poblacion_avisar_nivel() nombra los totales que se quitaron, y ninguno mas", {
+  aviso <- function(...) sub("\n$", "", testthat::capture_messages(poblacion_avisar_nivel(...)))
+  fin <- "Para conservarlas usa nivel = \"todos\"."
+  de_la_base <- function(cuantas, base, year) paste("Se quitaron", cuantas, "filas que el INEGI publica en la base", base, "de", year)
+  expect_identical(
+    aviso(1995L, "iter", rep(c("nacional", "entidad", "municipio", "agregado"), c(1, 32, 2428, 4000))),
+    paste0(
+      "No indicaste `nivel`: se devuelven solo las localidades. ", de_la_base("6,461", "\"iter\"", 1995), ": los totales del ",
+      "pa\u00eds, por entidad, por municipio y de las localidades de una y de dos viviendas. ", fin
+    )
+  )
+  expect_identical(
+    aviso(2020L, "ageb", c("entidad", "municipio", "localidad", "ageb", "ageb")),
+    paste0(
+      "No indicaste `nivel`: se devuelven solo las manzanas. ", de_la_base(5, "\"ageb\"", 2020),
+      ": los totales por entidad, por municipio, por localidad y por AGEB. ", fin
+    )
+  )
+  expect_identical(
+    aviso(2025L, "resultados", c("agregado", "nacional", "municipio", "entidad")),
+    paste0(
+      "No indicaste `nivel`: se devuelven solo las localidades. ", de_la_base(4, "\"resultados\"", 2025), ": los totales del ",
+      "pa\u00eds, por entidad, por municipio y de las localidades de menos de 50,000 habitantes. ", fin
+    )
+  )
+  expect_identical(aviso(2005L, "viviendas", "entidad"), paste(
+    "No indicaste `nivel`: se devuelven solo las localidades. Se quit\u00f3 1 fila que el INEGI publica en la base",
+    "\"viviendas\" de 2005: los totales por entidad. Para conservarla usa nivel = \"todos\"."
+  ))
+  # En una sesion que escribe los decimales con coma, R no agrega su advertencia.
+  withr::local_options(OutDec = ",")
+  expect_no_warning(mil <- aviso(1995L, "iter", rep("entidad", 1234)))
+  expect_match(mil, "Se quitaron 1,234 filas", fixed = TRUE)
+})
+
+test_that("unir_y() y enumerar_y() unen varios textos", {
+  expect_identical(unir_y("a"), "a")
+  expect_identical(unir_y(c("a", "b")), "a y b")
+  expect_identical(unir_y(c("a", "b", "c")), "a, b y c")
+  expect_identical(unir_y(character()), "")
+  expect_identical(enumerar_y(c("a", "b", "c")), "\"a\", \"b\" y \"c\"")
+  expect_identical(enumerar_y(2014:2015), "2014 y 2015")
 })
 
 test_that("combinar_tablas() une entidades con columnas o tipos distintos", {

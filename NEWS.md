@@ -25,6 +25,7 @@ Informacion Demografica y Social:
 * `enut()` une en una sola tabla, `"modulo"`, los archivos en que el INEGI divide el cuestionario de 2009 y el de 2014, y lo avisa.
 * `bases_importinegi("enut")` lista las ediciones, sus bases y sus tablas.
 * `vignette("enut")`, nueva, explica la funcion con ejemplos.
+* `cpv_censo()`, `cpv_conteo()` y `cpv_intercensal()` avisan cuando no se indica `nivel` en una base que mezcla totales con detalle: el mensaje dice cuantas filas de totales se quitaron y como conservarlas (`nivel = "todos"`). Lo que devuelven no cambia.
 
 Informacion Economica:
 

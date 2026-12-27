@@ -46,7 +46,7 @@
 #' @param base Base de datos que se descarga: \code{"muestra"} (por omisión) o \code{"resultados"} (desde 2025).
 #' @param estado Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Ciudad de México"}), la abreviatura (\code{"jal"}, \code{"cdmx"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayúsculas ni acentos, y varias entidades a la vez. \code{"nacional"} devuelve la base de todo el país. Por omisión, \code{"Aguascalientes"} en la muestra y \code{"nacional"} en \code{"resultados"}.
 #' @param tabla Tabla o tablas de la muestra que se devuelven: \code{"personas"} (por omisión, con un aviso), \code{"viviendas"} y, en 2025, \code{"migrantes"}.
-#' @param nivel Solo para \code{base = "resultados"}: \code{"nacional"}, \code{"entidad"}, \code{"municipio"} y \code{"localidad"}. Acepta varios niveles, o \code{"todos"} para conservar todas las filas. Por omisión, el nivel de mayor detalle (\code{"localidad"}).
+#' @param nivel Solo para \code{base = "resultados"}: \code{"nacional"}, \code{"entidad"}, \code{"municipio"} y \code{"localidad"}. Acepta varios niveles, o \code{"todos"} para conservar todas las filas. Por omisión, \code{"localidad"}, con un aviso.
 #'
 #' @examples
 #'

@@ -69,7 +69,9 @@ test_that("cpv_censo() combina varias entidades en una sola tabla", {
   servidor <- censo_local()
   mensajes <- testthat::capture_messages(iter <- cpv_censo(2010, estado = c("Nayarit", "col")))
   expect_match(mensajes[1], "Se descargar\u00e1n 2 archivos del INEGI \\([0-9.]+ [KM]B en total\\)")
-  expect_length(mensajes, 3)
+  # Las dos descargas y, al final, un solo aviso de las filas que se quitaron de las dos
+  expect_length(mensajes, 4)
+  expect_match(mensajes[4], "^No indicaste `nivel`: se devuelven solo las localidades. Se quitaron 9 filas")
   expect_identical(descargas_censo(servidor), 2L)
   expect_identical(iter$ENTIDAD, c("18", "06", "06", "06", "06"))
   expect_length(attr(iter, "fuente"), 2)
@@ -77,6 +79,37 @@ test_that("cpv_censo() combina varias entidades en una sola tabla", {
   repetida <- suppressMessages(cpv_censo(2010, estado = c("Colima", "06", 6)))
   expect_identical(nrow(repetida), 4L)
   expect_identical(descargas_censo(servidor), 3L)
+})
+
+test_that("cpv_censo() avisa que filas quita cuando no se indica `nivel`", {
+  censo_local()
+  avisos <- function(...) {
+    mensajes <- testthat::capture_messages(cpv_censo(...))
+    sub("\n$", "", mensajes[grepl("`nivel`", mensajes)])
+  }
+  # El ITER de Colima tiene 11 filas: 4 localidades y 7 totales
+  de_colima <- paste0(
+    "No indicaste `nivel`: se devuelven solo las localidades. Se quitaron 7 filas que el INEGI publica en la base ",
+    "\"iter\" de 2010: los totales por entidad, por municipio y de las localidades de una y de dos viviendas. ",
+    "Para conservarlas usa nivel = \"todos\"."
+  )
+  expect_identical(avisos(2010, estado = "Colima"), de_colima)
+  # El archivo nacional trae ademas el total del pais
+  expect_match(avisos(2010), "los totales del pa\u00eds, por entidad, por municipio y de las localidades", fixed = TRUE)
+  expect_identical(avisos(2010, "ageb", estado = "Colima"), paste0(
+    "No indicaste `nivel`: se devuelven solo las manzanas. Se quitaron 5 filas que el INEGI publica en la base \"ageb\" ",
+    "de 2010: los totales por entidad, por municipio, por localidad y por AGEB. Para conservarlas usa nivel = \"todos\"."
+  ))
+  # Con `nivel` no hay aviso, aunque sea el mismo que por omision
+  for (nivel in list("localidad", "todos", c("entidad", "municipio"))) {
+    expect_identical(avisos(2010, estado = "Colima", nivel = nivel), character(), info = nivel)
+  }
+  sin_aviso <- suppressMessages(cpv_censo(2010, estado = "Colima", nivel = "localidad"))
+  expect_identical(suppressMessages(cpv_censo(2010, estado = "Colima")), sin_aviso)
+  # Ni en las bases que no mezclan totales con detalle
+  for (base in c("localidades", "entorno", "muestra")) {
+    expect_identical(avisos(2010, base, estado = "Colima"), character(), info = base)
+  }
 })
 
 test_that("cpv_censo() acepta el a\u00f1o como texto y otros censos", {
@@ -145,7 +178,7 @@ test_that("con estado = \"nacional\", cpv_censo() combina las entidades si no ha
   withr::local_options(importinegi.registro_archivos = registro)
   mensajes <- testthat::capture_messages(nacional <- cpv_censo(2010, "ageb", estado = "nacional"))
   expect_match(mensajes[1], "Se descargar\u00e1n 2 archivos del INEGI")
-  expect_false(any(grepl("No indicaste", mensajes)))
+  expect_false(any(grepl("No indicaste `estado`", mensajes, fixed = TRUE)))
   expect_identical(descargas_censo(servidor), 2L)
   expect_identical(nacional$ENTIDAD, c("06", "06", "06", "18"))
   expect_identical(nacional, suppressMessages(cpv_censo(2010, "ageb", estado = c("Colima", "Nayarit"))))

@@ -287,13 +287,17 @@ poblacion_avisar_tabla <- function(programa, year, base, tabla) {
   )
 }
 
+# Varios textos en uno, para los mensajes: "a, b y c".
+unir_y <- function(textos) {
+  if (length(textos) < 2) {
+    return(paste(textos, collapse = ""))
+  }
+  paste(paste(textos[-length(textos)], collapse = ", "), "y", textos[length(textos)])
+}
+
 # Lista entre comillas unida con "y": "a", "b" y "c".
 enumerar_y <- function(opciones) {
-  texto <- vapply(as.list(opciones), comillas, character(1))
-  if (length(texto) < 2) {
-    return(paste(texto, collapse = ""))
-  }
-  paste(paste(texto[-length(texto)], collapse = ", "), "y", texto[length(texto)])
+  unir_y(vapply(as.list(opciones), comillas, character(1)))
 }
 
 # Devuelve los niveles pedidos, "todos", o NULL si la base no tiene niveles.
@@ -813,7 +817,9 @@ poblacion_clasificar_nivel <- function(datos, base) {
   nivel
 }
 
-poblacion_filtrar_nivel <- function(datos, base, nivel, explicito) {
+# Conserva las filas de los niveles pedidos. `explicito` es FALSE si no se indico
+# `nivel`: entonces quedan solo las de mayor detalle y un mensaje lo dice.
+poblacion_filtrar_nivel <- function(datos, year, base, nivel, explicito) {
   if (identical(nivel, "todos")) {
     return(datos)
   }
@@ -832,7 +838,36 @@ poblacion_filtrar_nivel <- function(datos, base, nivel, explicito) {
     )
     return(datos)
   }
-  datos[clasificacion %in% nivel, , drop = FALSE]
+  conservar <- clasificacion %in% nivel
+  if (!explicito && !all(conservar)) {
+    poblacion_avisar_nivel(year, base, clasificacion[!conservar])
+  }
+  datos[conservar, , drop = FALSE]
+}
+
+# Avisa que filas se quitaron porque no se indico `nivel`: siempre se dice cuando
+# una tabla no se devuelve como la publica el INEGI (regla A-11; decision del
+# autor, 26-dic-2026). `quitadas` es el nivel de cada una de esas filas, de
+# poblacion_clasificar_nivel().
+poblacion_avisar_nivel <- function(year, base, quitadas) {
+  totales <- c(
+    nacional = "del pa\u00eds", entidad = "por entidad", municipio = "por municipio", localidad = "por localidad",
+    ageb = "por AGEB",
+    agregado = if (base == "resultados") {
+      "de las localidades de menos de 50,000 habitantes"
+    } else {
+      "de las localidades de una y de dos viviendas"
+    }
+  )
+  una <- length(quitadas) == 1
+  cuantas <- format(length(quitadas), big.mark = ",", decimal.mark = ".")
+  message(
+    "No indicaste `nivel`: se devuelven solo ", if (base == "ageb") "las manzanas" else "las localidades", ". ",
+    if (una) "Se quit\u00f3 1 fila" else paste("Se quitaron", cuantas, "filas"),
+    " que el INEGI publica en la base ", comillas(base), " de ", year, ": los totales ",
+    unir_y(totales[names(totales) %in% quitadas]), ". Para ", if (una) "conservarla" else "conservarlas",
+    " usa nivel = \"todos\"."
+  )
 }
 
 # Conserva las filas de las entidades indicadas (claves de dos digitos). Se usa
@@ -1092,7 +1127,7 @@ poblacion_obtener <- function(programa, year, base, estado, tabla, nivel) {
       datos <- poblacion_filtrar_entidades(datos, entidades)
     }
     if (!is.null(nivel)) {
-      datos <- poblacion_filtrar_nivel(datos, base, nivel, nivel_explicito)
+      datos <- poblacion_filtrar_nivel(datos, year, base, nivel, nivel_explicito)
     }
     if (poblacion_convierte_al_final(base)) {
       datos <- poblacion_convertir(datos, base)
