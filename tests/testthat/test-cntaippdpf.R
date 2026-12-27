@@ -384,6 +384,25 @@ test_that("las ediciones 2016 y 2017 se leen de la pagina de 2017", {
   expect_identical(sujetos$NOM_SUJE, c("Secretar\u00eda A", "Instituto B"))
 })
 
+test_that("en 2016 se avisa que tablas reunen varias preguntas y repiten sus totales", {
+  censo_local()
+  recursos <- NULL
+  mensajes <- avisos(recursos <- cntaippdpf(2016, "estructura", "recursos humanos"))
+  expect_length(mensajes, 1)
+  # Solo nombra la tabla que tiene mas de una pregunta
+  expect_match(mensajes, "^En la edici\u00f3n 2016, .* Es el caso de \"rec_hum\"[.] La columna ESTRUCTU dice")
+  expect_match(mensajes, "el cat\u00e1logo \"estructu\" la describe[.] Elige una pregunta antes de sumar[.]")
+  # Cada pregunta trae las mismas personas
+  personal <- recursos$rec_hum
+  expect_identical(sum(personal$TT_PERSO, na.rm = TRUE), 60L)
+  expect_identical(sum(personal$TT_PERSO[personal$ESTRUCTU == 10200800]), 30L)
+  expect_identical(sum(personal$TT_PERSO[personal$ESTRUCTU == 10200900]), 30L)
+  # Las cantidades que faltan vienen vacias
+  expect_identical(recursos$cap_prda$TT_PERCA, c(4L, NA))
+  expect_identical(attr(recursos, "indice")$CONTENIDO, c("Muestra inventada", "Muestra inventada"))
+  expect_length(avisos(cntaippdpf(2016, "estructura", "recursos humanos", tabla = "cap_prda")), 0)
+})
+
 test_that("\"No aplicable\" pasa a ser NA, como las demas marcas de no aplica", {
   datos <- data.frame(
     total = c("12", "No aplicable", "NO APLICA", " NO APLICABLE "), nota = c("NO APLICABLE EN 2020", "n/a", "x", "NSS"),

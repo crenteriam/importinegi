@@ -272,3 +272,25 @@ test_that("EN VIVO: los catalogos y el diccionario usan los nombres de las colum
   cat("[en vivo] 2025 ayuntamientos: ", nrow(diccionario), " variables en el diccionario; en su tabla: ", sum(en_su_tabla), "\n", sep = "")
   expect_gt(mean(en_su_tabla), 0.95)
 })
+
+test_that("EN VIVO: las tablas que repiten sus totales son las que dicen la ayuda y la vineta", {
+  en_vivo()
+  # 2013 y 2015: la misma tabla trae a las mismas personas en seis preguntas, y se avisa
+  personas <- c(`2013` = 944234, `2015` = 993583)
+  for (year in names(personas)) {
+    mensajes <- avisos(personal <- cngmd(year, "administracion", "recursos de las administraciones", tabla = "rec_huma"))
+    expect_length(mensajes, 1)
+    expect_match(mensajes, "Es el caso de \"rec_huma\"[.] .* el cat\u00e1logo \"estructu\" la describe")
+    totales <- vapply(split(personal$TT_PERSO, personal$ESTRUCTU), sum, numeric(1), na.rm = TRUE)
+    cat("[en vivo] ", year, " rec_huma: ", nrow(personal), " filas; personas por pregunta: ",
+        paste(names(totales), totales, sep = "=", collapse = ", "), "\n", sep = "")
+    expect_equal(unname(totales[totales > 0]), rep(personas[[year]], 6), info = paste(year, "rec_huma"))
+  }
+  catalogos <- suppressMessages(cngmd(2015, "administracion", "recursos de las administraciones", tabla = "catalogos"))
+  expect_match(catalogos$estructu$DESCRIP[catalogos$estructu$ESTRUCTU == 210600], "seg\u00fan sexo y rango de edad")
+  # 2017: una tabla por pregunta, con una fila de total entre las categorias
+  expect_length(avisos(tablas <- cngmd(2017, "administracion", "Estructura organizacional y recursos humanos")), 0)
+  tipos <- split(suppressWarnings(as.numeric(tablas$persinst$TOTALCA1)), tablas$persinst$ADM_CEPM)
+  tipos <- vapply(tipos, sum, numeric(1), na.rm = TRUE)
+  expect_equal(tipos[["3"]], sum(tipos[c("1", "2", "9")]))
+})

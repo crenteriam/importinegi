@@ -100,3 +100,25 @@ test_that("si el diccionario no se puede extraer, las tablas se devuelven sin de
   expect_named(tablas, c("sis_oper", "rec_mate"))
   expect_identical(attr(tablas, "indice")$CONTENIDO, c(NA_character_, NA_character_))
 })
+
+# Tablas que reunen varias preguntas ----------------------------------------------------
+
+test_that("una tabla reune varias preguntas si su columna ESTRUCTU tiene mas de un valor", {
+  varias <- function(...) gobierno_varias_preguntas(data.frame(..., stringsAsFactors = FALSE))
+  expect_true(varias(ESTRUCTU = c(2050L, 2060L)))
+  expect_true(varias(ESTRUCTU = c("2050", NA, "2060")))
+  expect_false(varias(ESTRUCTU = c(2050L, 2050L)))
+  expect_false(varias(ESTRUCTU = c(2050L, NA)))
+  expect_false(varias(ESTRUCTU = c(NA, NA)))
+  # Otra columna cuyo nombre empieza igual no cuenta
+  expect_false(varias(ESTRUCTURA = 1:2))
+  expect_false(varias(TT_PERSO = 1:2))
+})
+
+test_that("el aviso nombra el catalogo que describe las preguntas, si el tema lo trae", {
+  aviso <- function(...) avisos(gobierno_avisar_preguntas("rec_huma", 2015, ...))
+  expect_match(aviso(c("sexo", "estructu")), "cada fila, y el cat\u00e1logo \"estructu\" la describe[.] Elige")
+  expect_match(aviso(c("estruct", "sexo")), "cada fila, y el cat\u00e1logo \"estruct\" la describe[.] Elige")
+  expect_match(aviso(c("sexo", "estructura")), "a qu\u00e9 pregunta pertenece cada fila[.] Elige una pregunta antes de sumar[.]")
+  expect_length(avisos(gobierno_avisar_preguntas(character(), 2015, "estructu")), 0)
+})

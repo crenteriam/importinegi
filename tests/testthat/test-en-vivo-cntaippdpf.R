@@ -194,3 +194,20 @@ test_that("EN VIVO: las tablas que citan la ayuda y la vineta existen y dicen lo
   expect_true("m3s4p1" %in% names(pedir(2023, "sujetos", "unidad de transparencia")))
   cat("[en vivo] m1s1p2: ", nrow(consejo$m1s1p2), " filas; ", paste(names(consejo$m1s1p2), collapse = ", "), "\n", sep = "")
 })
+
+test_that("EN VIVO: las tablas que repiten sus totales son las que dicen la ayuda y la vineta", {
+  en_vivo()
+  # 2016: la tabla trae a las mismas personas en siete preguntas, y se avisa
+  mensajes <- avisos(personal <- cntaippdpf(2016, "estructura", "recursos humanos", tabla = "rec_hum"))
+  expect_length(mensajes, 1)
+  expect_match(mensajes, "Es el caso de \"rec_hum\"[.] .* el cat\u00e1logo \"estructu\" la describe")
+  totales <- vapply(split(personal$TT_PERSO, personal$ESTRUCTU), sum, numeric(1), na.rm = TRUE)
+  cat("[en vivo] 2016 rec_hum: personas por pregunta: ", paste(names(totales), totales, sep = "=", collapse = ", "), "\n", sep = "")
+  expect_equal(unname(totales[totales > 0]), rep(681, 7))
+  # 2017 y 2019: una fila de total entre las categorias
+  for (year in c(2017, 2019)) {
+    expect_length(avisos(personal <- cntaippdpf(year, "estructura", tema_con(year, "estructura", "recursos humanos"), tabla = "perso_og")), 0)
+    por_sexo <- stats::setNames(suppressWarnings(as.numeric(personal$TOTALCA1)), personal$SEXO)
+    expect_equal(por_sexo[["3"]], sum(por_sexo[c("1", "2", "9")], na.rm = TRUE), info = paste(year, "perso_og"))
+  }
+})

@@ -497,6 +497,31 @@ test_that("el indice de 2013 sale del diccionario, que esta en la pagina de codi
   )
 })
 
+test_that("en 2013 se avisa que tablas reunen varias preguntas y repiten sus totales", {
+  censo_local()
+  recursos <- NULL
+  mensajes <- avisos(recursos <- cngmd(2013, "administracion", "recursos"))
+  expect_length(mensajes, 1)
+  expect_identical(mensajes, paste0(
+    "En la edici\u00f3n 2013, el INEGI re\u00fane varias preguntas del cuestionario en una sola tabla, y los totales pueden ",
+    "repetirse. Es el caso de \"rec_huma\" y \"rec_mate\". La columna ESTRUCTU dice a qu\u00e9 pregunta pertenece cada fila, ",
+    "y el cat\u00e1logo \"estructu\" la describe. Elige una pregunta antes de sumar.\n"
+  ))
+  # La tabla se devuelve como la publica el INEGI, con las mismas personas dos veces
+  personal <- recursos$rec_huma
+  expect_identical(nrow(personal), 12L)
+  expect_identical(tapply(personal$TT_PERSO, personal$ESTRUCTU, sum), c(`2050` = 76L, `2060` = 66L), ignore_attr = TRUE)
+  # Solo nombra las tablas que se devuelven, y no sale si ninguna tiene mas de una pregunta
+  pedir <- function(...) avisos(cngmd(2013, "administracion", "recursos", ...))
+  expect_match(pedir(tabla = "rec_huma"), "Es el caso de \"rec_huma\"[.] La columna")
+  expect_length(pedir(tabla = "sis_oper"), 0)
+  for (documentacion in c("indice", "catalogos")) {
+    expect_length(pedir(tabla = documentacion), 0)
+  }
+  # Con `estado` se avisa igual: lo que se dice es de la tabla, no de sus filas
+  expect_match(pedir(tabla = "rec_huma", estado = "Jalisco"), "Es el caso de \"rec_huma\"", all = FALSE)
+})
+
 test_that("se leen los temas de 2011 en CSV y en DBF", {
   censo_local()
   comision <- suppressMessages(cngmd(year = 2011, modulo = "ayuntamiento", tema = "comision"))

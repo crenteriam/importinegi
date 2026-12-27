@@ -24,16 +24,6 @@ sin_conexion <- function(entorno = parent.frame()) {
   withr::local_options(importinegi.base = "http://127.0.0.1:9", .local_envir = entorno)
 }
 
-# Mensajes de una llamada, sin los de las descargas
-avisos <- function(expr) {
-  mensajes <- character()
-  withCallingHandlers(expr, message = function(m) {
-    mensajes <<- c(mensajes, conditionMessage(m))
-    invokeRestart("muffleMessage")
-  })
-  mensajes[!grepl("^Descargando ", mensajes)]
-}
-
 # Interfaz ------------------------------------------------------------------------
 
 test_that("cndhe() tiene los argumentos de cngmd(), con `estado` antes de `tabla`", {

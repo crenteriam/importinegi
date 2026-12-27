@@ -962,6 +962,44 @@ gobierno_diccionario <- function(archivos, tablas, programa = "cngmd") {
   diccionario
 }
 
+# Tablas que reunen varias preguntas -------------------------------------------------------
+#
+# En unas pocas ediciones, el INEGI puso en una misma tabla varias preguntas del
+# cuestionario, una debajo de otra, y la columna estructu dice a cual pertenece cada
+# fila. Los totales se repiten: en la tabla rec_hum del censo de transparencia estatal
+# de 2016 hay 1,435 personas, y la suma de la columna completa da 10,045, porque
+# estan siete veces, por sexo y en seis cruces mas. La funcion devuelve la tabla
+# como la publica el INEGI y lo avisa (decision del autor, 26-dic).
+#
+# Tablas con mas de una pregunta: 25 de 49 en el censo municipal de 2013 y 66 de 91
+# en el de 2015; 64 de 77 en el de transparencia estatal de 2016 y 63 de 76 en el
+# federal del mismo año. Las demas ediciones no traen esa columna (revisado el 26
+# de diciembre de 2026). En la de 2011 del censo municipal, unas 16 de 55 tablas
+# tambien juntan preguntas, sin una columna que las distinga: lo dice la ayuda.
+
+# TRUE si la tabla, ya preparada, trae filas de mas de una pregunta.
+gobierno_varias_preguntas <- function(datos) {
+  preguntas <- unique(datos[["ESTRUCTU"]])
+  sum(!is.na(preguntas)) > 1
+}
+
+# Aviso de las tablas que se devuelven con varias preguntas. `catalogos` son los
+# del tema: el que describe la columna se llama "estructu" ("estruct" en un tema de
+# 2015) y falta en uno de los 102 temas que la traen.
+gobierno_avisar_preguntas <- function(tablas, year, catalogos) {
+  if (length(tablas) == 0) {
+    return(invisible())
+  }
+  catalogo <- catalogos[grepl("^estructu?$", catalogos)]
+  message(
+    "En la edici\u00f3n ", year, ", el INEGI re\u00fane varias preguntas del cuestionario en una sola tabla, ",
+    "y los totales pueden repetirse. Es el caso de ", enumerar_y(tablas), ". La columna ESTRUCTU dice a ",
+    "qu\u00e9 pregunta pertenece cada fila",
+    if (length(catalogo) > 0) paste0(", y el cat\u00e1logo ", comillas(catalogo[1]), " la describe"),
+    ". Elige una pregunta antes de sumar."
+  )
+}
+
 # Listas de municipios publicadas por partes ---------------------------------------------
 #
 # En 2020 y 2021, los dos censos de derechos humanos publican sus listas de
@@ -1328,6 +1366,7 @@ gobierno_obtener <- function(programa, year, modulo, tema, tabla, estado = NULL)
   }
 
   sin_clave <- character()
+  varias <- character()
   tablas <- lapply(nombres, function(nombre) {
     lugar <- lugares[match(nombre, lugares$tabla), ]
     cruda <- if (nombre %in% names(unidas)) {
@@ -1336,6 +1375,9 @@ gobierno_obtener <- function(programa, year, modulo, tema, tabla, estado = NULL)
       leer(lugar$archivo, nombre, lugar$formato)
     }
     leida <- preparar(cruda, nombre)
+    if (gobierno_varias_preguntas(leida)) {
+      varias <<- c(varias, nombre)
+    }
     if (!is.null(entidades)) {
       filtrada <- gobierno_filtrar_entidades(leida, entidades, programa, modulo)
       if (is.null(filtrada)) {
@@ -1353,6 +1395,7 @@ gobierno_obtener <- function(programa, year, modulo, tema, tabla, estado = NULL)
       ". `estado` no puede elegir sus filas."
     )
   }
+  gobierno_avisar_preguntas(varias, year, contenido$tabla[contenido$tipo == "catalogo"])
   if (!is.null(tabla) && length(tabla) == 1) {
     return(tablas[[1]])
   }

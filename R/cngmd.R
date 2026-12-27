@@ -17,7 +17,7 @@
 #'   \item{\code{"residuos"}}{Residuos sólidos urbanos. Todas las ediciones.}
 #' }
 #'
-#' Los temas cambian de una edición a otra: el censo pasó de 17 temas en 2011 a 130 en 2025. \code{\link{bases_importinegi}} los lista sin descargar nada, por ejemplo con \code{bases_importinegi("cngmd", 2025)}. Si el texto de \code{tema} coincide con varios temas del módulo o con ninguno, la función se detiene y los muestra.
+#' Los temas cambian de una edición a otra: el censo pasó de 17 temas en 2011 a 130 en 2025. \code{bases_importinegi("cngmd", 2025)} los lista. Si el texto de \code{tema} coincide con varios temas del módulo o con ninguno, la función se detiene y los muestra.
 #'
 #' Cada tema tiene entre 1 y 38 tablas. Hasta la edición 2019 tienen nombres cortos (\code{"act_ayun"}, \code{"com_ayun"}). Desde la edición 2021 hay una tabla por cada pregunta del cuestionario, y su nombre indica el módulo, la sección y la pregunta: \code{"m1s1p3"} es la pregunta 3 de la sección 1 del módulo 1. \code{tabla = "indice"} dice qué contiene cada tabla; hasta la edición 2019, con el texto del diccionario de datos, que no describe todas.
 #'
@@ -29,11 +29,16 @@
 #' Algunas tablas tienen una fila por municipio y otras, varias (una por comisión, por fuente de captación o por vehículo). Los catálogos se unen por el código de la variable, que lleva el nombre de su columna.
 #'
 #' @section Contenido de las tablas:
-#' Los nombres de las columnas son los del INEGI, en mayúsculas (el INEGI publica la mayoría en minúsculas). La mayoría de las variables están codificadas. La función devuelve los códigos y no los sustituye por su descripción. Casi todos los archivos incluyen un catálogo por cada variable codificada; la mayoría lleva el nombre de su columna, en minúsculas. \code{tabla = "catalogos"} los devuelve. Los nombres de los municipios no están en las tablas, sino en uno de los catálogos.
+#' Los nombres de las columnas son los del INEGI, en mayúsculas. La mayoría de las variables están codificadas: la función devuelve los códigos, no su descripción. Casi todos los archivos incluyen un catálogo por cada variable codificada; la mayoría lleva el nombre de su columna, en minúsculas. \code{tabla = "catalogos"} los devuelve. Los nombres de los municipios no están en las tablas, sino en uno de los catálogos.
 #'
-#' El INEGI escribe siglas en lugar de un dato: \code{"NA"} (no aplica), \code{"NS"}, \code{"ND"} (información no disponible) y, desde la edición 2017, \code{"NSS"} (el informante no cuenta con elementos para responder). Algunas tablas las escriben con palabras (\code{"NO APLICA"}, \code{"NO SE SABE"}, \code{"NO IDENTIFICADO"}). La función convierte en \code{NA} las que significan "no aplica" (\code{"NA"}, \code{"N/A"} y \code{"NO APLICA"}) y conserva las demás. También convierte en \code{NA} el texto \code{"NULL"}, escrito con mayúsculas o con minúsculas, que los diccionarios de datos del INEGI listan entre los valores válidos sin definirlo. Por eso, las columnas de cantidades que contienen \code{"NSS"}, \code{"ND"} o \code{"NS"} se devuelven como texto; las columnas que solo contienen números se devuelven como número.
+#' El INEGI escribe siglas en lugar de un dato: \code{"NA"} (no aplica), \code{"NS"}, \code{"ND"} (información no disponible) y, desde la edición 2017, \code{"NSS"} (el informante no cuenta con elementos para responder). Algunas tablas las escriben con palabras (\code{"NO APLICA"}, \code{"NO SE SABE"}, \code{"NO IDENTIFICADO"}). La función convierte en \code{NA} las que significan "no aplica" (\code{"NA"}, \code{"N/A"} y \code{"NO APLICA"}) y conserva las demás. También convierte en \code{NA} el texto \code{"NULL"}. Por eso, las columnas de cantidades que contienen \code{"NSS"}, \code{"ND"} o \code{"NS"} se devuelven como texto; las que solo contienen números, como número.
 #'
 #' Algunos archivos del INEGI tienen defectos que la función no corrige. En el tema de actividades estadísticas y geográficas de 2015, la tabla \code{esta_geo} trae cada fila dos veces. En 2019, la tabla \code{fallpoed} termina con un registro incompleto: la función lo advierte y conserva esa fila.
+#'
+#' @section Tablas que repiten sus totales:
+#' En 2013 y 2015, muchas tablas reúnen varias preguntas del cuestionario y repiten las mismas cantidades en cada una. Antes de sumar hay que elegir una pregunta, con la columna \code{ESTRUCTU} y su catálogo. La función lo avisa. En 2011, algunas tablas también reúnen varias preguntas, pero ninguna columna las distingue.
+#'
+#' De 2017 a 2023, algunas tablas traen, entre las categorías, una fila con su total (en \code{persinst}, \code{ADM_CEPM} igual a \code{3}).
 #'
 #' @param year Año del levantamiento del censo en formato numérico. Es obligatorio. Los años disponibles, desde 2011, se consultan con \code{bases_importinegi("cngmd")}: la lista se actualiza sin instalar otra versión del paquete.
 #' @param modulo Módulo del censo en formato alfanumérico. Es obligatorio. Las opciones son: \code{"ayuntamiento"}, \code{"administracion"}, \code{"catastro"}, \code{"territorio"}, \code{"seguridad"}, \code{"proteccion_civil"}, \code{"justicia"}, \code{"agua"} y \code{"residuos"}. No todos los módulos existen en todas las ediciones.

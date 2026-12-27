@@ -57,6 +57,7 @@ Informacion de Gobierno, Seguridad Publica e Imparticion de Justicia:
 * En `cntaippdpf()`, las coordenadas (`LATITUD1` y `LONGITU1`) y, en el modulo `"registro"`, los identificadores (`ID_SUJETO_OBLIGADO`, `RAMO`, `UNIDAD_RESPONSABLE`, `FOLIO_SOLICITUD` y `FOLIO_SOLICITUD_IMPUGNADA`) se devuelven siempre como texto.
 * `bases_importinegi("cntaippdpf")` lista los temas del censo, por edicion y modulo.
 * En los censos de gobierno, `tabla = "indice"` dice tambien que contienen las tablas de las ediciones anteriores a 2020 (a 2021, en `cngmd()`), con el texto del diccionario de datos del INEGI. En la 2.0.0, la columna `CONTENIDO` de esas ediciones era `NA`; ahora solo lo es en las tablas que el diccionario no describe.
+* `cngmd()` (en 2013 y 2015) y `cntaippdpf()` (en 2016) avisan cuando una tabla reune varias preguntas del cuestionario, porque las mismas cantidades se repiten en cada una. La columna `ESTRUCTU` dice a cual pertenece cada fila. Lo que devuelven no cambia. La ayuda de cada censo dice tambien en que ediciones hay tablas que incluyen una fila con el total de las categorias.
 * En `cngmd()` y `cndhf()`, los catalogos (`tabla = "catalogos"`) conservan la descripcion `"No aplica"`, que casi siempre es la del codigo `0`. En la 2.0.0 se devolvia como `NA`.
 
 # importinegi 2.0.0
