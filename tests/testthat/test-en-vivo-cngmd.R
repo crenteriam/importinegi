@@ -59,11 +59,15 @@ test_that("EN VIVO: cngmd() lee el tema mas peque\u00f1o de cada modulo y edicio
       expect_true(all(is.na(valores) | grepl("^[0-9]{5}$", valores)),
                   info = paste(etiqueta, nombre, paste(utils::head(unique(valores[!grepl("^[0-9]{5}$", valores)]), 5), collapse = " ")))
     }
-    texto <- as.character(unlist(lapply(tablas, function(tabla) unlist(tabla[vapply(tabla, is.character, logical(1))], use.names = FALSE))))
-    expect_true(all(validUTF8(texto)), info = paste(etiqueta, "texto que no es UTF-8"))
+    # En agua y residuos de 2011 quedan unos cuantos nombres sin arreglo: la letra ya
+    # no esta en el archivo (leidos completos el 26 de diciembre de 2026)
+    sin_arreglo <- if (tema$year == 2011) switch(tema$modulo, agua = 7, residuos = 9, 0) else 0
+    texto <- revisar_texto(etiqueta, tablas, sin_arreglo)
     expect_false(any(texto %in% "NA"), info = paste(etiqueta, "queda la sigla NA"))
     expect_false(any(toupper(trimws(texto)) %in% c("N/A", "NO APLICA")), info = paste(etiqueta, "queda una marca de no aplica"))
     expect_false(any(!is.na(texto) & trimws(texto) == ""), info = paste(etiqueta, "queda una celda de solo espacios"))
+    catalogos <- tryCatch(suppressMessages(cngmd(tema$year, tema$modulo, tema$base, tabla = "catalogos")), error = function(e) list())
+    revisar_texto(paste(etiqueta, "catalogos"), catalogos)
 
     indice <- attr(tablas, "indice")
     expect_identical(indice$TABLA, names(tablas), info = etiqueta)
@@ -91,6 +95,7 @@ test_that("EN VIVO: cngmd() lee el tema mas peque\u00f1o de cada modulo y edicio
       if (!inherits(diccionario, "error")) {
         ajenas <- setdiff(unique(diccionario$TABLA), names(tablas))
         expect_identical(ajenas, character(), info = paste(etiqueta, "diccionario sin tabla"))
+        revisar_texto(paste(etiqueta, "diccionario"), diccionario)
         cat("[en vivo] ", etiqueta, " diccionario: ", nrow(diccionario), " variables de ",
             length(unique(diccionario$TABLA)), " tablas; columnas: ", paste(names(diccionario), collapse = ", "), "\n", sep = "")
       }

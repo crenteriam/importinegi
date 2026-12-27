@@ -308,11 +308,10 @@ rnc_gpkg <- function(edicion) {
 
 # Lectura -----------------------------------------------------------------------------
 
-# Lee una capa de una edicion en shapefile. Los mapas se leen con sf, que toma
-# la codificacion que declara cada capa. Las tablas se leen con leer_dbf(): la
-# de tarifas esta en UTF-8 en todas las ediciones, pero de 2014 a 2021 su DBF
-# declara una pagina de codigos de Windows y GDAL la recodificaria ("TorreÃ³n"
-# en lugar de "Torreón"); leer_dbf() deja como esta el texto que ya es UTF-8.
+# Lee una capa de una edicion en shapefile: los mapas, con marcogeo_leer(), y las
+# tablas, con leer_dbf(). Las dos deciden la codificacion por el contenido
+# (texto_ordenar()): la tabla de tarifas esta en UTF-8 en todas las ediciones,
+# aunque de 2014 a 2021 su DBF declara una pagina de codigos de Windows.
 rnc_leer_shp <- function(edicion, capa, tabla) {
   paquete <- rnc_paquete(edicion, capa)
   carpeta <- tempfile("importinegi_")
@@ -338,7 +337,7 @@ rnc_leer_shp <- function(edicion, capa, tabla) {
 # Lee una capa del GeoPackage de una edicion. Las tablas sin geometria se leen
 # igual: sf las devuelve como data.frame, con una advertencia que aqui no
 # aplica, y sin marcar su texto como UTF-8, que es la codificacion de todo
-# GeoPackage.
+# GeoPackage (lo marca texto_ordenar()).
 rnc_leer_gpkg <- function(edicion, capa) {
   gpkg <- rnc_gpkg(edicion)
   disponibles <- sf::st_layers(gpkg)$name
@@ -359,11 +358,7 @@ rnc_leer_gpkg <- function(edicion, capa) {
       }
     }
   )
-  if (!inherits(datos, "sf")) {
-    texto <- vapply(datos, is.character, logical(1))
-    datos[texto] <- lapply(datos[texto], marcar_utf8)
-  }
-  nulos_a_na(datos)
+  nulos_a_na(texto_ordenar(datos, declarada = "UTF-8"))
 }
 
 # Motor de sig_rnc(). Devuelve siempre una sola capa: un objeto de clase sf en
@@ -376,6 +371,7 @@ rnc_obtener <- function(year, capa) {
   requiere_paquete("sf")
   tabla <- rnc_vocabulario()$tabla[rnc_vocabulario()$capa == capa]
   datos <- if (edicion$formato == "gpkg") rnc_leer_gpkg(edicion, capa) else rnc_leer_shp(edicion, capa, tabla)
+  datos <- texto_poner_letras(datos, "rnc", capa, edicion$year)
   datos <- nulos_a_na(datos, marcas = rnc_marcas())
   attr(datos, "fuente") <- inegi_url(edicion$ruta)
   if (inherits(datos, "sf")) {

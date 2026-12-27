@@ -235,7 +235,7 @@ revisar_archivos_enut <- function(etiqueta, year, base) {
     expect_identical(registros$borrados, 0L, info = donde)
     expect_identical(registros$con_decimales, character(), info = donde)
   }
-  no_ascii <- unlist(lapply(archivos, function(archivo) dbf_nombres_no_ascii(archivo, dbf_codificacion(archivo))$nombre))
+  no_ascii <- texto_ordenar(as.character(unlist(lapply(archivos, function(archivo) dbf_nombres_no_ascii(archivo)$nombre))))
   expect_identical(no_ascii, if (year == 2002) c("TAMA\u00d1O_LOC", "TAMA\u00d1O") else character(), info = etiqueta)
 }
 

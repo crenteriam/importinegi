@@ -434,21 +434,10 @@ enoe_nota <- function(zip, rutas) {
   if (nzchar(texto)) texto else NULL
 }
 
-# Lee un archivo de texto en UTF-8, en UTF-16 (con marca de orden de bytes) o
-# en la pagina de codigos de Windows, y lo devuelve en UTF-8, sin lineas vacias.
+# Lee un archivo de texto y lo devuelve en UTF-8, sin lineas vacias.
 enoe_leer_texto <- function(archivo) {
-  bytes <- readBin(archivo, what = "raw", n = file.size(archivo))
-  marca <- if (length(bytes) >= 2) paste(sprintf("%02x", as.integer(bytes[1:2])), collapse = "") else ""
-  if (marca %in% c("fffe", "feff")) {
-    texto <- iconv(list(bytes[-(1:2)]), from = if (marca == "fffe") "UTF-16LE" else "UTF-16BE", to = "UTF-8")
-  } else {
-    texto <- rawToChar(bytes[bytes != as.raw(0)])
-    if (!validUTF8(texto)) {
-      texto <- iconv(texto, from = "CP1252", to = "UTF-8", sub = "?")
-    }
-    Encoding(texto) <- "UTF-8"
-  }
-  lineas <- trimws(strsplit(sub("^\ufeff", "", texto), "\r\n|\r|\n")[[1]])
+  texto <- texto_de_bytes(readBin(archivo, what = "raw", n = file.size(archivo)))
+  lineas <- trimws(strsplit(texto, "\r\n|\r|\n")[[1]])
   paste(lineas[nzchar(lineas)], collapse = "\n")
 }
 

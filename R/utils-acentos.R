@@ -24,6 +24,9 @@
 #
 # La comprobacion con los archivos del INEGI esta en data-raw/fidelidad.R
 # (familia gobierno_correcciones): de 3,214 celdas danadas quedan 57.
+#
+# Es la unica excepcion al metodo general (utils-texto.R), que decide con toda la
+# tabla: aqui da mejor resultado palabra por palabra.
 
 # Puntos de codigo de los bytes 80 a FF en cada codigo de pagina; 0 donde el
 # byte no esta definido.
@@ -353,38 +356,28 @@ reparar_acentos <- function(valores) {
   valores
 }
 
-# Repara una tabla completa cuyo texto, escrito en Windows-1252, se leyo como si
-# estuviera en la pagina de codigos 850 de DOS y despues se guardo en UTF-8. Asi
-# publica el INEGI, en el censo de derechos humanos estatal, el catalogo de
-# entidades de 20 de los 21 temas de 2018 y de los 20 de 2019, y seis tablas de
-# 2019 ("Michoac\u00dfn", "COORDINACI\u00cbN"; leidos el 25 de diciembre de 2026).
-#
-# reparar_acentos() no sirve aqui, porque decide palabra por palabra: en este dano
-# la e con acento queda como U con acento ("M\u00daxico"), que es una letra del espanol.
-# Como el dano es de toda la tabla, basta con encontrar en ella una letra o un signo
-# que no exista en espanol y que este dano deja en lugar de una letra con acento o de
-# una enie; entonces se deshace la conversion en todos sus textos. Un texto que ya
-# trae una letra con acento o una enie bien escritas no cambia: el dano no las
-# produce, salvo la U con acento.
-reparar_pagina850 <- function(datos) {
-  textos <- names(datos)[vapply(datos, is.character, logical(1))]
-  # Lo que queda de las letras a, i, o y enie, y O, enie, I, A, E y U mayusculas
-  ajenos <- "[\u00df\u00dd\u00be\u00b1\u00cb\u00d0\u2550\u2534\u2554\u250c]"
-  danada <- any(vapply(datos[textos], function(valores) any(grepl(ajenos, valores)), logical(1)))
-  if (!danada) {
-    return(datos)
+# Columnas de texto de un DBF de agua o de residuos de 2011, en UTF-8 y con sus
+# letras reparadas. `origen` es la pagina de codigos que declara el archivo, o NA
+# si no declara ninguna (dbf_codificacion()).
+reparar_acentos_dbf <- function(datos, origen) {
+  for (columna in names(datos)[vapply(datos, is.character, logical(1))]) {
+    datos[[columna]] <- reparar_acentos(dbf_a_utf8(datos[[columna]], origen))
   }
-  buenos <- "[\u00e1\u00e9\u00ed\u00f3\u00fa\u00f1\u00c1\u00c9\u00cd\u00d3\u00d1]"
-  datos[textos] <- lapply(datos[textos], function(valores) {
-    unicos <- unique(valores)
-    unicos <- enc2utf8(unicos[!is.na(unicos) & grepl("[^ -~]", unicos, perl = TRUE) & !grepl(buenos, unicos)])
-    reparados <- vapply(unicos, function(texto) {
-      puntos <- acentos_paso(utf8ToInt(texto), "dw")
-      if (is.null(puntos)) texto else intToUtf8(puntos)
-    }, character(1), USE.NAMES = FALSE)
-    lugar <- match(valores, unicos)
-    valores[!is.na(lugar)] <- reparados[lugar[!is.na(lugar)]]
-    valores
-  })
   datos
+}
+
+# Una columna en UTF-8, desde la pagina que declara el archivo. Si ya lo esta, solo
+# se marca como tal.
+dbf_a_utf8 <- function(valores, origen) {
+  if (all(validUTF8(valores))) {
+    sin_marca <- !is.na(valores) & Encoding(valores) == "unknown"
+    Encoding(valores[sin_marca]) <- "UTF-8"
+    return(valores)
+  }
+  convertidos <- iconv(valores, from = if (is.na(origen)) "CP1252" else origen, to = "UTF-8")
+  fallidos <- is.na(convertidos) & !is.na(valores)
+  if (any(fallidos)) {
+    convertidos[fallidos] <- iconv(valores[fallidos], from = "latin1", to = "UTF-8", sub = "?")
+  }
+  convertidos
 }

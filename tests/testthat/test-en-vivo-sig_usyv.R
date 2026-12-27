@@ -168,10 +168,7 @@ revisar_usyv <- function(year, capa, resultado) {
   texto <- names(tabla)[vapply(tabla, is.character, logical(1))]
   # Los valores distintos: son pocos aunque la capa tenga cientos de miles de filas
   valores <- lapply(tabla[texto], function(x) unique(x[!is.na(x)]))
-  validos <- vapply(valores, function(x) all(validUTF8(x)), logical(1))
-  expect_true(all(validos), info = paste(etiqueta, "texto no valido en:", paste(texto[!validos], collapse = ", ")))
-  revueltos <- vapply(valores, function(x) any(grepl("\u00c3[^ -~]", x[validUTF8(x)])), logical(1))
-  expect_false(any(revueltos), info = paste(etiqueta, "acentos revueltos en:", paste(texto[revueltos], collapse = ", ")))
+  revisar_texto(etiqueta, tabla)
   quedan <- lapply(valores, function(x) x[toupper(trimws(x)) %in% c("NULL", usyv_marcas())])
   quedan <- vapply(quedan[lengths(quedan) > 0], function(x) paste(encodeString(x, quote = "\""), collapse = ", "), character(1))
   expect_identical(

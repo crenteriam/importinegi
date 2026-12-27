@@ -120,12 +120,7 @@ revisar_capa <- function(year, mapa, resultado) {
   # Los nombres de las columnas son los del INEGI: en mayusculas
   expect_identical(names(datos), toupper(names(datos)), info = etiqueta)
   texto <- names(datos)[vapply(datos, is.character, logical(1))]
-  validos <- vapply(datos[texto], function(x) all(validUTF8(x)), logical(1))
-  expect_true(all(validos), info = paste(etiqueta, "texto no valido en:", paste(texto[!validos], collapse = ", ")))
-  # Con la codificacion equivocada, cada acento sale como dos caracteres: una
-  # A con tilde seguida de otro que no es ASCII
-  revueltos <- vapply(datos[texto], function(x) any(grepl("\u00c3[^ -~]", x[validUTF8(x)]), na.rm = TRUE), logical(1))
-  expect_false(any(revueltos), info = paste(etiqueta, "acentos revueltos en:", paste(texto[revueltos], collapse = ", ")))
+  revisar_texto(etiqueta, datos)
   # El texto "NULL" y las marcas de "no aplica" llegan como NA
   quedan <- vapply(datos[texto], function(x) any(toupper(trimws(x)) %in% c("NULL", marcas_no_aplica()), na.rm = TRUE), logical(1))
   expect_false(any(quedan), info = paste(etiqueta, "marcas en:", paste(texto[quedan], collapse = ", ")))

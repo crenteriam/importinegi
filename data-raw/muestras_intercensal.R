@@ -29,8 +29,9 @@
 # - con_titulo.xlsx y sin_claves.xlsx no imitan ningun archivo real: prueban
 #   que la lectura de XLSX encuentra la tabla si el INEGI le agrega titulo y
 #   notas, y que avisa si no la encuentra.
-# - con_nulos.xlsx tampoco imita un archivo real: prueba que el texto "NULL" de
-#   una celda se convierte en NA.
+# - con_nulos.xlsx y con_acentos.xlsx tampoco imitan un archivo real: prueban que
+#   el texto "NULL" de una celda se convierte en NA y que los acentos danados y
+#   los espacios duros se corrigen.
 
 if (!file.exists("DESCRIPTION")) {
   stop("Ejecuta este script desde la carpeta raiz del paquete importinegi.")
@@ -245,5 +246,16 @@ openxlsx::writeData(con_nulos, 1, tabla(
   POBTOT = c("900000", "250000", "NULL"), NOTA = c("NULL en otro texto", "nulo", "null")
 ))
 openxlsx::saveWorkbook(con_nulos, file.path(destino, "con_nulos.xlsx"), overwrite = TRUE)
+
+# XLSX con dos de los danos que corrige texto_ordenar(): dos textos en UTF-8 que se
+# leyeron como Windows y se volvieron a guardar, y uno con un espacio duro al final
+con_acentos <- openxlsx::createWorkbook()
+openxlsx::addWorksheet(con_acentos, "Hoja1")
+openxlsx::writeData(con_acentos, 1, tabla(
+  CVE_ENT = c("16", "22", "24", "06"),
+  NOM_ENT = c("Michoac\u00c3\u00a1n de Ocampo", "Quer\u00c3\u00a9taro", "San Luis Potos\u00ed\u00a0", "Colima"),
+  POBTOT = c("4748846", "2368467", "2822255", "731391")
+))
+openxlsx::saveWorkbook(con_acentos, file.path(destino, "con_acentos.xlsx"), overwrite = TRUE)
 
 message("Muestras escritas en ", destino)

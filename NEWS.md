@@ -11,6 +11,14 @@ Bases de datos disponibles:
 * En `sig_mg()`, cuando el INEGI publica otra edicion en un año que tenia una sola, la llamada sin `version` sigue descargando la primera y avisa que existe la otra.
 * `vignette("importinegi")` explica el registro en una seccion nueva. La ayuda y las viñetas dicen desde que año hay datos de cada proyecto y remiten a `bases_importinegi()` para los años disponibles.
 
+Acentos y simbolos:
+
+* Todas las funciones de descarga leen el texto de la misma manera. La codificacion se decide con el contenido de cada tabla, y no con la que declara el archivo, y los acentos dañados se corrigen siempre que el daño se pueda deshacer. Cambian sobre todo `cpv_conteo()` (las viviendas de 2005 de Chiapas y Veracruz y el ITER de 1995), `cngmd()` (catalogos, diccionarios y celdas sueltas de 2011 a 2025), `sig_mg()` (las localidades de 2007 y los servicios de 2017 a 2021) y `sig_rnc()` (las localidades de 2014).
+* Cambio incompatible: donde el INEGI puso un signo en lugar de la ñ o de la ü, la funcion pone la letra. Ocurre en `cpv_censo()` (el ITER de 1990 y de 2000 y las vialidades del entorno urbano de 2020), en `cpv_conteo()` (el ITER de 1995) y en `sig_rnc()` (las localidades de 2015 a 2019 y los puentes). En las localidades de 2018 y 2019 de `sig_rnc()` completa ademas la primera letra de los nombres que la perdieron: `Santa 8?rsula` pasa a ser `Santa Úrsula`. Un filtro como `NOM_LOC == "CA#ADA, LA"` pasa a ser `NOM_LOC == "CAÑADA, LA"`.
+* Los espacios duros, que no se distinguen a la vista de un espacio normal, se convierten en espacios normales, y los textos se devuelven sin espacios, tabuladores ni saltos de linea al principio ni al final. En la 2.0.0, `NOM_MUN == "Olinalá"` no encontraba ninguna fila en el ITER de 2005.
+* Si la sesion de R no puede escribir acentos, un mensaje lo avisa una vez y dice como corregirlo.
+* `vignette("importinegi")` lo explica en un apartado nuevo, "Acentos y simbolos".
+
 Informacion Demografica y Social:
 
 * `enut()`, nueva, descarga los microdatos de la Encuesta Nacional sobre Uso del Tiempo (ENUT) de 2002, 2009, 2014, 2019 y 2024, y la base de poblacion indigena de 2014 y 2019: `enut(year, base, estado, tabla)`. Sin `tabla` devuelve todas las tablas de la edicion, en una lista.

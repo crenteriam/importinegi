@@ -59,16 +59,14 @@ test_that("EN VIVO: cndhe() lee el tema mas pequeno de cada modulo y edicion", {
       expect_identical(names(tabla)[1], informantes[[as.character(tema$year)]], info = paste(etiqueta, nombre))
       expect_true(all(tabla[[1]] %in% sprintf("%02d", 1:32)), info = paste(etiqueta, nombre))
     }
-    texto <- as.character(unlist(lapply(tablas, function(tabla) {
-      unlist(tabla[vapply(tabla, is.character, logical(1))], use.names = FALSE)
-    })))
-    expect_true(all(validUTF8(texto)), info = paste(etiqueta, "texto que no es UTF-8"))
+    texto <- revisar_texto(etiqueta, tablas)
     expect_false(any(texto %in% "NA"), info = paste(etiqueta, "queda la sigla NA"))
     expect_false(any(toupper(trimws(texto)) %in% c("", "N/A", "NO APLICA", "NO APLICABLE", "NULL")),
                  info = paste(etiqueta, "queda una marca"))
 
     # El catalogo de entidades tiene las 32, con la clave de las tablas
     catalogos <- pedir_cndhe(tema$year, tema$modulo, tema$archivo, tabla = "catalogos")
+    revisar_texto(paste(etiqueta, "catalogos"), catalogos)
     entidades <- catalogos[[c(entidad = "entidad", entidad_a = "entidad_a", cvegeo = "cve_ent")[[tolower(informantes[[as.character(tema$year)]])]]]]
     expect_true(all(sprintf("%02d", 1:32) %in% entidades[[1]]), info = etiqueta)
     nombres <- entidades[[ncol(entidades)]][match(c("15", "16", "19", "31"), entidades[[1]])]
@@ -80,6 +78,7 @@ test_that("EN VIVO: cndhe() lee el tema mas pequeno de cada modulo y edicion", {
       expect_false(anyNA(indice$CONTENIDO), info = paste(etiqueta, "tabla sin descripcion en el indice"))
       diccionario <- pedir_cndhe(tema$year, tema$modulo, tema$archivo, tabla = "diccionario")
       expect_setequal(unique(diccionario$TABLA), names(tablas))
+      revisar_texto(paste(etiqueta, "diccionario"), diccionario)
       for (nombre in names(tablas)) {
         expect_setequal(diccionario$COLUMNA[diccionario$TABLA == nombre], names(tablas[[nombre]]))
       }

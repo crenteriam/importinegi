@@ -24,6 +24,10 @@
 # ejemplo, un CSV guardado con los acentos dañados o en otro orden). Si de verdad
 # hay que hacerlo, se corre con --permitir-cambios.
 #
+# Lo que se agrega se lee antes de publicarlo. El texto se revisa con
+# "Rscript data-raw/fidelidad.R texto:cngmd-2027" (la funcion y el año), que busca
+# acentos dañados en las tablas, en los catalogos y en los diccionarios.
+#
 # La fecha del registro es la del dia en que cambio su contenido y nunca es
 # anterior a la del registro que sustituye, porque el paquete usa siempre el mas
 # reciente. Si se deshace un cambio ya publicado (con Revert, en GitHub), el
