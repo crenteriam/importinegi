@@ -728,28 +728,18 @@ comillas_sin_cerrar <- function(archivo) {
 # Lee una tabla sin prepararla. El formato se indica en lugar de deducirlo del
 # nombre del archivo: algunos zip guardan sus carpetas con nombres que no son
 # texto valido en UTF-8. `acentos` indica que el texto trae letras con acento
-# danadas y hay que repararlas palabra por palabra (ver reparar_acentos()), y
-# `pagina850`, que el dano puede ser de la tabla completa (ver
-# reparar_pagina850()).
-gobierno_leer_cruda <- function(archivo, formato, tabla = NULL, acentos = FALSE, pagina850 = FALSE) {
-  datos <- if (identical(formato, "dbf")) {
+# danadas de varias maneras en una misma columna, y hay que repararlas palabra
+# por palabra (ver reparar_acentos()).
+gobierno_leer_cruda <- function(archivo, formato, tabla = NULL, acentos = FALSE) {
+  if (identical(formato, "dbf")) {
     reparado <- gobierno_reparar_dbf(archivo)
     if (!identical(reparado, archivo)) {
       on.exit(unlink(reparado), add = TRUE)
     }
-    leer_dbf(reparado)
+    leer_dbf(reparado, mezclado = acentos)
   } else {
     gobierno_leer_csv(archivo, tabla)
   }
-  if (acentos) {
-    for (columna in names(datos)) {
-      datos[[columna]] <- reparar_acentos(datos[[columna]])
-    }
-  }
-  if (pagina850) {
-    datos <- reparar_pagina850(datos)
-  }
-  datos
 }
 
 # Lee una tabla y la prepara (ver gobierno_leer_cruda() y gobierno_preparar()).
@@ -762,8 +752,8 @@ gobierno_leer_cruda <- function(archivo, formato, tabla = NULL, acentos = FALSE,
 # solo se distingan por las mayusculas. Vale para las tablas y para los
 # catalogos, que se leen con esta funcion.
 gobierno_leer_tabla <- function(archivo, formato, programa = "cngmd", modulo = NULL, tabla = NULL,
-                                coma = FALSE, acentos = FALSE, catalogo = FALSE, pagina850 = FALSE) {
-  datos <- gobierno_leer_cruda(archivo, formato, tabla, acentos = acentos, pagina850 = pagina850)
+                                coma = FALSE, acentos = FALSE, catalogo = FALSE) {
+  datos <- gobierno_leer_cruda(archivo, formato, tabla, acentos = acentos)
   nombres_mayusculas(gobierno_preparar(datos, programa, modulo, coma = coma, catalogo = catalogo))
 }
 
@@ -1161,12 +1151,10 @@ gobierno_obtener <- function(programa, year, modulo, tema, tabla, estado = NULL)
     attr(resultado, "fuente") <- fuente
     resultado
   }
-  # Los DBF de agua y de residuos de 2011 traen letras con acento danadas. En el
-  # censo de derechos humanos estatal de 2018 y 2019, el dano es de tablas completas
+  # Los DBF de agua y de residuos de 2011 traen letras con acento danadas
   acentos <- identical(programa, "cngmd") && year == 2011 && modulo %in% c("agua", "residuos")
-  pagina850 <- identical(programa, "cndhe") && year %in% c(2018, 2019)
   leer <- function(archivo, tabla, formato = elegido$formato) {
-    gobierno_leer_cruda(archivo, formato, tabla, acentos = acentos, pagina850 = pagina850)
+    gobierno_leer_cruda(archivo, formato, tabla, acentos = acentos)
   }
   preparar <- function(cruda, tabla, catalogo = FALSE) {
     coma <- paste(programa, year, elegido$archivo, tabla, sep = "/") %in% gobierno_tablas_coma()

@@ -250,11 +250,11 @@ test_that("dbf_nombres() devuelve los nombres de los campos y tolera un encabeza
   archivo <- withr::local_tempfile(fileext = ".dbf")
   foreign::write.dbf(data.frame(CLAVE = "A001", UN_NOMBRE_ = 1L, stringsAsFactors = FALSE), archivo)
   expect_identical(vapply(dbf_nombres(archivo), rawToChar, character(1)), c("CLAVE", "UN_NOMBRE_"))
-  expect_identical(nrow(dbf_nombres_no_ascii(archivo, NA_character_)), 0L)
+  expect_identical(nrow(dbf_nombres_no_ascii(archivo)), 0L)
   vacio <- withr::local_tempfile(fileext = ".dbf")
   file.create(vacio)
   expect_identical(dbf_nombres(vacio), list())
-  expect_identical(nrow(dbf_nombres_no_ascii(vacio, NA_character_)), 0L)
+  expect_identical(nrow(dbf_nombres_no_ascii(vacio)), 0L)
 })
 
 test_that("dbf_campos() devuelve NA si el encabezado no se puede leer", {

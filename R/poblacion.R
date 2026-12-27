@@ -1066,7 +1066,10 @@ poblacion_obtener <- function(programa, year, base, estado, tabla, nivel) {
     }
     leer <- function() {
       poblacion_preparar(function() {
-        poblacion_leer_entidades(seleccion, patron, tabla, guardar = varias, primera = primera, ultima = ultima)
+        partes <- poblacion_leer_entidades(
+          seleccion, patron, tabla, guardar = varias, primera = primera, ultima = ultima
+        )
+        lapply(partes, texto_poner_letras, programa = programa, base = base, year = year)
       }, base)
     }
     datos <- tryCatch(leer(), importinegi_metodo_zip = function(e) {

@@ -443,27 +443,23 @@ test_that("los acentos llegan bien con cada nombre que el INEGI le da a la codif
   }
   # "ISO 88591", con un espacio, es el del Marco Geoestadistico de 2016 y el de la
   # Delimitacion de Colonias de 2023 y 2024. GNU libiconv, la biblioteca de sf en
-  # Windows, no reconoce ese nombre: hay que indicarle a GDAL el oficial
-  latin1 <- "ENCODING=ISO-8859-1"
+  # Windows, no reconoce ese nombre. Tampoco hace falta: a GDAL se le pide el texto
+  # sin convertir, y la pagina se decide con el contenido
   casos <- list(
-    list("ISO 88591", "ISO-8859-1", latin1), list("ISO 88591\r\n", "ISO-8859-1", latin1),
-    list("iso 8859-1", "ISO-8859-1", latin1), list("ISO-8859-1", "ISO-8859-1", latin1), list(NULL, "ISO-8859-1", latin1),
-    # Los que GDAL traduce por su cuenta: la opcion no se usa
-    list("88591", "ISO-8859-1", NULL), list("1252", "ISO-8859-1", NULL), list("UTF-8", "UTF-8", NULL)
+    list("ISO 88591", "ISO-8859-1"), list("ISO 88591\r\n", "ISO-8859-1"), list("iso 8859-1", "ISO-8859-1"),
+    list("ISO-8859-1", "ISO-8859-1"), list("88591", "ISO-8859-1"), list("1252", "ISO-8859-1"),
+    list("UTF-8", "UTF-8"), list(NULL, "ISO-8859-1"), list(NULL, "UTF-8"),
+    # Un nombre que no dice la verdad o que nadie reconoce
+    list("UTF-8", "ISO-8859-1"), list("ISO 88591", "UTF-8"), list("ISO 88592", "ISO-8859-1"), list("otra", "ISO-8859-1")
   )
   for (caso in casos) {
-    etiqueta <- paste0("\"", encodeString(caso[[1]] %||% "sin .cpg"), "\"")
-    shp <- escribir(caso[[1]], caso[[2]])
-    expect_identical(marcogeo_codificacion(shp), caso[[3]], info = etiqueta)
-    leida <- marcogeo_leer(shp)
+    etiqueta <- paste0("\"", encodeString(caso[[1]] %||% "sin .cpg"), "\", texto en ", caso[[2]])
+    leida <- marcogeo_leer(escribir(caso[[1]], caso[[2]]))
     expect_identical(leida$NOM_MUN, c("Armer\u00eda", "Ca\u00f1adas de Obreg\u00f3n"), info = etiqueta)
   }
   # La extension tambien viene en mayusculas
-  expect_identical(marcogeo_codificacion(escribir("ISO 88591", "ISO-8859-1", "CPG")), latin1)
-  # Otras codificaciones no se confunden con esa
-  for (otra in c("ISO 88592", "ISO 885915", "ISO-8859-15", "ANSI 1252")) {
-    expect_null(marcogeo_codificacion(escribir(otra, "ISO-8859-1")), info = otra)
-  }
+  leida <- marcogeo_leer(escribir("ISO 88591", "ISO-8859-1", "CPG"))
+  expect_identical(leida$NOM_MUN, c("Armer\u00eda", "Ca\u00f1adas de Obreg\u00f3n"))
 })
 
 test_that("marcogeo_leer() convierte en NA las marcas de \"no aplica\" y conserva \"N/D\", \"No Disponible\" y \"Ninguno\"", {

@@ -29,10 +29,11 @@ leer_tabla <- function(archivo, faltantes = NULL, convertir = FALSE, texto = NUL
   datos
 }
 
-# Lee un DBF y deja su texto en UTF-8. Los DBF guardan el texto en la pagina de
-# codigos del programa que los creo; si el texto no es UTF-8 valido se convierte
-# desde la pagina que declara el encabezado del archivo o, si no declara
-# ninguna, desde la de Windows para Europa occidental (CP1252).
+# Lee un DBF y deja su texto en UTF-8 (texto_ordenar()). La pagina de codigos que
+# declara el encabezado del archivo solo desempata: algunos DBF del INEGI
+# declaran una y estan en otra. Con `mezclado`, para los temas de agua y de
+# residuos de cngmd() de 2011, el texto se repara palabra por palabra
+# (reparar_acentos()), porque paso por varias conversiones distintas.
 #
 # Omite los registros que el archivo marca como borrados: foreign::read.dbf()
 # no revisa esa marca y los devuelve como si fueran vigentes.
@@ -45,9 +46,9 @@ leer_tabla <- function(archivo, faltantes = NULL, convertir = FALSE, texto = NUL
 # string") y, en una que no lo es, cambia la letra por un punto: el resultado
 # dependeria del equipo. Se le da a leer una copia temporal con esos nombres en
 # ASCII (dbf_copia_ascii()) y despues se ponen los del archivo.
-leer_dbf <- function(archivo) {
-  origen <- dbf_codificacion(archivo)
-  ajenos <- dbf_nombres_no_ascii(archivo, origen)
+leer_dbf <- function(archivo, mezclado = FALSE) {
+  declarada <- dbf_codificacion(archivo)
+  ajenos <- dbf_nombres_no_ascii(archivo)
   legible <- archivo
   if (nrow(ajenos) > 0) {
     legible <- dbf_copia_ascii(archivo, ajenos$campo)
@@ -72,41 +73,8 @@ leer_dbf <- function(archivo) {
     datos <- datos[!marcas[seq_len(nrow(datos))], , drop = FALSE]
     rownames(datos) <- NULL
   }
-  for (columna in names(datos)) {
-    valores <- datos[[columna]]
-    if (is.character(valores)) {
-      datos[[columna]] <- dbf_a_utf8(valores, origen)
-    }
-  }
+  datos <- if (mezclado) reparar_acentos_dbf(datos, declarada) else texto_ordenar(datos, declarada = declarada)
   nulos_a_na(datos)
-}
-
-# Texto de un DBF en UTF-8. `origen` es la pagina de codigos que declara el
-# archivo, o NA si no declara ninguna (dbf_codificacion()).
-dbf_a_utf8 <- function(valores, origen) {
-  if (all(validUTF8(valores))) {
-    # El texto ya es UTF-8 (por ejemplo, la tabla de tarifas de la Red
-    # Nacional de Caminos): solo se marca como tal
-    return(marcar_utf8(valores))
-  }
-  convertidos <- iconv(valores, from = if (is.na(origen)) "CP1252" else origen, to = "UTF-8")
-  fallidos <- is.na(convertidos) & !is.na(valores)
-  if (any(fallidos)) {
-    convertidos[fallidos] <- iconv(valores[fallidos], from = "latin1", to = "UTF-8", sub = "?")
-  }
-  convertidos
-}
-
-# Marca como UTF-8 el texto que lo es y no lleva marca, para que no se tome por
-# texto en la codificacion del equipo donde esta no es UTF-8 (Windows con una
-# version de R anterior a la 4.2). No cambia los bytes. El texto que solo tiene
-# caracteres ASCII no lleva marca.
-marcar_utf8 <- function(valores) {
-  sin_marca <- !is.na(valores) & Encoding(valores) == "unknown" & validUTF8(valores)
-  if (any(sin_marca)) {
-    Encoding(valores[sin_marca]) <- "UTF-8"
-  }
-  valores
 }
 
 # Registros de un DBF marcados como borrados: un valor logico por registro. El
@@ -184,15 +152,15 @@ dbf_nombres <- function(archivo) {
   })
 }
 
-# Campos de un DBF cuyo nombre no es ASCII: su posicion y su nombre en UTF-8.
-# Hasta hoy solo los tiene la tabla de hogares de la ENUT 2002 (TAMAÑO_LOC y
-# TAMAÑO).
-dbf_nombres_no_ascii <- function(archivo, origen) {
+# Campos de un DBF cuyo nombre no es ASCII: su posicion y su nombre como esta en
+# el archivo, sin convertir (de eso se encarga texto_ordenar()). Hasta hoy solo
+# los tiene la tabla de hogares de la ENUT 2002 (TAMAÑO_LOC y TAMAÑO).
+dbf_nombres_no_ascii <- function(archivo) {
   nombres <- dbf_nombres(archivo)
   campo <- which(vapply(nombres, function(nombre) any(nombre > as.raw(0x7f)), logical(1)))
   data.frame(
     campo = campo,
-    nombre = dbf_a_utf8(vapply(nombres[campo], rawToChar, character(1)), origen),
+    nombre = vapply(nombres[campo], rawToChar, character(1)),
     stringsAsFactors = FALSE
   )
 }
@@ -307,9 +275,9 @@ dbf_codificacion <- function(archivo) {
 }
 
 # Lee un CSV con todas sus columnas como texto. El INEGI publica sus CSV en
-# UTF-8 (a veces con BOM) y algunos en Latin-1. El archivo se lee completo como
-# UTF-8 y despues se convierten desde Latin-1 los valores que no son UTF-8
-# valido, para no depender de que la primera parte del archivo tenga acentos.
+# UTF-8 (a veces con BOM) y algunos en otra codificacion, o en dos a la vez. Se
+# lee como si estuviera en UTF-8, que no cambia ningun byte, y texto_ordenar()
+# decide despues con el contenido.
 #
 # Algunos CSV de pocas filas no terminan con un salto de linea (por ejemplo, las
 # tablas de una sola fila del censo de derechos humanos federal de 2017 a
@@ -324,7 +292,7 @@ leer_csv <- function(archivo) {
       encoding = "UTF-8",
       check.names = FALSE,
       na.strings = "",
-      strip.white = TRUE,
+      strip.white = !espacio_duro_es_espacio(),
       stringsAsFactors = FALSE
     ),
     warning = function(aviso) {
@@ -333,19 +301,17 @@ leer_csv <- function(archivo) {
       }
     }
   )
-  nombres <- names(datos)
-  invalidos <- !validUTF8(nombres)
-  nombres[invalidos] <- iconv(nombres[invalidos], from = "latin1", to = "UTF-8")
-  names(datos) <- sub("^\ufeff", "", nombres)
-  for (columna in seq_along(datos)) {
-    valores <- datos[[columna]]
-    malos <- !is.na(valores) & !validUTF8(valores)
-    if (any(malos)) {
-      valores[malos] <- iconv(valores[malos], from = "latin1", to = "UTF-8")
-      datos[[columna]] <- valores
-    }
-  }
-  nulos_a_na(datos)
+  # La marca de UTF-8 (BOM) queda pegada al nombre de la primera columna y la
+  # quita texto_ordenar(), con los demas signos que no se ven
+  nulos_a_na(texto_ordenar(datos))
+}
+
+# En una sesion en Latin-1 (Windows con R 4.1), read.csv() recorta tambien el
+# byte 0xA0 al principio de una celda, porque ahi es el espacio duro. En un
+# archivo en la pagina de DOS ese byte es la a con acento, y se perderia. En esas
+# sesiones los espacios los recorta texto_ordenar(), despues de leer.
+espacio_duro_es_espacio <- function() {
+  isTRUE(l10n_info()[["Latin-1"]])
 }
 
 # Lee un archivo XLSX del INEGI con el paquete readxl (opcional). Los XLSX
@@ -391,7 +357,7 @@ leer_xlsx <- function(archivo) {
       "https://github.com/crenteriam/importinegi/issues"
     )
   }
-  nulos_a_na(combinar_tablas(tablas))
+  nulos_a_na(texto_ordenar(combinar_tablas(tablas)))
 }
 
 # Convierte en NA el texto "NULL", escrito con mayusculas o con minusculas

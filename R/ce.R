@@ -529,7 +529,7 @@ ce_leer <- function(archivo, cifras = FALSE) {
       )
     }
   )
-  nulos_a_na(datos)
+  nulos_a_na(texto_ordenar(datos))
 }
 
 # Niveles -----------------------------------------------------------------------------

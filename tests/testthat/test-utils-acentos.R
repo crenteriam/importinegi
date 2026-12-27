@@ -69,7 +69,7 @@ test_that("una minuscula con acento entre mayusculas solo se repara si su column
   )
 })
 
-test_that("reparar_pagina850() repara tablas completas, tambien la e con acento", {
+test_that("texto_ordenar() repara tablas completas, tambien la e con acento", {
   danada <- data.frame(
     clave = 1:4,
     entidad = c("Michoac\u00dfn de Ocampo", "M\u00daxico", "Quer\u00dataro", "Aguascalientes"),
@@ -84,16 +84,16 @@ test_that("reparar_pagina850() repara tablas completas, tambien la e con acento"
     otra = c("Nuevo Le\u00f3n", "San Luis Potos\u00ed", "NI\u00d1EZ", "ni\u00f1ez"),
     stringsAsFactors = FALSE
   )
-  expect_identical(reparar_pagina850(danada), sana)
+  expect_identical(texto_ordenar(danada), sana)
   # reparar_acentos(), que decide palabra por palabra, no puede con la e
   expect_identical(reparar_acentos("M\u00daxico"), "M\u00daxico")
   # Una tabla sin ese dano no cambia, aunque tenga una U con acento
-  expect_identical(reparar_pagina850(sana), sana)
-  expect_identical(reparar_pagina850(data.frame(x = "SALUD P\u00daBLICA"))$x, "SALUD P\u00daBLICA")
-  expect_identical(reparar_pagina850(data.frame(x = 1:2)), data.frame(x = 1:2))
+  expect_identical(texto_ordenar(sana), sana)
+  expect_identical(texto_ordenar(data.frame(x = "SALUD P\u00daBLICA"))$x, "SALUD P\u00daBLICA")
+  expect_identical(texto_ordenar(data.frame(x = 1:2)), data.frame(x = 1:2))
   # En una tabla con dano, un texto bien escrito tampoco cambia
   mezclada <- data.frame(x = c("Yucat\u00dfn", "Yucat\u00e1n", "DISE\u00d1O"), stringsAsFactors = FALSE)
-  expect_identical(reparar_pagina850(mezclada)$x, c("Yucat\u00e1n", "Yucat\u00e1n", "DISE\u00d1O"))
+  expect_identical(texto_ordenar(mezclada)$x, c("Yucat\u00e1n", "Yucat\u00e1n", "DISE\u00d1O"))
 })
 
 test_that("las tablas de conversion son las de los tres codigos de pagina", {
