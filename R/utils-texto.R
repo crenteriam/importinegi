@@ -330,7 +330,8 @@ texto_cambiar_palabras <- function(x, antes, despues) {
 #     combinacion rara (en 2007, "Santa Rosaliíta").
 #   - Una sola: se corrige esa palabra.
 #   - Ninguna: se corrige la palabra mal escrita que, corregida, ya esta bien
-#     escrita en otro lugar de la tabla.
+#     escrita en otro lugar de la tabla, y la que tiene entre dos letras una de
+#     ninguna lengua de Mexico (una sola "Michoacßn").
 #   - Dos veces la misma: se corrige la palabra con un signo imposible que asi, y
 #     solo asi, queda bien escrita.
 #
@@ -381,8 +382,10 @@ texto_deshacer_pagina <- function(x) {
     cambio[usar] <- propuesta$nuevas[usar]
   }
   conocidas <- texto_minusculas(buenas)
+  ajena_dentro <- grepl(paste0("[A-Za-z][", texto_extranjeras, "][A-Za-z]"), malas, perl = TRUE)
   for (propuesta in propuestas[orden]) {
-    usar <- is.na(cambio) & propuesta$estado == 0 & texto_minusculas(propuesta$nuevas) %in% conocidas
+    conocida <- propuesta$estado == 0 & texto_minusculas(propuesta$nuevas) %in% conocidas
+    usar <- is.na(cambio) & (conocida | (ajena_dentro & propuesta$estado <= 1))
     cambio[usar] <- propuesta$nuevas[usar]
   }
   # Un signo que solo se explica si la palabra paso dos veces por la conversion
@@ -427,8 +430,9 @@ texto_poner_iniciales <- function(x) {
 # lugar, como expresion regular, y `letras`, las que pudo ser. La letra ya no esta en
 # el archivo: se toma de las demas palabras de la tabla. "-ngeles" es "Ángeles" solo
 # si esta en ella y, si varias letras dan palabras que estan, la mas comun. Si ninguna
-# esta, o si empatan, la palabra no cambia.
-texto_completar_iniciales <- function(x, resto, letras) {
+# esta, o si empatan, la palabra no cambia. `otras` son palabras que se sabe, por otra
+# edicion, que estaban en el archivo.
+texto_completar_iniciales <- function(x, resto, letras, otras = character()) {
   palabras <- unlist(regmatches(x, gregexpr(texto_separadores, x, perl = TRUE)), use.names = FALSE)
   sueltas <- unique(palabras[grepl(paste0("^", resto, "[a-z\u00f1]{2}"), palabras, perl = TRUE)])
   if (length(sueltas) == 0) {
@@ -438,7 +442,7 @@ texto_completar_iniciales <- function(x, resto, letras) {
   posibles <- outer(finales, letras, function(final, letra) paste0(letra, final))
   buscadas <- texto_minusculas(as.vector(posibles))
   distintas <- unique(buscadas)
-  veces <- tabulate(match(texto_minusculas(palabras), distintas), length(distintas))
+  veces <- tabulate(match(texto_minusculas(c(palabras, otras)), distintas), length(distintas))
   veces <- matrix(veces[match(buscadas, distintas)], nrow = length(sueltas))
   mejor <- max.col(veces, ties.method = "first")
   maximo <- veces[cbind(seq_along(sueltas), mejor)]
@@ -586,18 +590,22 @@ texto_signo_sustituto <- function(programa, base, year) {
   )
 }
 
-# Pone la primera letra que perdieron cerca de 60 localidades de la Red Nacional de
-# Caminos en 2018 y otras tantas en 2019. En su lugar quedaron un caracter cualquiera
-# y un signo de interrogacion ("Santa 8?rsula", "Los 1?banos"). Son las mayusculas
-# cuyo segundo byte en UTF-8 es un signo en la pagina de Windows: la E, la O y la U
-# con acento y la enie. Antes de una vocal solo puede ser la enie. Antes de una
-# consonante la dice el resto de la capa (ver texto_completar_iniciales()).
+# Pone la primera letra que perdieron unas 70 localidades de la Red Nacional de
+# Caminos en 2018 y casi las mismas en 2019. En su lugar quedaron un caracter
+# cualquiera y un signo de interrogacion ("Santa 8?rsula", "Los 1?banos"). Son las
+# mayusculas cuyo segundo byte en UTF-8 es un signo en la pagina de Windows: la E, la
+# O y la U con acento y la enie. Antes de una vocal solo puede ser la enie. Antes de
+# una consonante la dice el resto de la capa (ver texto_completar_iniciales()), salvo
+# en tres palabras que no estan completas en ningun otro renglon: son las que el INEGI
+# escribe en 2017 y en 2020 para esas mismas localidades.
 texto_poner_perdidas <- function(x) {
   resto <- "[0-9A-Za-z][?]"
   inicio <- paste0("(?<![0-9A-Za-z?", texto_letras, "])")
   vocal <- "(?=[aeiou\u00e1\u00e9\u00ed\u00f3\u00fa][a-z\u00f1])"
   x <- gsub(paste0(inicio, resto, vocal), "\u00d1", x, perl = TRUE)
-  texto_completar_iniciales(x, resto, c("\u00c9", "\u00d3", "\u00da"))
+  texto_completar_iniciales(
+    x, resto, c("\u00c9", "\u00d3", "\u00da"), otras = c("\u00d3rnelas", "\u00c9xodo", "\u00daltimos")
+  )
 }
 
 # Pone la letra donde el INEGI dejo un signo, en los textos de una tabla o de una

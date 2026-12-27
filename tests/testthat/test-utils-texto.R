@@ -117,6 +117,10 @@ test_that("se corrigen los textos que el INEGI publica danados", {
   expect_identical(texto_ordenar(crudo(c(sanas, "Comisi\u00f3n", antes))), c(sanas, "Comisi\u00f3n", despues))
   # Una localidad de 2010 que paso dos veces por la pagina de DOS
   expect_identical(texto_ordenar(crudo("Colonia Ampliaci\u00bdn 10 de Abril")), "Colonia Ampliaci\u00f3n 10 de Abril")
+  # Una sola palabra danada, sin nada mas en la tabla que diga que conversion fue
+  # (cngmd(), 2019)
+  expect_identical(texto_ordenar(crudo(c("COLONIA JULI\u00dfN ADAME", "Le\u00f3n"))), c("COLONIA JULI\u00e1N ADAME", "Le\u00f3n"))
+  expect_identical(texto_ordenar(crudo(c("Michoac\u00dfn", "Colima"))), c("Michoac\u00e1n", "Colima"))
 })
 
 test_that("un acento al reves no impide corregir una tabla completa", {
@@ -202,6 +206,8 @@ test_that("no cambian las letras ni los signos que estan bien escritos", {
   }
   # Un signo que podria ser otra letra, pero no de una palabra en espanol
   expect_identical(texto_ordenar(crudo("TSIJIX\u00a4N")), "TSIJIX\u00a4N")
+  # Era "M2", con el dos en alto: nada en el texto dice que no es una letra
+  expect_identical(texto_ordenar(crudo("BANQUETA POR M\u00dd AL INTERIOR")), "BANQUETA POR M\u00dd AL INTERIOR")
 })
 
 # Signos que no se ven -------------------------------------------------------------------
@@ -302,8 +308,13 @@ test_that("se completa la primera letra que perdieron algunas localidades de la 
     expect_identical(poner(c(sanas, perdidas), "rnc", "localidad", year), c(sanas, completas))
   }
   # Si la palabra no esta completa en otro renglon, no se sabe que letra es
-  dudosas <- c("Rancho del E?vora", "V\u00edctor u?rnelas", "Santa 8?rsula")
+  dudosas <- c("Rancho del E?vora", "Santa 8?rsula")
   expect_identical(poner(c("Los \u00c9banos", dudosas), "rnc", "localidad", 2018), c("Los \u00c9banos", dudosas))
+  # Salvo tres, que el INEGI escribe completas en otras ediciones
+  expect_identical(
+    poner(c("Ornelas", "Rancho de V\u00edctor u?rnelas (La Tanga)", "San Mateo s?xodo", "Los 1?ltimos"), "rnc", "localidad", 2019),
+    c("Ornelas", "Rancho de V\u00edctor \u00d3rnelas (La Tanga)", "San Mateo \u00c9xodo", "Los \u00daltimos")
+  )
   # Lo que no es una primera letra perdida, las demas capas y las demas ediciones
   iguales <- c(sanas, "Bomba #8", "Km 8? ", "Mar?a", "Jos\u00e9?ua", "\u00bfQu\u00e9?")
   expect_identical(poner(iguales, "rnc", "localidad", 2018), iguales)

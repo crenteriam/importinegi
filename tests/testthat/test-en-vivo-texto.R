@@ -66,7 +66,7 @@ test_that("EN VIVO: la primera letra que perdieron algunas localidades de la RNC
   for (year in 2018:2019) {
     etiqueta <- paste("localidades de la RNC de", year)
     ahora <- nombres(year)
-    revisar_texto(etiqueta, data.frame(NOMBRE = ahora, stringsAsFactors = FALSE), sin_arreglo = 61)
+    revisar_texto(etiqueta, data.frame(NOMBRE = ahora, stringsAsFactors = FALSE))
     # La misma capa, sin completar las palabras
     antes <- local({
       local_mocked_bindings(texto_poner_perdidas = identity)
@@ -75,12 +75,13 @@ test_that("EN VIVO: la primera letra que perdieron algunas localidades de la RNC
     expect_identical(names(antes), names(ahora))
     cambian <- names(ahora)[!is.na(ahora) & ahora != antes]
     expect_gt(length(cambian), 30)
-    en_vecinas <- function(clave) unique(unlist(lapply(vecinas, function(vecina) if (clave %in% names(vecina)) vecina[[clave]])))
     comparadas <- 0
     distintas <- character()
     for (clave in cambian) {
       nuevas <- setdiff(palabras(ahora[[clave]]), palabras(antes[[clave]]))
-      otras <- unlist(lapply(en_vecinas(clave), palabras))
+      # El nombre de la misma localidad en las otras dos ediciones
+      suyos <- unique(unlist(lapply(vecinas, function(vecina) if (clave %in% names(vecina)) vecina[[clave]])))
+      otras <- unlist(lapply(suyos, palabras))
       for (palabra in nuevas) {
         # La misma palabra en la otra edicion, con la letra que sea
         misma <- unique(otras[substring(otras, 2) == substring(palabra, 2)])
@@ -89,12 +90,11 @@ test_that("EN VIVO: la primera letra que perdieron algunas localidades de la RNC
           distintas <- c(distintas, paste0(ahora[[clave]], " <> ", paste(misma, collapse = ", ")))
         }
       }
-      cat("[en vivo] ", etiqueta, ": ", antes[[clave]], " -> ", ahora[[clave]], "\n", sep = "")
+      cat("[en vivo] ", etiqueta, ": ", antes[[clave]], " -> ", ahora[[clave]],
+          if (!ahora[[clave]] %in% suyos) paste0(" (en 2017 y 2020: ", if (is.null(suyos)) "no esta" else paste(suyos, collapse = " | "), ")"),
+          "\n", sep = "")
     }
     cat("[en vivo] ", etiqueta, ": ", length(cambian), " nombres completados; ", comparadas, " palabras comparadas con 2017 y 2020\n", sep = "")
-    for (clave in names(ahora)[grepl("[0-9A-Za-z][?][a-z]", ahora)]) {
-      cat("[en vivo] ", etiqueta, ": queda ", ahora[[clave]], " (", paste(en_vecinas(clave), collapse = " | "), ")\n", sep = "")
-    }
     expect_identical(distintas, character(), info = etiqueta)
     expect_gt(comparadas, 30)
   }
