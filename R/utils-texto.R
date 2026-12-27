@@ -14,13 +14,15 @@
 #      equivocada y se volvio a guardar se puede recuperar si se sabe que
 #      conversion lo dano. Una conversion se deshace solo con evidencia: en la
 #      palabra, si trae signos que no pueden ir dentro de una palabra; en la
-#      tabla completa, si las letras danadas tambien existen en espanol.
+#      tabla completa, si las letras danadas tambien existen en espanol. Si en el
+#      camino se perdio la mitad de una letra, la dicen las que la rodean
+#      (texto_deshacer_perdidas()).
 #   3. Ordenar lo que no se ve (texto_invisibles()): el espacio duro, que se ve
 #      igual que un espacio y R no toma por igual, los espacios de los extremos
 #      y los restos de una conversion.
 #   4. Poner la letra donde el INEGI dejo un signo ("CA#ADA"), solo en las bases
-#      que se indican (texto_poner_letras()). Lo hace el motor de cada funcion,
-#      que es el que sabe que base leyo.
+#      que se indican (texto_poner_letras() y texto_completar_signos()). Lo hace el
+#      motor de cada funcion, que es el que sabe que base leyo.
 #
 # Un texto escrito con letras que no son del espanol ("Tsijixen" con dieresis,
 # "DIRECCION" con el acento al reves) no es un dano de codificacion y no cambia.
@@ -121,6 +123,13 @@ texto_decodificar <- function(x, declarada = NA_character_) {
     utf8[cortados[sirven]] <- TRUE
   }
   Encoding(salida[utf8]) <- "UTF-8"
+  # Una letra que se perdio al codificar dos veces el texto queda en UTF-8 como una y con
+  # dieresis: son sus dos caracteres juntos (ver texto_deshacer_perdidas()). Junto a una
+  # mayuscula se separan; antes de un signo, el que se perdio era una A con tilde
+  mayuscula <- paste0("[A-Z", substr(texto_letras, 8, 14), "]")
+  juntas <- which(utf8)[grepl("\u00ff", salida[utf8], fixed = TRUE)]
+  salida[juntas] <- gsub("\u00ff(?=[\u0080-\u00bf])", "\u00c3", salida[juntas], perl = TRUE)
+  salida[juntas] <- gsub(paste0("(?<=", mayuscula, ")\u00ff|\u00ff(?=", mayuscula, ")"), "\u00c3\u00bf", salida[juntas], perl = TRUE)
   if (all(utf8)) {
     return(salida)
   }
@@ -223,6 +232,31 @@ texto_deshacer_restos <- function(x) {
   })
 }
 
+# Unos textos se codificaron dos veces y ademas pasaron por la pagina de DOS: cada letra
+# quedo como dos o tres signos. Son pocos y, en las tablas del DENUE de 2010 a 2012
+# leidas completas, cada grupo es siempre lo mismo:
+#
+#   Ç y una comilla o "?"   La enie, antes de una vocal: "NIÇ`OS", "BAÇ?OS"
+#   +æ y +Æ                 La enie: "MONTA+æA", "PE+ÆA"
+#   ¶ÿ                      Un espacio duro: "SIMILARES¶ÿ SA"
+#   â¿¦ y ƒ¨Ý               La O con acento: "INVERSIâ¿¦N"
+#   â¿¤ y ƒ¨Ï               Un apostrofo: "CARLâ¿¤S"
+#   â¿` y ƒ¨`               El signo de grados: "1â¿` DE MAYO"
+#   â¿¿ y ƒ¨¨               Cualquier letra: "JAGâ¿¿EY" queda con un solo signo, y
+#                           texto_completar_signos() lo cambia por la letra
+texto_deshacer_fijos <- function(x) {
+  grupos <- c(
+    "\u00c7[`'?](?=[AEIOUaeiou])", "[+][\u00c6\u00e6](?=[A-Z])", "\u00b6\u00ff", "\u00e2\u00bf\u00a6|\u0192\u00a8\u00dd",
+    "\u00e2\u00bf\u00a4|\u0192\u00a8\u00cf", "\u00e2\u00bf`|\u0192\u00a8`", "\u00e2\u00bf\u00bf|\u0192\u00a8\u00a8"
+  )
+  nuevos <- c("\u00d1", "\u00d1", " ", "\u00d3", "'", "\u00b0", "\u00bf")
+  con <- grep("[+\u00b6\u00c7\u00e2\u0192]", x, perl = TRUE)
+  for (i in seq_along(grupos)) {
+    x[con] <- gsub(grupos[i], nuevos[i], x[con], perl = TRUE)
+  }
+  x
+}
+
 # Doble codificacion: un texto en UTF-8 que se leyo en una pagina de Windows y
 # se volvio a guardar. Cada letra quedo como dos o tres caracteres, y el primero
 # es casi siempre una A con tilde o con circunflejo; en algunos archivos, ese
@@ -235,8 +269,10 @@ texto_deshacer_doble <- function(x) {
   win <- texto_pagina("CP1252")
   segundo <- intToUtf8(unique(c(win[129:192], 128:191)))
   altos <- intToUtf8(unique(c(win[129:160], 128:159)))
+  # Una A con tilde y una interrogacion que abre no son la letra que dan (una y con
+  # dieresis), sino una que se perdio: son de texto_deshacer_perdidas()
   patron <- paste0(
-    "[\u00c2\u00c3\u00c5\u00c6\u00cb][", segundo, "]",
+    "(?!\u00c3\u00bf)[\u00c2\u00c3\u00c5\u00c6\u00cb][", segundo, "]",
     "|\u00e2[\u20ac\u201a\u201e\u0082\u0080\u0084][", segundo, "]",
     "|[\u00c1\u00cd]([\u0080-\u009f\u00ad\u00b1\u00bc\u00a9\u00b3]|[\u00a1\u00ba", altos, "](?=[A-Za-z]))",
     "|\u00e3[", altos, "]"
@@ -258,6 +294,9 @@ texto_deshacer_doble <- function(x) {
     if (utf8ToInt(nuevo) %in% (if (cambiado) letras else win)) nuevo else trozo
   }
   x <- texto_cambiar_trozos(x, paste0("\u00e3[", altos, "](?=[a-z])"), function(trozo) texto_minusculas(convertir(trozo)))
+  # Un texto que paso dos veces por la conversion y perdio la mitad del primer caracter:
+  # con el que sigue se sabe que era una A con tilde
+  x <- gsub("\u00c3\u00bf(?:\u00c2(?=[\u0080-\u00bf\ufffd?])|(?=[\u0080-\u009f]))", "\u00c3", x, perl = TRUE)
   for (vuelta in 1:3) {
     antes <- x
     x <- texto_cambiar_trozos(x, patron, convertir)
@@ -266,6 +305,106 @@ texto_deshacer_doble <- function(x) {
     }
   }
   x
+}
+
+# Letras que perdieron la mitad en una doble codificacion. Una mayuscula con acento, una
+# enie o una u con dieresis quedaron como dos caracteres, y el segundo no existe en la
+# pagina en que se volvio a guardar el texto. En su lugar hay un signo, el mismo para
+# varias letras, que va despues de una A con tilde:
+#
+#   U+FFFD    El caracter de sustitucion: la A o la I, porque su segundo caracter no
+#             esta definido en Windows. Les paso a todas las de trece SHP del DENUE, de
+#             marzo de 2017 y de 2018 ("MARIA" y "JUAREZ", con su acento).
+#   ?         Tambien la A o la I, en el DENUE de 2019 a 2021, 2023 y 2024. Entre dos
+#             vocales es la enie ("BAÑOS"), salvo despues de QU o de GU ("MURGUIA") y en
+#             "ISAIAS".
+#   ¿         La E, la O, la U, la enie o la u con dieresis: el suyo es un signo de
+#             Windows que no existe en Latin-1. En el DENUE de 2023 y 2024 ("SECCION").
+#
+# Con las minusculas no pasa, porque su segundo caracter existe en las dos paginas: un
+# signo despues de una minuscula es otra cosa y no cambia. Tampoco los de interrogacion
+# que estan solos o junto a un numero (en 2010), ni el de cerrar, si en la tabla falta la
+# O de "SECCION": ahi puede ser cualquier letra.
+#
+# La letra la dicen las que la rodean (texto_letra_perdida()). Unos cuantos nombres solo
+# se distinguen en ella ("Moran" y "Morin"), y la dice la palabra de antes: es "GOMEZ
+# MORIN", "MANUEL DUBLAN" y "JOSE MARIA PARAS", y en cualquier otro lugar, "MORAN",
+# "DUBLIN" y "PARIS". "MANI", un municipio, va solo en su celda; si no, es "MANA". Y en
+# "MUÑOZ" es la enie: el INEGI la escribio a veces como una eth, que tambien se pierde.
+texto_deshacer_perdidas <- function(x) {
+  perdida <- "\u00c3[\ufffd?\u00bf]"
+  if (!any(grepl(perdida, x, perl = TRUE))) {
+    return(x)
+  }
+  otras <- any(grepl("[CS]I\u00c3[?]N", x, perl = TRUE))
+  vocal <- "[AEIOU\u00c1\u00c9\u00cd\u00d3\u00da]"
+  x <- gsub(paste0("(?<=", vocal, ")(?<![QG]U|ISA)\u00c3[?](?=", vocal, "|\u00c3\u00bf)"), "\u00d1", x, perl = TRUE)
+  nombres <- list(
+    c("G(?:[O\u00d3]|\u00c3\u00bf)M[E\u00c9][ZS] MOR", "N", "\u00cd"), c("MANUEL DUBL", "N", "\u00c1"),
+    c("MAR(?:[I\u00cd]|\u00c3[\ufffd?])A PAR", "S", "\u00c1"), c("^MAN", "$", "\u00cd"), c("MU", "OZ", "\u00d1")
+  )
+  for (nombre in nombres) {
+    x <- gsub(paste0("(", nombre[1], ")\u00c3[\ufffd?](?=", nombre[2], ")"), paste0("\\1", nombre[3]), x, perl = TRUE)
+  }
+  parte <- paste0("(?:[0-9A-Za-z", texto_letras, "]|", perdida, ")*")
+  texto_cambiar_trozos(x, paste0(parte, perdida, parte), function(palabra) {
+    partes <- regmatches(palabra, gregexpr(paste0(perdida, "|."), palabra, perl = TRUE))[[1]]
+    huecos <- which(nchar(partes) == 2L)
+    # Un numero termina la palabra
+    limites <- c(0L, which(grepl("[0-9]", partes)), length(partes) + 1L)
+    vistas <- texto_sin_acento(partes)
+    vistas[huecos] <- "?"
+    suelta <- length(limites) > 2L || !any(grepl("[A-Z]", vistas))
+    for (hueco in huecos) {
+      signo <- substring(partes[hueco], 2)
+      minuscula <- hueco > 1 && grepl(paste0("[a-z", substr(texto_letras, 1, 7), "]"), partes[hueco - 1])
+      if (!minuscula && (signo == "\ufffd" || !suelta) && !(signo == "?" && otras)) {
+        desde <- max(limites[limites < hueco])
+        letras <- vistas[(desde + 1L):(min(limites[limites > hueco]) - 1L)]
+        partes[hueco] <- texto_letra_perdida(letras, hueco - desde, if (signo == "\u00bf") "latin1" else "windows")
+      }
+    }
+    paste(partes, collapse = "")
+  })
+}
+
+# La letra que falta en el lugar `hueco` de una palabra. `letras` son las de la palabra,
+# en mayusculas y sin acento, con "?" en las que faltan, y `clase`, las que se pudieron
+# perder (las listas de texto_reglas, en R/utils-letras.R). Se leen las letras desde el
+# hueco hacia afuera, y vale la regla mas larga que se cumple: la hicieron las palabras
+# de todo el directorio de establecimientos del INEGI, completas.
+texto_letra_perdida <- function(letras, hueco, clase) {
+  reglas <- texto_reglas_de(clase)
+  despues <- c(letras[-seq_len(hueco)], "$")
+  antes <- c(rev(letras[seq_len(hueco - 1L)]), "^")
+  largo <- max(length(antes), length(despues))
+  alrededor <- as.vector(rbind(despues[seq_len(largo)], antes[seq_len(largo)]))
+  alrededor[is.na(alrededor)] <- "_"
+  hay <- match(vapply(seq_along(alrededor), function(n) paste(alrededor[seq_len(n)], collapse = ""), character(1)), names(reglas))
+  hay <- hay[!is.na(hay)]
+  if (length(hay) > 0) reglas[[hay[length(hay)]]] else reglas[[1]]
+}
+
+# Reglas de una clase, como vector: su nombre es lo que rodea al hueco y su valor, la
+# letra. La primera, sin nombre, es la que vale si no se cumple ninguna otra.
+texto_reglas_de <- local({
+  listas <- list()
+  function(clase) {
+    if (is.null(listas[[clase]])) {
+      propias <- texto_reglas[[clase]]
+      grupos <- strsplit(propias$grupos, " ", fixed = TRUE)
+      listas[[clase]] <<- c(propias$ultima, stats::setNames(rep(propias$letras, lengths(grupos)), unlist(grupos)))
+    }
+    listas[[clase]]
+  }
+})
+
+# Letras en mayusculas y sin acento, menos la enie
+texto_sin_acento <- function(x) {
+  chartr(
+    "abcdefghijklmnopqrstuvwxyz\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc\u00f1\u00c1\u00c9\u00cd\u00d3\u00da\u00dc",
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZAEIOUU\u00d1AEIOUU", x
+  )
 }
 
 # Cambia cada caracter de una pagina por el que tiene el mismo byte en otra.
@@ -547,9 +686,14 @@ texto_invisibles <- function(x) {
 
 # Restos de una conversion entre dos letras de una palabra que ya tiene su letra
 # con acento. Los que en Windows son un apostrofo, una raya o unos puntos
-# suspensivos no son restos: los pone texto_deshacer_control().
+# suspensivos no son restos: los pone texto_deshacer_control(). Despues de una A o de una
+# I con acento, el resto puede haber quedado como un signo de interrogacion: "LAZARO", con
+# el signo despues de la primera A, en el DENUE de 2016 y 2017. Si el texto abre una
+# pregunta, ese signo la cierra.
 texto_quitar_restos <- function(x) {
   letra <- paste0("[A-Za-z", texto_letras, "]")
+  sin_pregunta <- !grepl("\u00bf", x, fixed = TRUE)
+  x[sin_pregunta] <- gsub(paste0("(?<=[\u00c1\u00cd\u00e1\u00ed])[?](?=", letra, ")"), "", x[sin_pregunta], perl = TRUE)
   resto <- "[\u0080-\u0084\u0086-\u0090\u0093-\u0095\u0098-\u009f]"
   con <- which(grepl(paste0(letra, resto, letra), x, perl = TRUE))
   if (length(con) == 0) {
@@ -566,6 +710,61 @@ texto_quitar_restos <- function(x) {
 
 # Paso 4 ------------------------------------------------------------------------------
 
+# Completa las palabras en mayusculas que tienen un signo de interrogacion, o una y con
+# dieresis, en lugar de una letra con acento, de una enie o de una u con dieresis ("R?O",
+# "SECCI¿N", "UNIÿN"). Que letra era ya no esta en el archivo: se toma de la misma palabra,
+# completa en otro renglon de la tabla. Si no esta, o si hay dos posibles ("COL?N"), la
+# palabra no cambia. A las de dos letras y un signo se les pide estar completas 20 veces:
+# "S?N" puede ser cualquier cosa.
+#
+# Lo mismo con una A con acento grave, si la que falta es la O ("MISIÀN", "CRISTÀBAL", en
+# el DENUE de 2012 a 2015): es la O con acento de la pagina de DOS, que se leyo en la de
+# Windows y paso a mayusculas. Donde falta la A es un error de captura ("JUÀREZ"), y no
+# cambia.
+texto_completar_signos <- function(datos) {
+  columnas <- names(datos)[vapply(datos, is.character, logical(1))]
+  distintos <- unique(unlist(lapply(columnas, function(columna) unique(datos[[columna]])), use.names = FALSE))
+  letra <- paste0("[A-Z", substr(texto_letras, 8, 14), "]")
+  signo <- "[?\u00bf\u00ff\u00c0]"
+  # Una palabra completa con un solo signo: una direccion de internet tiene otros
+  limite <- "[A-Za-z0-9?\u00bf\u00ff\u00c0_=&/]"
+  patron <- paste0("(?<!", limite, "|[.])", letra, "+", signo, letra, "+(?!", limite, "|[.][A-Za-z0-9])")
+  con <- distintos[grepl(patron, distintos, perl = TRUE)]
+  if (length(con) == 0) {
+    return(datos)
+  }
+  rotas <- unique(unlist(regmatches(con, gregexpr(patron, con, perl = TRUE))))
+  lugar <- regexpr(signo, rotas)
+  acentuadas <- strsplit(substr(texto_letras, 8, 14), "")[[1]]
+  posibles <- vapply(acentuadas, function(una) paste0(substr(rotas, 1, lugar - 1), una, substring(rotas, lugar + 1)), character(length(rotas)))
+  posibles <- matrix(posibles, nrow = length(rotas))
+  # Cuantas veces esta cada una en la tabla. Se buscan en grupos: una expresion regular
+  # tiene un tamano maximo
+  con_acento <- distintos[grepl("[^ -~]", distintos)]
+  buscadas <- unique(as.vector(posibles))
+  halladas <- lapply(split(buscadas, ceiling(seq_along(buscadas) / 500)), function(grupo) {
+    esta <- paste0("(?<!", letra, ")(?:", paste(grupo, collapse = "|"), ")(?!", letra, ")")
+    unlist(regmatches(con_acento, gregexpr(esta, con_acento, perl = TRUE)))
+  })
+  cuenta <- tabulate(match(unlist(halladas), buscadas), length(buscadas))
+  veces <- matrix(cuenta[match(posibles, buscadas)], nrow = length(rotas))
+  mejor <- max.col(veces, ties.method = "first")
+  maximo <- veces[cbind(seq_along(rotas), mejor)]
+  una <- maximo >= ifelse(nchar(rotas) == 3, 20, 1) & maximo >= 20 * (rowSums(veces) - maximo) &
+    (substr(rotas, lugar, lugar) != "\u00c0" | acentuadas[mejor] == "\u00d3")
+  if (!any(una)) {
+    return(datos)
+  }
+  completas <- stats::setNames(posibles[cbind(seq_along(rotas), mejor)][una], rotas[una])
+  nuevos <- texto_cambiar_trozos(con, patron, function(rota) if (rota %in% names(completas)) completas[[rota]] else rota)
+  for (columna in columnas) {
+    cual <- match(datos[[columna]], con)
+    cambian <- which(!is.na(cual))
+    datos[[columna]][cambian] <- nuevos[cual[cambian]]
+  }
+  datos
+}
+
 # Signo que el INEGI puso en lugar de una letra, como expresion regular, o NULL
 # si la base no tiene ese problema. Son las bases en las que se encontro al leer
 # los archivos completos (26 de diciembre de 2026):
@@ -580,6 +779,9 @@ texto_quitar_restos <- function(x) {
 #                            dieresis mayuscula de la pagina de DOS). Son cinco
 #                            servicios puntuales de 2017 a 2021; en 2022, el INEGI
 #                            ya los publica con su letra
+#
+# En el DENUE, el signo esta en lugar de cualquier letra con acento: ver
+# texto_completar_signos().
 #
 # No se busca en otras bases, porque el mismo patron puede estar bien escrito: en
 # los programas de gobierno, "documento?id" es parte de una direccion de internet.
@@ -662,7 +864,10 @@ texto_danado <- function(x) {
     "[A-Za-z0-9][?\u00bf][a-z]", "[A-Z][?\u00bf][A-Z]", "[AEIOUaeiou][#%&$=][AEIOUaeiou]",
     "\ufffd", "[\u00c2\u00c3\u00e3][^ A-Za-z]", "[\u0080-\u009f\u00a0\u00ad]",
     paste0("[A-Za-z][", texto_imposibles, "][A-Za-z]"),
-    paste0("[A-Za-z][", texto_extranjeras, "]|[", texto_extranjeras, "][a-z]"), "[A-Za-z]\u00b7([A-Za-z]| |$)"
+    paste0("[A-Za-z][", texto_extranjeras, "]|[", texto_extranjeras, "][a-z]"), "[A-Za-z]\u00b7([A-Za-z]| |$)",
+    # Una mayuscula que se perdio (texto_deshacer_perdidas()) y grupos de signos que
+    # siempre son lo mismo (texto_deshacer_fijos())
+    "[A-Z]\u00ff|\u00ff[A-Z]|\u00c7[`'?]|[+][\u00c6\u00e6]|\u00b6\u00ff|\u00e2\u00bf|\u0192\u00a8"
   )
   grepl(paste(patrones, collapse = "|"), x, perl = TRUE)
 }
@@ -713,8 +918,9 @@ texto_ordenar_vectores <- function(vectores, declarada) {
     x
   }, vectores, altos)
   distintos <- unique(unlist(crudos, use.names = FALSE))
-  limpios <- texto_decodificar(distintos, declarada)
-  limpios <- texto_deshacer_pagina(texto_deshacer_restos(texto_deshacer_doble(limpios)))
+  limpios <- texto_deshacer_doble(texto_decodificar(distintos, declarada))
+  limpios <- texto_deshacer_perdidas(texto_deshacer_fijos(limpios))
+  limpios <- texto_deshacer_pagina(texto_deshacer_restos(limpios))
   limpios <- texto_invisibles(texto_deshacer_control(texto_quitar_restos(limpios)))
   if (any(grepl("[^\\x01-\\x7f]", limpios, perl = TRUE))) {
     texto_avisar_sesion()
