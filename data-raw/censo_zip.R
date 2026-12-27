@@ -33,9 +33,14 @@ source(file.path("data-raw", "barrido_registro.R"))
 censo_direcciones <- function() {
   tablas <- ns("registro_paquete")()
   registro <- tablas$archivos
+  cem <- tablas$cem_archivos
+  version <- function(tabla) paste(tabla$year, tabla$resolucion)
   todas <- rbind(
     data.frame(origen = registro$proyecto, edicion = as.character(registro$edicion),
                formato = registro$formato, url = ns("registro_url")(registro), stringsAsFactors = FALSE),
+    data.frame(origen = "continuo de elevaciones", edicion = as.character(cem$year),
+               formato = tablas$cem_productos$formato[match(version(cem), version(tablas$cem_productos))],
+               url = ns("inegi_url")(cem$ruta), stringsAsFactors = FALSE),
     data.frame(origen = "marco geoestadistico", edicion = as.character(tablas$mg_productos$edicion),
                formato = "shp", url = ns("inegi_url")(tablas$mg_productos$ruta), stringsAsFactors = FALSE),
     data.frame(origen = "delimitacion de colonias", edicion = as.character(tablas$dcah_archivos$year),
@@ -333,20 +338,23 @@ resumir_censo <- function(censo) {
 # ningun zip suyo los pone en aprietos. Se avisa, sin fallar, si alguno empieza a
 # traer nombres que no son ASCII, "\" como separador o nombres que solo cambian en
 # las mayusculas; y, en cualquier zip, si una ruta interna llega a 256 bytes, el
-# limite a partir del cual fallan cuatro de los cinco motores. denue_tablas() y
-# denue_mapas() no dependen de los nombres: seis zip de 2010 traen acentos en una
-# pagina de codigos de DOS, y su capa se extrae con otro nombre.
+# limite a partir del cual fallan cuatro de los cinco motores. denue_tablas(),
+# denue_mapas() y sig_cem() no dependen de los nombres: seis zip del DENUE de 2010 y
+# siete del Continuo de Elevaciones Mexicano traen acentos en una pagina de codigos
+# de DOS, y su capa se extrae con otro nombre.
 
 # Formatos del registro que lee el paquete en cada proyecto (del Marco
 # Geoestadistico, de la Delimitacion de Colonias, de la Red Nacional de Caminos y
-# de Uso del Suelo y Vegetacion lee todos los productos). El INEGI anota la ENUT
+# de Uso del Suelo y Vegetacion lee todos los productos; del Continuo de Elevaciones
+# Mexicano, todos los que estan en el registro). El INEGI anota la ENUT
 # de 2019, que es un CSV, con el formato "zip".
 censo_formatos_leidos <- list(
   ccpv = c("csv", "dbf", "xlsx"), eic = c("csv", "dbf", "xlsx"),
   cngmd = c("csv", "dbf"), cndhe = c("csv", "dbf"), cndhf = c("csv", "dbf"),
   cntaippdpe = "csv", cntaippdpf = "csv",
   enigh_trad = c("csv", "dbf"), enigh_nc = c("csv", "dbf"), enigh_ns = c("csv", "dbf"),
-  enoe = "dbf", enut = c("csv", "dbf", "zip"), etoe = "dbf", ce = "csv", denue = c("csv", "shp"), endutih = "dbf"
+  enoe = "dbf", enut = c("csv", "dbf", "zip"), etoe = "dbf", ce = "csv", denue = c("csv", "shp"), endutih = "dbf",
+  "continuo de elevaciones" = c("tif", "bil")
 )
 censo_mapas <- c(
   "marco geoestadistico", "delimitacion de colonias", "red de caminos", "uso del suelo y vegetacion"

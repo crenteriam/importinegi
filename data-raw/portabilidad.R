@@ -153,6 +153,18 @@ huella <- function(x) {
   if (is.data.frame(x)) {
     return(huella_tabla(x))
   }
+  # Una capa de terra: sus valores, donde esta cada celda y sus coordenadas
+  if (inherits(x, "SpatRaster")) {
+    lugar <- sprintf("%.10f", c(as.vector(terra::ext(x)), terra::res(x)))
+    return(list(
+      forma = paste0("SpatRaster ", paste(dim(x), collapse = "x")),
+      datos = md5_lineas(c(
+        names(x), canonico(as.vector(terra::values(x))), lugar, as.character(terra::is.lonlat(x)),
+        normalizar(attr(x, "fuente"))
+      )),
+      marcas = "ascii", validos = TRUE
+    ))
+  }
   if (is.list(x)) {
     partes <- lapply(x, huella)
     return(list(
@@ -250,6 +262,7 @@ interno <- function(nombre) {
 servidor_local <- function(familia, entorno) {
   switch(familia,
     censo = censo_local(entorno),
+    cem = cem_local(entorno),
     dcah = dcah_local(entorno),
     mg = marcogeo_local(entorno),
     rnc = rnc_local(entorno),
@@ -316,13 +329,18 @@ tarea_entorno <- function() {
 
   emitir("entorno", "orden de sort()", paste(sort(c("b", "A", "a", "B", "_", "1", "Z")), collapse = " "),
          paste0("toupper=", toupper("a\u00f1o")), paste0("tolower=", tolower("A\u00d1O")))
-  paquetes <- c("httr2", "curl", "jsonlite", "foreign", "readxl", "sf", "webfakes", "testthat", "withr", "pkgload")
+  paquetes <- c(
+    "httr2", "curl", "jsonlite", "foreign", "readxl", "sf", "terra", "webfakes", "testthat", "withr", "pkgload"
+  )
   versiones <- vapply(paquetes, function(p) {
     if (requireNamespace(p, quietly = TRUE)) as.character(utils::packageVersion(p)) else "NO INSTALADO"
   }, character(1))
   emitir("entorno", "paquetes", paste(paquetes, versiones, collapse = " "))
   emitir("entorno", "libcurl", curl::curl_version()$version, paste0("zlib=", extSoftVersion()[["zlib"]]),
          paste0("iconv=", extSoftVersion()[["iconv"]]))
+  if (requireNamespace("terra", quietly = TRUE)) {
+    emitir("entorno", "GDAL de terra", terra::gdal())
+  }
   if (requireNamespace("sf", quietly = TRUE)) {
     externas <- sf::sf_extSoftVersion()
     emitir("entorno", "GDAL", externas[["GDAL"]], paste0("GEOS=", externas[["GEOS"]]), paste0("PROJ=", externas[["PROJ"]]))
@@ -504,6 +522,11 @@ contrato_llamadas <- function() {
     denue = quote(denue_mapas(2010, estado = "M\u00e9xico")),
     denue = quote(denue_mapas(2012, estado = "Coahuila")),
     denue = quote(denue_mapas(2019, "noviembre", "Aguascalientes")),
+    # Un raster cuyo nombre esta en una pagina de codigos de DOS, dos que se unen y uno
+    # que viene en dos partes
+    cem = quote(sig_cem(2025, "Ciudad de M\u00e9xico")),
+    cem = quote(sig_cem(2013, c("Ciudad de M\u00e9xico", "Morelos"), 120)),
+    cem = quote(sig_cem(2013, "nacional", 60)),
     # Las tres maneras de declarar la codificacion: "ISO 88591", ninguna y UTF-8
     dcah = quote(sig_dcah(2023)),
     dcah = quote(sig_dcah(2025, "Colima")),
@@ -596,6 +619,7 @@ rutas_caso <- function(nombre, carpeta) {
     denue = quote(denue_tablas(2026, 11, "Colima")),
     # sf lee la capa dentro del zip: depende de la ruta de la copia
     denue = quote(denue_mapas(2026, 11, "Colima")),
+    cem = quote(sig_cem(2025, "Morelos")),
     dcah = quote(sig_dcah(2026, "Colima")),
     mg = quote(sig_mg(2025, "municipios", estado = "Colima")),
     rnc = quote(sig_rnc(2024, "puente")),
@@ -711,6 +735,10 @@ vivo_llamadas <- function() {
     quote(denue_tablas(2026, "noviembre", "nacional", actividad = "55")),
     quote(denue_mapas(2026, "noviembre", "nacional", actividad = "55")),
     quote(denue_mapas(2010, estado = "Quer\u00e9taro")),
+    # Los dos formatos del Continuo de Elevaciones Mexicano: TIFF, con el nombre en una
+    # pagina de codigos de DOS, y BIL, en dos entidades que se unen
+    quote(sig_cem(2025, "Ciudad de M\u00e9xico")),
+    quote(sig_cem(2013, c("Ciudad de M\u00e9xico", "Morelos"), 120)),
     # Texto en Latin-1 con el .cpg "ISO 88591", que GNU libiconv no reconoce, y sin
     # .cpg
     quote(sig_dcah(2023, "Colima")),
