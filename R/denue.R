@@ -922,9 +922,9 @@ denue_completar_estrato <- function(valores) {
 # consecutivo que en noviembre de 2019 solo traen siete SHP. En cualquier otro caso,
 # una advertencia.
 #
-# Con archivos inventados del tamaño de los de noviembre de 2026 (6.15 millones de
-# establecimientos), la tabla ocupa 3.5 GB y R llega a 7.5 al leerla; la capa, 4.8 y
-# 9.1 (medido el 27 de diciembre de 2026).
+# En la edicion de noviembre de 2026 (6.15 millones de establecimientos), la tabla ocupa
+# 3 GB y la capa, 5.5 (medido el 27 de diciembre de 2026, en GitHub). Al leerlas, R llega
+# a 7.5 y a 9.1 GB (medido ese dia con archivos inventados del mismo tamaño).
 denue_unir <- function(tablas, esperado = FALSE) {
   if (is.function(tablas)) {
     tablas <- tablas()

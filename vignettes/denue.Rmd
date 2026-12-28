@@ -36,7 +36,7 @@ El siguiente bloque de código descarga los establecimientos de Jalisco.
 jalisco26 = denue_tablas(year = 2026, mes = "noviembre", estado = "Jalisco")
 ```
 
-El parámetro `estado` acepta una o varias entidades, que se combinan en una sola tabla. Todo el país se pide con `estado = "nacional"`: son 584 MB en la edición de noviembre de 2026, y la tabla ocupa 3.5 GB de memoria. Por esa razón, conviene elegir las entidades o las actividades que se necesitan.
+El parámetro `estado` acepta una o varias entidades, que se combinan en una sola tabla. Todo el país se pide con `estado = "nacional"`: son 584 MB en la edición de noviembre de 2026, y la tabla ocupa 3 GB de memoria. Por esa razón, conviene elegir las entidades o las actividades que se necesitan.
 
 ## Ediciones
 
