@@ -21,7 +21,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las tablas del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD), del Censo Nacional de Gobiernos Estatales (CNGE), del Censo Nacional de Derechos Humanos Federal (CNDHF), del Censo Nacional de Derechos Humanos Estatal (CNDHE) y de los Censos Nacionales de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal (CNTAIPPDPF) y Estatal (CNTAIPPDPE) del INEGI, con las funciones `cngmd()`, `cnge()`, `cndhf()`, `cndhe()`, `cntaippdpf()` y `cntaippdpe()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las tablas del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD), del Censo Nacional de Gobiernos Estatales (CNGE), del Censo Nacional de Derechos Humanos Federal (CNDHF), del Censo Nacional de Derechos Humanos Estatal (CNDHE) y de los Censos Nacionales de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal (CNTAIPPDPF) y Estatal (CNTAIPPDPE) del INEGI, con las funciones `cngmd()`, `cnge()`, `cndhf()`, `cndhe()`, `cntaippdpf()` y `cntaippdpe()`. La última sección explica cómo leer las preguntas de opción múltiple, que están en los seis censos. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
 
 # Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México
 
@@ -206,7 +206,7 @@ datos.municipios$CLAVE = paste0(datos.municipios$CVE_ENT, datos.municipios$MUNIC
 
 El contenido de las tablas sigue las mismas reglas que en el CNGMD. La función devuelve los códigos de las variables de clasificación, y su descripción está en los catálogos del tema. De las siglas que el INEGI escribe en lugar de un dato, convierte en el valor perdido de R (`NA`) las que significan «no aplica», y conserva `NSS` (el informante no cuenta con elementos para responder), `ND` (información no disponible) y `NS`. En el CNGE, entre 20 % y 33 % de las columnas de cada edición se devuelven como texto por esa razón. Las coordenadas (`LATITUD1` y `LONGITU1`) se devuelven siempre como texto.
 
-La tabla más grande es la lista de inmuebles del CNGE de 2025 (`m1s1p2cp1`). Repite cada inmueble por cada institución de su entidad, lo ocupe o no: tiene 736,887 filas para 10,311 inmuebles, y ocupa unos 75 MB de memoria. La columna `SIAPLICA` indica qué instituciones ocupan cada inmueble. El siguiente bloque de código obtiene una fila por inmueble y, después, una fila por cada institución que lo ocupa.
+La tabla más grande es la lista de inmuebles del CNGE de 2025 (`m1s1p2cp1`). Repite cada inmueble por cada institución de su entidad, lo ocupe o no: tiene 736,887 filas para 10,311 inmuebles, y ocupa unos 75 MB de memoria. La columna `SIAPLICA`, que explica la última sección, indica qué instituciones ocupan cada inmueble. El siguiente bloque de código obtiene una fila por inmueble y, después, una fila por cada institución que lo ocupa.
 
 ```{r, eval = FALSE}
 # Lista de inmuebles del CNGE 2025
@@ -526,3 +526,24 @@ sum(personal.2017$TOTALCA1, na.rm = TRUE)
 ```
 
 Finalmente, una tabla puede llamarse igual en el CNTAIPPDPE y en el CNTAIPPDPF y corresponder a otra pregunta; antes de combinar los dos censos, conviene comparar los índices de sus temas.
+
+# Preguntas de opción múltiple
+
+Desde 2021, los seis censos tienen tablas de preguntas que admiten varias respuestas y que traen una fila por cada opción posible, aplique o no. La columna `SIAPLICA` indica cuáles aplican: las filas en las que su valor es un número distinto de `0`, que casi siempre es `1`. En las demás filas, el valor es `NA`, `0` o, cuando el informante no dio el dato, una sigla (`NSS` o `ND`). Por lo tanto, antes de contar las filas o de sumar otra columna, hay que conservar solo las opciones que aplican. Por ejemplo, en el CNGMD de 2023, aplican 162,949 de las 1,497,747 filas de las tablas que tienen esta columna.
+
+Estas tablas son frecuentes en el CNGE (360 de las 3,687 tablas de 2021 a 2025) y en el CNGMD (143 de las 2,382 tablas de 2021 a 2025); en los otros cuatro censos hay entre 2 y 16 en cada edición. En el siguiente bloque de código, se descarga la tabla de las autoridades que cobran el impuesto predial, que tiene una fila por entidad y por opción, y se conservan las opciones que aplican. En esta tabla bastaría con `SIAPLICA %in% 1`, pero la condición del ejemplo sirve para todas: en unas pocas, la columna trae el código de la opción en lugar de `1`.
+
+```{r, eval = FALSE}
+# Autoridades que cobran el impuesto predial, con tres opciones por entidad
+datos.predial = cnge(2025, modulo = "catastro", tema = "impuesto predial", tabla = "m7s1p89")
+nrow(datos.predial)
+
+# Conservar solo las opciones que aplican
+aplica = suppressWarnings(as.numeric(datos.predial$SIAPLICA))
+datos.predial = datos.predial[!is.na(aplica) & aplica != 0, ]
+
+# Entidades según la autoridad que cobra: 1, el gobierno estatal; 2, el gobierno municipal
+table(datos.predial$COBROIMP_B)
+```
+
+En el CNGE de 2021, casi todas las preguntas de opción múltiple traen solo las opciones que aplican, y su tabla no tiene la columna `SIAPLICA`. Al comparar esa edición con las siguientes sin elegir las opciones que aplican, parecería que aumentaron. Por ejemplo, la tabla de las características del sistema de gestión catastral (`m1s5p31`) tiene 298 filas en 2021 y 576 en 2022, de las que aplican 324.
