@@ -7,8 +7,8 @@
 #
 # Requiere conexion a internet con acceso a https://www.inegi.org.mx. De cada
 # archivo del registro y de cada producto del Continuo de Elevaciones Mexicano, del
-# Marco Geoestadistico, de la Delimitacion de Colonias, de la Red Nacional de Caminos
-# y de Uso del Suelo y Vegetacion pide solo los primeros 512 bytes y anota:
+# Marco Geoestadistico, de la Delimitacion de Colonias, de la Red Nacional de Caminos,
+# de Suelos y de Uso del Suelo y Vegetacion pide solo los primeros 512 bytes y anota:
 #
 #   - el codigo de la respuesta y si el servidor acepto la solicitud parcial;
 #   - si el contenido empieza como un zip o es una pagina de "no encontrado";
@@ -50,6 +50,10 @@ barrido_direcciones <- function() {
     data.frame(
       origen = "red de caminos", url = ns("inegi_url")(tablas$rnc_productos$ruta),
       bytes = tablas$rnc_productos$bytes, stringsAsFactors = FALSE
+    ),
+    data.frame(
+      origen = "suelos", url = ns("inegi_url")(tablas$suelos_capas$ruta),
+      bytes = tablas$suelos_capas$bytes, stringsAsFactors = FALSE
     ),
     data.frame(
       origen = "uso del suelo y vegetacion", url = ns("inegi_url")(tablas$usyv_productos$ruta),

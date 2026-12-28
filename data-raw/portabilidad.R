@@ -266,6 +266,7 @@ servidor_local <- function(familia, entorno) {
     dcah = dcah_local(entorno),
     mg = marcogeo_local(entorno),
     rnc = rnc_local(entorno),
+    suelos = suelos_local(entorno),
     usyv = usyv_local(entorno),
     ce = ce_local(entorno),
     denue = denue_local(entorno),
@@ -538,6 +539,13 @@ contrato_llamadas <- function() {
     rnc = quote(sig_rnc(2024, "puente")),
     rnc = quote(sig_rnc(2024, "tarifas")),
     rnc = quote(sig_rnc(2014, "puente")),
+    # Nombres de columna con acentos, sin la codificacion declarada; un espacio en el nombre
+    # del archivo, y la extension .CPG en mayusculas
+    suelos = quote(sig_suelos(1980, "perfiles")),
+    suelos = quote(sig_suelos(2002, "perfiles")),
+    suelos = quote(sig_suelos(2002, "suelos")),
+    suelos = quote(sig_suelos(2008, "erosi\u00f3n")),
+    suelos = quote(sig_suelos(2013, "perfiles")),
     usyv = quote(sig_usyv(1993, "cultivos")),
     usyv = quote(sig_usyv(2011, "vegetaci\u00f3n")),
     usyv = quote(sig_usyv(2023, "union")),
@@ -623,6 +631,7 @@ rutas_caso <- function(nombre, carpeta) {
     dcah = quote(sig_dcah(2026, "Colima")),
     mg = quote(sig_mg(2025, "municipios", estado = "Colima")),
     rnc = quote(sig_rnc(2024, "puente")),
+    suelos = quote(sig_suelos(2002, "perfiles")),
     usyv = quote(sig_usyv(2014, "union"))
   )
   for (i in seq_along(llamadas)) {
@@ -752,6 +761,9 @@ vivo_llamadas <- function() {
     quote(sig_rnc(2024, "puente")),
     quote(sig_rnc(2024, "tarifas")),
     quote(sig_rnc(2014, "puente")),
+    # Nombres de columna en Latin-1, sin la pagina de codigos en el DBF
+    quote(sig_suelos(2002, "perfiles")),
+    quote(sig_suelos(2013, "perfiles")),
     quote(sig_usyv(2014, "cultivos")),
     quote(cngmd(2021, "ayuntamiento", "alcaldias")),
     # Zip con nombres en una pagina de codigos de DOS, con "\\" como separador
