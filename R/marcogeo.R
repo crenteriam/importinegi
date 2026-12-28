@@ -649,8 +649,23 @@ marcogeo_leer <- function(shp, marcas = c("NULL", marcas_no_aplica())) {
   hermanos <- list.files(carpeta)
   hermanos <- hermanos[tolower(tools::file_path_sans_ext(hermanos)) == base]
   extensiones <- tolower(tools::file_ext(hermanos))
-  datos <- sf::st_read(shp, quiet = TRUE, stringsAsFactors = FALSE, options = "ENCODING=")
   hermano <- function(extension) file.path(carpeta, hermanos[extensiones == extension][1])
+  # Con un nombre de columna que no es ASCII, sf se detiene ("invalid multibyte
+  # string") si el DBF no declara su pagina de codigos. Se lee una copia con esos
+  # nombres en ASCII y despues se ponen los del archivo, como en leer_dbf()
+  ajenos <- if ("dbf" %in% extensiones) dbf_nombres_no_ascii(hermano("dbf"))
+  legible <- shp
+  if (length(ajenos$campo) > 0) {
+    copia <- tools::file_path_sans_ext(dbf_copia_ascii(hermano("dbf"), ajenos$campo))
+    otras <- setdiff(extensiones, "dbf")
+    on.exit(unlink(paste0(copia, ".", c("dbf", otras))), add = TRUE)
+    file.copy(vapply(otras, hermano, character(1)), paste0(copia, ".", otras))
+    legible <- paste0(copia, ".shp")
+  }
+  datos <- sf::st_read(legible, quiet = TRUE, stringsAsFactors = FALSE, options = "ENCODING=")
+  if (length(ajenos$campo) > 0) {
+    datos <- poner_nombres(datos, replace(names(datos), ajenos$campo, ajenos$nombre))
+  }
   declarada <- if ("cpg" %in% extensiones) texto_pagina_cpg(hermano("cpg")) else NA_character_
   if (is.na(declarada) && "dbf" %in% extensiones) {
     declarada <- dbf_codificacion(hermano("dbf"))

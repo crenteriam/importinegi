@@ -76,6 +76,8 @@
 #'
 #' En \code{"sig_rnc"} hay una fila por edición de la Red Nacional de Caminos: \code{year} es el año de edición; \code{base} vale \code{"rnc"}; \code{tablas} lista las capas de la edición, que se piden con el argumento \code{capa}; \code{formato} es \code{"shp"} hasta 2024 y \code{"gpkg"} desde 2025, y \code{tamano_mb} es el peso del archivo de la edición, con todas sus capas (la función descarga solo la capa que se pide, salvo desde 2025).
 #'
+#' En \code{"sig_suelos"} hay una fila por serie: \code{year} es el primer año de su periodo; \code{base}, su nombre (\code{"serie III"}, \code{"erosión"}), y \code{tablas} lista sus capas.
+#'
 #' En \code{"sig_usyv"} hay una fila por serie: \code{year} es su año base; \code{base}, su número (\code{"serie VII"}); \code{tablas} lista sus capas, y \code{tamano_mb} es el peso de todas ellas (la función descarga solo la que se pide).
 #' @seealso \code{\link{catalogo_inegi}} para consultar en línea el catálogo de proyectos estadísticos del INEGI y la documentación de cada uno. \code{\link{importinegi}} para las opciones de descarga de esas funciones. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
 #' @export
@@ -115,7 +117,7 @@ bases_proyectos <- function() {
   c(
     "cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "enut", "etoe",
     "ce", "denue_mapas", "denue_tablas", "endutih",
-    "sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv",
+    "sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv",
     "cndhe", "cndhf", "cngmd", "cntaippdpe", "cntaippdpf"
   )
 }
@@ -217,7 +219,7 @@ bases_tabla <- function(pedidos = NULL, years = NULL) {
   # Geoestadistico, Red Nacional de Caminos y Uso del Suelo y Vegetacion)
   partes <- c(poblacion, list(
     gobierno_bases(), enigh_bases(), enoe_bases(), encuesta_bases("enut"), etoe_bases(), ce_bases(),
-    encuesta_bases("endutih"), cem_bases(), dcah_bases(), marcogeo_bases(), rnc_bases(), usyv_bases(),
+    encuesta_bases("endutih"), cem_bases(), dcah_bases(), marcogeo_bases(), rnc_bases(), suelos_bases(), usyv_bases(),
     # Directorio de establecimientos
     denue_bases()
   ))

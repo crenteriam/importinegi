@@ -192,6 +192,25 @@ test_that("la ayuda remite a vinetas que existen", {
   }
 })
 
+# roxygen2 agrega la barra que protege cada signo de porcentaje. Si el codigo fuente ya
+# la trae, la pagina queda con dos, R toma como comentario lo que sigue y el texto se corta
+# sin ningun aviso.
+test_that("ninguna p\u00e1gina de ayuda se corta en un signo de porcentaje", {
+  skip_on_cran()
+  raiz <- raiz_fuente()
+  skip_if(is.null(raiz), "El codigo fuente del paquete no esta disponible")
+  sin_proteger <- "(^|[^\\\\])(\\\\\\\\)*%"
+  expect_identical(
+    grepl(sin_proteger, c("y 18 \\\\% de ellos", "y 18 % de ellos", "y 18 \\% de ellos"), perl = TRUE),
+    c(TRUE, TRUE, FALSE)
+  )
+  for (pagina in list.files(file.path(raiz, "man"), pattern = "[.]Rd$", full.names = TRUE)) {
+    lineas <- leer_utf8(pagina)
+    lineas <- lineas[!startsWith(lineas, "%")]
+    expect_identical(grep(sin_proteger, lineas, value = TRUE, perl = TRUE), character(), info = basename(pagina))
+  }
+})
+
 # Regla T-25: las bases de datos disponibles cambian sin que cambie la version del
 # paquete, asi que la documentacion no da la lista de las series que siguen
 # abiertas; dice desde que año hay datos y remite a bases_importinegi().

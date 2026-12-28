@@ -1,7 +1,7 @@
 # Arma el registro que consulta el paquete con las tablas de data-raw.
 #
 # Uso, desde la carpeta raiz del paquete, despues de cambiar cualquiera de los
-# CSV (a mano o con registro.R, cem.R, dcah.R, marcogeo.R, rnc.R o usyv.R):
+# CSV (a mano o con registro.R, cem.R, dcah.R, marcogeo.R, rnc.R, suelos.R o usyv.R):
 #
 #   Rscript data-raw/armar.R
 #   Rscript data-raw/armar.R --permitir-cambios
@@ -45,13 +45,14 @@
 #                     marcogeo_productos.csv y marcogeo_capas.csv (marcogeo.R).
 #   rnc_productos, rnc_capas
 #                     rnc_productos.csv y rnc_capas.csv (rnc.R).
+#   suelos_capas      suelos_capas.csv (se anota a mano y la completa suelos.R).
 #   usyv_productos, usyv_capas
 #                     usyv_productos.csv y usyv_capas.csv (usyv.R).
 #   Las demas se editan a mano cuando el INEGI publica una edicion:
 #   poblacion_bases, poblacion_tablas, enigh_tablas, enut_bases, enut_tablas,
 #   endutih_bases, endutih_tablas, ce_ediciones, denue_ediciones, cem_productos,
-#   mg_ediciones (marcogeo_ediciones.csv), gobierno_modulos y patrones. Cada columna
-#   se explica junto a la funcion que lee la tabla, en R/.
+#   suelos_ediciones, mg_ediciones (marcogeo_ediciones.csv), gobierno_modulos y
+#   patrones. Cada columna se explica junto a la funcion que lee la tabla, en R/.
 #   versiones         Ediciones que cambiaron de forma y desde que version del
 #                     paquete se leen (ver registro_pide_version()).
 #   direcciones.csv   Lugares donde se publica el registro. El paquete usa los de
@@ -95,6 +96,7 @@ origen <- c(
   dcah_productos = "dcah_productos", dcah_archivos = "dcah_archivos",
   mg_ediciones = "marcogeo_ediciones", mg_productos = "marcogeo_productos", mg_capas = "marcogeo_capas",
   rnc_productos = "rnc_productos", rnc_capas = "rnc_capas",
+  suelos_ediciones = "suelos_ediciones", suelos_capas = "suelos_capas",
   usyv_productos = "usyv_productos", usyv_capas = "usyv_capas",
   gobierno_modulos = "gobierno_modulos",
   patrones = "patrones", versiones = "versiones"
@@ -129,6 +131,7 @@ claves <- list(
   enut_tablas = c("year", "base", "tabla"), endutih_bases = c("year", "base"),
   endutih_tablas = c("year", "base", "tabla"), ce_ediciones = "edicion", denue_ediciones = c("year", "mes"),
   cem_productos = c("year", "resolucion"),
+  suelos_ediciones = "year", suelos_capas = c("year", "capa"),
   mg_ediciones = c("year", "version", "etiqueta"), gobierno_modulos = c("programa", "modulo"), patrones = "clave",
   versiones = c("funcion", "year", "detalle")
 )
@@ -143,7 +146,7 @@ for (nombre in names(claves)) {
 }
 
 # Un producto sin direccion es una fila que se anoto a mano y falta completar
-for (nombre in c("cem_archivos", "dcah_archivos", "mg_productos", "rnc_productos", "usyv_productos")) {
+for (nombre in c("cem_archivos", "dcah_archivos", "mg_productos", "rnc_productos", "suelos_capas", "usyv_productos")) {
   if (!all(startsWith(tablas[[nombre]]$ruta, "/"))) {
     terminar("data-raw/", origen[[nombre]], ".csv tiene un producto sin direccion: corre antes el script que lo genera.")
   }
@@ -159,6 +162,11 @@ if (any(cem_cuenta != 32)) {
     "data-raw/cem_archivos.csv no tiene los 32 archivos por entidad de ",
     paste(names(cem_cuenta)[cem_cuenta != 32], collapse = "; "), ": corre antes data-raw/cem.R."
   )
+}
+
+# Las series de Suelos tambien se anotan a mano: cada una tiene sus capas
+if (!setequal(tablas$suelos_ediciones$year, tablas$suelos_capas$year)) {
+  terminar("Las series de data-raw/suelos_ediciones.csv no son las de data-raw/suelos_capas.csv.")
 }
 
 # Registro en texto ----------------------------------------------------------------
@@ -275,7 +283,7 @@ ofrece <- function(registro) {
     urls = stats::setNames(
       c(
         archivos$url, registro$cem_archivos$ruta, registro$dcah_archivos$ruta, registro$mg_productos$ruta,
-        registro$rnc_productos$ruta, registro$usyv_productos$ruta
+        registro$rnc_productos$ruta, registro$suelos_capas$ruta, registro$usyv_productos$ruta
       ),
       c(
         paste(archivos$proyecto, archivos$edicion, archivos$id_archivo, archivos$titulo, archivos$formato),
@@ -286,6 +294,7 @@ ofrece <- function(registro) {
         ),
         paste("sig_dcah", registro$dcah_archivos$year, registro$dcah_archivos$entidad, recycle0 = TRUE),
         paste("sig_mg", registro$mg_productos$clave), paste("sig_rnc", registro$rnc_productos$clave),
+        paste("sig_suelos", registro$suelos_capas$year, registro$suelos_capas$capa, recycle0 = TRUE),
         paste("sig_usyv", registro$usyv_productos$clave)
       )
     )

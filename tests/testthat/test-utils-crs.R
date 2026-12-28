@@ -43,7 +43,7 @@ mensaje_geograficas <- function(datum, epsg) {
   )
 }
 
-test_that("crs_datum() reconoce los tres datum del INEGI, escritos de cualquier manera", {
+test_that("crs_datum() reconoce los datum del INEGI, escritos de cualquier manera", {
   skip_if_not_installed("sf")
   datum <- function(nombre) {
     crs_datum(list(wkt = paste0('GEOGCRS["x",DATUM["', nombre, '",ELLIPSOID["GRS 1980",6378137,298.257222101]]]')))
@@ -62,6 +62,10 @@ test_that("crs_datum() reconoce los tres datum del INEGI, escritos de cualquier 
   for (nombre in c("D_WGS_1984", "WGS_1984", "WGS84", "World Geodetic System 1984")) {
     expect_identical(datum(nombre), "WGS 84", info = nombre)
   }
+  # El de los perfiles de la serie I de Suelos
+  for (nombre in c("D_North_American_1927", "North_American_Datum_1927", "North American Datum 1927", "NAD27")) {
+    expect_identical(datum(nombre), "NAD27", info = nombre)
+  }
   # El conjunto de realizaciones del WGS 84, como lo escribe PROJ
   expect_identical(
     crs_datum(list(wkt = 'GEOGCRS["WGS 84",ENSEMBLE["World Geodetic System 1984 ensemble",MEMBER["x"]]]')),
@@ -69,7 +73,7 @@ test_that("crs_datum() reconoce los tres datum del INEGI, escritos de cualquier 
   )
   # Otro datum queda con el nombre que declara el archivo; otros marcos ITRF
   # no se confunden con los dos del INEGI
-  expect_identical(datum("North American Datum 1927"), "North American Datum 1927")
+  expect_identical(datum("North American Datum 1983"), "North American Datum 1983")
   expect_identical(datum("International Terrestrial Reference Frame 2014"), "International Terrestrial Reference Frame 2014")
   expect_identical(datum("ITRF2000"), "ITRF2000")
   # Un datum desconocido es un datum que no se declara
@@ -211,14 +215,14 @@ test_that("un sistema ajeno al INEGI se describe con lo que declara el archivo",
   expect_false(crs_describir(sf::st_crs(32614))$geografica)
   expect_match(utm, "Equivale a EPSG:32614[.]$")
   # Datum distinto en coordenadas geograficas
-  nad27 <- crs_mensaje(sf::st_crs(4267))
+  nad83 <- crs_mensaje(sf::st_crs(4269))
   expect_match(
-    nad27,
-    "^La capa no tiene proyecci\u00f3n cartogr\u00e1fica: sus coordenadas son geogr\u00e1ficas \\(longitud y latitud, en grados\\), con datum North American Datum 1927[.]"
+    nad83,
+    "^La capa no tiene proyecci\u00f3n cartogr\u00e1fica: sus coordenadas son geogr\u00e1ficas \\(longitud y latitud, en grados\\), con datum North American Datum 1983[.]"
   )
-  expect_true(crs_describir(sf::st_crs(4267))$geografica)
-  expect_identical(crs_describir(sf::st_crs(4267))$tipo, NA_character_)
-  expect_match(nad27, "Equivale a EPSG:4267[.]$")
+  expect_true(crs_describir(sf::st_crs(4269))$geografica)
+  expect_identical(crs_describir(sf::st_crs(4269))$tipo, NA_character_)
+  expect_match(nad83, "Equivale a EPSG:4269[.]$")
   # Los parametros del INEGI con otro datum no reciben un codigo del INEGI
   otra <- sf::st_crs("+proj=lcc +lat_0=12 +lon_0=-102 +lat_1=17.5 +lat_2=29.5 +x_0=2500000 +y_0=0 +datum=WGS84 +units=m +no_defs")
   expect_identical(crs_describir(otra)$tipo, "C\u00f3nica Conforme de Lambert (en metros)")
@@ -287,4 +291,24 @@ test_that("nombres_en_mayusculas() cambia los nombres de las columnas y no la ge
   expect_identical(names(nombres_en_mayusculas(data.frame(a = 1, B = 2))), c("A", "B"))
   # Dos columnas que solo se distinguian por las mayusculas no se confunden
   expect_identical(names(nombres_en_mayusculas(data.frame(clave = 1, CLAVE = 2))), c("CLAVE", "CLAVE.1"))
+})
+
+test_that("poner_nombres() cambia tambien los nombres que sf guarda aparte", {
+  testthat::skip_if_not_installed("sf")
+  punto <- sf::st_sfc(sf::st_point(c(2500000, 1000000)), crs = 6362)
+  capa <- sf::st_sf(a = 1, b = "x", geometry = punto, stringsAsFactors = FALSE)
+  attr(capa, "agr")[["b"]] <- "constant"
+  nueva <- poner_nombres(capa, c("SODIO", "NA", "geometry"))
+  expect_identical(names(nueva), c("SODIO", "NA", "geometry"))
+  expect_identical(names(attr(nueva, "agr")), c("SODIO", "NA"))
+  expect_identical(as.character(attr(nueva, "agr")), c(NA, "constant"))
+  expect_identical(sf::st_geometry(nueva), sf::st_geometry(capa))
+  # Una tabla, con el metodo de siempre
+  expect_identical(poner_nombres(data.frame(a = 1:2), "B"), data.frame(B = 1:2))
+  # El metodo unico para el texto la usa: un nombre en Latin-1 queda igual en los dos
+  crudo <- "RA\xcdCES"
+  capa <- poner_nombres(capa, c(crudo, "b", "geometry"))
+  ordenada <- texto_ordenar(capa, declarada = "latin1")
+  expect_identical(names(ordenada)[1], "RA\u00cdCES")
+  expect_identical(names(attr(ordenada, "agr")), c("RA\u00cdCES", "b"))
 })

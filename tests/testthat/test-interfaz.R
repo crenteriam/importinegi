@@ -156,10 +156,13 @@ test_that("sig_caminos_descarga() y sig_caminos_extrae() ya no se exportan y sig
   expect_true(all(vapply(argumentos, function(valor) identical(valor, quote(expr = )), logical(1))))
 })
 
-test_that("las funciones de informacion georreferenciada se llaman sig_ y las siglas del proyecto", {
+# Regla I-1: el prefijo de la familia y las siglas del proyecto o, en Suelos, su nombre
+# (decision del autor, 28-dic-2026).
+test_that("las funciones de informacion georreferenciada se llaman sig_ y las siglas o el nombre del proyecto", {
   exportadas <- getNamespaceExports("importinegi")
   expect_identical(
-    sort(grep("^sig_", exportadas, value = TRUE)), c("sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv")
+    sort(grep("^sig_", exportadas, value = TRUE)),
+    c("sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv")
   )
 })
 
@@ -175,8 +178,9 @@ test_that("sig_dcah() no tiene `capa`, y `estado` es opcional", {
   expect_identical(formals(sig_dcah), as.pairlist(alist(year = , estado = NULL)))
 })
 
-test_that("sig_usyv() tiene los argumentos de sig_rnc(), los dos obligatorios", {
+test_that("sig_suelos() y sig_usyv() tienen los argumentos de sig_rnc(), los dos obligatorios", {
   # Sin `estado`: ninguna capa trae la clave de la entidad federativa
+  expect_identical(formals(sig_suelos), formals(sig_rnc))
   expect_identical(formals(sig_usyv), formals(sig_rnc))
   expect_identical(names(formals(sig_usyv)), c("year", "capa"))
 })

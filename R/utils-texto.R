@@ -918,7 +918,7 @@ texto_ordenar <- function(datos, declarada = NA_character_) {
     }
   }
   if (!is.null(nuevos[[1]])) {
-    names(datos) <- ifelse(is.na(nuevos[[1]]), "", nuevos[[1]])
+    datos <- poner_nombres(datos, ifelse(is.na(nuevos[[1]]), "", nuevos[[1]]))
   }
   datos
 }

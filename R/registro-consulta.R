@@ -66,7 +66,7 @@ registro_direcciones <- function(guardado = NULL) {
 registro_clases <- function() {
   c(
     edicion = "integer", id_api = "integer", anio = "integer", year = "integer", mes = "integer", scian = "integer",
-    resolucion = "integer", parte = "integer", oeste = "numeric", norte = "numeric",
+    resolucion = "integer", parte = "integer", hasta = "integer", oeste = "numeric", norte = "numeric",
     bytes = "numeric", bytes_capa = "numeric", bytes_sin_comprimir = "numeric"
   )
 }

@@ -1,0 +1,268 @@
+{
+  "success": true,
+  "list": {
+    "columnas": [],
+    "mapas": [
+      {
+        "key": "794551147160",
+        "titulo": "Conjunto Nacional de Formas del Terreno Aplicada a Suelos",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2025,
+        "escala": "1:250 000",
+        "serie": "",
+        "cobertura_temp": "2023",
+        "formatos": [
+          {
+            "extension": "TIF",
+            "siglas": "MB",
+            "peso": 353.87,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/uso_suelo/794551147160_t.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "794551156308",
+        "titulo": "Carta edafológica Escala 1:250 000 Serie III H1102",
+        "entidad": "Baja California",
+        "edicion": 2025,
+        "escala": "1:250 000",
+        "serie": "III",
+        "cobertura_temp": "2021",
+        "formatos": [
+          {
+            "extension": "GIF",
+            "siglas": "MB",
+            "peso": 14.02,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Edafologia_hist/1_250_000/794551156308_g.zip"
+            }
+          },
+          {
+            "extension": "TIF",
+            "siglas": "MB",
+            "peso": 14.02,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Edafologia_hist/1_250_000/794551156308_t.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "794551131916",
+        "titulo": "Conjunto de datos vectorial edafológico. Escala 1:250 000 Serie II Continuo nacional",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2024,
+        "escala": "1:250 000",
+        "serie": "II",
+        "cobertura_temp": "2002-2006",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 175.32,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Edafologia_hist/1_250_000/serie II/794551131916_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "794551118313",
+        "titulo": "Conjunto nacional de información edafológica. Escala 1:250 000 Serie III",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2024,
+        "escala": "1:250 000",
+        "serie": "III",
+        "cobertura_temp": "10/03/2021",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 166.27,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Edafologia_hist/1_250_000/serie III/794551118313_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825004223",
+        "titulo": "Conjunto de Datos de Erosión del Suelo, Escala 1: 250 000 Serie I Continuo Nacional",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2014,
+        "escala": "1:250 000",
+        "serie": "I",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 194.82,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/erosion/702825004223_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825266707",
+        "titulo": "Conjunto de datos de Perfiles de suelos. Escala 1:250 000. Serie II (Continuo Nacional)",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2013,
+        "escala": "1:250 000",
+        "serie": "II",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "GB",
+            "peso": 1.25,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/perfil/cont_nacio/1_250_000/702825266707_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825235604",
+        "titulo": "Conjunto de Datos Vectorial Edafológico. Escala 1:250 000 Serie II Continuo Nacional Aguascalientes",
+        "entidad": "Aguascalientes, Jalisco, Nayarit, Zacatecas",
+        "edicion": 2007,
+        "escala": "1:250 000",
+        "serie": "II",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "PDF",
+            "siglas": "MB",
+            "peso": 1.6,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Edafologia_hist/1_250_000/702825235604.pdf"
+            }
+          },
+          {
+            "extension": "GIF",
+            "siglas": "MB",
+            "peso": 1.6,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Edafologia_hist/1_250_000/702825235604_g.zip"
+            }
+          },
+          {
+            "extension": "TIF",
+            "siglas": "MB",
+            "peso": 1.6,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Edafologia_hist/1_250_000/702825235604_t.zip"
+            }
+          },
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 1.6,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Edafologia_hist/1_250_000/702825235604_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267636",
+        "titulo": "Conjunto de datos edafológicos. Escala 1:1 000 000 serie I",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2005,
+        "escala": "1:1 000 000",
+        "serie": "I",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 16.67,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/PERFIL_SUELOS/702825267636_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825266691",
+        "titulo": "Conjunto de datos Edafológicos alfanuméricos. Escala 1:250 000. Serie I (Continuo Nacional)",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2004,
+        "escala": "1:250 000",
+        "serie": "I",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 1.68,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/perfil/1_250_000/702825266691_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825691684",
+        "titulo": "Mapa de Suelos Dominantes Estados Unidos Mexicanos",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 1999,
+        "escala": "1:4 000 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "PDF",
+            "siglas": "MB",
+            "peso": 5.71,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Edafologia_hist/702825691684.pdf"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825234577",
+        "titulo": "Conjunto de datos vectoriales de la carta Edafológica escala 1:250 000 serie I Aguascalientes",
+        "entidad": "Aguascalientes, Jalisco, Nayarit, Zacatecas",
+        "edicion": 1998,
+        "escala": "1:250 000",
+        "serie": "I",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 1.64,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Edafologia_hist/1_250_000/serie I/702825234577_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825658014",
+        "titulo": "Carta edafológica. Tepeji del Río de Ocampo ",
+        "entidad": "Hidalgo",
+        "edicion": 1993,
+        "escala": "1:50 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "PDF",
+            "siglas": "MB",
+            "peso": 11.88,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Edafologia_hist/1_50_000/702825658014.pdf"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

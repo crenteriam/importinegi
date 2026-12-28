@@ -244,9 +244,9 @@ test_that("bases_importinegi() lista las series de Uso del Suelo y Vegetaci\u00f
   }
   expect_identical(usyv$tablas[usyv$year == 2023], "union")
   expect_identical(bases_importinegi("usyv"), usyv)
-  # Va despues de la Red Nacional de Caminos
+  # Es el ultimo de los proyectos geograficos
   proyectos <- unique(bases_importinegi()$proyecto)
-  expect_identical(proyectos[match("sig_rnc", proyectos) + 0:1], c("sig_rnc", "sig_usyv"))
+  expect_identical(proyectos[match("sig_usyv", proyectos) + 0:1], c("sig_usyv", "cndhe"))
 })
 
 # Descarga por capa -------------------------------------------------------------------------

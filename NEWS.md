@@ -57,6 +57,12 @@ Informacion Geografica, Medio Ambiente, Ordenamiento Territorial y Urbano:
     * Descarga solo los archivos de la capa y la devuelve como un objeto de clase `sf`, con los nombres de las columnas en mayusculas. Conserva el codigo postal `"00000"`, que el INEGI escribe en los asentamientos de los que no tiene el dato.
     * La delimitacion no cubre todos los municipios del pais: al terminar, un mensaje dice cuantos trae la capa. Otro mensaje avisa si la capa trae claves `CVEGEO` que no coinciden con las demas columnas (nueve asentamientos en la edicion de 2026), que se devuelven sin corregir.
     * `bases_importinegi("sig_dcah")` lista las ediciones. `vignette("capas-geograficas")` explica la funcion con ejemplos.
+* `sig_suelos()`, nueva, descarga las capas de Suelos (SUE) a escala 1:250 000: los poligonos de suelo, los perfiles y la erosion, de la serie I (1980 a 1998) a la serie III (2013 a 2020).
+    * `sig_suelos(year, capa)`: los dos argumentos son obligatorios. `year` es el primer año del periodo de la serie (1980, 2002, 2008 o 2013), que no es el de su edicion; con otro año del periodo, el error dice con cual se pide. `capa` puede ser `"suelos"`, `"perfiles"`, `"erosion"` o `"sitios_erosion"`.
+    * Descarga solo los archivos de la capa que se pide y la devuelve como un objeto de clase `sf`, con los nombres de las columnas en mayusculas. Convierte en `NA` las marcas `"No aplicable"`, `"No aplica"` y `"N/A"`.
+    * Conserva los ceros y los 999 que el INEGI escribe donde no hay una medicion, y las columnas de la erosion que vienen vacias. Un mensaje dice cuantos son.
+    * Los archivos de los perfiles de 1980 y de los suelos de 2002 no declaran su proyeccion cartografica: la funcion asigna la que indican los metadatos del INEGI y lo avisa.
+    * `bases_importinegi("sig_suelos")` lista las series y las capas de cada una. `vignette("capas-geograficas")` explica la funcion con ejemplos.
 * `sig_usyv()`, nueva, descarga las capas de la Informacion de la Carta de Uso del Suelo y Vegetacion a escala 1:250 000 (USYV): las ocho series publicadas, de la serie I (1985) a la serie VIII (2023), con 62 capas.
     * `sig_usyv(year, capa)`: los dos argumentos son obligatorios. `year` es el año base de la serie, que no es el de su publicacion. Los nombres de `capa` son iguales en todas las series.
     * Descarga solo los archivos de la capa que se pide y la devuelve como un objeto de clase `sf`, con los nombres de las columnas en mayusculas. Convierte en `NA` las marcas `"No aplicable"`, `"No aplica"` y `"N/A"`.
