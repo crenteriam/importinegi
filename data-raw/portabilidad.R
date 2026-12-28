@@ -574,6 +574,9 @@ contrato_llamadas <- function() {
     censo = quote(cndhf(2021, "proteccion", "seguimiento", tabla = "indice")),
     censo = quote(cndhe(2019, "estructura", "funciones espec\u00edficas")),
     censo = quote(cndhe(2017, "estructura", "Estructura organizacional", tabla = "desccons")),
+    censo = quote(cnge(2025, "administracion", "recursos humanos", estado = "Yucat\u00e1n")),
+    censo = quote(cnge(2023, "medio_ambiente", "otros temas")),
+    censo = quote(cnge(2022, "catastro", "resguardo", tabla = "catalogos")),
     censo = quote(cntaippdpe(2016, "estructura", "recursos humanos")),
     censo = quote(cntaippdpe(2019, "estructura", "recursos humanos", tabla = "indice")),
     censo = quote(cntaippdpe(2023, "garantia", "medios de impugnaci\u00f3n", estado = "Nuevo Le\u00f3n")),
@@ -798,6 +801,9 @@ vivo_llamadas <- function() {
     quote(cndhe(2019, "estructura", "funciones espec\u00edficas")),
     quote(cndhe(2020, "proteccion", "capacitaci\u00f3n")),
     quote(cndhe(2017, "estructura", "Estructura organizacional")),
+    # Una tabla separada con tabuladores y una lista de municipios
+    quote(cnge(2023, "medio_ambiente", "otros_temas")),
+    quote(cnge(2025, "catastro", "impuesto_predial", estado = "Yucat\u00e1n")),
     # Indice que sale del diccionario y carpetas separadas con "\\"
     quote(cntaippdpe(2017, "garantia", "denuncias_actos", tabla = "indice")),
     quote(cntaippdpe(2023, "garantia", "denun_acto_omisi")),

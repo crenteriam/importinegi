@@ -546,5 +546,5 @@ test_that("bases_importinegi() lista los temas del censo de derechos humanos fed
   )
   # La lista completa se comprueba en test-bases_importinegi.R
   expect_identical(unique(bases_importinegi()$proyecto), bases_proyectos())
-  expect_error(bases_importinegi("cndh"), "Proyectos disponibles: .*\"cndhf\", \"cngmd\"")
+  expect_error(bases_importinegi("cndh"), "Proyectos disponibles: .*\"cndhf\", \"cnge\"")
 })

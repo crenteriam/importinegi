@@ -291,6 +291,36 @@ servidor_prueba <- function(entorno = parent.frame()) {
       res$send("<!DOCTYPE html><html><head><title>Pagina no encontrada</title></head></html>")
     }
   })
+  # Archivos del Censo Nacional de Gobiernos Estatales, en las rutas del registro del
+  # paquete. Responde con las muestras de fixtures/cnge (tres temas de 2025 y dos de
+  # cada una de las demas ediciones); para el resto, como el INEGI cuando un archivo no
+  # existe. En 2025, otro modulo tiene un tema cuyo archivo se llama igual que el de la
+  # estructura organizacional, en otra carpeta.
+  app$get(webfakes::new_regexp("^/contenidos/programas/cnge/"), function(req, res) {
+    locales <- req$app$locals
+    locales$descargas_censo <- locales$descargas_censo + 1
+    reglas <- c(
+      cnge2025_recursos = "/2025/datosabiertos/m1/conjunto_de_datos_rec_huma_cnge2025_csv[.]zip$",
+      cnge2025_estructura = "/2025/datosabiertos/m1/conjunto_de_datos_estruc_orga_infra_cnge2025_csv[.]zip$",
+      cnge2025_predial = "/2025/datosabiertos/m7/conjunto_de_datos_impuesto_predial_cnge2025_csv[.]zip$",
+      cnge2024_alojamientos = "/2024/datosabiertos/m1/aloja_asist_social_cnge2024_csv[.]zip$",
+      cnge2024_clima = "/2024/datosabiertos/m5/cambio_climatico_cnge2024_csv[.]zip$",
+      cnge2023_otros = "/2023/datosabiertos/m6/otros_temas_cnge2023_csv[.]zip$",
+      cnge2023_productivo = "/2023/datosabiertos/m6/gobierno_medio_ambiente_cnge2023_csv[.]zip$",
+      cnge2022_resguardo = "/2022/datosabiertos/m1/tecnologia_resguardo_cnge2022_csv[.]zip$",
+      cnge2022_certificacion = "/2022/datosabiertos/m2/certificacion_ambiental_cnge2022_csv[.]zip$",
+      cnge2021_justicia = "/2021/datosabiertos/m3/recursos_humanos_cnge2021_csv[.]zip$",
+      cnge2021_atmosfera = "/2021/datosabiertos/m2/atmosfera_cnge2021_csv[.]zip$"
+    )
+    archivo <- names(reglas)[vapply(reglas, function(regla) grepl(regla, req$path), logical(1))]
+    if (length(archivo) == 1) {
+      res$send_file(paste0(archivo, ".zip"), root = file.path(locales$carpeta, "cnge"))
+    } else {
+      res$set_status(200L)
+      res$set_type("text/html")
+      res$send("<!DOCTYPE html><html><head><title>Pagina no encontrada</title></head></html>")
+    }
+  })
   # Archivos del Censo Nacional de Derechos Humanos Estatal, en las rutas del
   # registro del paquete. Responde con las muestras de fixtures/cndhe (un tema de
   # cada edicion de 2018 a 2021 y de 2023, dos de 2025 y uno de 2017, en CSV y en

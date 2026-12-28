@@ -302,10 +302,14 @@ dbf_codificacion <- function(archivo) {
 # 2019). read.csv() los lee completos, pero avisa ("incomplete final line found
 # by readTableHeader"); ese aviso se omite porque no hay nada que corregir. Se
 # reconoce por el nombre de la funcion, que no cambia con el idioma de R.
-leer_csv <- function(archivo) {
+#
+# `separador` es el de las columnas: alguna tabla con extension .csv viene separada
+# con tabuladores (ver gobierno_leer_csv()).
+leer_csv <- function(archivo, separador = ",") {
   datos <- withCallingHandlers(
     utils::read.csv(
       archivo,
+      sep = separador,
       colClasses = "character",
       encoding = "UTF-8",
       check.names = FALSE,
