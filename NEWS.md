@@ -34,6 +34,11 @@ Informacion Demografica y Social:
 
 Informacion Economica:
 
+* `ca()`, nueva, descarga los resultados del Censo Agropecuario (CA) de 2022 y del Censo Agricola, Ganadero y Forestal de 2007: `ca(year, estado, tabla, nivel)`. Son tablas por entidad y municipio, que se piden con la clave del INEGI: 118 de 2022 y 135 de 2007.
+* En `ca()`, `tabla = "indice"` lista las tablas de un censo y `tabla = "diccionario"` describe las columnas de 2022, sin descargar nada; `nivel` elige las filas (pais, entidad, municipio, cultivo y otros desgloses).
+* `ca()` avisa con un mensaje cuando una tabla no sale como la publica el INEGI: agrega la clave de la entidad y la del municipio donde faltan; toma del tabulado en Excel las cifras de 13 tablas de 2022 y de tres cuadros de 2007, porque los datos abiertos traen las que el INEGI ya corrigio o estan mal, y pone nombre a 24 columnas que no lo tienen.
+* `bases_importinegi("ca")` lista los dos censos.
+* `vignette("censo-agropecuario")`, nueva, explica la funcion con ejemplos.
 * `ce()`, nueva, descarga los resultados de los Censos Economicos (CE) de 2004, 2009, 2014, 2019 y 2024: `ce(year, estado, tabla, nivel, scian)`. Sin `estado` devuelve los totales del pais; con una o varias entidades, sus resultados y los de sus municipios.
 * En `ce()`, `nivel` elige el desglose por area, actividad economica y estrato de personal ocupado; `scian`, la edicion de los datos (la de 2024, con el SCIAN 2023, o la de 2019, con el SCIAN 2018), y `tabla`, los datos, los catalogos o el diccionario.
 * `bases_importinegi("ce")` lista los censos y sus ediciones.

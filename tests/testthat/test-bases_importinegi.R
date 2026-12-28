@@ -16,11 +16,13 @@ test_that("bases_importinegi() lista las bases del paquete sin conexion", {
   expect_true(all(is.na(bases$tablas[gobierno])))
   # Las bases de una sola tabla tampoco tienen tablas que elegir: NA, no "" (H-75).
   # Son 14 de los proyectos de poblacion, las seis de sig_cem(), las cuatro ediciones de
-  # sig_dcah() y las del DENUE, 25 en cada una de sus dos funciones
+  # sig_dcah() y las del DENUE, 25 en cada una de sus dos funciones. Las dos de ca()
+  # tienen mas de cien, que se consultan con `tabla = "indice"`
   denue <- bases$proyecto %in% c("denue_mapas", "denue_tablas")
   expect_identical(sum(denue), 50L)
   expect_true(all(is.na(bases$tablas[denue])))
-  expect_identical(sum(is.na(bases$tablas[!gobierno & !denue])), 24L)
+  expect_identical(sum(is.na(bases$tablas[!gobierno & !denue])), 26L)
+  expect_true(all(is.na(bases$tablas[bases$proyecto == "ca"])))
   expect_false(any(!is.na(bases$tablas) & !nzchar(bases$tablas)))
   expect_true(all(bases$tamano_mb > 0))
   expect_true(all(bases$cobertura %in% c("nacional y por entidad", "por entidad", "nacional")))
@@ -174,8 +176,8 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   # Por programa del INEGI y, dentro de cada uno, en orden alfabetico (H-78)
   proyectos <- c(
     "cpv_censo", "cpv_conteo", "cpv_intercensal", "enadid", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "enut",
-    "etoe", "ce", "denue_mapas", "denue_tablas", "endutih", "sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos",
-    "sig_usyv", "cndhe", "cndhf", "cngmd", "cntaippdpe", "cntaippdpf"
+    "etoe", "ca", "ce", "denue_mapas", "denue_tablas", "endutih", "sig_cem", "sig_dcah", "sig_mg", "sig_rnc",
+    "sig_suelos", "sig_usyv", "cndhe", "cndhf", "cngmd", "cntaippdpe", "cntaippdpf"
   )
   expect_identical(unique(bases_importinegi()$proyecto), proyectos)
   expect_identical(bases_importinegi(proyectos), bases_importinegi())
@@ -279,7 +281,7 @@ test_that("los proyectos van por programa del INEGI y, dentro de cada uno, en or
   expect_identical(unique(bases$proyecto), orden)
   # Demografica y Social; Economica; Geografica; Gobierno
   # Cada programa empieza en su primer proyecto
-  inicio <- match(c("cpv_censo", "ce", "sig_cem", "cndhe"), orden)
+  inicio <- match(c("cpv_censo", "ca", "sig_cem", "cndhe"), orden)
   expect_identical(inicio, sort(inicio))
   for (programa in split(orden, findInterval(seq_along(orden), inicio))) {
     expect_identical(programa, sort(programa, method = "radix"))
@@ -288,8 +290,8 @@ test_that("los proyectos van por programa del INEGI y, dentro de cada uno, en or
   funciones <- c(
     "denue_mapas", "denue_tablas",
     vapply(poblacion_programas(), function(programa) programa$funcion, character(1)),
-    gobierno_programas()$programa, names(enigh_programas()), "enadid", "enoe", "enut", "etoe", "ce", "endutih", "sig_cem",
-    "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv"
+    gobierno_programas()$programa, names(enigh_programas()), "enadid", "enoe", "enut", "etoe", "ca", "ce", "endutih",
+    "sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv"
   )
   expect_setequal(orden, funciones)
   expect_true(all(orden %in% getNamespaceExports("importinegi")))

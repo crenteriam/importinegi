@@ -41,6 +41,7 @@ reference:
   - enut
 - title: Información Económica
   contents:
+  - ca
   - ce
   - denue_tablas
   - denue_mapas
@@ -76,6 +77,7 @@ articles:
 - title: Información Económica
   navbar: ~
   contents:
+  - censo-agropecuario
   - censos-economicos
   - denue
   - endutih

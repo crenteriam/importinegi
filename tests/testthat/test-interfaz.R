@@ -126,6 +126,14 @@ test_that("ce() tiene los argumentos de las funciones cpv_*() y agrega `scian`",
   expect_null(argumentos$scian)
 })
 
+test_that("ca() tiene los argumentos de ce(), y `tabla` es obligatoria", {
+  expect_true("ca" %in% getNamespaceExports("importinegi"))
+  # Son mas de cien tablas independientes: ninguna es la principal (decision del autor,
+  # 28-dic-2026)
+  expect_identical(formals(ca), as.pairlist(alist(year = , estado = NULL, tabla = , nivel = NULL)))
+  expect_identical(names(formals(ca)), setdiff(names(formals(ce)), "scian"))
+})
+
 test_that("enigh_tradicional() se exporta con sus tres argumentos", {
   expect_true("enigh_tradicional" %in% getNamespaceExports("importinegi"))
   argumentos <- formals(enigh_tradicional)
@@ -200,7 +208,7 @@ test_that("`estado` va antes de `tabla` en todas las funciones que tienen los do
   expect_setequal(
     con_los_dos,
     c("cpv_censo", "cpv_conteo", "cpv_intercensal", "enadid", "enigh_tradicional", "enigh_nc", "enigh_ns", "enoe", "enut",
-      "etoe", "ce", "endutih", "cndhe", "cngmd", "cntaippdpe")
+      "etoe", "ca", "ce", "endutih", "cndhe", "cngmd", "cntaippdpe")
   )
 })
 

@@ -1,0 +1,223 @@
+---
+title: "Censo Agropecuario del INEGI en R: superficie, cultivos y ganado por municipio"
+description: >-
+  Cómo descargar en R, con importinegi, los resultados del Censo Agropecuario
+  del INEGI, desde 2007: superficie, cultivos y ganado por entidad y municipio.
+author: "Cesar Renteria"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_vignette:
+    fig_caption: yes
+vignette: >
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteIndexEntry{Censo Agropecuario del INEGI en R: superficie, cultivos y ganado por municipio}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` los resultados del Censo Agropecuario (CA) del INEGI, con la función `ca()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+
+# Censo Agropecuario
+
+La función `ca()` descarga los resultados del Censo Agropecuario, desde el de 2007, que se llamó Censo Agrícola, Ganadero y Forestal. El censo cuenta las unidades de producción agropecuarias y forestales del país, y mide su superficie, sus cultivos, sus animales, su mano de obra y las características de sus productores. Los censos disponibles se consultan con `bases_importinegi("ca")`, que se actualiza sin necesidad de instalar otra versión del paquete. El INEGI no publica sus microdatos, que solo se pueden consultar en su Laboratorio de Microdatos. Publica tablas de resultados por entidad federativa y municipio, que son las que descarga la función. Del censo de 1991 solo hay publicaciones.
+
+La sintaxis de la función tiene cuatro parámetros, de los cuales dos son indispensables: el año del censo (`year`), en formato numérico, y la tabla (`tabla`). El segundo parámetro es la entidad federativa (`estado`); la selección por omisión es todo el país. El cuarto parámetro es el nivel de agregación (`nivel`). Como la tabla es el tercer parámetro, conviene escribir su nombre, como en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Descargar la superficie agrícola, de riego y de temporal, de todo el país
+agricola22 = ca(year = 2022, tabla = "11")
+```
+
+Los datos no corresponden a un solo momento. La siguiente tabla muestra los periodos de cada censo.
+
+| | Censo de 2007 | Censo de 2022 |
+|:--|:--------------|:--------------|
+| Levantamiento | 1 de octubre a 30 de noviembre | 19 de septiembre a 30 de noviembre |
+| Agricultura | Año agrícola 2006-2007 | Octubre de 2021 a septiembre de 2022 |
+| Existencias de animales | 30 de septiembre | 15 de septiembre |
+
+## Tablas de resultados
+
+Los resultados están en más de cien tablas independientes, que se identifican con la clave que les da el INEGI. Con `tabla = "indice"`, la función devuelve la lista de las tablas de un censo, sin descargar nada. La lista contiene la clave de cada tabla (`TABLA`), su contenido (`CONTENIDO`), el tema (`TEMA`) y los niveles de agregación que tiene (`NIVELES`).
+
+```{r, eval = FALSE}
+# Consultar las tablas del censo de 2022
+indice22 = ca(year = 2022, tabla = "indice")
+
+# Buscar las tablas sobre ganado bovino
+indice22[grepl("bovinos", indice22$CONTENIDO), c("TABLA", "CONTENIDO")]
+```
+
+En el censo de 2022, la clave indica el tema de la tabla.
+
+| Clave | Contenido |
+|:------|:----------|
+| `00` a `12` | Totales, superficie, tenencia de la tierra, uso del suelo y riego |
+| `agr` | Agricultura |
+| `gan` | Ganadería |
+| `maq` | Tractores, maquinaria y vehículos |
+| `mo` | Mano de obra |
+| `cred`, `prob`, `amb` | Crédito y seguro, problemática y medio ambiente |
+| `soc` | Características de los productores |
+| `for` | Unidades de producción forestal |
+
+En el censo de 2007, la clave es el número del cuadro, de `1` a `133`, además de los cuadros `8a` y `10a`. Las claves no se corresponden de un censo a otro. La función las reconoce escritas de varias formas: en 2022, `4`, `"04"` y `"ca2022_04"` son la misma tabla.
+
+Se pueden pedir varias tablas a la vez. En ese caso, la función devuelve una lista de R, y cada tabla se extrae con su clave.
+
+```{r, eval = FALSE}
+# Descargar los cultivos a cielo abierto y el ganado bovino de cada entidad, en una lista
+tablas22 = ca(year = 2022, tabla = c("agr01", "gan03"), nivel = "entidad")
+
+# Extraer la tabla del ganado bovino
+bovinos22 = tablas22[["gan03"]]
+```
+
+El índice de 2022 tiene 118 tablas. El INEGI publica otras 112 solo en Excel, sin nombres de variable, y la función no las descarga: están en los tabulados de la [página del censo](https://www.inegi.org.mx/programas/ca/2022/).
+
+## Niveles de agregación
+
+Las tablas contienen los totales del país y de cada entidad y, en muchas, los de cada municipio. Algunas contienen, además, un renglón por cultivo, por tipo de unidad de producción, por sexo o por especie. Por esa razón, sumar una columna completa cuenta varias veces las mismas unidades. El parámetro `nivel` conserva solamente las filas que se necesitan. Para indicarlo, se escriben los niveles; lo que no se menciona aparece en su total.
+
+| Nivel | Filas |
+|:------|:------|
+| `nacional` | Total del país |
+| `entidad` | Total de cada entidad |
+| `municipio` | Cada municipio |
+| `cultivo` | Cada cultivo |
+| `unidad` | Cada tipo o tamaño de unidad de producción |
+| `sexo` | Hombres y mujeres |
+| `especie` | Cada especie forestal |
+| `producto` | Cada producto de exportación (solo en 2007) |
+
+En el siguiente bloque de código se presentan cuatro ejemplos.
+
+```{r, eval = FALSE}
+# Superficie agrícola de cada entidad
+entidades22 = ca(year = 2022, tabla = "11", nivel = "entidad")
+
+# Superficie agrícola de cada municipio de Jalisco
+jalisco22 = ca(year = 2022, estado = "Jalisco", tabla = "11", nivel = "municipio")
+
+# Cultivos a cielo abierto de todo el país
+cultivos22 = ca(year = 2022, tabla = "agr01", nivel = "cultivo")
+
+# Cultivos a cielo abierto de cada municipio de Jalisco
+cultivos.jal = ca(year = 2022, estado = "Jalisco", tabla = "agr01",
+                  nivel = c("municipio", "cultivo"))
+```
+
+La función conserva durante la sesión de R las tablas que descarga, por lo que pedir otro nivel de la misma tabla no repite la descarga. Si no se indica el nivel, la función devuelve la tabla completa y lo avisa con un mensaje; con `nivel = "todos"`, la devuelve sin el mensaje.
+
+El INEGI solo publica los cultivos principales. En la tabla `agr01` son 43, que suman 90 % de la superficie sembrada a cielo abierto: para conocer el total de un área se debe pedir su nivel, en lugar de sumar los cultivos. Algunas tablas no traen ese total, como `agr06` y los cuadros de 2007 por cultivo o por producto. En ese caso, la función devuelve siempre el desglose y lo avisa.
+
+Cada fila es un área o un desglose de esa área, y las columnas son las variables. El siguiente bloque de código calcula el porcentaje de la superficie agrícola que es de riego en cada entidad.
+
+```{r, eval = FALSE}
+# Calcular el porcentaje de la superficie agrícola que es de riego
+entidades22$RIEGO = 100 * entidades22$SUP_RIEGO / entidades22$SUP_AGRIC
+
+# Consultar las cinco entidades con el porcentaje más alto
+entidades22 = entidades22[order(-entidades22$RIEGO), ]
+head(entidades22[, c("ENTIDAD", "SUP_AGRIC", "RIEGO")], 5)
+```
+
+El porcentaje va de 2 %, en Tabasco, a casi 100 %, en Baja California Sur. En todo el país es 26 %.
+
+## Diccionario y notas
+
+La descripción de las columnas de 2022 está en el diccionario, que se consulta con `tabla = "diccionario"` y no requiere descarga. Tiene una fila por columna de cada tabla, con su descripción y su unidad: hectáreas, toneladas, cabezas o, en un porcentaje, la columna que es el total. El diccionario del INEGI solo describe 65 de las 118 tablas; el del paquete se armó con los encabezados de los tabulados. En 2007, los nombres de las columnas dicen qué contiene cada una.
+
+Las notas que el INEGI pone al pie de cada tabla quedan almacenadas en el objeto. Conviene consultarlas, porque indican, por ejemplo, qué unidades de producción cuenta la tabla.
+
+```{r, eval = FALSE}
+# Consultar la descripción de las columnas de una tabla
+diccionario22 = ca(year = 2022, tabla = "diccionario")
+diccionario22[diccionario22$TABLA == "11", ]
+
+# Consultar las notas del INEGI sobre la tabla
+attr(jalisco22, "nota")
+```
+
+## Unir las tablas con las capas del Marco Geoestadístico
+
+Las columnas `CVE_ENT` y `CVE_MUN` contienen la clave de la entidad y la del municipio. Con ellas se unen las tablas entre sí y con las capas geográficas de `sig_mg()`. Los municipios del censo de 2022 son los de una versión del Marco Geoestadístico que el INEGI preparó para ese censo, como se muestra en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Descargar la capa de los municipios de Jalisco que usó el censo
+municipios.jal = sig_mg(year = 2023, capa = "municipios", estado = "Jalisco",
+                        version = "censo agropecuario 2022")
+
+# Unir la capa con la tabla de superficie agrícola
+municipios.jal = merge(municipios.jal, jalisco22, by = c("CVE_ENT", "CVE_MUN"))
+
+# Dibujar la superficie de riego de cada municipio
+plot(municipios.jal["SUP_RIEGO"])
+```
+
+En los totales, la clave de la entidad es `00` para el país, y la del municipio es `000`. Los municipios cambian de un censo a otro, porque algunos se crearon después de 2007.
+
+## Diferencias con los archivos del INEGI
+
+La función devuelve las cifras que publica el INEGI y no calcula ninguna. Los archivos, sin embargo, no siempre se pueden usar como están. Cuando una tabla tiene alguna de las siguientes diferencias, la función lo avisa con un mensaje.
+
+**Claves geográficas.** En 2022, a 51 tablas les falta la clave de la entidad o la del municipio, y en 2007, a todas. La función agrega las columnas `CVE_ENT` y `CVE_MUN` al principio de la tabla, a partir del nombre de cada área.
+
+**Cifras tomadas de Excel.** El INEGI corrigió algunas tablas en sus tabulados en Excel, pero no en los datos abiertos; otras tienen errores en los datos abiertos. La función toma esas cifras del tabulado. Son 13 tablas de 2022 (`00`, `agr00`, `agr07`, `agr22`, `agr24`, `gan10`, `gan28`, `gan40`, `mo01`, `mo02`, `for26`, `for32` y `for33`) y tres cuadros de 2007 (`84`, `130` y, por entidad, `80`). Para leerlas se requiere el paquete `readxl`, que se instala con `install.packages("readxl")`. El cuadro `80` por municipio también está incompleto en los datos abiertos: trae 132 filas de municipios, y los tabulados de las entidades suman 519. No hay un archivo que lo corrija, así que la función lo devuelve como está.
+
+**Nombres de columna.** Los tabulados no traen nombres de variable. En cuatro de las tablas que se toman de Excel hay 24 columnas que no están en los datos abiertos de esa tabla. Cinco llevan el nombre que el INEGI les da en otra tabla, y las otras 19, uno que les pone la función.
+
+| Tabla | Nombres que pone la función | Nombres del INEGI en otra tabla |
+|:------|:----------------------------|:--------------------------------|
+| `mo01` | `UP_PERMAN`, `UP_PERMAN_HOM`, `UP_PERMAN_MUJ` | |
+| `for32` | `UPF_PERMAN`, `UPF_PERMAN_HOM`, `UPF_PERMAN_MUJ` | |
+| `agr24` | `PLAN_AGPR_CUL`, `FLOR_AGPR_CUL`, `PIEZ_AGPR_CUL`, `PLAN_VENTA_CUL`, `FLOR_VENTA_CUL`, `PIEZ_VENTA_CUL` | `TON_VENTA_CUL` |
+| `gan40` | `PR_UP_AV_VACUN`, `PR_UP_AV_DESPAR`, `PR_UP_AV_ANTIB`, `PR_UP_AV_VETER`, `PR_UP_AV_ALIBAL`, `PR_UP_AV_CONSALIM`, `PR_UP_AV_OTEC` | `UP_TOTAL`, `UP_GANADO`, `UP_AVES`, `PR_UP_AV_TINCL` |
+
+**Cuadros de 2007.** Los datos abiertos de 2007 son reportes, con un título al principio y notas al final. La función los convierte en tablas. En los cuadros por cultivo o por producto, el nombre del cultivo es un renglón aparte, que la función pasa a la columna `CULTIVO` o `PRODUCTO`.
+
+## El censo de 2007
+
+Los nombres de las columnas de 2007 son largos, y algunos llevan paréntesis o puntos. Esos nombres se escriben entre comillas y dobles corchetes.
+
+```{r, eval = FALSE}
+# Descargar las unidades de producción de cada entidad en el censo de 2007
+unidades07 = ca(year = 2007, tabla = "1", nivel = "entidad")
+
+# Calcular la superficie promedio de las unidades de producción
+unidades07$PROMEDIO = unidades07[["SUPERFICIE_TOTAL_(HECTAREAS)"]] / unidades07$UNIDADES_DE_PRODUCCION_A
+
+# Descargar los cultivos de primavera-verano de cada municipio de Sinaloa
+cultivos.sin = ca(year = 2007, estado = "Sinaloa", tabla = "8",
+                  nivel = c("municipio", "cultivo"))
+```
+
+Los cuadros `8`, `9` y `10` contienen los cultivos de primavera-verano, los de otoño-invierno y los perennes. Por municipio, solo nombran cuatro o cinco cultivos de cada entidad, los principales, y juntan los demás en `Otros cultivos`. Por entidad, nombran los mismos diez u once en todo el país. Por esa razón, para conocer el total de un cultivo en una entidad conviene pedir `nivel = c("entidad", "cultivo")`, en lugar de sumar sus municipios. En el cuadro `8`, además, las dos versiones que publicó el INEGI no coinciden: los municipios suman 1 % más superficie sembrada que las entidades.
+
+El INEGI publicó aparte dos complementos de los cuadros por municipio. El cuadro `8a` contiene el algodón de Baja California y de Coahuila, y el `10a`, el limón agrio y algunos pastos cultivados. Para obtener toda la superficie de limón de un municipio se suman los cuadros `10` y `10a`. En cambio, los complementos no se suman al total de los cultivos, porque el cuadro `10` ya los cuenta en `Otros cultivos`. Tampoco se suman las unidades de producción, porque una misma unidad puede estar en los dos cuadros.
+
+Las tablas, los temas y las definiciones cambian entre 2007 y 2022, y la función no las equipara. Antes de comparar los dos censos conviene revisar las notas de cada tabla y la documentación del INEGI.
+
+## Datos omitidos
+
+Las claves y los nombres se almacenan como texto, para conservar los ceros a la izquierda, y las demás columnas, como números. El valor perdido (`NA`) indica un dato que el INEGI omite por confidencialidad o que no aplica. Por esa razón, sumar los municipios puede dar un resultado menor que el total de la entidad.
+
+En unas cuantas tablas de 2022, el archivo trae una cifra donde el dato no aplica: por ejemplo, el total de unidades de producción es `0` en las filas de hombres y de mujeres de las tablas `soc01` a `soc04`. Tampoco se deben usar las aves por municipio de las tablas `gan01` y `gan02`, porque el INEGI captó a los grandes productores por entidad. La función no cambia esas cifras, pero avisa con un mensaje cuando están en el resultado.
+
+La dirección de los archivos descargados queda almacenada en el objeto. La documentación del censo se puede buscar en el catálogo de proyectos del INEGI, como se muestra en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Consultar la dirección de los archivos descargados
+attr(jalisco22, "fuente")
+
+# Buscar la documentación del censo en el catálogo de proyectos del INEGI
+catalogo_inegi(buscar = "censo agropecuario")
+```
+
+En CRAN hay un paquete llamado `ca`, para el análisis de correspondencias, que tiene una función con el mismo nombre. Si se cargan los dos, R usa la del último y lo avisa. Para pedir siempre la de este paquete, se escribe `importinegi::ca()`.

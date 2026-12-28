@@ -207,6 +207,12 @@ es_zip <- function(archivo) {
     as.integer(firma[3]) %in% c(3L, 5L, 7L)
 }
 
+# Un Excel de los anteriores a 2007 (.xls) no es un zip: empieza con D0 CF 11 E0.
+es_xls <- function(archivo) {
+  file.exists(archivo) && file.size(archivo) >= 512 &&
+    identical(readBin(archivo, what = "raw", n = 4), as.raw(c(0xd0, 0xcf, 0x11, 0xe0)))
+}
+
 # Carpeta de la copia local de descargas (solo se usa si el usuario lo pide).
 # Se quitan las barras del final: con "D:/", la ruta de un archivo quedaria como
 # "D://contenidos/..." y Windows no crea esa carpeta.
@@ -250,7 +256,8 @@ ruta_cache <- function(url) {
 #
 # El sitio del INEGI responde con una pagina "no encontrada" y codigo 200 cuando
 # un archivo no existe, asi que para los zip se verifica el contenido recibido.
-# Los XLSX tambien son zip, asi que se verifican igual. Ademas se comprueba que
+# Los XLSX tambien son zip, asi que se verifican igual, y los XLS, con el inicio
+# del archivo (es_xls()). Ademas se comprueba que
 # el zip este completo (zip_completo()): una descarga cortada empieza como un
 # zip y no tiene su final. Si llega incompleta, se repite; una copia local
 # incompleta se descarta y se descarga de nuevo.
@@ -260,10 +267,11 @@ inegi_descargar <- function(url, destino = NULL, tamano = NULL, silencioso = FAL
   # Valida la opcion aunque `cache` se indique en la llamada
   inegi_cache()
   espera_zip <- grepl("\\.(zip|xlsx)$", url, ignore.case = TRUE)
+  espera_xls <- grepl("\\.xls$", url, ignore.case = TRUE)
   if (isTRUE(cache)) {
     destino <- destino %||% ruta_cache(url)
     if (file.exists(destino)) {
-      if (!espera_zip || zip_completo(destino)) {
+      if ((!espera_zip || zip_completo(destino)) && (!espera_xls || es_xls(destino))) {
         if (!silencioso) {
           message("Usando la copia local de ", nombre_url(url), ".")
         }
@@ -320,7 +328,8 @@ inegi_descargar <- function(url, destino = NULL, tamano = NULL, silencioso = FAL
       "Intenta de nuevo m\u00e1s tarde."
     )
   }
-  if (estado == 404 || (estado < 400 && espera_zip && !es_zip(parcial))) {
+  ajeno <- (espera_zip && !es_zip(parcial)) || (espera_xls && !es_xls(parcial))
+  if (estado == 404 || (estado < 400 && ajeno)) {
     detener_no_publicado(url)
   }
   if (estado >= 400) {
