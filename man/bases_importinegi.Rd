@@ -16,7 +16,7 @@ bases_importinegi(proyecto = NULL, year = NULL)
 \describe{
 \item{\code{proyecto}}{Proyecto estadístico, con el nombre de la función que lo descarga.}
 \item{\code{year}}{Año del levantamiento.}
-\item{\code{modulo}}{Solo en los censos nacionales de gobierno (\code{"cndhe"}, \code{"cndhf"}, \code{"cngmd"}, \code{"cntaippdpe"} y \code{"cntaippdpf"}): módulo al que pertenece el tema, como se escribe en el argumento \code{modulo} de la función. En los demás proyectos, \code{NA}.}
+\item{\code{modulo}}{Solo en los censos nacionales de gobierno (\code{"cndhe"}, \code{"cndhf"}, \code{"cnge"}, \code{"cngmd"}, \code{"cntaippdpe"} y \code{"cntaippdpf"}): módulo al que pertenece el tema, como se escribe en el argumento \code{modulo} de la función. En los demás proyectos, \code{NA}.}
 \item{\code{base}}{Nombre de la base de datos, como se escribe en el argumento \code{base} de la función. En los censos de gobierno, nombre del archivo del tema, que se puede escribir en el argumento \code{tema}.}
 \item{\code{descripcion}}{Descripción de la base de datos. En los censos de gobierno, título que el INEGI le da al tema, que también se puede escribir en el argumento \code{tema}.}
 \item{\code{tablas}}{Tablas de la base de datos, separadas por comas, cuando se publica en varias tablas. La primera es la que se descarga por omisión. Se eligen con el argumento \code{tabla} de la función de descarga. En las bases de una sola tabla, \code{NA}. En los censos de gobierno, también \code{NA}: las tablas de un tema se conocen al descargarlo.}
@@ -35,11 +35,13 @@ En \code{"etoe"} hay una fila por mes: \code{base} es el mes, como se escribe en
 
 En \code{"enut"} hay una fila por edición y base de datos: \code{base} es la base, como se escribe en el argumento \code{base} de la función (\code{"general"} o \code{"indigena"}); \code{tablas} lista las tablas de la edición, que se descargan todas por omisión, y \code{tamano_mb} es el tamaño del archivo de la edición, que en 2014 y 2019 contiene las dos bases.
 
+En \code{"ca"} hay una fila por censo, y sus tablas se consultan con \code{ca(2022, tabla = "indice")}.
+
 En \code{"ce"} hay una fila por censo y edición: \code{base} es el clasificador de actividades de la edición, como se escribe en el argumento \code{scian} de la función (en cada censo, la primera es la que se descarga por omisión); \code{tablas} lista lo que se pide con el argumento \code{tabla}, y \code{tamano_mb} es el peso del archivo nacional, que trae solo los totales del país.
 
 En \code{"denue_mapas"} y \code{"denue_tablas"} hay una fila por edición: \code{base} es el mes, como se escribe en el argumento \code{mes} de las dos funciones, y \code{descripcion} indica el clasificador de actividades.
 
-En \code{"endutih"} hay una fila por edición: \code{base} vale \code{"microdatos"}; \code{tablas} lista las cuatro tablas, que se descargan todas por omisión, y \code{tamano_mb} es el tamaño que publica el INEGI, que en algunas ediciones no es el del archivo actual.
+En \code{"enadid"} y \code{"endutih"} hay una fila por edición: \code{base} vale \code{"microdatos"}; \code{tablas} lista las tablas de la edición, que se descargan todas por omisión, y \code{tamano_mb} es el tamaño que publica el INEGI, que en algunas ediciones de la ENDUTIH no es el del archivo actual.
 
 En \code{"sig_cem"} hay una fila por versión y resolución: \code{base} es la resolución, en metros.
 
@@ -49,6 +51,8 @@ En \code{"sig_mg"} hay una fila por edición del Marco Geoestadístico: \code{ye
 
 En \code{"sig_rnc"} hay una fila por edición de la Red Nacional de Caminos: \code{year} es el año de edición; \code{base} vale \code{"rnc"}; \code{tablas} lista las capas de la edición, que se piden con el argumento \code{capa}; \code{formato} es \code{"shp"} hasta 2024 y \code{"gpkg"} desde 2025, y \code{tamano_mb} es el peso del archivo de la edición, con todas sus capas (la función descarga solo la capa que se pide, salvo desde 2025).
 
+En \code{"sig_suelos"} hay una fila por serie: \code{year} es el primer año de su periodo; \code{base}, su nombre (\code{"serie III"}, \code{"erosión"}), y \code{tablas} lista sus capas.
+
 En \code{"sig_usyv"} hay una fila por serie: \code{year} es su año base; \code{base}, su número (\code{"serie VII"}); \code{tablas} lista sus capas, y \code{tamano_mb} es el peso de todas ellas (la función descarga solo la que se pide).
 }
 \description{
@@ -57,9 +61,9 @@ Devuelve una tabla con las bases de datos del INEGI que se pueden descargar con 
 \details{
 La tabla sale del registro de bases de datos del paquete, el mismo que usan las funciones de descarga para validar sus argumentos y encontrar la dirección de cada archivo. Por eso, lo que muestra esta función es lo que esas funciones pueden descargar (\code{\link{enoe}} busca, además, los trimestres posteriores al registro).
 
-El registro se publica en el repositorio del paquete en GitHub y se actualiza por separado: una edición nueva aparece en esta tabla, y se puede descargar, en cuanto se agrega al registro. La función lo consulta en línea una vez al día como máximo; sin conexión a internet, usa la última copia consultada o la del paquete, y lo avisa. Una edición que solo lee una versión posterior del paquete no aparece en la tabla, y un mensaje lo dice. La ayuda de \code{\link{importinegi}} explica el registro.
+El registro se publica en el repositorio del paquete en GitHub y se actualiza por separado: una edición nueva aparece en esta tabla, y se puede descargar, en cuanto se agrega al registro. La función lo consulta en línea una vez al día como máximo; sin conexión a internet, usa la última copia consultada o la del paquete, y lo avisa. Una edición que solo lee una versión posterior del paquete no aparece en la tabla, y un mensaje lo dice.
 
-La tabla incluye todos los proyectos que descarga el paquete, que la ayuda de \code{\link{importinegi}} presenta con la función de cada uno. \code{\link{catalogo_inegi}}, en cambio, consulta todos los proyectos estadísticos que documenta el INEGI.
+La ayuda de \code{\link{importinegi}} explica el registro y presenta la función de cada proyecto. \code{\link{catalogo_inegi}}, en cambio, consulta todos los proyectos estadísticos que documenta el INEGI.
 }
 \examples{
 

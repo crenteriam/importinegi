@@ -30,7 +30,7 @@ El INEGI publica el directorio completo una o dos veces al año, desde julio de 
 
 La función toma la dirección de cada archivo del registro de bases de datos del paquete, que se actualiza en línea, descarga los archivos en una carpeta temporal y los lee en formato SHP. El INEGI publica cada edición por entidad y, desde 2015, también por actividad para todo el país: cuando se indica \code{actividad}, la función descarga lo que pese menos. El Estado de México, desde marzo de 2018, y las actividades 72 y 81, desde noviembre de 2019, vienen en dos archivos, que la función une. Requiere conexión a internet y el paquete \code{sf}, que no se instala junto con \code{importinegi}: se instala con \code{install.packages("sf")}.
 
-La capa pesa el doble que la tabla. En la edición de noviembre de 2026, todo el país pesa 1.1 GB y ocupa cerca de 5 GB de memoria; R llega a usar unos 9 GB al leerlo. Si no hace falta la geometría, conviene usar \code{\link{denue_tablas}}, que también trae la latitud y la longitud.
+La capa pesa el doble que la tabla. En la edición de noviembre de 2026, todo el país pesa 1.1 GB y ocupa cerca de 5.5 GB de memoria; R llega a usar unos 9 GB al leerlo. Si no hace falta la geometría, conviene usar \code{\link{denue_tablas}}, que también trae la latitud y la longitud.
 }
 \section{Entidades federativas}{
 
