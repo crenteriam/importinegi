@@ -5626,6 +5626,7 @@ texto_pedidos <- function(fila) {
     enut = list(fila$year, base = fila$base),
     enadid = list(fila$year),
     endutih = list(fila$year),
+    ca = list(fila$year),
     ce = list(fila$year, scian = as.integer(fila$base)),
     denue = list(fila$year, fila$base),
     enigh = list(fila$year),
@@ -5639,6 +5640,10 @@ texto_pedidos <- function(fila) {
   }
   if (familia %in% c("cngmd", "cndhf", "cndhe", "cntaippdpe", "cntaippdpf")) {
     return(list(base, c(base, list(tabla = "catalogos")), c(base, list(tabla = "diccionario"))))
+  }
+  # Las tablas del Censo Agropecuario estan en su indice
+  if (familia == "ca") {
+    tablas <- interno("ca")(fila$year, tabla = "indice")$TABLA
   }
   # Una base de una sola tabla, o de una sola capa, no la nombra
   if (is.null(tablas)) {

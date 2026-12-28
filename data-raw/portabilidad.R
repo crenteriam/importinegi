@@ -268,6 +268,7 @@ servidor_local <- function(familia, entorno) {
     rnc = rnc_local(entorno),
     suelos = suelos_local(entorno),
     usyv = usyv_local(entorno),
+    ca = ca_local(entorno),
     ce = ce_local(entorno),
     denue = denue_local(entorno),
     cat = {
@@ -512,6 +513,15 @@ contrato_llamadas <- function() {
     censo = quote(etoe(2020, "abril", tabla = "sdem", estado = "Jalisco")),
     censo = quote(etoe(2020, "abril", integrar = TRUE)),
     censo = quote(etoe(2020, "abril", poblacion = "CONAPO")),
+    # CSV y Excel, con las claves de los municipios que salen del nombre; los reportes de 2007
+    ca = quote(ca(2022, tabla = "04")),
+    ca = quote(ca(2022, c("Colima", "Oaxaca"), "11", "municipio")),
+    ca = quote(ca(2022, tabla = "agr01", nivel = c("municipio", "cultivo"))),
+    ca = quote(ca(2022, tabla = "mo01")),
+    ca = quote(ca(2022, tabla = "gan40")),
+    ca = quote(ca(2007, tabla = "8")),
+    ca = quote(ca(2007, tabla = "84")),
+    ca = quote(ca(2007, tabla = "80", nivel = "entidad")),
     ce = quote(ce(2024)),
     ce = quote(ce(2024, c("Colima", "Aguascalientes"), nivel = c("municipio", "sector"))),
     ce = quote(ce(2004, "Aguascalientes", scian = 2018)),
@@ -629,6 +639,7 @@ rutas_caso <- function(nombre, carpeta) {
     censo = quote(cpv_censo(2020, estado = "Colima")),
     censo = quote(enigh_ns(2024, estado = "Colima")),
     censo = quote(cngmd(2021, "ayuntamiento", "alcaldias")),
+    ca = quote(ca(2007, "Oaxaca", "84")),
     ce = quote(ce(2024, "Colima")),
     denue = quote(denue_tablas(2026, 11, "Colima")),
     # sf lee la capa dentro del zip: depende de la ruta de la copia
@@ -744,6 +755,9 @@ vivo_llamadas <- function() {
     quote(etoe(2020, "abril", tabla = "viv")),
     # Las dos formas de los Censos Economicos: sin y con marca de orden de bytes,
     # tabuladores en las claves y una coma de mas en cada fila
+    quote(ca(2022, "Oaxaca", "11", "municipio")),
+    quote(ca(2022, tabla = "mo01", nivel = "entidad")),
+    quote(ca(2007, "Michoac\u00e1n", "84")),
     quote(ce(2024, "Colima", nivel = "sector")),
     quote(ce(2004, "Colima", scian = 2018)),
     quote(ce(2024, tabla = "catalogos")),
