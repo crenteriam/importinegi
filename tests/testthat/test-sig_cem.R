@@ -273,7 +273,8 @@ test_that("devuelve la capa como la publica el INEGI, con la columna ALTITUD", {
   )
   # No la lee a la memoria: esta en la carpeta temporal
   expect_false(terra::inMemory(capa))
-  expect_identical(dirname(normalizePath(terra::sources(capa))), normalizePath(carpeta_cem()))
+  # En Windows, dirname() escribe la ruta con "/" y normalizePath(), con "\\"
+  expect_identical(dirname(normalizePath(terra::sources(capa))), normalizePath(carpeta_cem(), winslash = "/"))
 })
 
 test_that("lee los tres formatos: TIFF, BigTIFF y BIL, con sus dos valores para la celda sin dato", {
@@ -504,10 +505,12 @@ test_that("si no puede crear la carpeta de la copia local, lo dice antes de desc
   ocupada <- withr::local_tempfile()
   writeLines("a", ocupada)
   withr::local_options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(ocupada, "copia"))
+  # La carpeta, escrita como en el mensaje: en Windows, con "/"
+  carpeta <- dirname(file.path(ocupada, "copia", "cem", "a.zip"))
   expect_error(
     leer_cem(2025, "Morelos"),
     paste0(
-      "No se pudo crear la carpeta ", file.path(ocupada, "copia", "cem"), ", donde se guardar\u00eda la descarga. ",
+      "No se pudo crear la carpeta ", carpeta, ", donde se guardar\u00eda la descarga. ",
       "Revisa la opci\u00f3n `importinegi.cache_dir`."
     ),
     fixed = TRUE
