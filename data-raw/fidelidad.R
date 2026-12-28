@@ -1469,10 +1469,8 @@ fidelidad_gobierno <- function() {
             if (all(numeros)) {
               cuenta[["ceros"]] <- cuenta[["ceros"]] + 1
             } else if (mean(numeros) >= 0.5) {
-              # Los digitos van tapados: en las columnas de telefonos, el registro de
-              # GitHub, que es publico, mostraria el de una oficina o el de una persona
               ajenos <- toupper(limpio[!numeros])
-              ajenos <- gsub("[0-9]", "#", ajenos[!ajenos %in% siglas])
+              ajenos <- ajenos[!ajenos %in% siglas]
               otras <- c(otras, ajenos)
             }
           }

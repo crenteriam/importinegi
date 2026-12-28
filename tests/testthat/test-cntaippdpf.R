@@ -419,10 +419,11 @@ test_that("\"No aplicable\" pasa a ser NA, como las demas marcas de no aplica", 
 })
 
 test_that("las columnas que se protegen como texto son solo las de este censo", {
-  expect_identical(gobierno_texto("cngmd"), character())
-  expect_identical(gobierno_texto("cndhf", "estructura"), character())
-  expect_length(gobierno_texto("cntaippdpf", "estructura"), 1)
-  expect_length(gobierno_texto("cntaippdpf", "registro"), 2)
+  # Los telefonos, en todos los censos (ver test-gobierno.R)
+  expect_length(gobierno_texto("cngmd"), 1)
+  expect_identical(gobierno_texto("cndhf", "estructura"), gobierno_texto("cngmd"))
+  expect_length(gobierno_texto("cntaippdpf", "estructura"), 2)
+  expect_length(gobierno_texto("cntaippdpf", "registro"), 3)
   datos <- data.frame(
     latitud1 = c("19.5", "20.1"), ramo = c("12", "20"), folio_solicitud = c("330026222000037", "330026222000038"),
     stringsAsFactors = FALSE

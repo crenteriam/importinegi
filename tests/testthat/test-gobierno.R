@@ -151,3 +151,23 @@ test_that("el aviso nombra el catalogo que describe las preguntas, si el tema lo
   expect_match(aviso(c("sexo", "estructura")), "a qu\u00e9 pregunta pertenece cada fila[.] Elige una pregunta antes de sumar[.]")
   expect_length(avisos(gobierno_avisar_preguntas(character(), 2015, "estructu")), 0)
 })
+
+# Telefonos ------------------------------------------------------------------------------
+
+test_that("los telefonos se devuelven como texto en los seis censos", {
+  datos <- data.frame(
+    telefo1 = c("5500000001", "5500000002"), extenci1 = c("12", "3456"), ad_tel = c("5500001", NA),
+    ad_lada = c("55", "55"), sistelef_d = c("1", "0"), accinfo_num_telefonico = c("3", "4"), total = c("7", "8"),
+    stringsAsFactors = FALSE
+  )
+  for (programa in c("cngmd", "cndhf", "cndhe", "cnge", "cntaippdpe", "cntaippdpf")) {
+    listo <- gobierno_preparar(datos, programa)
+    for (columna in c("telefo1", "extenci1", "ad_tel", "ad_lada")) {
+      expect_identical(listo[[columna]], datos[[columna]], info = paste(programa, columna))
+    }
+    # Las cantidades de telefonos y de solicitudes siguen siendo numeros
+    for (columna in c("sistelef_d", "accinfo_num_telefonico", "total")) {
+      expect_type(listo[[columna]], "integer")
+    }
+  }
+})

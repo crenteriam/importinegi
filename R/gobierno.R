@@ -553,8 +553,16 @@ gobierno_megabytes <- function(bytes) {
 }
 
 # Columnas que se devuelven siempre como texto, tal como las publica el INEGI
-# y sin completarlas con ceros (decisiones del autor, 27-nov y 25-dic). Las
-# coordenadas, en todos los censos menos los dos de la version 2.0.0: la longitud
+# y sin completarlas con ceros (decisiones del autor, 27-nov, 25-dic y 28-dic).
+#
+# Los telefonos y sus extensiones, en los seis censos: son la columna telefo1 (y
+# extenci1) y, en los residuos de 2019 del municipal, las que terminan en _tel y en
+# _lada. Un telefono no es una cantidad, y sin esta regla era numero en 26 tablas y
+# texto en las demas, que traen siglas, extensiones o dos telefonos (revisado el 28 de
+# diciembre de 2026 en las 14,278 tablas en CSV de los seis censos). No son telefonos
+# las columnas sistelef_d ni las que terminan en num_telefonico, que son cantidades.
+#
+# Las coordenadas, en todos los censos menos los dos de la version 2.0.0: la longitud
 # puede traer un cero a la izquierda ("-099.186492"), la edicion 2020 de los de
 # transparencia escribe los decimales con dos puntos y la edicion 2018 del de
 # derechos humanos estatal (latitud, longitud) mezcla decimales con grados, minutos
@@ -563,10 +571,11 @@ gobierno_megabytes <- function(bytes) {
 # dependeria de los valores de cada tabla: el folio de las solicitudes seria numero
 # en una tabla y texto en otra.
 gobierno_texto <- function(programa = "cngmd", modulo = NULL) {
+  telefonos <- "^(telefo|extenci)[0-9]*$|^[a-z]+_(tel|lada)$"
   if (programa %in% c("cngmd", "cndhf")) {
-    return(character())
+    return(telefonos)
   }
-  patrones <- "^(latitud|longitud?)[0-9]*$"
+  patrones <- c("^(latitud|longitud?)[0-9]*$", telefonos)
   if (identical(programa, "cntaippdpf") && identical(modulo, "registro")) {
     patrones <- c(
       patrones,

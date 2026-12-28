@@ -32,7 +32,7 @@
 #' @section Contenido de las tablas:
 #' Los nombres de las columnas son los del INEGI, en mayúsculas. La mayoría de las variables de clasificación están codificadas: la función devuelve los códigos, no su descripción. Cada archivo incluye un catálogo por variable codificada, con el nombre de su columna, en minúsculas; \code{tabla = "catalogos"} los devuelve.
 #'
-#' En lugar de un dato, las tablas traen \code{"NA"} o \code{"NO APLICA"} (no aplica), o \code{"NSS"} (el informante no cuenta con elementos para responder). La función convierte en \code{NA} las dos primeras, igual que \code{"N/A"}, \code{"No aplicable"} y \code{"NULL"}, y conserva \code{"NSS"}: las columnas de cantidades que la contienen se devuelven como texto, y las que solo contienen números, como número. Las coordenadas (\code{LATITUD1} y \code{LONGITU1}) se devuelven como texto.
+#' En lugar de un dato, las tablas traen \code{"NA"} o \code{"NO APLICA"} (no aplica), o \code{"NSS"} (el informante no cuenta con elementos para responder). La función convierte en \code{NA} las dos primeras, igual que \code{"N/A"}, \code{"No aplicable"} y \code{"NULL"}, y conserva \code{"NSS"}: las columnas de cantidades que la contienen se devuelven como texto, y las que solo contienen números, como número. Las coordenadas (\code{LATITUD1} y \code{LONGITU1}) y los teléfonos se devuelven como texto.
 #'
 #' En 2016 no hay siglas: la cantidad que falta viene vacía, y una columna cuyo nombre empieza con \code{EST_} dice por qué, con los códigos del catálogo \code{estatus}.
 #'
