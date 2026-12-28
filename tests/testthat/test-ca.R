@@ -367,6 +367,7 @@ test_that("un municipio que no se puede identificar queda sin clave", {
 })
 
 test_that("ca() lee los tabulados en Excel de 2022", {
+  testthat::skip_if_not_installed("readxl")
   ca_local()
   leida <- con_mensajes(ca(2022, tabla = "mo01"))
   expect_identical(leida$mensajes[2:3], c(
@@ -414,6 +415,7 @@ test_that("ca() lee los tabulados en Excel de 2022", {
 })
 
 test_that("un tabulado con otro encabezado es un error, y no se conserva", {
+  testthat::skip_if_not_installed("readxl")
   ca_local()
   fila <- ca_tablas()
   fila <- fila[fila$tabla == "mo01" & fila$year == 2022, ]
@@ -488,6 +490,7 @@ test_that("en los cuadros de 2007 por cultivo, el t\u00edtulo pasa a una columna
 })
 
 test_that("los cuadros de 2007 con datos mal toman las cifras del tabulado", {
+  testthat::skip_if_not_installed("readxl")
   ca_local()
   # Al 84 por municipio le falta la primera columna
   leida <- con_mensajes(ca(2007, tabla = 84, nivel = "entidad"))
@@ -573,6 +576,7 @@ test_that("`estado` conserva las filas de las entidades", {
 })
 
 test_that("las tablas de todo el pa\u00eds se devuelven completas", {
+  testthat::skip_if_not_installed("readxl")
   ca_local()
   leida <- con_mensajes(ca(2022, "Colima", "for26"))
   expect_match(leida$mensajes[1], "^Descargando la tabla \"for26\"")
@@ -714,7 +718,9 @@ test_that("ca() descarga solo la tabla pedida, y una vez por sesi\u00f3n", {
   callada(2022, tabla = "agr06")
   expect_lte(descargas_sig(servidor)$solicitudes - enviados$solicitudes, 2)
   expect_setequal(list.files(carpeta), c("ca2022_11.zip", "ca2022_agr06.zip"))
-  # Con la copia local, los archivos quedan en la carpeta del usuario
+  # Con la copia local, los archivos quedan en la carpeta del usuario. El cuadro 84 se lee
+  # del tabulado en Excel
+  testthat::skip_if_not_installed("readxl")
   withr::local_options(importinegi.cache = TRUE)
   withr::local_envvar(R_USER_CACHE_DIR = withr::local_tempdir())
   callada(2007, tabla = 84)
@@ -758,6 +764,7 @@ test_that("ca() funciona si el servidor no atiende las solicitudes parciales", {
 })
 
 test_that("un archivo que el INEGI ya no publica es un error claro", {
+  testthat::skip_if_not_installed("readxl")
   ca_local()
   # El sitio responde con una pagina y el codigo 200
   expect_error(ca(2022, tabla = "agr00"), "ca2022_agr00[.]xlsx")
