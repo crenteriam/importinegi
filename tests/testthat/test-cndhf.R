@@ -419,7 +419,7 @@ test_that("se lee la edicion 2021: sin bitacoras y con la clave del municipio en
   )
 })
 
-test_that("se lee la edicion 2017: sin indice y con el diccionario como documento", {
+test_that("se lee la edicion 2017: sin indice, con lo que dice el diccionario de cada tabla", {
   censo_local()
   participacion <- suppressMessages(cndhf(2017, "estructura", "participacion_ciudada"))
   expect_named(participacion, "partciud")
@@ -431,7 +431,13 @@ test_that("se lee la edicion 2017: sin indice y con el diccionario como document
   expect_identical(suppressMessages(cndhf(2017, "Estructura", "Participaci\u00f3n ciudadana")), participacion)
   indice <- suppressMessages(cndhf(2017, "estructura", "participacion", tabla = "indice"))
   expect_identical(indice$TABLA, "partciud")
-  expect_true(is.na(indice$CONTENIDO))
+  # Es el texto que va entre parentesis en el diccionario
+  expect_identical(
+    indice$CONTENIDO,
+    paste("Contiene variables que caracterizan a la Comisi\u00f3n Nacional de los Derechos Humanos de acuerdo con la",
+          "participaci\u00f3n ciudadana, durante el a\u00f1o 2016.")
+  )
+  expect_identical(attr(participacion, "indice"), structure(indice, fuente = NULL))
   catalogos <- suppressMessages(cndhf(2017, "estructura", "participacion", tabla = "catalogos"))
   expect_named(catalogos, c("re_snn1", "re_snn2"))
   expect_error(
@@ -471,6 +477,8 @@ test_that("se lee un tema cuyo zip tiene nombres que no son UTF-8 y barra invert
   expect_identical(catalogos$re_snn1$DESCRIP, c("S\u00ed", "No", "No se sabe"))
   indice <- suppressMessages(cndhf(2017, "estructura", "capacitacion", tabla = "indice"))
   expect_identical(indice$TABLA, c("capacdif", "difusi_n"))
+  # El diccionario no describe la segunda tabla
+  expect_identical(indice$CONTENIDO, c("Muestra inventada", NA))
   # En 2017 el diccionario es un documento, tambien cuando su nombre no es UTF-8
   expect_error(suppressMessages(cndhf(2017, "estructura", "capacitacion", tabla = "diccionario")),
                "no es una tabla")
@@ -536,8 +544,7 @@ test_that("bases_importinegi() lista los temas del censo de derechos humanos fed
     gobierno_elegir_tema("cndhf", 2025, fila$modulo, fila$base)$url,
     gobierno_elegir_tema("cndhf", 2025, fila$modulo, fila$descripcion)$url
   )
-  expect_identical(unique(bases_importinegi()$proyecto),
-                   c("cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "enut",
-                     "etoe", "ce", "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv", "cndhe", "cndhf", "cngmd", "cntaippdpf"))
+  # La lista completa se comprueba en test-bases_importinegi.R
+  expect_identical(unique(bases_importinegi()$proyecto), bases_proyectos())
   expect_error(bases_importinegi("cndh"), "Proyectos disponibles: .*\"cndhf\", \"cngmd\"")
 })

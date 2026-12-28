@@ -75,5 +75,5 @@ attr(colonias, "fuente")
 
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar las ediciones disponibles sin descargar nada. \code{\link{sig_mg}} para las capas del Marco Geoestadístico, \code{\link{sig_rnc}} para la Red Nacional de Caminos y \code{\link{sig_usyv}} para el uso del suelo. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("capas-geograficas")} explica la función con ejemplos.
+\code{\link{bases_importinegi}} para consultar las ediciones disponibles sin descargar nada. \code{\link{sig_cem}} para el relieve, \code{\link{sig_mg}} para las capas del Marco Geoestadístico, \code{\link{sig_rnc}} para la Red Nacional de Caminos y \code{\link{sig_usyv}} para el uso del suelo. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("capas-geograficas")} explica la función con ejemplos.
 }

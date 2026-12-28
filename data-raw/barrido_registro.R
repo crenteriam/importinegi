@@ -6,9 +6,9 @@
 #   Rscript data-raw/barrido_registro.R [salida.csv] [cuantas]
 #
 # Requiere conexion a internet con acceso a https://www.inegi.org.mx. De cada
-# archivo del registro y de cada producto del Marco Geoestadistico, de la
-# Delimitacion de Colonias, de la Red Nacional de Caminos y de Uso del Suelo y
-# Vegetacion pide solo los primeros 512 bytes y anota:
+# archivo del registro y de cada producto del Continuo de Elevaciones Mexicano, del
+# Marco Geoestadistico, de la Delimitacion de Colonias, de la Red Nacional de Caminos
+# y de Uso del Suelo y Vegetacion pide solo los primeros 512 bytes y anota:
 #
 #   - el codigo de la respuesta y si el servidor acepto la solicitud parcial;
 #   - si el contenido empieza como un zip o es una pagina de "no encontrado";
@@ -35,6 +35,10 @@ barrido_direcciones <- function() {
     stringsAsFactors = FALSE
   )
   productos <- rbind(
+    data.frame(
+      origen = "continuo de elevaciones", url = ns("inegi_url")(tablas$cem_archivos$ruta),
+      bytes = tablas$cem_archivos$bytes, stringsAsFactors = FALSE
+    ),
     data.frame(
       origen = "marco geoestadistico", url = ns("inegi_url")(tablas$mg_productos$ruta),
       bytes = tablas$mg_productos$bytes, stringsAsFactors = FALSE

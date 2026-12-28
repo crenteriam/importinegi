@@ -991,6 +991,7 @@ marcogeo_obtener <- function(year, capa, estado = NULL, version = NULL) {
     B = marcogeo_via_b(edicion, mapa, claves),
     P = marcogeo_via_p(edicion, mapa, claves)
   )
+  datos <- texto_poner_letras(datos, "mg", mapa, edicion$year)
   message(crs_mensaje(datos) %||% paste0(
     "El INEGI no publica el archivo de proyecci\u00f3n de esta capa: se devuelve sin proyecci\u00f3n ",
     "cartogr\u00e1fica. La secci\u00f3n \"Proyeccion cartografica\" de ?sig_mg explica c\u00f3mo asignarla."

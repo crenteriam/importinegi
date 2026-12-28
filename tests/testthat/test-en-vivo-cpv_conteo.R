@@ -59,9 +59,10 @@ test_that("EN VIVO: cpv_conteo() descarga el ITER de una entidad en cada conteo"
           paste(names(todos), collapse = ", "), "\n", sep = "")
     }
 
-    # Por omision, solo localidades
-    localidades <- suppressMessages(cpv_conteo(year, estado = clave))
+    # Por omision, solo localidades, y un aviso de cuantas filas se quitaron
+    mensajes <- testthat::capture_messages(localidades <- cpv_conteo(year, estado = clave))
     expect_identical(nrow(localidades), sum(niveles == "localidad"), info = as.character(year))
+    revisar_aviso_nivel(paste(year, "iter", clave), mensajes, niveles, "localidad")
   }
 })
 
@@ -210,6 +211,7 @@ test_that("EN VIVO: cpv_conteo() descarga las viviendas habitadas y deshabitadas
   expect_identical(sum(niveles == "entidad"), 1L)
   expect_gt(sum(niveles == "municipio"), 0)
   expect_identical(nrow(viviendas), sum(niveles == "localidad"))
+  revisar_aviso_nivel(paste("2005 viviendas", clave), mensajes, niveles, "localidad")
   total <- grep("^VIV_TOT$|^VIVTOT$", names(todas), value = TRUE)
   if (length(total) > 0 && is.numeric(todas[[total[1]]])) {
     valores <- todas[[total[1]]]

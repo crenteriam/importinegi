@@ -59,7 +59,7 @@ test_that("EN VIVO: cndhe() lee el tema mas pequeno de cada modulo y edicion", {
       expect_identical(names(tabla)[1], informantes[[as.character(tema$year)]], info = paste(etiqueta, nombre))
       expect_true(all(tabla[[1]] %in% sprintf("%02d", 1:32)), info = paste(etiqueta, nombre))
     }
-    texto <- revisar_texto(etiqueta, tablas)
+    texto <- revisar_texto(etiqueta, tablas, mostrar = FALSE)
     expect_false(any(texto %in% "NA"), info = paste(etiqueta, "queda la sigla NA"))
     expect_false(any(toupper(trimws(texto)) %in% c("", "N/A", "NO APLICA", "NO APLICABLE", "NULL")),
                  info = paste(etiqueta, "queda una marca"))
@@ -83,7 +83,8 @@ test_that("EN VIVO: cndhe() lee el tema mas pequeno de cada modulo y edicion", {
         expect_setequal(diccionario$COLUMNA[diccionario$TABLA == nombre], names(tablas[[nombre]]))
       }
     } else {
-      expect_true(all(is.na(indice$CONTENIDO)), info = etiqueta)
+      # Hasta 2019 la descripcion de cada tabla sale del diccionario del tema
+      expect_false(anyNA(indice$CONTENIDO), info = paste(etiqueta, "tabla sin descripcion en el diccionario"))
       expect_error(suppressWarnings(pedir_cndhe(tema$year, tema$modulo, tema$archivo, tabla = "diccionario")),
                    "no es una tabla", info = etiqueta)
     }

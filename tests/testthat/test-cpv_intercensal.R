@@ -187,7 +187,13 @@ test_that("cpv_intercensal() lee los resultados de 2025 y devuelve las localidad
   testthat::skip_if_not_installed("readxl")
   servidor <- censo_local()
   mensajes <- testthat::capture_messages(localidades <- cpv_intercensal(2025, "resultados"))
-  expect_false(any(grepl("No indicaste", mensajes)))
+  expect_false(any(grepl("No indicaste `estado`", mensajes, fixed = TRUE)))
+  # La base tiene 60 filas: 15 de localidades y 45 de totales. Es el ultimo mensaje
+  expect_identical(sub("\n$", "", mensajes[length(mensajes)]), paste0(
+    "No indicaste `nivel`: se devuelven solo las localidades. Se quitaron 45 filas que el INEGI publica en la base ",
+    "\"resultados\" de 2025: los totales del pa\u00eds, por entidad, por municipio y de las localidades de menos de ",
+    "50,000 habitantes. Para conservarlas usa nivel = \"todos\"."
+  ))
   expect_identical(descargas_censo(servidor), 1L)
   expect_match(attr(localidades, "fuente"), "/eic/2025/microdatos/eic2025_micro_105\\.xlsx$")
   expect_named(localidades, c("CVEGEO", "CVE_ENT", "NOM_ENT", "CVE_MUN", "NOM_MUN", "CVE_LOC", "NOM_LOC",
@@ -275,8 +281,13 @@ test_that("cpv_intercensal() conserva las filas de las entidades pedidas en los 
   expect_identical(nrow(colima), 30L)
   expect_identical(attr(colima, "fuente"), poblacion_archivos("intercensal", 2025L, "resultados")$url)
 
+  # Lo que se pide con `nivel` no lleva aviso
+  expect_false(any(grepl("No indicaste `nivel`", mensajes, fixed = TRUE)))
+
   mensajes <- testthat::capture_messages(varias <- cpv_intercensal(2025, "resultados", estado = c("ags", "col")))
   expect_true(any(grepl("se conservan las filas de Aguascalientes, Colima", mensajes)))
+  # Se cuentan solo las filas de esas entidades: el total del pais no es de ninguna
+  expect_match(mensajes, "Se quitaron 40 filas .*: los totales por entidad, por municipio y de las localidades", all = FALSE)
   expect_identical(unique(varias$CVE_ENT), c("01", "06"))
   expect_identical(nrow(varias), 15L)
   expect_error(

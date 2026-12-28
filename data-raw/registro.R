@@ -20,6 +20,10 @@
 # Si la pagina del proyecto no esta en la seccion de programas del sitio, se
 # escribe su ruta completa, empezando con "/": la de la ETOE es
 # "/investigacion/etoe" (https://www.inegi.org.mx/investigacion/etoe/).
+#
+# El DENUE (tipo 6) lleva ademas la tabla data-raw/denue_ediciones.csv, que se
+# edita a mano: el INEGI no declara en el listado el clasificador de cada edicion.
+# Este script dice que ediciones faltan en ella.
 
 if (!file.exists("DESCRIPTION") || !file.exists("data-raw/proyectos.csv")) {
   stop("Ejecuta este script desde la carpeta raiz del paquete importinegi.")
@@ -61,6 +65,19 @@ message(
   length(unique(paste(registro$proyecto, registro$edicion))), " proyectos. ",
   "Falta armar el registro: Rscript data-raw/armar.R"
 )
+# La de julio de 2013 no se ofrece (ver denue_catalogo())
+patrones <- utils::read.csv("data-raw/patrones.csv", colClasses = "character")
+publicadas <- utils::getFromNamespace("registro_partes", "importinegi")(
+  registro$titulo[registro$proyecto == "denue"], patrones$patron[patrones$clave == "denue_titulo"]
+)$edicion
+anotadas <- utils::read.csv("data-raw/denue_ediciones.csv", colClasses = "character")$clave
+sin_anotar <- setdiff(publicadas, c(anotadas, "2013/07", NA))
+if (length(sin_anotar) > 0) {
+  message(
+    "Ediciones del DENUE que faltan en data-raw/denue_ediciones.csv: ", paste(sort(sin_anotar), collapse = ", "),
+    ". Las funciones no las ofrecen mientras no se anoten."
+  )
+}
 resumen <- as.data.frame(table(proyecto = registro$proyecto, formato = registro$formato),
                          stringsAsFactors = FALSE)
 resumen <- resumen[resumen$Freq > 0, ]

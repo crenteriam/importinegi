@@ -6,7 +6,7 @@ Bases de datos disponibles:
 
 * Las ediciones de cada proyecto y la direccion de sus archivos ya no dependen de la version instalada del paquete. Estan en un registro que se publica en el repositorio del paquete en GitHub y que se actualiza por separado: cuando el INEGI publica una edicion nueva o cambia la direccion de un archivo, se puede descargar sin instalar otra version. Otra version solo es necesaria para un proyecto nuevo o para una edicion cuyos archivos cambian de forma.
 * `bases_importinegi()` muestra lo que contiene el registro, que es lo que se puede descargar. Su atributo `"registro"` es la fecha del registro que se uso.
-* El paquete consulta el registro en linea una vez al dia como maximo. Si no lo puede consultar, lo avisa y usa la ultima copia consultada, un archivo de unos 130 KB que se guarda en la carpeta que R asigna al paquete, o la copia que trae el paquete. Con `options(importinegi.registro = "paquete")` usa solo la copia que trae el paquete.
+* El paquete consulta el registro en linea una vez al dia como maximo. Si no lo puede consultar, lo avisa y usa la ultima copia consultada, un archivo de unos 190 KB que se guarda en la carpeta que R asigna al paquete, o la copia que trae el paquete. Con `options(importinegi.registro = "paquete")` usa solo la copia que trae el paquete.
 * El error de un año que no esta disponible dice la fecha del registro consultado. Si una edicion necesita una version posterior del paquete, el error dice cual.
 * En `sig_mg()`, cuando el INEGI publica otra edicion en un año que tenia una sola, la llamada sin `version` sigue descargando la primera y avisa que existe la otra.
 * `vignette("importinegi")` explica el registro en una seccion nueva. La ayuda y las viñetas dicen desde que año hay datos de cada proyecto y remiten a `bases_importinegi()` para los años disponibles.
@@ -14,7 +14,7 @@ Bases de datos disponibles:
 Acentos y simbolos:
 
 * Todas las funciones de descarga leen el texto de la misma manera. La codificacion se decide con el contenido de cada tabla, y no con la que declara el archivo, y los acentos dañados se corrigen siempre que el daño se pueda deshacer. Cambian sobre todo `cpv_conteo()` (las viviendas de 2005 de Chiapas y Veracruz y el ITER de 1995), `cngmd()` (catalogos, diccionarios y celdas sueltas de 2011 a 2025), `sig_mg()` (las localidades de 2007 y los servicios de 2017 a 2021) y `sig_rnc()` (las localidades de 2014).
-* Cambio incompatible: donde el INEGI puso un signo en lugar de la ñ o de la ü, la funcion pone la letra. Ocurre en `cpv_censo()` (el ITER de 1990 y de 2000 y las vialidades del entorno urbano de 2020), en `cpv_conteo()` (el ITER de 1995) y en `sig_rnc()` (las localidades de 2015 a 2019 y los puentes). En las localidades de 2018 y 2019 de `sig_rnc()` completa ademas la primera letra de los nombres que la perdieron: `Santa 8?rsula` pasa a ser `Santa Úrsula`. Un filtro como `NOM_LOC == "CA#ADA, LA"` pasa a ser `NOM_LOC == "CAÑADA, LA"`.
+* Cambio incompatible: donde el INEGI puso un signo en lugar de la ñ o de la ü, la funcion pone la letra. Ocurre en `cpv_censo()` (el ITER de 1990 y de 2000 y las vialidades del entorno urbano de 2020), en `cpv_conteo()` (el ITER de 1995), en `sig_mg()` (cinco nombres de la capa `"servicios_punto"` de 2017 a 2021) y en `sig_rnc()` (las localidades de 2015 a 2019 y los puentes). En las localidades de 2018 y 2019 de `sig_rnc()` completa ademas la primera letra de los nombres que la perdieron: `Santa 8?rsula` pasa a ser `Santa Úrsula`. Un filtro como `NOM_LOC == "CA#ADA, LA"` pasa a ser `NOM_LOC == "CAÑADA, LA"`.
 * Los espacios duros, que no se distinguen a la vista de un espacio normal, se convierten en espacios normales, y los textos se devuelven sin espacios, tabuladores ni saltos de linea al principio ni al final. En la 2.0.0, `NOM_MUN == "Olinalá"` no encontraba ninguna fila en el ITER de 2005.
 * Si la sesion de R no puede escribir acentos, un mensaje lo avisa una vez y dice como corregirlo.
 * `vignette("importinegi")` lo explica en un apartado nuevo, "Acentos y simbolos".
@@ -22,8 +22,10 @@ Acentos y simbolos:
 Informacion Demografica y Social:
 
 * `enut()`, nueva, descarga los microdatos de la Encuesta Nacional sobre Uso del Tiempo (ENUT) de 2002, 2009, 2014, 2019 y 2024, y la base de poblacion indigena de 2014 y 2019: `enut(year, base, estado, tabla)`. Sin `tabla` devuelve todas las tablas de la edicion, en una lista.
+* `enut()` une en una sola tabla, `"modulo"`, los archivos en que el INEGI divide el cuestionario de 2009 y el de 2014, y lo avisa.
 * `bases_importinegi("enut")` lista las ediciones, sus bases y sus tablas.
 * `vignette("enut")`, nueva, explica la funcion con ejemplos.
+* `cpv_censo()`, `cpv_conteo()` y `cpv_intercensal()` avisan cuando no se indica `nivel` en una base que mezcla totales con detalle: el mensaje dice cuantas filas de totales se quitaron y como conservarlas (`nivel = "todos"`). Lo que devuelven no cambia.
 
 Informacion Economica:
 
@@ -31,9 +33,25 @@ Informacion Economica:
 * En `ce()`, `nivel` elige el desglose por area, actividad economica y estrato de personal ocupado; `scian`, la edicion de los datos (la de 2024, con el SCIAN 2023, o la de 2019, con el SCIAN 2018), y `tabla`, los datos, los catalogos o el diccionario.
 * `bases_importinegi("ce")` lista los censos y sus ediciones.
 * `vignette("censos-economicos")`, nueva, explica la funcion con ejemplos.
+* `denue_tablas()` y `denue_mapas()`, nuevas, descargan el Directorio Estadistico Nacional de Unidades Economicas (DENUE) de 2010 a 2026: la primera, como `data.frame`; la segunda, como una capa de puntos de clase `sf`. Tienen los mismos argumentos: `denue_tablas(year, mes, estado, actividad, scian)`. Sin `estado` descargan Aguascalientes.
+* En las dos, `mes` elige la edicion en los años que tienen dos; `actividad` conserva los establecimientos de una o varias claves de actividad, y `scian` comprueba el clasificador de la edicion. Los nombres de las columnas son los mismos en todas las ediciones.
+* En las dos, cuando el INEGI publica otra edicion en un año que tenia una sola, la llamada sin `mes` sigue descargando la primera y avisa que existe la otra.
+* `denue_mapas()` no usa siete archivos SHP que el INEGI publico incompletos o dañados entre 2012 y 2021: arma sus puntos con la latitud y la longitud de la tabla, y lo avisa.
+* Las dos reponen las letras con acento y las ñ que faltan en los archivos del INEGI (`JUÃ?REZ` se devuelve como `JUÁREZ`), sobre todo en trece SHP de marzo de 2017 y de 2018 y en las ediciones de noviembre de 2023 y de 2024. La letra se deduce de las que la rodean o de la misma palabra, completa en otro renglon.
+* `bases_importinegi("denue")` lista las ediciones, con su mes y su clasificador.
+* `vignette("denue")`, nueva, explica las dos funciones con ejemplos.
+* `endutih()`, nueva, descarga los microdatos de la Encuesta Nacional sobre Disponibilidad y Uso de Tecnologias de la Informacion en los Hogares (ENDUTIH) de 2015 a 2025: `endutih(year, estado, tabla)`. Sin `tabla` devuelve las cuatro tablas de la edicion (`"viviendas"`, `"hogares"`, `"residentes"` y `"usuarios"`), en una lista.
+* `endutih()` une en una sola tabla, `"usuarios"`, los dos archivos en que el INEGI la publica desde 2020, y lo avisa.
+* `bases_importinegi("endutih")` lista las ediciones y sus tablas.
+* `vignette("endutih")`, nueva, explica la funcion con ejemplos.
 
 Informacion Geografica, Medio Ambiente, Ordenamiento Territorial y Urbano:
 
+* `sig_cem()`, nueva, descarga la altitud del terreno del Continuo de Elevaciones Mexicano (CEM), en sus versiones 3.0 (2013) y 4.0 (2025).
+    * `sig_cem(year, estado, resolucion)`: `year` es obligatorio y es el año de la version, 2013 o 2025. Un año intermedio es un error que dice que version estaba vigente y como pedirla. Sin `estado` descarga Aguascalientes, con un aviso. `resolucion`, en metros, puede ser 15, 30, 60, 90 o 120 en la version 3.0 y solo 15 en la 4.0.
+    * Es la primera funcion del paquete que devuelve un raster: un objeto de clase `SpatRaster` del paquete `terra`, que se instala aparte. No cambia ninguna altitud, tampoco al unir varias entidades.
+    * Un mensaje avisa de la franja que la version 4.0 incluye alrededor de cada entidad y otro, de las islas que faltan en la 3.0.
+    * `bases_importinegi("sig_cem")` lista las versiones y sus resoluciones. `vignette("capas-geograficas")` explica la funcion con ejemplos.
 * `sig_dcah()`, nueva, descarga los poligonos de la Delimitacion de Colonias y otros Asentamientos Humanos (DCAH), en sus cuatro ediciones, de 2023 a 2026.
     * `sig_dcah(year, estado)`: `year` es obligatorio. Sin `estado` devuelve todo el pais; con una o varias entidades, solo sus asentamientos.
     * Descarga solo los archivos de la capa y la devuelve como un objeto de clase `sf`, con los nombres de las columnas en mayusculas. Conserva el codigo postal `"00000"`, que el INEGI escribe en los asentamientos de los que no tiene el dato.
@@ -56,6 +74,10 @@ Informacion de Gobierno, Seguridad Publica e Imparticion de Justicia:
 * `cntaippdpf()`, nueva, descarga el Censo Nacional de Transparencia, Acceso a la Informacion Publica y Proteccion de Datos Personales Federal (CNTAIPPDPF) de 2016 a 2023, por modulo y tema. Se usa como `cndhf()`, sin `estado`: `cntaippdpf(year, modulo, tema, tabla)`. Los modulos son `"estructura"`, `"garantia"`, `"sujetos"` y, solo en 2023, `"registro"`: el registro de datos estadisticos de los sujetos obligados, que se pide sin `tema`.
 * En `cntaippdpf()`, las coordenadas (`LATITUD1` y `LONGITU1`) y, en el modulo `"registro"`, los identificadores (`ID_SUJETO_OBLIGADO`, `RAMO`, `UNIDAD_RESPONSABLE`, `FOLIO_SOLICITUD` y `FOLIO_SOLICITUD_IMPUGNADA`) se devuelven siempre como texto.
 * `bases_importinegi("cntaippdpf")` lista los temas del censo, por edicion y modulo.
+* `cntaippdpe()`, nueva, descarga el Censo Nacional de Transparencia, Acceso a la Informacion Publica y Proteccion de Datos Personales Estatal (CNTAIPPDPE) de 2016 a 2023, por modulo y tema: `cntaippdpe(year, modulo, tema, estado, tabla)`. Tiene los modulos de `cntaippdpf()`, menos `"registro"`, y `estado` elige los organismos de una o varias entidades. La clave de la entidad del organismo se devuelve siempre como texto de 2 digitos, y las coordenadas, como texto.
+* `bases_importinegi("cntaippdpe")` lista los temas del censo, por edicion y modulo.
+* En los censos de gobierno, `tabla = "indice"` dice tambien que contienen las tablas de las ediciones anteriores a 2020 (a 2021, en `cngmd()`), con el texto del diccionario de datos del INEGI. En la 2.0.0, la columna `CONTENIDO` de esas ediciones era `NA`; ahora solo lo es en las tablas que el diccionario no describe.
+* `cngmd()` (en 2013 y 2015), `cntaippdpe()` y `cntaippdpf()` (en 2016) avisan cuando una tabla reune varias preguntas del cuestionario, porque las mismas cantidades se repiten en cada una. La columna `ESTRUCTU` dice a cual pertenece cada fila. Lo que devuelven no cambia. La ayuda de cada censo dice tambien en que ediciones hay tablas que incluyen una fila con el total de las categorias.
 * En `cngmd()` y `cndhf()`, los catalogos (`tabla = "catalogos"`) conservan la descripcion `"No aplica"`, que casi siempre es la del codigo `0`. En la 2.0.0 se devolvia como `NA`.
 
 # importinegi 2.0.0

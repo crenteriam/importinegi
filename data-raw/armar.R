@@ -1,7 +1,7 @@
 # Arma el registro que consulta el paquete con las tablas de data-raw.
 #
 # Uso, desde la carpeta raiz del paquete, despues de cambiar cualquiera de los
-# CSV (a mano o con registro.R, dcah.R, marcogeo.R, rnc.R o usyv.R):
+# CSV (a mano o con registro.R, cem.R, dcah.R, marcogeo.R, rnc.R o usyv.R):
 #
 #   Rscript data-raw/armar.R
 #   Rscript data-raw/armar.R --permitir-cambios
@@ -38,6 +38,7 @@
 # Las tablas:
 #
 #   archivos          registro_inegi.csv, que genera registro.R.
+#   cem_archivos      cem_archivos.csv (cem.R).
 #   dcah_productos, dcah_archivos
 #                     dcah_productos.csv y dcah_archivos.csv (dcah.R).
 #   mg_productos, mg_capas
@@ -48,8 +49,9 @@
 #                     usyv_productos.csv y usyv_capas.csv (usyv.R).
 #   Las demas se editan a mano cuando el INEGI publica una edicion:
 #   poblacion_bases, poblacion_tablas, enigh_tablas, enut_bases, enut_tablas,
-#   ce_ediciones, mg_ediciones (marcogeo_ediciones.csv), gobierno_modulos y
-#   patrones. Cada columna se explica junto a la funcion que lee la tabla, en R/.
+#   endutih_bases, endutih_tablas, ce_ediciones, denue_ediciones, cem_productos,
+#   mg_ediciones (marcogeo_ediciones.csv), gobierno_modulos y patrones. Cada columna
+#   se explica junto a la funcion que lee la tabla, en R/.
 #   versiones         Ediciones que cambiaron de forma y desde que version del
 #                     paquete se leen (ver registro_pide_version()).
 #   direcciones.csv   Lugares donde se publica el registro. El paquete usa los de
@@ -86,7 +88,10 @@ origen <- c(
   poblacion_bases = "poblacion_bases", poblacion_tablas = "poblacion_tablas",
   enigh_tablas = "enigh_tablas",
   enut_bases = "enut_bases", enut_tablas = "enut_tablas",
+  endutih_bases = "endutih_bases", endutih_tablas = "endutih_tablas",
   ce_ediciones = "ce_ediciones",
+  denue_ediciones = "denue_ediciones",
+  cem_productos = "cem_productos", cem_archivos = "cem_archivos",
   dcah_productos = "dcah_productos", dcah_archivos = "dcah_archivos",
   mg_ediciones = "marcogeo_ediciones", mg_productos = "marcogeo_productos", mg_capas = "marcogeo_capas",
   rnc_productos = "rnc_productos", rnc_capas = "rnc_capas",
@@ -121,7 +126,9 @@ direcciones <- leer_csv("direcciones")$direccion
 claves <- list(
   poblacion_bases = c("programa", "year", "base"), poblacion_tablas = c("programa", "year", "base", "tabla"),
   enigh_tablas = c("programa", "year", "tabla"), enut_bases = c("year", "base"),
-  enut_tablas = c("year", "base", "tabla"), ce_ediciones = "edicion",
+  enut_tablas = c("year", "base", "tabla"), endutih_bases = c("year", "base"),
+  endutih_tablas = c("year", "base", "tabla"), ce_ediciones = "edicion", denue_ediciones = c("year", "mes"),
+  cem_productos = c("year", "resolucion"),
   mg_ediciones = c("year", "version", "etiqueta"), gobierno_modulos = c("programa", "modulo"), patrones = "clave",
   versiones = c("funcion", "year", "detalle")
 )
@@ -136,10 +143,22 @@ for (nombre in names(claves)) {
 }
 
 # Un producto sin direccion es una fila que se anoto a mano y falta completar
-for (nombre in c("dcah_archivos", "mg_productos", "rnc_productos", "usyv_productos")) {
+for (nombre in c("cem_archivos", "dcah_archivos", "mg_productos", "rnc_productos", "usyv_productos")) {
   if (!all(startsWith(tablas[[nombre]]$ruta, "/"))) {
     terminar("data-raw/", origen[[nombre]], ".csv tiene un producto sin direccion: corre antes el script que lo genera.")
   }
+}
+
+# Las versiones del Continuo de Elevaciones Mexicano se anotan a mano, y cem.R agrega
+# sus archivos: uno por entidad, en cada resolucion
+cem_llave <- function(tabla) paste(tabla$year, "a", tabla$resolucion, "metros")
+cem_entidades <- unique(tablas$cem_archivos[tablas$cem_archivos$entidad != "00", c("year", "resolucion", "entidad")])
+cem_cuenta <- table(factor(cem_llave(cem_entidades), cem_llave(tablas$cem_productos)))
+if (any(cem_cuenta != 32)) {
+  terminar(
+    "data-raw/cem_archivos.csv no tiene los 32 archivos por entidad de ",
+    paste(names(cem_cuenta)[cem_cuenta != 32], collapse = "; "), ": corre antes data-raw/cem.R."
+  )
 }
 
 # Registro en texto ----------------------------------------------------------------
@@ -234,10 +253,11 @@ ofrece <- function(registro) {
     bases$proyecto, " ", bases$year, " ", ifelse(is.na(bases$modulo), "", paste0(bases$modulo, " ")), bases$base
   )
   # Por omision se descarga la primera tabla o, en estas encuestas, todas
-  tablas <- ifelse(bases$proyecto %in% c("enoe", "enut", "etoe"), bases$tablas, sub(",.*$", "", bases$tablas))
+  tablas <- ifelse(bases$proyecto %in% c("endutih", "enoe", "enut", "etoe"), bases$tablas, sub(",.*$", "", bases$tablas))
   # La primera edicion de cada censo economico es la que se descarga por omision
   ce <- bases[bases$proyecto == "ce", ]
   ce <- ce[!duplicated(ce$year), ]
+  denue <- registro$denue_ediciones[registro$denue_ediciones$omision == "si", ]
   mg <- interna("marcogeo_ediciones")()
   mg <- mg[mg$omision == "si", ]
   archivos <- registro$archivos
@@ -246,17 +266,24 @@ ofrece <- function(registro) {
       paste(bases$descripcion, bases$tablas, bases$cobertura, bases$formato, sep = " | "), claves
     ),
     omision = stats::setNames(
-      c(tablas, ce$base, mg$clave),
-      c(paste("tabla de", claves), paste("edicion de ce", ce$year), paste("edicion de sig_mg", mg$year))
+      c(tablas, ce$base, denue$clave, mg$clave),
+      c(
+        paste("tabla de", claves), paste("edicion de ce", ce$year), paste("edicion del DENUE de", denue$year, recycle0 = TRUE),
+        paste("edicion de sig_mg", mg$year)
+      )
     ),
     urls = stats::setNames(
       c(
-        archivos$url, registro$dcah_archivos$ruta, registro$mg_productos$ruta, registro$rnc_productos$ruta,
-        registro$usyv_productos$ruta
+        archivos$url, registro$cem_archivos$ruta, registro$dcah_archivos$ruta, registro$mg_productos$ruta,
+        registro$rnc_productos$ruta, registro$usyv_productos$ruta
       ),
       c(
         paste(archivos$proyecto, archivos$edicion, archivos$id_archivo, archivos$titulo, archivos$formato),
-        # recycle0: el registro anterior puede no tener todavia esta tabla
+        # recycle0: el registro anterior puede no tener todavia estas tablas
+        paste(
+          "sig_cem", registro$cem_archivos$year, registro$cem_archivos$resolucion, registro$cem_archivos$entidad,
+          registro$cem_archivos$parte, recycle0 = TRUE
+        ),
         paste("sig_dcah", registro$dcah_archivos$year, registro$dcah_archivos$entidad, recycle0 = TRUE),
         paste("sig_mg", registro$mg_productos$clave), paste("sig_rnc", registro$rnc_productos$clave),
         paste("sig_usyv", registro$usyv_productos$clave)

@@ -1,11 +1,12 @@
 # Genera la lista de archivos del INEGI (data-raw/registro.R), los datos del
-# Marco Geoestadistico (data-raw/marcogeo.R), los de la Delimitacion de Colonias
-# (data-raw/dcah.R), los de la Red Nacional de Caminos (data-raw/rnc.R) y los de
-# Uso del Suelo y Vegetacion (data-raw/usyv.R); arma con ellos el registro que
-# consulta el paquete (data-raw/armar.R), y deja todo como artefacto de la
-# ejecucion. El segundo script sondea mas de cinco mil direcciones y tarda varios
-# minutos; los otros tres leen, sin descargarlos, el indice de 132, de 13 y de 8
-# zip (33 por edicion, uno por edicion y uno por serie).
+# Marco Geoestadistico (data-raw/marcogeo.R), los del Continuo de Elevaciones
+# Mexicano (data-raw/cem.R), los de la Delimitacion de Colonias (data-raw/dcah.R),
+# los de la Red Nacional de Caminos (data-raw/rnc.R) y los de Uso del Suelo y
+# Vegetacion (data-raw/usyv.R); arma con ellos el registro que consulta el paquete
+# (data-raw/armar.R), y deja todo como artefacto de la ejecucion. El segundo script
+# sondea mas de cinco mil direcciones y tarda varios minutos; los otros cuatro leen,
+# sin descargarlos, el indice de unos 200, de 132, de 13 y de 8 zip (33 por
+# resolucion, 33 por edicion, uno por edicion y uno por serie).
 #
 # No publica nada: el registro se publica cuando su cambio llega a master
 # (publicar-registro.yaml).
@@ -49,6 +50,7 @@ on:
       - 'registro/**'
       - 'R/registro.R'
       - 'R/registro-consulta.R'
+      - 'R/cem-registro.R'
       - 'R/dcah-registro.R'
       - 'R/marcogeo-registro.R'
       - 'R/rnc-registro.R'
@@ -87,6 +89,10 @@ jobs:
       - name: Generar los datos del Marco Geoestadistico
         if: always()
         run: Rscript data-raw/marcogeo.R
+
+      - name: Generar los datos del Continuo de Elevaciones Mexicano
+        if: always()
+        run: Rscript data-raw/cem.R
 
       - name: Generar los datos de la Delimitacion de Colonias
         if: always()
@@ -135,6 +141,12 @@ jobs:
       - name: Cambios en los datos del Marco Geoestadistico
         if: always()
         run: git diff --unified=0 -- data-raw/marcogeo_productos.csv data-raw/marcogeo_capas.csv | head -n 1000
+
+      # Archivos del Continuo de Elevaciones Mexicano que el INEGI agrego, quito o
+      # cambio. Una version nueva detiene el script, que dice como agregarla.
+      - name: Cambios en los datos del Continuo de Elevaciones Mexicano
+        if: always()
+        run: git diff --unified=0 -- data-raw/cem_archivos.csv | head -n 1000
 
       # Ediciones y archivos de la Delimitacion de Colonias que el INEGI agrego,
       # quito o cambio.

@@ -27,7 +27,12 @@
 #   cngmd2021_agua           Clave "folio" como numero, una tabla sin clave,
 #                            numeros sin parte entera y marcas de "no aplica".
 #   cngmd2023_agua           Clave "mnpio".
-#   cngmd2019_residuos       Decimales con coma.
+#   cngmd2019_residuos       Decimales con coma y un diccionario con forma de
+#                            reporte, que describe cada tabla.
+#   cngmd2013_recursos       Edicion 2013: dos tablas que reunen varias preguntas
+#                            del cuestionario (columna estructu) y un diccionario
+#                            con forma de reporte, en la pagina de codigos de
+#                            Windows, que no describe todas las tablas.
 #
 # Las rutas con "\" se guardan asi solo si el script corre en Linux o macOS: en
 # Windows, "\" separa carpetas.
@@ -314,7 +319,64 @@ escribir_zip(
       cve_ent = c("01", "32", "14"),
       cve_mun = c("01003", "32010", "14039")
     )
+  ),
+  otros = list(
+    # En los modulos de agua y de residuos de 2019, la celda dice "Tabla" y no
+    # siempre es la primera de su renglon
+    "diccionario_de_datos/diccionario_datos_secc_iii.csv" = c(
+      ",\"Tabla: secc_iii_td_m6_2019_orgn_rsur (Origen de los residuos)\",,,",
+      "Mnem\u00f3nico (Nombre),Tipo,Longitud,Decimales,Etiqueta o descripci\u00f3n",
+      "folio,Car\u00e1cter,5,,Folio",
+      "\"Tabla: secc_iii_td_m6_2019_sdfn_rsur (Sitios de disposici\u00f3n final)\",,,,",
+      "folio,Car\u00e1cter,5,,Folio",
+      "Tabla: secc_iii_tr_m6_2019 (Principal),,,,"
+    )
   )
+)
+
+# Recursos de las administraciones publicas municipales de 2013 ------------------------------------
+# La tabla rec_huma trae las mismas personas dos veces: por sexo (pregunta 2050) y
+# por sexo y regimen de contratacion (2060). En Jalisco solo esta la primera. El
+# diccionario es un reporte de las tablas del tema y no describe rec_mate.
+reporte <- tempfile(fileext = ".csv")
+conexion <- file(reporte, open = "wb")
+writeBin(iconv(paste0(c(
+  "\"Censo Nacional de \nGobiernos Municipales y Delegacionales 2013\nTema: Recursos\",,,,,,",
+  paste0(
+    "\"Archivo: REC_HUMA.dbf  (Contiene variables que caracterizan a los municipios de acuerdo con el personal de las ",
+    "administraciones p\u00fablicas municipales, seg\u00fan sexo y r\u00e9gimen de contrataci\u00f3n, al cierre del a\u00f1o 2012 ",
+    "(muestra inventada).)\",,,,,,"
+  ),
+  "\"N\u00fam.de \ncampo\",Nombre de la columna,Descripci\u00f3n,Tipo de dato,Longitud,C\u00f3digos v\u00e1lidos en la columna,",
+  "1,UBIC_GEO,\"Clasificaci\u00f3n de las entidades federativas, y de \u00e9stas a sus municipios\",Car\u00e1cter,5,,",
+  "2,SEXO,Clasificaci\u00f3n del personal seg\u00fan sexo,Num\u00e9rico,1,1,Hombres",
+  ",,,,,2,Mujeres",
+  "\"Archivo: SIS_OPER (Contiene los sistemas operativos.)\",,,,,,"
+), "\n", collapse = ""), from = "UTF-8", to = "CP1252", toRaw = TRUE)[[1]], conexion)
+close(conexion)
+escribir_zip(
+  "cngmd2013_recursos.zip",
+  tablas = list(
+    "conjunto_de_datos/rec_huma.csv" = tabla(
+      ubic_geo = c("01001", "01001", "06002", "06002", "14039", "14039", "01001", "01001", "01001", "01001", "06002", "06002"),
+      sexo = c("1", "2", "1", "2", "1", "2", "1", "1", "2", "2", "1", "2"),
+      reg_cont = c("", "", "", "", "", "", "1", "2", "1", "2", "1", "1"),
+      estructu = c(rep("2050", 6), rep("2060", 6)),
+      tt_perso = c("30", "20", "7", "9", "4", "6", "10", "20", "15", "5", "7", "9")
+    ),
+    "conjunto_de_datos/rec_mate.csv" = tabla(
+      ubic_geo = c("01001", "06002", "01001", "06002"), estructu = c("3010", "3010", "3020", "3020"),
+      bi_inmue = c("12", "3", "", ""), vehiculo = c("", "", "40", "8")
+    ),
+    "conjunto_de_datos/sis_oper.csv" = tabla(ubic_geo = c("01001", "06002"), sist_ope = c("1", "2"), estructu = "3030"),
+    "catalogos/sexo.csv" = tabla(sexo = c("1", "2"), descrip = c("Hombres", "Mujeres")),
+    "catalogos/estructu.csv" = tabla(
+      estructu = c("2050", "2060", "3010", "3020", "3030"),
+      descrip = c("Personal, seg\u00fan sexo", "Personal, seg\u00fan sexo y r\u00e9gimen de contrataci\u00f3n", "Bienes inmuebles",
+                  "Parque vehicular", "Sistemas operativos")
+    )
+  ),
+  binarios = c("diccionario_de_datos/diccionario_de_datos_recursos_cngmd2013.csv" = reporte)
 )
 
 # CNGMD 2021: una tabla con su bitacora de cambios, que no es una tabla del tema

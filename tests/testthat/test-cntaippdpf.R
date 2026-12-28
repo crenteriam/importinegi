@@ -370,8 +370,9 @@ test_that("las ediciones 2016 y 2017 se leen de la pagina de 2017", {
   # "Ninguna" se conserva; la celda de solo espacios y "NO APLICA" pasan a ser NA
   expect_identical(denuncias$den_acom$OBSERVA, c("Ninguna", NA, NA))
   expect_identical(denuncias$den_sanc$TOTALSAN, c(2L, NA))
-  # Sin indice en el zip, el contenido de las tablas queda como NA
-  expect_identical(attr(denuncias, "indice")$CONTENIDO, c(NA_character_, NA_character_))
+  # Sin indice en el zip, el contenido de las tablas sale del diccionario, que no
+  # describe la segunda
+  expect_identical(attr(denuncias, "indice")$CONTENIDO, c("Muestra inventada", NA))
   # Hasta 2019 el diccionario es un documento
   expect_error(
     suppressMessages(cntaippdpf(2017, "garantia", "denuncias", tabla = "diccionario")),
@@ -381,6 +382,25 @@ test_that("las ediciones 2016 y 2017 se leen de la pagina de 2017", {
   expect_match(attr(sujetos, "fuente"), "/cntaippdpf/2016/datosabiertos/m3/Sujetos_obligados_cntaippdpf2016_csv[.]zip$")
   expect_named(sujetos, c("NOM_SUJE", "SUJEOBLF"))
   expect_identical(sujetos$NOM_SUJE, c("Secretar\u00eda A", "Instituto B"))
+})
+
+test_that("en 2016 se avisa que tablas reunen varias preguntas y repiten sus totales", {
+  censo_local()
+  recursos <- NULL
+  mensajes <- avisos(recursos <- cntaippdpf(2016, "estructura", "recursos humanos"))
+  expect_length(mensajes, 1)
+  # Solo nombra la tabla que tiene mas de una pregunta
+  expect_match(mensajes, "^En la edici\u00f3n 2016, .* Es el caso de \"rec_hum\"[.] La columna ESTRUCTU dice")
+  expect_match(mensajes, "el cat\u00e1logo \"estructu\" la describe[.] Elige una pregunta antes de sumar[.]")
+  # Cada pregunta trae las mismas personas
+  personal <- recursos$rec_hum
+  expect_identical(sum(personal$TT_PERSO, na.rm = TRUE), 60L)
+  expect_identical(sum(personal$TT_PERSO[personal$ESTRUCTU == 10200800]), 30L)
+  expect_identical(sum(personal$TT_PERSO[personal$ESTRUCTU == 10200900]), 30L)
+  # Las cantidades que faltan vienen vacias
+  expect_identical(recursos$cap_prda$TT_PERCA, c(4L, NA))
+  expect_identical(attr(recursos, "indice")$CONTENIDO, c("Muestra inventada", "Muestra inventada"))
+  expect_length(avisos(cntaippdpf(2016, "estructura", "recursos humanos", tabla = "cap_prda")), 0)
 })
 
 test_that("\"No aplicable\" pasa a ser NA, como las demas marcas de no aplica", {
@@ -432,5 +452,5 @@ test_that("bases_importinegi() lista los temas del censo despues de los del CNGM
   expect_identical(nrow(bases_importinegi("cntaippdpf", 2016)), 1L)
   gobierno <- bases_importinegi(c("cntaippdpf", "cngmd", "cndhf"))
   expect_identical(unique(gobierno$proyecto), c("cndhf", "cngmd", "cntaippdpf"))
-  expect_identical(tail(bases_proyectos(), 4), c("cndhe", "cndhf", "cngmd", "cntaippdpf"))
+  expect_identical(tail(bases_proyectos(), 5), c("cndhe", "cndhf", "cngmd", "cntaippdpe", "cntaippdpf"))
 })

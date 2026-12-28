@@ -456,7 +456,8 @@ test_that("se leen las carpetas con otros nombres (2015 y 2019)", {
   actividad <- suppressMessages(cngmd(2019, "ayuntamiento", "actividades"))
   expect_named(actividad, c("cabildos", "iniciati"))
   expect_identical(actividad$cabildos$SESIONES, c(24L, 18L))
-  # Antes de 2021 no hay indice: el contenido queda vacio
+  # Antes de 2021 no hay indice, y este zip tampoco trae diccionario: el contenido
+  # queda vacio
   expect_identical(attr(actividad, "indice"), data.frame(TABLA = c("cabildos", "iniciati"),
                                                          CONTENIDO = NA_character_))
   expect_error(
@@ -476,6 +477,49 @@ test_that("se leen las carpetas con otros nombres (2015 y 2019)", {
     suppressMessages(cngmd(2015, "ayuntamiento", "estructura", tabla = "diccionario")),
     "no es una tabla: el INEGI lo publica como tabla desde la edici\u00f3n 2021"
   )
+})
+
+test_that("el indice de 2013 sale del diccionario, que esta en la pagina de codigos de Windows", {
+  censo_local()
+  indice <- suppressMessages(cngmd(2013, "administracion", "recursos", tabla = "indice"))
+  expect_identical(indice$TABLA, c("rec_huma", "rec_mate", "sis_oper"))
+  expect_identical(
+    indice$CONTENIDO,
+    c(paste("Contiene variables que caracterizan a los municipios de acuerdo con el personal de las administraciones",
+            "p\u00fablicas municipales, seg\u00fan sexo y r\u00e9gimen de contrataci\u00f3n, al cierre del a\u00f1o 2012",
+            "(muestra inventada)."),
+      NA, "Contiene los sistemas operativos.")
+  )
+  expect_match(attr(indice, "fuente"), "/cngmd/2013/datosabiertos/recursos_cngmd2013_csv[.]zip$")
+  expect_error(
+    suppressMessages(cngmd(2013, "administracion", "recursos", tabla = "diccionario")),
+    "no es una tabla: el INEGI lo publica como tabla desde la edici\u00f3n 2021"
+  )
+})
+
+test_that("en 2013 se avisa que tablas reunen varias preguntas y repiten sus totales", {
+  censo_local()
+  recursos <- NULL
+  mensajes <- avisos(recursos <- cngmd(2013, "administracion", "recursos"))
+  expect_length(mensajes, 1)
+  expect_identical(mensajes, paste0(
+    "En la edici\u00f3n 2013, el INEGI re\u00fane varias preguntas del cuestionario en una sola tabla, y los totales pueden ",
+    "repetirse. Es el caso de \"rec_huma\" y \"rec_mate\". La columna ESTRUCTU dice a qu\u00e9 pregunta pertenece cada fila, ",
+    "y el cat\u00e1logo \"estructu\" la describe. Elige una pregunta antes de sumar.\n"
+  ))
+  # La tabla se devuelve como la publica el INEGI, con las mismas personas dos veces
+  personal <- recursos$rec_huma
+  expect_identical(nrow(personal), 12L)
+  expect_identical(tapply(personal$TT_PERSO, personal$ESTRUCTU, sum), c(`2050` = 76L, `2060` = 66L), ignore_attr = TRUE)
+  # Solo nombra las tablas que se devuelven, y no sale si ninguna tiene mas de una pregunta
+  pedir <- function(...) avisos(cngmd(2013, "administracion", "recursos", ...))
+  expect_match(pedir(tabla = "rec_huma"), "Es el caso de \"rec_huma\"[.] La columna")
+  expect_length(pedir(tabla = "sis_oper"), 0)
+  for (documentacion in c("indice", "catalogos")) {
+    expect_length(pedir(tabla = documentacion), 0)
+  }
+  # Con `estado` se avisa igual: lo que se dice es de la tabla, no de sus filas
+  expect_match(pedir(tabla = "rec_huma", estado = "Jalisco"), "Es el caso de \"rec_huma\"", all = FALSE)
 })
 
 test_that("se leen los temas de 2011 en CSV y en DBF", {
@@ -557,6 +601,10 @@ test_that("las tablas de residuos de 2019 con coma decimal se leen como numeros"
   # Una columna de texto con un valor con coma no cambia
   expect_identical(sitios$SD_N_IN, c("SN", "29,800", "S/N"))
   expect_identical(sitios$FOLIO, c("01001", "06002", "14039"))
+  # El diccionario del tema dice que contiene cada tabla
+  indice <- suppressMessages(cngmd(2019, "residuos", "disp_final_rsu_cngmd2019", tabla = "indice"))
+  expect_identical(indice$TABLA, c("secc_iii_td_m6_2019_orgn_rsur", "secc_iii_td_m6_2019_sdfn_rsur", "secc_iii_tr_m6_2019"))
+  expect_identical(indice$CONTENIDO, c("Origen de los residuos", "Sitios de disposici\u00f3n final", "Principal"))
   # En la tabla del origen de los residuos, `estado` elige por el municipio
   # que informa (folio), no por la entidad de origen (cve_ent)
   origen <- suppressMessages(cngmd(2019, "residuos", "disp_final_rsu_cngmd2019", tabla = "secc_iii_td_m6_2019_orgn_rsur", estado = "01"))
@@ -593,8 +641,7 @@ test_that("bases_importinegi() lista los temas del censo municipal", {
   )
   # Los demas proyectos no cambian y no tienen modulo
   expect_identical(nrow(bases_importinegi("cpv_censo", 2020)), 5L)
-  expect_identical(unique(bases_importinegi()$proyecto),
-                   c("cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "enut",
-                     "etoe", "ce", "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv", "cndhe", "cndhf", "cngmd", "cntaippdpf"))
+  # La lista completa se comprueba en test-bases_importinegi.R
+  expect_identical(unique(bases_importinegi()$proyecto), bases_proyectos())
   expect_error(bases_importinegi("censo_municipal"), "Proyectos disponibles: .*\"cngmd\"")
 })

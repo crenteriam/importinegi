@@ -15,7 +15,7 @@ cpv_conteo(year, base = "iter", estado = NULL, tabla = NULL, nivel = NULL)
 
 \item{tabla}{Tabla o tablas de \code{base = "muestra"} que se devuelven. Por omisión, \code{"personas"}, con un aviso. Las opciones son: en 1995, \code{"personas"} y \code{"migrantes"}; en 2005, \code{"personas"}, \code{"viviendas"} y \code{"hogares"}.}
 
-\item{nivel}{Solo para las bases \code{"iter"} y \code{"viviendas"}: \code{"nacional"}, \code{"entidad"}, \code{"municipio"} y \code{"localidad"}. Acepta varios niveles, o \code{"todos"} para conservar todas las filas. Por omisión, el nivel de mayor detalle.}
+\item{nivel}{Solo para las bases \code{"iter"} y \code{"viviendas"}: \code{"nacional"}, \code{"entidad"}, \code{"municipio"} y \code{"localidad"}. Acepta varios niveles, o \code{"todos"} para conservar todas las filas. Por omisión, el nivel de mayor detalle, con un aviso.}
 }
 \value{
 Un data.frame o, con varias tablas, una lista con un data.frame por tabla. El atributo \code{"fuente"} contiene la dirección de los archivos descargados. Cada tabla lleva además el atributo \code{"data_types"}, con el tipo de cada campo de su archivo DBF.

@@ -22,10 +22,17 @@
 #   La opcion dcah_completo lee las 132 capas de la Delimitacion de Colonias, de
 #   todo el pais y por entidad, y las compara (descarga cerca de 300 MB); los pull
 #   requests leen unas cuantas.
+#   La opcion cem_completo lee del Continuo de Elevaciones Mexicano las capas de
+#   todo el pais a 60, 90 y 120 metros y las de las 32 entidades a 120, y las
+#   compara (descarga cerca de 1.3 GB); los pull requests leen las de la Ciudad de
+#   Mexico y Morelos.
 #   La opcion ce_completo lee las tablas de las 32 entidades de los cinco Censos
 #   Economicos, en sus dos ediciones (descarga cerca de 750 MB), y mide la memoria
 #   de las 32 entidades de 2024 juntas; los pull requests leen las nacionales y las
 #   de Colima.
+#   La opcion denue_completo lee Colima en todas las ediciones del DENUE, como tabla
+#   y como capa, y todo el pais en la mas reciente, y mide la memoria (descarga
+#   2.3 GB); los pull requests leen unos 110 MB.
 #   La opcion portabilidad no corre estas pruebas: ejecuta
 #   data-raw/portabilidad.R en Windows (con la version actual de R y con la
 #   4.1), macOS y Ubuntu, con varias configuraciones regionales y con una
@@ -64,8 +71,16 @@ on:
         description: 'Leer las 132 capas de la Delimitacion de Colonias, de todo el pais y por entidad (descarga 300 MB)'
         type: boolean
         default: false
+      cem_completo:
+        description: 'Leer las capas de todo el pais del Continuo de Elevaciones Mexicano 3.0, a 60, 90 y 120 metros, y compararlas con las de las 32 entidades (descarga 1.3 GB)'
+        type: boolean
+        default: false
       ce_completo:
         description: 'Leer las tablas de las 32 entidades de los Censos Economicos, en sus dos ediciones (descarga 750 MB)'
+        type: boolean
+        default: false
+      denue_completo:
+        description: 'Leer Colima en todas las ediciones del DENUE y todo el pais en la mas reciente (descarga 2.3 GB)'
         type: boolean
         default: false
       portabilidad:
@@ -99,11 +114,11 @@ jobs:
   en-vivo:
     if: ${{ !inputs.portabilidad && !inputs.revision && !inputs.usyv_completo }}
     runs-on: ubuntu-latest
-    # Los pull requests tardaban de 15 a 30 minutos antes de agregar la Nueva
-    # serie de la ENIGH, que descarga 250 MB mas; la serie completa de la ENOE,
-    # cerca de una hora mas. Las 27 ediciones del Marco Geoestadistico se dejan
-    # con el mismo margen.
-    timeout-minutes: ${{ (inputs.enoe_serie || inputs.marcogeo_completo || inputs.rnc_completo || inputs.dcah_completo || inputs.ce_completo || inputs.medir_memoria) && 180 || 60 }}
+    # El limite solo detiene una ejecucion que se atora. Los pull requests tardaban
+    # de 33 a 37 minutos antes de las once funciones de la 2.1.0; las cinco del
+    # primer lote descargan cerca de 300 MB mas. La serie completa de la ENOE tarda
+    # cerca de una hora mas, y las demas opciones se dejan con el mismo margen.
+    timeout-minutes: ${{ (inputs.enoe_serie || inputs.marcogeo_completo || inputs.rnc_completo || inputs.dcah_completo || inputs.cem_completo || inputs.ce_completo || inputs.denue_completo || inputs.medir_memoria) && 180 || 120 }}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -113,7 +128,9 @@ jobs:
       IMPORTINEGI_MARCOGEO_COMPLETO: ${{ inputs.marcogeo_completo && 'true' || 'false' }}
       IMPORTINEGI_RNC_COMPLETO: ${{ inputs.rnc_completo && 'true' || 'false' }}
       IMPORTINEGI_DCAH_COMPLETO: ${{ inputs.dcah_completo && 'true' || 'false' }}
+      IMPORTINEGI_CEM_COMPLETO: ${{ inputs.cem_completo && 'true' || 'false' }}
       IMPORTINEGI_CE_COMPLETO: ${{ inputs.ce_completo && 'true' || 'false' }}
+      IMPORTINEGI_DENUE_COMPLETO: ${{ inputs.denue_completo && 'true' || 'false' }}
 
     steps:
       - uses: actions/checkout@v6
@@ -124,8 +141,9 @@ jobs:
         with:
           dependencies: '"hard"'
           # readxl: lo necesita la base "resultados" de cpv_intercensal().
-          # sf: lo necesitan sig_dcah(), sig_mg(), sig_rnc() y sig_usyv()
-          extra-packages: any::pkgload, any::testthat, any::withr, any::webfakes, any::readxl, any::sf
+          # sf: lo necesitan denue_mapas(), sig_dcah(), sig_mg(), sig_rnc() y sig_usyv()
+          # terra: lo necesita sig_cem()
+          extra-packages: any::pkgload, any::testthat, any::withr, any::webfakes, any::readxl, any::sf, any::terra
 
       - name: Pruebas en vivo contra el INEGI
         # Las lineas se recortan: una linea enorme en la salida de una prueba deja
@@ -196,7 +214,7 @@ jobs:
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           dependencies: '"hard"'
-          extra-packages: any::pkgload, any::testthat, any::withr, any::webfakes, any::readxl, any::sf
+          extra-packages: any::pkgload, any::testthat, any::withr, any::webfakes, any::readxl, any::sf, any::terra
 
       - name: Herramienta de revision
         shell: bash
@@ -217,15 +235,16 @@ jobs:
       fail-fast: false
       matrix:
         config:
-          - {nombre: win,   os: windows-latest, r: 'release', extra: 'any::readxl, any::sf'}
+          - {nombre: win,   os: windows-latest, r: 'release', extra: 'any::readxl, any::sf, any::terra'}
           # R 4.1 es la version minima declarada y la ultima que en Windows no
           # usa UTF-8: la sesion trabaja con la pagina de codigos 1252. CRAN ya
           # no publica paquetes compilados para esa version: todo se compila, y
           # sf no se instala porque s2, del que depende, no compila con las
-          # herramientas de R 4.1. readxl: la ultima version que admite R 4.1.
+          # herramientas de R 4.1, y terra tampoco, por lo que tarda en compilar.
+          # readxl: la ultima version que admite R 4.1.
           - {nombre: win41, os: windows-latest, r: '4.1', extra: 'readxl@1.5.0.1'}
-          - {nombre: mac,   os: macos-latest,   r: 'release', extra: 'any::readxl, any::sf'}
-          - {nombre: ubu,   os: ubuntu-latest,  r: 'release', extra: 'any::readxl, any::sf'}
+          - {nombre: mac,   os: macos-latest,   r: 'release', extra: 'any::readxl, any::sf, any::terra'}
+          - {nombre: ubu,   os: ubuntu-latest,  r: 'release', extra: 'any::readxl, any::sf, any::terra'}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}

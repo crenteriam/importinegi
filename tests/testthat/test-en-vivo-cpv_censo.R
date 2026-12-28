@@ -70,9 +70,10 @@ test_that("EN VIVO: cpv_censo() descarga el ITER de una entidad en cada censo", 
           paste(names(todos), collapse = ", "), "\n", sep = "")
     }
 
-    # Por omision, solo localidades
-    localidades <- suppressMessages(cpv_censo(year, estado = clave))
+    # Por omision, solo localidades, y un aviso de cuantas filas se quitaron
+    mensajes <- testthat::capture_messages(localidades <- cpv_censo(year, estado = clave))
     expect_identical(nrow(localidades), sum(niveles == "localidad"), info = as.character(year))
+    revisar_aviso_nivel(paste(year, "iter", clave), mensajes, niveles, "localidad")
   }
 })
 
@@ -200,8 +201,9 @@ test_that("EN VIVO: cpv_censo() descarga los resultados por AGEB y manzana", {
       expect_gt(sum(niveles == nivel), 0)
     }
     revisar_texto(paste(year, "ageb", clave), todos)
-    manzanas <- suppressMessages(cpv_censo(year, "ageb", estado = clave))
+    mensajes <- testthat::capture_messages(manzanas <- cpv_censo(year, "ageb", estado = clave))
     expect_identical(nrow(manzanas), sum(niveles == "manzana"), info = as.character(year))
+    revisar_aviso_nivel(paste(year, "ageb", clave), mensajes, niveles, "manzana")
   }
 })
 

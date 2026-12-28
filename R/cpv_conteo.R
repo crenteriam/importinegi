@@ -47,7 +47,7 @@
 #' @param base Base de datos que se descarga: \code{"iter"} (por omisión), \code{"muestra"} o \code{"viviendas"} (solo 2005).
 #' @param estado Entidad federativa. Acepta el nombre (\code{"Jalisco"}, \code{"Distrito Federal"}), la abreviatura (\code{"jal"}, \code{"df"}) o la clave del INEGI (\code{14}, \code{"09"}), sin distinguir mayúsculas ni acentos, y varias entidades a la vez. \code{"nacional"} devuelve la base de todo el país. Por omisión, \code{"nacional"} en \code{"iter"} y \code{"viviendas"}, y \code{"Aguascalientes"} en \code{"muestra"}.
 #' @param tabla Tabla o tablas de \code{base = "muestra"} que se devuelven. Por omisión, \code{"personas"}, con un aviso. Las opciones son: en 1995, \code{"personas"} y \code{"migrantes"}; en 2005, \code{"personas"}, \code{"viviendas"} y \code{"hogares"}.
-#' @param nivel Solo para las bases \code{"iter"} y \code{"viviendas"}: \code{"nacional"}, \code{"entidad"}, \code{"municipio"} y \code{"localidad"}. Acepta varios niveles, o \code{"todos"} para conservar todas las filas. Por omisión, el nivel de mayor detalle.
+#' @param nivel Solo para las bases \code{"iter"} y \code{"viviendas"}: \code{"nacional"}, \code{"entidad"}, \code{"municipio"} y \code{"localidad"}. Acepta varios niveles, o \code{"todos"} para conservar todas las filas. Por omisión, el nivel de mayor detalle, con un aviso.
 #'
 #' @examples
 #'

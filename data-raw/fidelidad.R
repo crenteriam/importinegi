@@ -22,10 +22,11 @@
 # etoe(); por ejemplo, ocupacion:enoe-2005-2006,etoe), ocupacion_ejemplos y
 # ocupacion_detalle, mapas (sig_mg() y sig_rnc(); por ejemplo, mapas:mg-1995-2000,rnc-2014),
 # mapas_ejemplos y mapas_detalle, consulta (catalogo_inegi() contra la Red Nacional
-# de Metadatos), consulta_ejemplos y consulta_detalle, ce_ejemplos (los de la
-# ayuda y la viñeta de ce(); los datos los comprueba test-en-vivo-ce.R), y texto
-# (acentos dañados en cualquier base; por ejemplo, texto:cngmd-2025,sig_rnc). Esta
-# ultima se corre con las ediciones que se agregan al registro, antes de publicarlo.
+# de Metadatos), consulta_ejemplos y consulta_detalle, ce_ejemplos y denue_ejemplos
+# (los de la ayuda y la viñeta de ce() y de denue_tablas() y denue_mapas(); los datos
+# los comprueban test-en-vivo-ce.R y test-en-vivo-denue.R), y texto (acentos dañados en
+# cualquier base; por ejemplo, texto:cngmd-2025,sig_rnc). Esta ultima se corre con las
+# ediciones que se agregan al registro, antes de publicarlo.
 #
 # Bloques de la familia poblacion:
 #   estructura  cada edicion, base y tabla, con la entidad de archivo mas chico:
@@ -1361,15 +1362,16 @@ fidelidad_poblacion_muestra2020 <- function() {
   emitir("fin", "poblacion_muestra2020")
 }
 
-# Censos nacionales de gobierno: cngmd(), cndhe(), cndhf() y cntaippdpf(). Lee
-# todas las tablas de cada tema del registro y escribe una linea por tema (bloque
-# "gtema") y un resumen por edicion (bloque "gresumen"). Despues de dos puntos se
-# pueden indicar el censo y las ediciones: gobierno:cndhf,
+# Censos nacionales de gobierno: cngmd(), cndhe(), cndhf(), cntaippdpe() y
+# cntaippdpf(). Lee todas las tablas de cada tema del registro y escribe una linea por
+# tema (bloque "gtema") y un resumen por edicion (bloque "gresumen"). Despues de dos
+# puntos se pueden indicar el censo y las ediciones: gobierno:cndhf,
 # gobierno:cngmd-2023,cngmd-2025.
 fidelidad_gobierno <- function() {
   emitir("inicio", "gobierno", R.version.string, paste0("filtro=", filtro))
   options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_gobierno"))
-  pedidos <- if (is.na(filtro)) c("cngmd", "cndhe", "cndhf", "cntaippdpf") else strsplit(filtro, ",", fixed = TRUE)[[1]]
+  pedidos <- if (is.na(filtro)) c("cngmd", "cndhe", "cndhf", "cntaippdpe", "cntaippdpf") else
+    strsplit(filtro, ",", fixed = TRUE)[[1]]
   siglas <- c("NA", "NSS", "ND", "NP", "NULL", "N/A", "N/D", "NS", "NE", "-", "*")
   contar <- function(x, sep = ":") if (length(x) == 0) "" else paste(names(x), as.vector(x), sep = sep, collapse = " ")
   resumenes <- list()
@@ -1380,7 +1382,7 @@ fidelidad_gobierno <- function() {
       temas <- temas[temas$year %in% as.integer(sub("^.*-", "", de_este)), ]
     }
     if (en_local) {
-      temas <- utils::head(temas[grepl("agua|comision|estruc|actividad|alcaldia|ayuntamiento|capacitacion|participacion|seguimiento|consejo|hecho|queja|funciones",
+      temas <- utils::head(temas[grepl("agua|comision|estruc|actividad|alcaldia|ayuntamiento|capacitacion|participacion|seguimiento|consejo|hecho|queja|funciones|humanos|impugna|sujeto|transp",
                                        tolower(temas$archivo)), ], 40)
     }
     temas <- temas[order(temas$year, temas$modulo, temas$archivo), ]
@@ -1476,12 +1478,18 @@ fidelidad_gobierno <- function() {
         indice <- attr(todas$valor, "indice")
         catalogos <- llamar(funcion, c(base, list(tabla = "catalogos")))$valor
         diccionario <- llamar(funcion, c(base, list(tabla = "diccionario")))$valor
+        # Tablas que reunen varias preguntas: las que lo hacen y las que nombra el aviso
+        reunen <- names(tablas)[vapply(tablas, function(d) length(unique(stats::na.omit(d$ESTRUCTU))) > 1, logical(1))]
+        aviso <- grep("varias preguntas del cuestionario", todas$mensajes, value = TRUE)
+        nombradas <- setdiff(gsub("\"", "", unlist(regmatches(aviso, gregexpr("\"[a-z0-9_]+\"", aviso)))), c("estructu", "estruct"))
         partes <- c(
           paste0("tablas=", length(tablas)), paste0(names(cuenta), "=", cuenta, collapse = " "),
           paste0("municipios=", municipios), paste0("mun_ej=", paste(utils::head(ejemplo_mun, 4), collapse = ",")),
           paste0("siglas=", contar(marcas[marcas > 0])),
           paste0("otras=", if (length(otras) > 0) recortar(frecuentes(otras, 6), 160) else ""),
           paste0("indice=", if (is.data.frame(indice)) paste0(nrow(indice), "/", sum(!is.na(indice[[ncol(indice)]]))) else "no"),
+          paste0("sin_describir=", if (is.data.frame(indice)) paste(indice$TABLA[is.na(indice$CONTENIDO)], collapse = ",")),
+          paste0("varias_preguntas=", length(reunen), if (!setequal(reunen, nombradas)) paste0(" y el aviso nombra ", length(nombradas))),
           paste0("catalogos=", if (inherits(catalogos, "error")) paste0("E:", recortar(conditionMessage(catalogos), 40)) else length(catalogos)),
           paste0("diccionario=", if (inherits(diccionario, "error")) paste0("E:", recortar(conditionMessage(diccionario), 40)) else
             paste0(NROW(diccionario), "x", NCOL(diccionario))),
@@ -1517,7 +1525,7 @@ fidelidad_gobierno <- function() {
           } else "")
         )
         # El filtro por entidad, con Colima
-        if (programa %in% c("cngmd", "cndhe")) {
+        if (programa %in% c("cngmd", "cndhe", "cntaippdpe")) {
           filtradas <- llamar(funcion, c(base, list(estado = "Colima")))
           if (inherits(filtradas$valor, "error")) {
             partes <- c(partes, paste0("estado=E:", recortar(conditionMessage(filtradas$valor), 60)))
@@ -2994,6 +3002,26 @@ fidelidad_ce_ejemplos <- function() {
       emitir("ediciones", caso[[2]], caso[[1]], paste0("scian=", scian), paste0("filas=", NROW(r)),
              paste0("con datos=", if (is.null(r)) NA else sum(!is.na(r$H001A))))
     }
+  }
+}
+
+# Familia: denue_ejemplos ----------------------------------------------------------------
+#
+# Los ejemplos de la ayuda y de la vineta de denue_tablas() y denue_mapas(), con los
+# archivos reales, y que parte de los establecimientos de Aguascalientes de cada
+# edicion ya estaba en la anterior, desde 2015: la vineta da esas cifras.
+fidelidad_denue_ejemplos <- function() {
+  ejemplos_de("denue_ejemplos", c("denue_tablas", "denue_mapas"), cache = "cache_denue", vineta = "denue")
+  ediciones <- bases_importinegi("denue_tablas")
+  ediciones <- ediciones[ediciones$year >= 2015, ]
+  anterior <- NULL
+  for (i in seq_len(nrow(ediciones))) {
+    r <- tryCatch(
+      suppressMessages(denue_tablas(ediciones$year[i], ediciones$base[i], "Aguascalientes")), error = function(e) NULL
+    )
+    emitir("permanencia", ediciones$year[i], ediciones$base[i], paste0("filas=", NROW(r)), paste0("ID repetidos=", sum(duplicated(r$ID))),
+           paste0("ya estaban=", if (is.null(r) || is.null(anterior)) NA else sprintf("%.1f %%", 100 * mean(r$ID %in% anterior))))
+    anterior <- r$ID
   }
 }
 
@@ -5256,8 +5284,10 @@ fidelidad_consulta <- function() {
   emitir("c5", "ene", paste0("buscar_a", "n", "o_con_ene=", cuantos(buscar = paste0("a", ene, "o"))), paste0("titulos_con_la_palabra_con_ene=", sum(con_ene)),
          paste0("titulos_con_ene=", sum(grepl(ene, tolower(catalogo$title), fixed = TRUE))))
   proyectos <- c(cpv_censo = "censo de poblacion y vivienda", cpv_conteo = "conteo de poblacion y vivienda", cpv_intercensal = "encuesta intercensal",
+                 denue = "directorio estadistico nacional de unidades economicas",
                  enigh = "ingresos y gastos de los hogares", enoe = "encuesta nacional de ocupacion y empleo", etoe = "telefonica de ocupacion y empleo",
-                 cngmd = "gobiernos municipales", cndhe = "derechos humanos estatal", cndhf = "derechos humanos federal", sig_mg = "marco geoestadistico", sig_rnc = "red nacional de caminos",
+                 cngmd = "gobiernos municipales", cndhe = "derechos humanos estatal", cndhf = "derechos humanos federal",
+                 cntaippdpe = "datos personales estatal", cntaippdpf = "datos personales federal", sig_mg = "marco geoestadistico", sig_rnc = "red nacional de caminos",
                  ce = "censos economicos")
   for (nombre in names(proyectos)) {
     r <- tryCatch(suppressMessages(catalogo_inegi(buscar = proyectos[[nombre]])), error = function(e) NULL)
@@ -5594,7 +5624,9 @@ texto_pedidos <- function(fila) {
     enoe = list(fila$year, fila$base),
     etoe = list(fila$year, fila$base),
     enut = list(fila$year, base = fila$base),
+    endutih = list(fila$year),
     ce = list(fila$year, scian = as.integer(fila$base)),
+    denue = list(fila$year, fila$base),
     enigh = list(fila$year),
     sig = list(fila$year),
     list(fila$year, fila$modulo, tema = fila$base)
@@ -5604,7 +5636,7 @@ texto_pedidos <- function(fila) {
     varias <- varias$version[varias$year == fila$year & nzchar(varias$version)]
     base <- c(base, if (length(varias) > 0) list(version = fila$base))
   }
-  if (familia %in% c("cngmd", "cndhf", "cndhe", "cntaippdpf")) {
+  if (familia %in% c("cngmd", "cndhf", "cndhe", "cntaippdpe", "cntaippdpf")) {
     return(list(base, c(base, list(tabla = "catalogos")), c(base, list(tabla = "diccionario"))))
   }
   # Una base de una sola tabla, o de una sola capa, no la nombra
@@ -5664,7 +5696,7 @@ familias <- list(poblacion_ejemplos = fidelidad_poblacion_ejemplos, gobierno_eje
                  gobierno_columnas = fidelidad_gobierno_columnas,
                  gobierno_explora = fidelidad_gobierno_explora,
                  gobierno_correcciones = fidelidad_gobierno_correcciones,
-                 ce_ejemplos = fidelidad_ce_ejemplos,
+                 ce_ejemplos = fidelidad_ce_ejemplos, denue_ejemplos = fidelidad_denue_ejemplos,
                  enigh = fidelidad_enigh, enigh_ejemplos = fidelidad_enigh_ejemplos,
                  enigh_detalle = fidelidad_enigh_detalle,
                  ocupacion = fidelidad_ocupacion, ocupacion_ejemplos = fidelidad_ocupacion_ejemplos,

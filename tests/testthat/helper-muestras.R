@@ -141,6 +141,14 @@ servidor_prueba <- function(entorno = parent.frame()) {
     function(req, res) {
       if (identical(req$query$idBiinegi, "1780") && identical(req$query$tipodocto, "4")) {
         res$send_file("api_1780.json", root = req$app$locals$carpeta)
+      } else if (identical(req$query$idBiinegi, "0") && identical(req$query$tipodocto, "6")) {
+        # Directorio de establecimientos: el area 0 son los archivos por
+        # actividad y las demas, los de cada entidad
+        area <- as.integer(req$query$areaGeografica)
+        archivo <- if (area == 0) "api_directorio_0.json" else "api_directorio_EE.json"
+        texto <- readLines(file.path(req$app$locals$carpeta, "denue", archivo), warn = FALSE, encoding = "UTF-8")
+        res$set_type("application/json")
+        res$send(gsub("EE", sprintf("%02d", area), paste(texto, collapse = ""), fixed = TRUE))
       } else {
         res$set_type("application/json")
         res$send("[]")
@@ -256,9 +264,9 @@ servidor_prueba <- function(entorno = parent.frame()) {
     }
   })
   # Archivos del Censo Nacional de Gobiernos Municipales, en las rutas del
-  # registro del paquete. Responde con las muestras de fixtures/gobierno (un tema
-  # de 2011 en CSV y otro en DBF, y uno de 2015, 2019, 2021 y 2025); para el
-  # resto, como el INEGI cuando un archivo no existe.
+  # registro del paquete. Responde con las muestras de fixtures/gobierno (dos temas
+  # de 2011, uno en CSV y otro en DBF; dos de 2019 y de 2021, y uno de 2013, 2015,
+  # 2023 y 2025); para el resto, como el INEGI cuando un archivo no existe.
   app$get(webfakes::new_regexp("^/contenidos/programas/cngmd/"), function(req, res) {
     locales <- req$app$locals
     locales$descargas_censo <- locales$descargas_censo + 1
@@ -267,6 +275,7 @@ servidor_prueba <- function(entorno = parent.frame()) {
       cngmd2021_alcaldias = "/2021/datosabiertos/m1/alcaldias_cdmx_cngmd2021_csv[.]zip$",
       cngmd2019_actividad = "/2019/datosabiertos/m1/actividad_ayuntami_cngmd2019_csv[.]zip$",
       cngmd2015_estructura = "/2015/datosabiertos/m1/conjunto_de_datos_estruct_aytto_cngmd2015_csv[.]zip$",
+      cngmd2013_recursos = "/2013/datosabiertos/recursos_cngmd2013_csv[.]zip$",
       cngmd2011_comisiones = "/2011/datosabiertos/ayu_comisiones_cngmd2011_csv[.]zip$",
       cngmd2011_agua = "/2011/microdatos/agua_cngmd2011_dbf[.]zip$",
       cngmd2021_agua = "/2021/datosabiertos/m5/administracion_cngmd2021_csv[.]zip$",
@@ -335,9 +344,36 @@ servidor_prueba <- function(entorno = parent.frame()) {
     }
   })
   # Archivos del Censo Nacional de Transparencia, Acceso a la Informacion
+  # Publica y Proteccion de Datos Personales Estatal, en las rutas del registro del
+  # paquete. Responde con las muestras de fixtures/cntaippdpe (cuatro temas de 2023
+  # y uno de 2016, 2017, 2019 y 2020); para el resto, como el INEGI cuando un
+  # archivo no existe.
+  app$get(webfakes::new_regexp("^/contenidos/programas/cntaippdpe/"), function(req, res) {
+    locales <- req$app$locals
+    locales$descargas_censo <- locales$descargas_censo + 1
+    reglas <- c(
+      cntaippdpe2023_medios = "/2023/datosabiertos/m2/medio_impugna_cntaippdpe2023_csv[.]zip$",
+      cntaippdpe2023_recursos = "/2023/datosabiertos/m1/estruc_orga_rec_cntaippdpe2023_csv[.]zip$",
+      cntaippdpe2023_sujetos = "/2023/datosabiertos/m3/sujeto_oblig_cntaippdpe2023_csv[.]zip$",
+      cntaippdpe2023_unidades = "/2023/datosabiertos/m3/unidad_transp_cntaippdpe2023_csv[.]zip$",
+      cntaippdpe2020_archivos = "/2020/datosabiertos/m1/admin_archivos_gestion_docu_cntaippdpe2020_csv[.]zip$",
+      cntaippdpe2019_recursos = "/2019/datosabiertos/m1/recursos_humanos_cntaippdpe2019_csv[.]zip$",
+      cntaippdpe2017_sujetos = "/2017/datosabiertos/m3/Sujetos_obligado_cntaippdpe2017_csv[.]zip$",
+      cntaippdpe2016_recursos = "/2016/datosabiertos/m1/Recursos_humanos_cntaippdpe2016_csv[.]zip$"
+    )
+    archivo <- names(reglas)[vapply(reglas, function(regla) grepl(regla, req$path), logical(1))]
+    if (length(archivo) == 1) {
+      res$send_file(paste0(archivo, ".zip"), root = file.path(locales$carpeta, "cntaippdpe"))
+    } else {
+      res$set_status(200L)
+      res$set_type("text/html")
+      res$send("<!DOCTYPE html><html><head><title>Pagina no encontrada</title></head></html>")
+    }
+  })
+  # Archivos del Censo Nacional de Transparencia, Acceso a la Informacion
   # Publica y Proteccion de Datos Personales Federal. Responde con las muestras
   # de fixtures/cntaippdpf (un tema y el registro de datos estadisticos de
-  # 2023, un tema de 2017 y uno de 2016) en las rutas que las pruebas agregan
+  # 2023, un tema de 2017 y dos de 2016) en las rutas que las pruebas agregan
   # al registro (test-cntaippdpf.R); para el resto, como el INEGI cuando un
   # archivo no existe.
   app$get(webfakes::new_regexp("^/contenidos/programas/cntaippdpf/"), function(req, res) {
@@ -347,7 +383,8 @@ servidor_prueba <- function(entorno = parent.frame()) {
       cntaippdpf2023_archivos = "/2023/datosabiertos/m1/conjunto_de_datos_admon_archivos_cntaippdpf2023_csv[.]zip$",
       cntaippdpf2023_registro = "/2023/datosabiertos/conjunto_de_datos_rdesotaf_cntaippdpf2023_csv[.]zip$",
       cntaippdpf2017_denuncias = "/2017/datosabiertos/m2/Denuncias_cntaippdpf2017_csv[.]zip$",
-      cntaippdpf2016_sujetos = "/2016/datosabiertos/m3/Sujetos_obligados_cntaippdpf2016_csv[.]zip$"
+      cntaippdpf2016_sujetos = "/2016/datosabiertos/m3/Sujetos_obligados_cntaippdpf2016_csv[.]zip$",
+      cntaippdpf2016_recursos = "/2016/datosabiertos/m1/Recursos_humanos_cntaippdpf2016_csv[.]zip$"
     )
     archivo <- names(reglas)[vapply(reglas, function(regla) grepl(regla, req$path), logical(1))]
     if (length(archivo) == 1) {
@@ -450,16 +487,18 @@ servidor_prueba <- function(entorno = parent.frame()) {
   app$get("/etoe/descargas", function(req, res) {
     res$send(as.character(req$app$locals$descargas_etoe))
   })
-  # Archivos de la Encuesta Nacional sobre Uso del Tiempo, en las rutas del
-  # registro del paquete. Responde con las muestras de fixtures/enut, que se
-  # llaman como los archivos del INEGI (enut_2002_dbf.zip, bd_enut14_dbf.zip);
-  # para el resto, como el INEGI cuando un archivo no existe.
-  app$locals$descargas_enut <- 0
-  app$get(webfakes::new_regexp("^/contenidos/programas/enut/[0-9]{4}/microdatos/"), function(req, res) {
+  # Archivos de la ENUT y de la ENDUTIH, en las rutas del registro del paquete
+  # (las de la ENDUTIH empiezan con "dutih" hasta 2022). Responde con las muestras
+  # de fixtures/enut y de fixtures/endutih, que se llaman como los archivos del
+  # INEGI (enut_2002_dbf.zip, dutih2015_bd_dbf.zip); para el resto, como el INEGI
+  # cuando un archivo no existe.
+  app$locals$descargas_encuestas <- c(enut = 0, endutih = 0)
+  app$get(webfakes::new_regexp("^/contenidos/programas/(enut|dutih|endutih)/[0-9]{4}/microdatos/"), function(req, res) {
     locales <- req$app$locals
-    locales$descargas_enut <- locales$descargas_enut + 1
+    encuesta <- if (grepl("/enut/", req$path, fixed = TRUE)) "enut" else "endutih"
+    locales$descargas_encuestas[[encuesta]] <- locales$descargas_encuestas[[encuesta]] + 1
     archivo <- basename(req$path)
-    carpeta <- file.path(locales$carpeta, "enut")
+    carpeta <- file.path(locales$carpeta, encuesta)
     if (file.exists(file.path(carpeta, archivo))) {
       res$send_file(archivo, root = carpeta)
     } else {
@@ -468,8 +507,8 @@ servidor_prueba <- function(entorno = parent.frame()) {
       res$send("<!DOCTYPE html><html><head><title>Pagina no encontrada</title></head></html>")
     }
   })
-  app$get("/enut/descargas", function(req, res) {
-    res$send(as.character(req$app$locals$descargas_enut))
+  app$get("/encuestas/descargas", function(req, res) {
+    res$send(as.character(req$app$locals$descargas_encuestas[[req$query$de]]))
   })
   # Archivos del Marco Geoestadistico, con las muestras de fixtures/sig: los
   # productos completos ("producto_" mas el nombre del archivo) y la descarga
@@ -545,11 +584,60 @@ servidor_prueba <- function(entorno = parent.frame()) {
   app$get(webfakes::new_regexp("^/contenidos/descargadenue/MGdescarga/MGN[0-9]{4}/"), function(req, res) {
     req$app$locals$enviar_sig(req, res, paste0("capa_", basename(req$path)))
   })
+  # Aplicacion con que el INEGI entrega el Continuo de Elevaciones Mexicano, con las
+  # muestras de fixtures/cem. Las solicitudes se atienden y se cuentan como las de los
+  # mapas. A diferencia del resto del sitio, responde 404 si el archivo no existe.
+  app$get("/app/geo2/elevacionesmex/DownloadFile.do", function(req, res) {
+    archivo <- basename(req$query$file)
+    if (file.exists(file.path(req$app$locals$carpeta, "cem", archivo))) {
+      req$app$locals$enviar_sig(req, res, archivo, "cem")
+    } else {
+      res$send_status(404L)
+    }
+  })
+  # Sus servicios. Cuando no hay nada de lo que se pide responden con una lista vacia y, si
+  # la version no es un numero, con nada
+  app$get(webfakes::new_regexp("^/app/geo2/elevacionesmex/api/[a-z]+$"), function(req, res) {
+    consulta <- c(basename(req$path), req$query$version, req$query$opcion, req$query$clave)
+    respuestas <- jsonlite::fromJSON(file.path(req$app$locals$carpeta, "cem", "api.json"), simplifyVector = FALSE)
+    respuesta <- respuestas[[paste(consulta, collapse = "_")]]
+    res$set_type("text/html")
+    if (length(consulta) > 1 && !grepl("^[0-9]+$", consulta[2])) {
+      res$send("")
+    } else if (is.null(respuesta)) {
+      res$send("[]")
+    } else {
+      res$send(as.character(jsonlite::toJSON(respuesta, auto_unbox = TRUE)))
+    }
+  })
   # Datos abiertos de los Censos Economicos, con las muestras de fixtures/ce, que
   # se llaman como los archivos del INEGI. ce() descarga solo una parte de cada
   # zip: las solicitudes se atienden y se cuentan como las de los mapas.
   app$get(webfakes::new_regexp("^/contenidos/programas/ce/(2019|2024)/[Dd]atosabiertos/"), function(req, res) {
     req$app$locals$enviar_sig(req, res, basename(req$path), "ce")
+  })
+  # Archivos del DENUE, con las muestras de fixtures/denue, que se llaman como los
+  # del INEGI. La edicion mas reciente (noviembre de 2026) esta en una direccion
+  # sin fecha. "/denue/publicar?otra=" imita lo que pasa cuando el INEGI publica la
+  # siguiente:
+  #   no       Todavia no la publica: la direccion con fecha no existe.
+  #   si       La publico: la direccion sin fecha trae la siguiente, y la de
+  #            noviembre de 2026 esta en su direccion con fecha.
+  #   a_medias La direccion sin fecha ya trae la siguiente y la otra no existe.
+  app$locals$denue_otra <- "no"
+  app$get("/denue/publicar", function(req, res) {
+    req$app$locals$denue_otra <- req$query$otra
+    res$send("ok")
+  })
+  app$get(webfakes::new_regexp("^/contenidos/masiva/denue/"), function(req, res) {
+    locales <- req$app$locals
+    archivo <- basename(req$path)
+    if (grepl("/2026_11/", req$path, fixed = TRUE)) {
+      archivo <- if (locales$denue_otra == "si") sub("_1126_", "_", archivo, fixed = TRUE) else "no_existe.zip"
+    } else if (locales$denue_otra != "no" && dirname(req$path) == "/contenidos/masiva/denue") {
+      archivo <- sub("^denue_", "siguiente_", archivo)
+    }
+    locales$enviar_sig(req, res, archivo, "denue")
   })
   # Servicio de productos del INEGI: responde con la muestra a la consulta de
   # la coleccion del Marco Geoestadistico y a las de los programas de la Red
@@ -608,6 +696,16 @@ servidor_prueba <- function(entorno = parent.frame()) {
   webfakes::local_app_process(app, .local_envir = entorno)
 }
 
+# Mensajes de una llamada, sin los de las descargas
+avisos <- function(expr) {
+  mensajes <- character()
+  withCallingHandlers(expr, message = function(m) {
+    mensajes <<- c(mensajes, conditionMessage(m))
+    invokeRestart("muffleMessage")
+  })
+  mensajes[!grepl("^Descargando ", mensajes)]
+}
+
 # Servidor local con las muestras del censo, del conteo y de la Encuesta
 # Intercensal, sin esperas entre reintentos. Empieza sin las descargas que una
 # llamada fallida haya dejado en la carpeta temporal de la sesion (ver
@@ -659,9 +757,11 @@ descargas_etoe <- function(servidor) {
   as.integer(httr2::resp_body_string(httr2::req_perform(httr2::request(servidor$url("/etoe/descargas")))))
 }
 
-# Numero de archivos de la ENUT que se han pedido al servidor local.
-descargas_enut <- function(servidor) {
-  as.integer(httr2::resp_body_string(httr2::req_perform(httr2::request(servidor$url("/enut/descargas")))))
+# Numero de archivos de la ENUT ("enut") o de la ENDUTIH ("endutih") que se han
+# pedido al servidor local.
+descargas_encuesta <- function(servidor, encuesta) {
+  ruta <- servidor$url(paste0("/encuestas/descargas?de=", encuesta))
+  as.integer(httr2::resp_body_string(httr2::req_perform(httr2::request(ruta))))
 }
 
 # Las pruebas en vivo consultan el sitio real del INEGI. Solo corren cuando la
@@ -759,6 +859,28 @@ dcah_local <- function(entorno = parent.frame(), cola = 1500) {
   servidor
 }
 
+# Servidor local con las muestras del Continuo de Elevaciones Mexicano. Empieza y termina
+# sin las descargas que sig_cem() conserva durante la sesion y sin lo que guarda en la
+# memoria. `cola`, como en ce_local().
+cem_local <- function(entorno = parent.frame(), cola = 1000) {
+  testthat::skip_if_not_installed("terra")
+  limpiar <- function() {
+    unlink(file.path(tempdir(), "importinegi", "cem"), recursive = TRUE)
+    memoria_borrar()
+  }
+  limpiar()
+  withr::defer(limpiar(), envir = entorno)
+  servidor <- servidor_prueba(entorno)
+  withr::local_options(
+    importinegi.base = sub("/$", "", servidor$url("/")),
+    importinegi.espera = 0,
+    importinegi.cache = FALSE,
+    .local_envir = entorno
+  )
+  testthat::local_mocked_bindings(zip_tamano_cola = function() cola, .package = "importinegi", .env = entorno)
+  servidor
+}
+
 # Servidor local con las muestras de los Censos Economicos. Empieza y termina sin
 # las descargas que ce() conserva durante la sesion y sin lo que guarda en la
 # memoria. `cola` son los bytes del final de cada zip que se piden para leer su
@@ -782,6 +904,34 @@ ce_local <- function(entorno = parent.frame(), cola = 1500) {
   servidor
 }
 
+# Servidor local con las muestras del DENUE. Empieza y termina sin las descargas
+# que se conservan durante la sesion para reintentar una llamada ni lo que se
+# guarda en la memoria.
+denue_local <- function(entorno = parent.frame()) {
+  limpiar <- function() {
+    unlink(file.path(tempdir(), "importinegi", "descargas"), recursive = TRUE)
+    memoria_borrar()
+  }
+  limpiar()
+  withr::defer(limpiar(), envir = entorno)
+  servidor <- servidor_prueba(entorno)
+  withr::local_options(
+    importinegi.base = sub("/$", "", servidor$url("/")),
+    importinegi.espera = 0,
+    importinegi.cache = FALSE,
+    .local_envir = entorno
+  )
+  servidor
+}
+
+# Indica al servidor local si el INEGI ya publico la edicion siguiente del DENUE
+# ("no", "si" o "a_medias").
+denue_publicar <- function(servidor, otra) {
+  httr2::req_perform(httr2::request(servidor$url(paste0("/denue/publicar?otra=", otra))))
+  memoria_borrar()
+  invisible(servidor)
+}
+
 # Direcciones de los archivos de un censo en una edicion de los Censos
 # Economicos, segun el registro del paquete.
 ce_archivos_url <- function(year, scian, claves) {
@@ -799,7 +949,7 @@ atender_rango <- function(servidor, atender = TRUE) {
 
 # Solicitudes atendidas y bytes enviados por el servidor local en los archivos
 # del Marco Geoestadistico, de la Red Nacional de Caminos, de Uso del Suelo y
-# Vegetacion y de los Censos Economicos.
+# Vegetacion, del Continuo de Elevaciones Mexicano, de los Censos Economicos y del DENUE.
 descargas_sig <- function(servidor) {
   texto <- httr2::resp_body_string(httr2::req_perform(httr2::request(servidor$url("/sig/descargas"))))
   valores <- as.numeric(strsplit(texto, " ", fixed = TRUE)[[1]])

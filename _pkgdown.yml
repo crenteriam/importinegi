@@ -41,8 +41,12 @@ reference:
 - title: Información Económica
   contents:
   - ce
+  - denue_tablas
+  - denue_mapas
+  - endutih
 - title: Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano
   contents:
+  - sig_cem
   - sig_dcah
   - sig_mg
   - sig_rnc
@@ -53,6 +57,7 @@ reference:
   - cndhf
   - cndhe
   - cntaippdpf
+  - cntaippdpe
 
 articles:
 - title: Guía general
@@ -69,6 +74,8 @@ articles:
   navbar: ~
   contents:
   - censos-economicos
+  - denue
+  - endutih
 - title: Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano
   navbar: ~
   contents:

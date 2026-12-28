@@ -53,6 +53,48 @@ test_that("EN VIVO: se pone la letra donde el INEGI dejo un signo", {
   }
 })
 
+test_that("EN VIVO: las vialidades de 2020 no pierden la enie con que empieza una palabra", {
+  en_vivo()
+  esperadas <- list(
+    Aguascalientes = "Norias la \u00d1orica",
+    Oaxaca = c("\u00d1udee", "de \u00d1atipaa", "Yuku \u00d1uu Cue\u00f1i", "Ichi-Vee-\u00d1uu", "Binni Ra'\u00f1aa")
+  )
+  for (estado in names(esperadas)) {
+    nombres <- leer_en_vivo("cpv_censo", 2020, "entorno", estado = estado, tabla = "vialidades")$NOMVIAL
+    cat("[en vivo] vialidades de 2020, ", estado, ": ", sum(grepl("(^|[^A-Za-z])\u00d1|'\u00f1", nombres)), " nombres con esa letra\n", sep = "")
+    expect_identical(setdiff(esperadas[[estado]], nombres), character(), info = estado)
+    expect_identical(sum(grepl("(^|[^0-9A-Za-z?])[?][AEIOUaeiou]", nombres)), 0L, info = estado)
+  }
+})
+
+test_that("EN VIVO: los servicios del Marco Geoestadistico con un signo quedan como el INEGI los publica en 2022", {
+  en_vivo()
+  skip_if_not_installed("sf")
+  servicios <- function(...) sf::st_drop_geometry(leer_en_vivo("sig_mg", capa = "servicios_punto", ...))
+  # Entidad, manzanas donde estan los cinco servicios y algunas de las ediciones que
+  # los traen con un signo: "Ni#os", "Biling?e" (con otro signo antes de 2021) y
+  # "Espa?a". Las dos primeras de 2018 no se leen aqui: el zip de cada entidad mide
+  # mas de 100 MB
+  casos <- list(
+    list("Hidalgo", "1308400010173016", list(list(2017, "diciembre"), list(2020))),
+    list("Oaxaca", c("2004000010022041", "2023400160011001", "2030700010128027"), list(list(2018, "diciembre"), list(2021))),
+    list("Chihuahua", "0801700010697078", list(list(2021)))
+  )
+  for (caso in casos) {
+    despues <- servicios(2022, estado = caso[[1]])
+    for (edicion in caso[[3]]) {
+      etiqueta <- paste(c("servicios de", caso[[1]], unlist(edicion)), collapse = " ")
+      antes <- servicios(edicion[[1]], estado = caso[[1]], version = if (length(edicion) > 1) edicion[[2]])
+      iguales <- vapply(caso[[2]], function(manzana) {
+        ahora <- antes$NOMSERV[antes$CVEGEO == manzana]
+        cat("[en vivo] ", etiqueta, ", manzana ", manzana, ": ", paste(ahora, collapse = " | "), "\n", sep = "")
+        any(grepl("\u00f1|\u00fc", ahora) & ahora %in% despues$NOMSERV[despues$CVEGEO == manzana])
+      }, logical(1))
+      expect_true(all(iguales), info = etiqueta)
+    }
+  }
+})
+
 test_that("EN VIVO: la primera letra que perdieron algunas localidades de la RNC es la de las ediciones vecinas", {
   en_vivo()
   skip_if_not_installed("sf")

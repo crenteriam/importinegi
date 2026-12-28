@@ -124,7 +124,8 @@ test_that("EN VIVO: cndhf() lee el tema mas pequeno de cada modulo y edicion", {
             length(unique(diccionario$TABLA)), " tablas; columnas: ", paste(names(diccionario), collapse = ", "), "\n", sep = "")
       }
     } else {
-      expect_true(all(is.na(indice$CONTENIDO)), info = paste(etiqueta, "indice con contenido antes de 2020"))
+      # Hasta 2019 la descripcion de cada tabla sale del diccionario del tema
+      expect_false(anyNA(indice$CONTENIDO), info = paste(etiqueta, "tabla sin descripcion en el diccionario"))
       expect_error(suppressWarnings(suppressMessages(cndhf(tema$year, tema$modulo, tema$base, tabla = "diccionario"))),
                    "no es una tabla", info = etiqueta)
     }

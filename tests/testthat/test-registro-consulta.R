@@ -9,7 +9,9 @@ test_that("la copia del paquete trae todas las tablas, con sus tipos", {
   registro <- registro_paquete()
   expect_setequal(names(registro), c(
     "archivos", "poblacion_bases", "poblacion_tablas", "enigh_tablas", "enut_bases", "enut_tablas", "ce_ediciones",
-    "dcah_productos", "dcah_archivos",
+    "denue_ediciones",
+    "endutih_bases", "endutih_tablas",
+    "cem_productos", "cem_archivos", "dcah_productos", "dcah_archivos",
     "mg_ediciones", "mg_productos", "mg_capas", "rnc_productos", "rnc_capas", "usyv_productos", "usyv_capas",
     "gobierno_modulos", "patrones", "versiones"
   ))
@@ -44,44 +46,68 @@ test_that("las tablas del registro concuerdan entre si", {
   expect_setequal(unique(registro$rnc_capas$year), registro$rnc_productos$edicion)
   expect_setequal(unique(registro$usyv_capas$year), registro$usyv_productos$year)
   expect_setequal(unique(registro$dcah_archivos$year), registro$dcah_productos$year)
-  for (nombre in c("dcah_archivos", "mg_productos", "rnc_productos", "usyv_productos")) {
+  # Cada version y resolucion del Continuo de Elevaciones Mexicano tiene sus 32 entidades
+  cem <- registro$cem_archivos[registro$cem_archivos$entidad != "00", ]
+  expect_identical(
+    unique(paste(cem$year, cem$resolucion)), paste(registro$cem_productos$year, registro$cem_productos$resolucion)
+  )
+  expect_true(all(table(paste(cem$year, cem$resolucion)) == 32))
+  for (nombre in c("cem_archivos", "dcah_archivos", "mg_productos", "rnc_productos", "usyv_productos")) {
     expect_true(all(startsWith(registro[[nombre]]$ruta, "/")), info = nombre)
   }
   # Cada censo economico tiene una sola edicion por omision
   censos <- unlist(strsplit(registro$ce_ediciones$omision, " ", fixed = TRUE))
   expect_setequal(censos, as.character(unique(ce_archivos()$year)))
   expect_identical(anyDuplicated(censos), 0L)
+  # Cada edicion del DENUE tiene sus archivos. La unica de su año se descarga sin
+  # indicar `mes`; en los años con dos, cuando mucho una
+  denue <- registro$denue_ediciones
+  expect_true(all(denue$clave %in% denue_archivos()$edicion))
+  expect_identical(anyDuplicated(denue$clave), 0L)
+  expect_identical(substr(denue$clave, 1, 4), as.character(denue$year))
+  con_mes <- nchar(denue$clave) > 4
+  expect_identical(substr(denue$clave, 6, 7)[con_mes], sprintf("%02d", denue$mes)[con_mes])
+  expect_true(all(denue$omision %in% c("si", "")))
+  expect_true(all(tapply(denue$omision == "si", denue$year, sum) <= 1))
+  expect_true(all(denue$omision[!denue$year %in% denue$year[duplicated(denue$year)]] == "si"))
   # Las tablas de una base pertenecen a una base que existe
   clave <- function(tabla) paste(tabla$programa, tabla$year, tabla$base)
   expect_true(all(clave(registro$poblacion_tablas) %in% clave(registro$poblacion_bases)))
   expect_setequal(unique(registro$enigh_tablas$programa), names(enigh_programas()))
-  # Cada base de la ENUT tiene su zip y sus tablas, y todas se ofrecen
-  enut <- registro$enut_tablas
-  expect_identical(unique(paste(enut$year, enut$base)), paste(registro$enut_bases$year, registro$enut_bases$base))
-  expect_identical(enut_ediciones()[c("year", "base", "formato")], registro$enut_bases[c("year", "base", "formato")])
-  expect_true(all(registro$enut_bases$formato %in% c("dbf", "csv")))
-  expect_true(all(nzchar(registro$enut_bases$titulo)))
-  # Los nombres se comparan en minusculas; las columnas van en mayusculas
-  for (columna in c("base", "tabla", "archivos", "lugar")) {
-    expect_identical(enut[[columna]], tolower(enut[[columna]]), info = columna)
+  # Cada base de la ENUT y de la ENDUTIH tiene su zip y sus tablas, y todas se ofrecen
+  viviendas <- list(enut = c("2019 CVE_ENT"), endutih = c("2015 ENT", "2016 ENT"))
+  for (encuesta in names(viviendas)) {
+    bases <- registro[[paste0(encuesta, "_bases")]]
+    tablas <- registro[[paste0(encuesta, "_tablas")]]
+    expect_identical(unique(paste(tablas$year, tablas$base)), paste(bases$year, bases$base))
+    expect_identical(encuesta_ediciones(encuesta)[c("year", "base", "formato")], bases[c("year", "base", "formato")])
+    expect_true(all(bases$formato %in% c("dbf", "csv")))
+    expect_true(all(nzchar(bases$titulo)))
+    # Los nombres se comparan en minusculas; las columnas van en mayusculas
+    for (columna in c("base", "tabla", "archivos", "lugar")) {
+      expect_identical(tablas[[columna]], tolower(tablas[[columna]]), info = paste(encuesta, columna))
+    }
+    expect_identical(tablas$llave, toupper(tablas$llave))
+    expect_true(all(nzchar(tablas$archivos) & nzchar(tablas$llave)))
+    # Donde la entidad es la de la vivienda, la base tiene esa tabla, con su columna
+    de_otra <- encuesta_de_otra(tablas$entidad) & nzchar(tablas$entidad)
+    de_vivienda <- merge(
+      unique(stats::setNames(tablas[de_otra, c("year", "base", "entidad")], c("year", "base", "tabla"))),
+      tablas[c("year", "base", "tabla", "entidad")]
+    )
+    expect_identical(paste(de_vivienda$year, de_vivienda$entidad), viviendas[[encuesta]])
   }
-  expect_identical(enut$llave, toupper(enut$llave))
-  expect_true(all(nzchar(enut$archivos) & nzchar(enut$llave)))
-  # Donde la entidad es la de la vivienda, la base tiene esa tabla, con su columna
-  de_vivienda <- unique(enut[enut$entidad == "vivienda", c("year", "base")])
-  de_vivienda <- merge(de_vivienda, enut[enut$tabla == "vivienda", ])
-  expect_identical(de_vivienda$entidad, "CVE_ENT")
-  otras <- setdiff(enut$entidad, c("", "vivienda"))
-  expect_identical(otras, toupper(otras))
   expect_setequal(unique(registro$gobierno_modulos$programa), gobierno_programas()$programa)
   # Las expresiones regulares se pueden usar
   patrones <- c(
     registro$poblacion_bases$reconoce, registro$poblacion_bases$ruta, registro$poblacion_tablas$patron,
     registro$enigh_tablas$archivo, registro$enigh_tablas$patron, registro$enut_bases$archivo,
-    registro$gobierno_modulos$patron
+    registro$endutih_bases$archivo, registro$gobierno_modulos$patron
   )
   for (patron in unique(patrones[nzchar(patrones)])) expect_no_error(grepl(patron, "texto"))
   expect_named(registro_partes("ce2019_ags", registro$ce_ediciones$archivo[2]), c("year", "entidad"))
+  con_partes <- registro$patrones$patron[!grepl("_direccion$", registro$patrones$clave)]
+  for (patron in con_partes) expect_no_error(registro_partes("texto", patron))
   expect_true(all(registro$versiones$funcion %in% bases_proyectos()))
 })
 

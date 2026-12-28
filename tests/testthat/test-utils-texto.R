@@ -65,6 +65,25 @@ test_that("se corrigen las columnas, los factores y los nombres de una tabla", {
   expect_identical(texto_ordenar(c("a", NA, "")), c("a", NA, ""))
 })
 
+test_that("la marca con que empieza un archivo en UTF-8 no cuenta como parte de una palabra", {
+  # R la quita al leer solo en una sesion en UTF-8: aqui se agrega a los textos ya leidos
+  con_marca <- function(x) c(paste0(rawToChar(as.raw(c(0xef, 0xbb, 0xbf))), x[1]), x[-1])
+  leer <- function(tabla) {
+    leida <- texto_ordenar(tabla)
+    expect_identical(names(leida), c("entidad", "descrip"))
+    leida$descrip
+  }
+  # El catalogo de entidades de cndhe() de 2018, que paso completo por la pagina de DOS.
+  # Son pocas palabras: una mas, mal escrita, impediria corregir "M\u00daxico"
+  entidades <- c("Ciudad de M\u00e9xico", "M\u00e9xico", "Michoac\u00e1n de Ocampo", "Nuevo Le\u00f3n", "Quer\u00e9taro", "San Luis Potos\u00ed")
+  tabla <- data.frame(entidad = c("09", "15", "16", "19", "22", "24"), descrip = leido_como(en_pagina(entidades, "CP1252"), "CP850"))
+  names(tabla) <- con_marca(names(tabla))
+  expect_identical(leer(tabla), entidades)
+  # Con las celdas en la pagina de Windows, el nombre no se lee en esa pagina
+  tabla$descrip <- en_pagina(entidades, "CP1252")
+  expect_identical(leer(tabla), entidades)
+})
+
 test_that("un archivo de texto se lee en UTF-8, en UTF-16 y en la pagina de Windows", {
   texto <- "Actualizaci\u00f3n de a\u00f1os\u00a0previos.\r\nM\u00e9xico"
   esperado <- "Actualizaci\u00f3n de a\u00f1os previos.\r\nM\u00e9xico"
@@ -188,11 +207,31 @@ test_that("la letra que se recupera va en minuscula si el texto paso a minuscula
   expect_identical(texto_ordenar(crudo(antes)), c("Villas De Espa\u00f1a", "Tecnol\u00f3gicos", "Jag\u00dcEy"))
 })
 
+test_that("la enie codificada dos veces se recupera aunque su comilla se haya guardado como un acento o un apostrofo", {
+  # DENUE de 2010 (2,457 casos en todo el pais) y, sueltos, de 2012 a 2015
+  antes <- c(
+    "NI\u00c3`OS HEROES", "BA\u00c3`OS PUBLICOS", "PE\u00c3`U\u00c3`URI", "\u00c3`UCAHUA", "O\u00c3`ATE", "O\u00c3'ATE",
+    "DISE\u00c3`O\u00c2\u00a0"
+  )
+  despues <- c(
+    "NI\u00d1OS HEROES", "BA\u00d1OS PUBLICOS", "PE\u00d1U\u00d1URI", "\u00d1UCAHUA", "O\u00d1ATE", "O\u00d1ATE", "DISE\u00d1O"
+  )
+  # En 2010 el archivo esta en la pagina de Windows; en 2015, en UTF-8
+  expect_identical(texto_ordenar(en_pagina(antes, "CP1252")), despues)
+  expect_identical(texto_ordenar(crudo(antes)), despues)
+  for (i in seq_along(antes)) {
+    expect_identical(texto_ordenar(crudo(antes[i])), despues[i])
+  }
+  # Sin una vocal despues no se sabe que letra era, y sin esa A no es un dano
+  iguales <- c("DIRECCI\u00c3'N", "L'OREAL", "CALLE `A`", "S\u00c3O JOS\u00c9", "IRM\u00c3 'EVA'")
+  expect_identical(texto_ordenar(crudo(iguales)), iguales)
+})
+
 test_that("no cambian las letras ni los signos que estan bien escritos", {
   textos <- c(
     # Lenguas indigenas y otros idiomas
     "Puk\u00ebp\u00e4jkm", "P\u00e4jk'n\u00eb\u00eb\u00e4m", "N\u00f6j T\u00f6jaapj", "Tsijix\u00efn", "S\u1e3b", "a\ua78cb", "Ch\u00b4ol",
-    "Conceio S\u00e3o Jos\u00e9", "Fran\u00e7ois",
+    "Conceio S\u00e3o Jos\u00e9", "S\u00c3O JOS\u00c9", "Fran\u00e7ois", "Mo\u00ffses",
     # Errores de captura: el INEGI los escribio asi
     "DIRECCI\u00d2N", "COMIT\u00e9", "Panader\u00eca",
     # Signos y unidades
@@ -208,6 +247,174 @@ test_that("no cambian las letras ni los signos que estan bien escritos", {
   expect_identical(texto_ordenar(crudo("TSIJIX\u00a4N")), "TSIJIX\u00a4N")
   # Era "M2", con el dos en alto: nada en el texto dice que no es una letra
   expect_identical(texto_ordenar(crudo("BANQUETA POR M\u00dd AL INTERIOR")), "BANQUETA POR M\u00dd AL INTERIOR")
+})
+
+# El texto en UTF-8 que se tomo por una pagina de un byte y se volvio a guardar. `signo` es lo
+# que dejo el programa en lugar de los caracteres que esa pagina no tiene, y `faltan`, sus
+# puntos de codigo
+codificar_dos_veces <- function(x, signo = "\ufffd", faltan = c(0x81, 0x8d, 0x8f, 0x90, 0x9d)) {
+  vapply(enc2utf8(x), function(texto) {
+    puntos <- texto_pagina("CP1252")[as.integer(charToRaw(texto)) + 1L]
+    letras <- vapply(puntos, intToUtf8, "")
+    letras[puntos %in% faltan] <- signo
+    paste(letras, collapse = "")
+  }, "", USE.NAMES = FALSE)
+}
+
+test_that("se reponen la A y la I con acento que perdieron la mitad en una doble codificacion", {
+  # SHP del DENUE de marzo de 2017 y de 2018. Son palabras del directorio, con todas las
+  # letras que la pueden rodear
+  textos <- c(
+    "PAPELER\u00cdA Y MERCER\u00cdA", "BENITO JU\u00c1REZ", "\u00c1LVARO OBREG\u00d3N", "MEC\u00c1NICO AUTOMOTR\u00cdZ", "JARD\u00cdN DE NI\u00d1OS",
+    "Caf\u00e9 \u00c1ngel", "L\u00c1ZARO C\u00c1RDENAS", "ART\u00cdCULOS PL\u00c1STICOS", "CL\u00cdNICA (\u00c1REA 5)", "MURGU\u00cdA", "ISA\u00cdAS", "BAH\u00cdA",
+    "ELECTR\u00d3NICA", "GONZ\u00c1LEZ-MART\u00cdNEZ", "SAN LUIS POTOS\u00cd", "CANAD\u00c1", "\u00cdNDICE", "\u00d1U\u00d1EZ PANAM\u00c1", "PINTURAS", "10 M\u00c1S 1"
+  )
+  danados <- codificar_dos_veces(textos)
+  expect_identical(danados[2], "BENITO JU\u00c3\ufffdREZ")
+  expect_true(all(texto_danado(danados[c(1:18, 20)])))
+  expect_identical(texto_ordenar(crudo(danados)), textos)
+  # Una por una, sin el resto de la tabla
+  for (i in seq_along(textos)) {
+    expect_identical(texto_ordenar(crudo(danados[i])), textos[i])
+  }
+  # Dos en la misma palabra
+  expect_identical(texto_ordenar(crudo("ANAL\u00c3\ufffdT\u00c3\ufffdCA")), "ANAL\u00cdT\u00cdCA")
+  # Un numero termina la palabra: sin el, delante de "N6" iria una A
+  expect_identical(texto_ordenar(crudo("5JU\u00c3\ufffdREZ MEDELL\u00c3\ufffdN67")), "5JU\u00c1REZ MEDELL\u00cdN67")
+  # Los nombres que solo distingue esa letra los dice la palabra de antes
+  nombres <- c(
+    "MANUEL G\u00d3MEZ MOR\u00cdN", "GOMEZ MOR\u00cdN", "JULI\u00c1N MOR\u00c1N", "MOR\u00c1N", "MANUEL DUBL\u00c1N", "DUBL\u00cdN", "JOS\u00c9 MAR\u00cdA PAR\u00c1S",
+    "EST\u00c9TICA PAR\u00cdS", "MAN\u00cd", "EL MAN\u00c1"
+  )
+  expect_identical(texto_ordenar(crudo(codificar_dos_veces(nombres))), nombres)
+  expect_identical(texto_ordenar(crudo(codificar_dos_veces(c("JOS\u00c9 MU\u00d0OZ", "MU\u00d1OZ")))), c("JOS\u00c9 MU\u00d1OZ", "MU\u00d1OZ"))
+})
+
+test_that("se reponen las letras perdidas de una tabla que mezcla Windows y UTF-8", {
+  # DENUE de 2023 y 2024: en unas celdas, la E, la O, la U, la enie y la u con dieresis son una
+  # interrogacion que abre; la A y la I, una que cierra. El CSV las trae con sus dos bytes
+  textos <- c(
+    "SECCI\u00d3N 5", "ESPA\u00d1A", "JOS\u00c9 MAR\u00cdA MORELOS", "CA\u00d1\u00d3N", "N\u00da\u00d1EZ", "PE\u00d1\u00d3N DE LOS BA\u00d1OS", "G\u00dcEMES",
+    "R\u00cdO CONSULADO", "GALER\u00cdAS", "\u00c1NGEL", "ISA\u00cdAS", "\u00d3PTICA", "UNI\u00d3N", "GONZ\u00c1LEZ"
+  )
+  latin1 <- setdiff(0:255, c(0:127, 160:255))
+  puntos <- texto_pagina("CP1252")[latin1 + 1L]
+  danados <- codificar_dos_veces(textos, "\u00bf", setdiff(puntos, c(0x81, 0x8d, 0x8f, 0x90, 0x9d)))
+  danados <- gsub("[\u0081\u008d]", "?", danados)
+  expect_identical(danados[c(1, 8)], c("SECCI\u00c3\u00bfN 5", "R\u00c3?O CONSULADO"))
+  tabla <- c(en_pagina(nombres, "CP1252"), en_pagina(danados, "CP1252"))
+  expect_identical(texto_ordenar(tabla), c(nombres, textos))
+  # El mismo archivo, ya convertido a UTF-8
+  expect_identical(texto_ordenar(crudo(c(nombres, danados))), c(nombres, textos))
+  # Una celda en UTF-8, en la que los dos caracteres son uno solo. Si es un byte de la
+  # pagina de Windows, no dice que letra es
+  juntos <- c("JOS\u00ff MAR\u00cdA MORELOS", "RUB\u00ffN DAR\u00cdO", "SECCI\u00ffN", "Jes\u00ff\u00bas")
+  separados <- c("JOS\u00c9 MAR\u00cdA MORELOS", "RUB\u00c9N DAR\u00cdO", "SECCI\u00d3N", "Jes\u00fas")
+  expect_identical(texto_ordenar(crudo(juntos)), separados)
+  expect_identical(texto_ordenar(c(en_pagina(nombres, "CP1252"), crudo(juntos))), c(nombres, separados))
+  expect_identical(texto_ordenar(en_pagina(c(nombres, "JU\u00ffREZ"), "CP1252")), c(nombres, "JU\u00ffREZ"))
+  # Los que pasaron dos veces
+  otra <- c("R\u00c3\u00bf\u00c2?O", "REP\u00c3\u00bf\u00c2\u00bfBLICA", "Jes\u00c3\u00bf\u00c2\u00bas", "El\u00c3\u00bf\u00c2\u00adas", "D\u00c3\u00bf\u008dAZ")
+  bien <- c("R\u00cdO", "REP\u00daBLICA", "Jes\u00fas", "El\u00edas", "D\u00cdAZ")
+  expect_identical(texto_ordenar(crudo(c(nombres, otra))), c(nombres, bien))
+  expect_identical(texto_ordenar(c(en_pagina(nombres, "CP1252"), en_pagina(otra, "CP1252"))), c(nombres, bien))
+  # Entre dos vocales, el signo que cierra es la enie, salvo despues de QU o de GU
+  expect_identical(
+    texto_ordenar(crudo(c("PE\u00c3?ON", "BA\u00c3?OS", "BRICE\u00c3?O", "MURGU\u00c3?A", "MELQU\u00c3?ADES"))),
+    c("PE\u00d1ON", "BA\u00d1OS", "BRICE\u00d1O", "MURGU\u00cdA", "MELQU\u00cdADES")
+  )
+})
+
+test_that("se corrigen los textos que se codificaron dos veces y pasaron por la pagina de DOS", {
+  # DENUE de 2010 a 2012. Son bytes de sus tablas, leidos en la pagina de Windows
+  antes <- c(
+    "NI\u00c7`OS HEROES", "BA\u00c7?OS PUBLICOS", "U\u00c7`AS", "PE\u00c7'A", "SIMILARES\u00b6\u00ff S A DE C V",
+    "ATLIXCO\u00b6\u00ffSC", "TREVI\u00a5O\u00b6\u00ff", "INVERSI\u00e2\u00bf\u00a6N", "CORPORACI\u0192\u00a8\u00ddN", "CARL\u00e2\u00bf\u00a4S",
+    "DONALD\u0192\u00a8\u00cfS", "1\u00e2\u00bf` DE MAYO", "2\u0192\u00a8` CDA", "MONTA+\u00e6A", "+\u00c6UCAHUA"
+  )
+  despues <- c(
+    "NI\u00d1OS HEROES", "BA\u00d1OS PUBLICOS", "U\u00d1AS", "PE\u00d1A", "SIMILARES  S A DE C V", "ATLIXCO SC", "TREVI\u00d1O", "INVERSI\u00d3N",
+    "CORPORACI\u00d3N", "CARL'S", "DONALD'S", "1\u00b0 DE MAYO", "2\u00b0 CDA", "MONTA\u00d1A", "\u00d1UCAHUA"
+  )
+  expect_identical(texto_ordenar(c(en_pagina(nombres, "CP1252"), en_pagina(antes, "CP1252"))), c(nombres, despues))
+  # El mismo dano, en una celda que ademas se codifico dos veces
+  expect_identical(texto_ordenar(crudo("PEQUE+\u00c3\u2020OS")), "PEQUE\u00d1OS")
+  # Una letra que se perdio queda como un signo, que se completa con la tabla
+  perdidas <- c("JAG\u00e2\u00bf\u00bfEY", "M\u0192\u00a8\u00a8XICO")
+  tabla <- texto_ordenar(data.frame(x = c(en_pagina(perdidas, "CP1252"), en_pagina(c("JAG\u00dcEY", "M\u00c9XICO"), "CP1252"))))
+  expect_identical(tabla$x[1:2], c("JAG\u00bfEY", "M\u00bfXICO"))
+  expect_identical(texto_completar_signos(tabla)$x[1:2], c("JAG\u00dcEY", "M\u00c9XICO"))
+  expect_true(all(texto_danado(c(antes[c(1:6, 8:15)], perdidas))))
+  # Una cedilla o un signo que no son restos
+  iguales <- c("GAR\u00c7ON", "\u00c7ANKAYA", "FRAN\u00c7OIS", "\u00a8SANDY\u00a8", "\u00bfQU\u00c9?")
+  expect_identical(texto_ordenar(crudo(iguales)), iguales)
+})
+
+test_that("no se repone una letra si el signo puede estar en lugar de otra", {
+  # Despues de una minuscula no se pierden letras, y un apellido puede llevar esa y
+  ajenos <- c("Mar\u00c3?a", "Mar\u00c3\ufffda", "Mo\u00ffses")
+  expect_identical(texto_ordenar(crudo(ajenos)), ajenos)
+  expect_identical(texto_ordenar(c(en_pagina(nombres, "CP1252"), crudo("Mo\u00ffses"))), c(nombres, "Mo\u00ffses"))
+  # Solo o junto a un numero, un signo no dice que falte una letra (DENUE de 2010)
+  sueltos <- c("\u00c3?", "\u00c3?45", "198\u00c3?", "15MN\u00c3?O", "\u00c3?\u00c3?", "C \u00c3\u00bf 7")
+  expect_identical(texto_ordenar(crudo(c("VEL\u00c3?ZQUEZ", sueltos))), c("VEL\u00c1ZQUEZ", sueltos))
+  # Si falta la O de "SECCION", el que cierra no es solo la A o la I
+  tabla <- c("SECCI\u00c3?N", "JU\u00c3?REZ", "GARC\u00c3\ufffdA", "PE\u00c3?A")
+  expect_identical(texto_ordenar(crudo(tabla)), c("SECCI\u00c3?N", "JU\u00c3?REZ", "GARC\u00cdA", "PE\u00d1A"))
+  expect_true(all(texto_danado(c(ajenos[1:2], tabla[1:2]))))
+})
+
+test_that("se quita el resto de una letra que ya esta completa", {
+  # DENUE de 2016 y 2017: el SHP trae un signo donde el CSV trae un caracter de control
+  antes <- c("L\u00c1?ZARO C\u00c1?RDENAS", "\u00c1?LVARO", "L\u00e1?zaro", "L\u00c1\u0081ZARO")
+  expect_identical(texto_ordenar(crudo(antes)), c("L\u00c1ZARO C\u00c1RDENAS", "\u00c1LVARO", "L\u00e1zaro", "L\u00c1ZARO"))
+  preguntas <- c("\u00bfD\u00f3nde est\u00e1?", "\u00bfQU\u00c9?", "\u00bfYA?", "\u00bfPAP\u00c1? S\u00cd", "\u00bfYa est\u00e1?No")
+  expect_identical(texto_ordenar(crudo(preguntas)), preguntas)
+})
+
+test_that("las reglas de las letras perdidas estan bien formadas", {
+  letras <- list(windows = c("\u00c1", "\u00cd"), latin1 = c("\u00c9", "\u00d3", "\u00da", "\u00d1", "\u00dc"))
+  expect_identical(names(texto_reglas), names(letras))
+  for (clase in names(letras)) {
+    reglas <- texto_reglas_de(clase)
+    expect_true(all(reglas %in% letras[[clase]]), info = clase)
+    expect_true(all(letras[[clase]] %in% reglas), info = clase)
+    # Un grupo no se repite, y solo la primera regla no tiene
+    expect_identical(anyDuplicated(names(reglas)), 0L, info = clase)
+    expect_identical(which(names(reglas) == ""), 1L, info = clase)
+    expect_true(all(grepl("^[A-Z\u00d1?$^_]+$", names(reglas)[-1])), info = clase)
+  }
+})
+
+test_that("se completan las palabras que tienen un signo si estan completas en la tabla", {
+  tabla <- data.frame(
+    NOMBRE = c(
+      "R?O BRAVO", "R\u00cdO GRANDE", "SECCI\u00bfN 5", "SECCI\u00d3N 1", "ESPA?A", "COL?N", "COL\u00d3N", "COL\u00cdN", "\u00bfQU\u00c9?", "SECCI\u00ffN"
+    ),
+    CALLE = c(NA, "VI?AS DEL R?O", "VI\u00d1AS", "R?O", "RIO", "RUB?", "RUB\u00cd", "?LVARO", "\u00c1LVARO", "NADA"),
+    WWW = c("WWW.X.MX/A.PHP?ID=5", rep(NA, 8), "WWW.R?O.MX"),
+    N = 1:10, stringsAsFactors = FALSE
+  )
+  # Una palabra de dos letras y un signo no se completa con unas cuantas
+  pocas <- texto_completar_signos(tabla)
+  expect_identical(pocas$NOMBRE[c(1, 3)], c("R?O BRAVO", "SECCI\u00d3N 5"))
+  expect_identical(pocas$CALLE[c(2, 4)], c("VI\u00d1AS DEL R?O", "R?O"))
+  rios <- data.frame(NOMBRE = "SECCI?N-VI\u00bfAS.", CALLE = paste("R\u00cdO", 1:20), WWW = NA, N = 1L, stringsAsFactors = FALSE)
+  completa <- texto_completar_signos(rbind(tabla, rios))
+  expect_identical(completa$NOMBRE[11], "SECCI\u00d3N-VI\u00d1AS.")
+  completa <- completa[seq_len(nrow(tabla)), ]
+  # "COL?N" puede ser Colon o Colin, y "ESPA?A" no esta en ningun otro renglon
+  expect_identical(completa$NOMBRE[c(1, 3, 5, 6, 9, 10)], c("R\u00cdO BRAVO", "SECCI\u00d3N 5", "ESPA?A", "COL?N", "\u00bfQU\u00c9?", "SECCI\u00d3N"))
+  expect_identical(completa$CALLE[c(2, 4, 6, 8)], c("VI\u00d1AS DEL R\u00cdO", "R\u00cdO", "RUB?", "?LVARO"))
+  expect_identical(completa[c("WWW", "N")], tabla[c("WWW", "N")])
+  # La O con acento de la pagina de DOS, de 2012 a 2015: queda como una A con acento grave.
+  # "JUÀREZ" es un error de captura
+  graves <- data.frame(NOMBRE = c("MISI\u00c0N", "MISI\u00d3N", "JU\u00c0REZ", "JU\u00c1REZ", "L\u00c0PEZ", "S\u00c0N"), stringsAsFactors = FALSE)
+  expect_identical(texto_completar_signos(graves)$NOMBRE, c("MISI\u00d3N", "MISI\u00d3N", "JU\u00c0REZ", "JU\u00c1REZ", "L\u00c0PEZ", "S\u00c0N"))
+  sanas <- tabla[c(1, 7, 9), "NOMBRE", drop = FALSE]
+  sanas$NOMBRE[1] <- "RIO BRAVO"
+  expect_identical(texto_completar_signos(sanas), sanas)
+  expect_identical(texto_completar_signos(tabla[0, ]), tabla[0, ])
 })
 
 # Signos que no se ven -------------------------------------------------------------------
@@ -288,9 +495,37 @@ test_that("se pone la letra donde el INEGI dejo un signo, en las bases que lo ti
   # ITER de 2000 y de 1995, vialidades de 2020 y Red Nacional de Caminos
   expect_identical(poner(c("JAG\u00bfEY", "PARAG\u00bfITO"), "censo", "iter", 2000), c("JAG\u00dcEY", "PARAG\u00dcITO"))
   expect_identical(poner(c("BOLA&OS", "G\u00bfEROS"), "conteo", "iter", 1995), c("BOLA\u00d1OS", "G\u00dcEROS"))
+  # Servicios puntuales del Marco Geoestadistico, de 2017 a 2021
+  servicios <- c("Jard\u00edn de Ni#os Rayito de Luz", "Villas De Espa\u00e3?a", "Primaria Biling?e", "Primaria Biling\u0161e")
+  expect_identical(
+    poner(servicios, "mg", "servicios_punto", 2021),
+    c("Jard\u00edn de Ni\u00f1os Rayito de Luz", "Villas De Espa\u00f1a", "Primaria Biling\u00fce", "Primaria Biling\u00fce")
+  )
   expect_identical(poner(c("Ni?os Heroes", "Trevi?o"), "censo", "entorno", 2020), c("Ni\u00f1os Heroes", "Trevi\u00f1o"))
   expect_identical(poner(c("Jag\u00e3?Ey Blanco", "Mag\u00e3?Iras"), "rnc", "localidad", 2016), c("Jag\u00dcEy Blanco", "Mag\u00dcIras"))
   expect_identical(poner(c("la ca=ada", "Pe&uelas"), "rnc", "puente", 2024), c("la ca\u00f1ada", "Pe\u00f1uelas"))
+})
+
+test_that("se pone la enie con que empieza una palabra, en las vialidades de 2020", {
+  poner <- function(x, ...) texto_poner_letras(data.frame(n = 1, x = x, stringsAsFactors = FALSE), ...)$x
+  # Las catorce palabras con ese signo que hay en el archivo de todo el pais
+  antes <- c(
+    "?andu", "?andues", "?ado", "El ?eco", "?udee", "?u Mehay", "de ?esu", "de ?atipaa", "Norias la ?orica", "Yuku ?uu Cue?i",
+    "Ichi-?uu", "Ichi-Vee-?uu", "Binni Ra'?aa", "Binira'?aa"
+  )
+  despues <- c(
+    "\u00d1andu", "\u00d1andues", "\u00d1ado", "El \u00d1eco", "\u00d1udee", "\u00d1u Mehay", "de \u00d1esu", "de \u00d1atipaa",
+    "Norias la \u00d1orica", "Yuku \u00d1uu Cue\u00f1i", "Ichi-\u00d1uu", "Ichi-Vee-\u00d1uu", "Binni Ra'\u00f1aa", "Binira'\u00f1aa"
+  )
+  expect_identical(poner(antes, "censo", "entorno", 2020), despues)
+  expect_identical(poner(c("?ANDU (?ado)", "RA'?AA"), "censo", "entorno", 2020), c("\u00d1ANDU (\u00d1ado)", "RA'\u00d1AA"))
+  # Un signo solo, antes de una consonante o despues de una cifra o de una letra
+  iguales <- c("?", "??", "Condominio ?-31", "?ngeles", "1? de Mayo", "2?a Privada", "Cog?ac", "Jos?", NA)
+  expect_identical(poner(iguales, "censo", "entorno", 2020), iguales)
+  # Las demas bases, tambien las que tienen ese signo en lugar de otras letras
+  for (base in list(list("censo", "entorno", 2010), list("censo", "iter", 1990), list("rnc", "localidad", 2016), list("mg", "servicios_punto", 2021))) {
+    expect_identical(do.call(poner, c(list("La ?andu"), base)), "La ?andu", info = paste(base, collapse = " "))
+  }
 })
 
 test_that("se completa la primera letra que perdieron algunas localidades de la Red Nacional de Caminos", {
@@ -329,26 +564,43 @@ test_that("un signo que no esta en lugar de una letra no cambia", {
   expect_identical(poner(iguales, "censo", "iter", 1990), iguales)
   expect_identical(poner("d[progreso]", "rnc", "puente", 2014), "d[progreso]")
   # En las demas bases, un signo entre dos vocales es un signo
-  for (base in list(list("censo", "iter", 2010), list("cngmd", "agua", 2015), list("rnc", "red_vial", 2016), list("conteo", "iter", 2005))) {
+  for (base in list(list("censo", "iter", 2010), list("cngmd", "agua", 2015), list("rnc", "red_vial", 2016), list("conteo", "iter", 2005),
+                    list("mg", "servicios_punto", 2022), list("mg", "servicios_area", 2021))) {
     expect_identical(do.call(poner, c(list("http://municipio.gob.mx/documento?id=3"), base)), "http://municipio.gob.mx/documento?id=3")
+  }
+  # Signos de los servicios puntuales de 2017 a 2021 que no estan en lugar de esas letras
+  iguales <- c(
+    "Escuela Secundaria #14 San Jos\u00e9 Viejo", "Telesecundaria # 5", "P?ochotita", "Jos+e Mar\u00eda Morelos", "Plaza J&K",
+    "?Misi\u00f3n Monte Los Olivos?", "Cd Guzn\u00bfman", "La casa \u0161", "Ko\u0161ice", NA
+  )
+  for (year in 2017:2021) {
+    expect_identical(poner(iguales, "mg", "servicios_punto", year), iguales)
   }
 })
 
-test_that("las funciones de poblacion y de la Red Nacional de Caminos ponen las letras", {
+test_that("las funciones de poblacion y de capas ponen las letras", {
   local_mocked_bindings(poblacion_leer = function(...) {
-    data.frame(ENTIDAD = "06", MUN = "001", LOC = "0001", NOM_LOC = "CA#ADA DEL JAG\u00bfEY", NOMVIAL = "Ni?os", stringsAsFactors = FALSE)
+    data.frame(ENTIDAD = "06", MUN = "001", LOC = "0001", NOM_LOC = "CA#ADA DEL JAG\u00bfEY", NOMVIAL = "?andu Ni?o", stringsAsFactors = FALSE)
   })
   leer <- function(...) suppressMessages(suppressWarnings(poblacion_obtener(..., estado = "06", nivel = NULL)))
   expect_identical(leer("censo", 1990, "iter", tabla = NULL)$NOM_LOC, "CA\u00d1ADA DEL JAG\u00bfEY")
   expect_identical(leer("censo", 2000, "iter", tabla = NULL)$NOM_LOC, "CA#ADA DEL JAG\u00dcEY")
   expect_identical(leer("censo", 2010, "iter", tabla = NULL)$NOM_LOC, "CA#ADA DEL JAG\u00bfEY")
-  expect_identical(leer("censo", 2020, "entorno", tabla = "vialidades")$NOMVIAL, "Ni\u00f1os")
+  expect_identical(leer("censo", 2020, "entorno", tabla = "vialidades")$NOMVIAL, "\u00d1andu Ni\u00f1o")
   skip_if_not_installed("sf")
   local_mocked_bindings(rnc_leer_shp = function(edicion, capa, tabla) {
     data.frame(NOMBRE = c("la ca=ada", "Jag\u00e3?Ey"), stringsAsFactors = FALSE)
   }, nombrar_geometria = identity)
   expect_identical(rnc_obtener(2016, "puente")$NOMBRE, c("la ca\u00f1ada", "Jag\u00e3?Ey"))
   expect_identical(rnc_obtener(2016, "localidad")$NOMBRE, c("la ca=ada", "Jag\u00dcEy"))
+  # Marco Geoestadistico: por capa y, en las dos primeras ediciones de 2018, por entidad
+  servicios <- function(edicion, mapa, claves) data.frame(NOMSERV = c("Ni#os", "Biling\u0161e"), stringsAsFactors = FALSE)
+  local_mocked_bindings(marcogeo_via_b = servicios, marcogeo_via_p = servicios, crs_mensaje = function(datos) "proyeccion")
+  nombres_mg <- function(...) suppressMessages(marcogeo_obtener(...))$NOMSERV
+  expect_identical(nombres_mg(2017, "servicios_punto", "Hidalgo", "diciembre"), c("Ni\u00f1os", "Biling\u00fce"))
+  expect_identical(nombres_mg(2018, "servicios_punto", "Hidalgo", "febrero"), c("Ni\u00f1os", "Biling\u00fce"))
+  expect_identical(nombres_mg(2021, "servicios_area", "Hidalgo"), c("Ni#os", "Biling\u0161e"))
+  expect_identical(nombres_mg(2022, "servicios_punto", "Hidalgo"), c("Ni#os", "Biling\u0161e"))
 })
 
 # Lectores --------------------------------------------------------------------------------
@@ -502,7 +754,9 @@ test_that("todas las funciones que leen un archivo de datos ordenan su texto", {
 test_that("texto_danado() encuentra lo que falta corregir", {
   danados <- c(
     "CAMPA\u009dA", "Pe?a", "JAG\u00bfEY", "CA#ADA", "ca=ada", "Jag\u00e3?Ey", "Santa 8?rsula", "Michoac\u00c3\u00a1n", "Pe\ufffda",
-    "Michoac\u00b1n", "a\u00a0b", "CAMPA\u00adA", "Jes\u00b7s", "Cant\u00b7", "Galv\u00dfn", "R\u00ddo"
+    "Michoac\u00b1n", "a\u00a0b", "CAMPA\u00adA", "Jes\u00b7s", "Cant\u00b7", "Galv\u00dfn", "R\u00ddo",
+    # Lo que daba deshacer la doble codificacion de una letra perdida
+    "SECCI\u00ffN"
   )
   expect_true(all(texto_danado(danados)))
   sanos <- c(

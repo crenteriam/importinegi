@@ -1,5 +1,5 @@
 # Pruebas de cndhe(). Usa el motor de los censos de gobierno (R/gobierno.R), que
-# se prueba tambien en test-cngmd.R, test-cndhf.R y test-cntaippdpf.R. Los
+# se prueba tambien en test-gobierno.R y en las pruebas de los otros censos. Los
 # archivos de muestra (fixtures/cndhe) son inventados y tienen la forma de los zip
 # del INEGI; los genera data-raw/muestras_cndhe.R. El servidor de pruebas los
 # entrega en las rutas del registro del paquete (helper-muestras.R).
@@ -22,16 +22,6 @@ estructura_2017 <- function(...) {
 
 sin_conexion <- function(entorno = parent.frame()) {
   withr::local_options(importinegi.base = "http://127.0.0.1:9", .local_envir = entorno)
-}
-
-# Mensajes de una llamada, sin los de las descargas
-avisos <- function(expr) {
-  mensajes <- character()
-  withCallingHandlers(expr, message = function(m) {
-    mensajes <<- c(mensajes, conditionMessage(m))
-    invokeRestart("muffleMessage")
-  })
-  mensajes[!grepl("^Descargando ", mensajes)]
 }
 
 # Interfaz ------------------------------------------------------------------------
@@ -263,7 +253,8 @@ test_that("en 2017 se lee de los microdatos la tabla que no esta en los datos ab
   temas <- estructura_2017()
   # La tabla del DBF va en su lugar, con las del CSV
   expect_named(temas, c("desccons", "oficfora", "unidadmi"))
-  expect_identical(attr(temas, "indice")$TABLA, names(temas))
+  # El diccionario de los datos abiertos describe tambien la tabla que falta en ellos
+  expect_identical(attr(temas, "indice"), data.frame(TABLA = names(temas), CONTENIDO = c("Muestra inventada", NA, NA)))
   consejeras <- temas$desccons
   expect_named(consejeras, c("ENTIDAD", "SEXO_NS", "NRANGEDA", "FECHAINI"))
   expect_identical(consejeras$ENTIDAD, c("01", "14", "14"))
@@ -496,6 +487,6 @@ test_that("bases_importinegi() lista los temas del censo antes que los del feder
   expect_identical(y2025$modulo, rep(c("estructura", "proteccion"), c(12L, 10L)))
   expect_identical(y2025$descripcion[y2025$base == "solicitud_queja"], "Solicitudes de queja")
   expect_identical(unique(bases_importinegi(c("cntaippdpf", "cndhf", "cndhe"))$proyecto), c("cndhe", "cndhf", "cntaippdpf"))
-  expect_identical(utils::tail(bases_proyectos(), 4), c("cndhe", "cndhf", "cngmd", "cntaippdpf"))
+  expect_identical(utils::tail(bases_proyectos(), 5), c("cndhe", "cndhf", "cngmd", "cntaippdpe", "cntaippdpf"))
   expect_error(bases_importinegi("cndh"), "Proyectos disponibles: .*\"cndhe\", \"cndhf\", \"cngmd\"")
 })

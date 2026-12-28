@@ -38,8 +38,9 @@ leer_tabla <- function(archivo, faltantes = NULL, convertir = FALSE, texto = NUL
 # Omite los registros que el archivo marca como borrados: foreign::read.dbf()
 # no revisa esa marca y los devuelve como si fueran vigentes.
 #
-# Quita las columnas que foreign::read.dbf() lee de mas en los DBF con espacio
-# reservado en el encabezado (dbf_quitar_sobrantes()).
+# Quita las columnas que no son datos (dbf_quitar_sobrantes()): las que
+# foreign::read.dbf() lee de mas en los DBF con espacio reservado en el
+# encabezado y las internas de Visual FoxPro.
 #
 # Los nombres de campo que no son ASCII tambien quedan en UTF-8. Con ellos,
 # foreign::read.dbf() se detiene en una sesion en UTF-8 ("invalid multibyte
@@ -137,6 +138,20 @@ dbf_campos <- function(archivo) {
   if (length(fin) == 0) NA_integer_ else fin[1] - 1L
 }
 
+# Posicion de las columnas internas de Visual FoxPro, que en el encabezado son de
+# tipo "0": _NullFlags marca con bits que celdas de cada registro son nulas. No son
+# datos, el INEGI no las documenta y las celdas nulas ya vienen en blanco. Las
+# tienen 27 de los 50 archivos de la ENDUTIH de 2015 a 2025.
+dbf_internas <- function(archivo) {
+  campos <- dbf_campos(archivo)
+  if (is.na(campos) || campos == 0) {
+    return(integer())
+  }
+  # Cada campo se describe en 32 bytes, despues de los 32 del archivo: el 12 es su tipo
+  encabezado <- readBin(archivo, what = "raw", n = 32 * (campos + 1))
+  which(encabezado[32 * seq_len(campos) + 12] == charToRaw("0"))
+}
+
 # Bytes de los nombres de los campos de un DBF, sin el relleno: una lista con
 # un vector por campo. El nombre ocupa los primeros 11 bytes del descriptor de
 # cada campo y termina en un byte nulo.
@@ -180,30 +195,35 @@ dbf_copia_ascii <- function(archivo, campos) {
   copia
 }
 
-# Columnas que foreign::read.dbf() lee de mas. Los DBF que escribe Visual
-# FoxPro reservan 263 bytes en el encabezado despues de la lista de campos;
-# foreign calcula el numero de campos con el largo del encabezado y lee ese
-# espacio como ocho campos sin nombre ni datos, a los que llama "X.", "X",
-# "X.1"... y anuncia con un mensaje en ingles cada uno (el ITER del Censo 2010
-# y el del Conteo 2005). Se quitan las columnas que siguen al ultimo campo que
-# declara el archivo, solo si todas tienen uno de esos nombres y ningun valor,
-# y se callan sus mensajes. Los demas mensajes de la lectura (`mensajes`) se
-# vuelven a emitir.
+# Quita de una tabla leida con foreign::read.dbf() las columnas que no son datos:
+#
+# - Las internas de Visual FoxPro (dbf_internas()).
+# - Las que foreign lee de mas. Los DBF que escribe Visual FoxPro reservan 263
+#   bytes en el encabezado despues de la lista de campos; foreign calcula el
+#   numero de campos con el largo del encabezado y lee ese espacio como ocho
+#   campos sin nombre ni datos, a los que llama "X.", "X", "X.1"... (el ITER del
+#   Censo 2010 y el del Conteo 2005). Se quitan las columnas que siguen al ultimo
+#   campo que declara el archivo, solo si todas tienen uno de esos nombres y
+#   ningun valor.
+#
+# foreign anuncia en ingles el nombre que les pone a unas y a otras (llama
+# X_NullFlags a _NullFlags): se callan esos mensajes y los demas de la lectura
+# (`mensajes`) se vuelven a emitir.
 dbf_quitar_sobrantes <- function(datos, archivo, mensajes) {
   campos <- dbf_campos(archivo)
-  sobrantes <- character()
-  if (!is.na(campos) && campos < ncol(datos)) {
-    extra <- names(datos)[-seq_len(campos)]
-    vacias <- vapply(datos[extra], function(valores) {
+  sobrantes <- dbf_internas(archivo)
+  if (!is.na(campos) && campos > 0 && campos < ncol(datos)) {
+    extra <- datos[-seq_len(campos)]
+    vacias <- vapply(extra, function(valores) {
       all(is.na(valores) | (is.character(valores) & !nzchar(trimws(valores))))
     }, logical(1))
-    if (all(grepl("^X(\\.+[0-9]*)*$", extra)) && all(vacias)) {
-      sobrantes <- extra
+    if (all(grepl("^X(\\.+[0-9]*)*$", names(extra))) && all(vacias)) {
+      sobrantes <- c(sobrantes, seq.int(campos + 1, ncol(datos)))
     }
   }
   for (mensaje in mensajes) {
     texto <- sub("\\s+$", "", conditionMessage(mensaje))
-    if (!any(endsWith(texto, sQuote(sobrantes)))) {
+    if (!any(endsWith(texto, sQuote(names(datos)[sobrantes])))) {
       message(mensaje)
     }
   }
@@ -211,10 +231,8 @@ dbf_quitar_sobrantes <- function(datos, archivo, mensajes) {
     return(datos)
   }
   tipos <- attr(datos, "data_types")
-  datos <- datos[seq_len(campos)]
-  if (length(tipos) > campos) {
-    attr(datos, "data_types") <- tipos[seq_len(campos)]
-  }
+  datos <- datos[-sobrantes]
+  attr(datos, "data_types") <- tipos[-sobrantes]
   datos
 }
 
@@ -301,8 +319,8 @@ leer_csv <- function(archivo) {
       }
     }
   )
-  # La marca de UTF-8 (BOM) queda pegada al nombre de la primera columna y la
-  # quita texto_ordenar(), con los demas signos que no se ven
+  # La marca de UTF-8 (BOM) queda pegada al nombre de la primera columna, salvo en
+  # una sesion en UTF-8, y la quita texto_ordenar()
   nulos_a_na(texto_ordenar(datos))
 }
 

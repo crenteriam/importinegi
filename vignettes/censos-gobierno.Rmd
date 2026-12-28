@@ -1,8 +1,8 @@
 ---
-title: "Censos Nacionales de Gobierno del INEGI en R: CNGMD, CNDHF, CNDHE y CNTAIPPDPF"
+title: "Censos Nacionales de Gobierno del INEGI en R: CNGMD, CNDHF, CNDHE, CNTAIPPDPF y CNTAIPPDPE"
 description: >-
-  Cómo descargar en R, con importinegi, las tablas de cuatro Censos Nacionales
-  de Gobierno del INEGI: CNGMD, CNDHF, CNDHE y CNTAIPPDPF.
+  Cómo descargar en R, con importinegi, las tablas de cinco Censos Nacionales
+  de Gobierno del INEGI: CNGMD, CNDHF, CNDHE, CNTAIPPDPF y CNTAIPPDPE.
 author: "Cesar Renteria"
 date: "`r Sys.Date()`"
 output:
@@ -10,7 +10,7 @@ output:
     fig_caption: yes
 vignette: >
   %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteIndexEntry{Censos Nacionales de Gobierno del INEGI en R: CNGMD, CNDHF, CNDHE y CNTAIPPDPF}
+  %\VignetteIndexEntry{Censos Nacionales de Gobierno del INEGI en R: CNGMD, CNDHF, CNDHE, CNTAIPPDPF y CNTAIPPDPE}
   %\VignetteEncoding{UTF-8}
 ---
 
@@ -21,7 +21,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las tablas del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD), del Censo Nacional de Derechos Humanos Federal (CNDHF), del Censo Nacional de Derechos Humanos Estatal (CNDHE) y del Censo Nacional de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal (CNTAIPPDPF) del INEGI, con las funciones `cngmd()`, `cndhf()`, `cndhe()` y `cntaippdpf()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las tablas del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD), del Censo Nacional de Derechos Humanos Federal (CNDHF), del Censo Nacional de Derechos Humanos Estatal (CNDHE) y de los Censos Nacionales de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal (CNTAIPPDPF) y Estatal (CNTAIPPDPE) del INEGI, con las funciones `cngmd()`, `cndhf()`, `cndhe()`, `cntaippdpf()` y `cntaippdpe()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
 
 # Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México
 
@@ -74,7 +74,7 @@ datos.actas = datos.comision[[1]]
 datos.actas = datos.comision$act_ayun
 ```
 
-También se puede descargar una sola tabla con el parámetro `tabla`; en ese caso, la función devuelve la tabla y no una lista. Con varias tablas, por ejemplo `tabla = c("m1s1p1", "m1s1p3")`, devuelve una lista con solo esas tablas. Desde el CNGMD de 2021, el INEGI publica una tabla por cada pregunta del cuestionario, y su nombre indica el módulo, la sección y la pregunta: `m1s1p3` es la pregunta 3 de la sección 1 del módulo 1. Desde esa edición, cada tema incluye también un índice que describe el contenido de cada tabla, y que se obtiene con `tabla = "indice"`. Por su parte, el parámetro `estado` limita el resultado a una o varias entidades federativas; por omisión, la función devuelve los datos de todo el país.
+También se puede descargar una sola tabla con el parámetro `tabla`; en ese caso, la función devuelve la tabla y no una lista. Con varias tablas, por ejemplo `tabla = c("m1s1p1", "m1s1p3")`, devuelve una lista con solo esas tablas. Desde el CNGMD de 2021, el INEGI publica una tabla por cada pregunta del cuestionario, y su nombre indica el módulo, la sección y la pregunta: `m1s1p3` es la pregunta 3 de la sección 1 del módulo 1. El contenido de cada tabla se consulta con `tabla = "indice"`. Hasta el CNGMD de 2019, el texto es el del diccionario de datos del INEGI, que no describe todas las tablas. Por su parte, el parámetro `estado` limita el resultado a una o varias entidades federativas; por omisión, la función devuelve los datos de todo el país.
 
 La mayoría de las variables del CNGMD están codificadas. La función devuelve los códigos y no los sustituye por su descripción. La descripción de cada código está en los catálogos del tema, que se obtienen con `tabla = "catalogos"`; uno de ellos contiene los nombres de los municipios. Los nombres de las columnas son los del INEGI, en mayúsculas. La clave del municipio también conserva su nombre, que cambia con la edición y con la tabla (por ejemplo, `UBIC_GEO` en 2011 y `CVEGEO` en 2025), y se devuelve siempre como texto de cinco dígitos.
 
@@ -93,6 +93,23 @@ tablas = cngmd(2025, modulo = "ayuntamiento", tema = "ayuntamientos", tabla = c(
 # Catálogos del tema, para interpretar los códigos
 catalogos = cngmd(2025, modulo = "ayuntamiento", tema = "ayuntamientos", tabla = "catalogos")
 ```
+
+En algunas ediciones, las tablas del CNGMD repiten sus totales, por lo que conviene revisarlas antes de sumar una columna completa. En 2013 y 2015, el INEGI reúne varias preguntas del cuestionario en una misma tabla, una debajo de otra, y la columna `ESTRUCTU` indica a qué pregunta pertenece cada fila. Por ejemplo, la tabla `rec_huma` de 2015 contiene seis veces a las 993,583 personas que trabajaban en las administraciones municipales, porque las clasifica de seis maneras distintas (por régimen de contratación, por edad y por ingresos, entre otras). La función avisa con un mensaje cuando una tabla reúne varias preguntas. Antes de sumar, hay que elegir una de ellas, como en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Personal de las administraciones públicas municipales en el CNGMD 2015
+datos.personal = cngmd(2015, modulo = "administracion", tema = "recursos de las administraciones", tabla = "rec_huma")
+
+# Revisar las preguntas que reúne la tabla, con el catálogo estructu
+catalogos = cngmd(2015, modulo = "administracion", tema = "recursos de las administraciones", tabla = "catalogos")
+catalogos$estructu
+
+# Elegir una pregunta (personal según sexo y rango de edad) y sumar
+datos.edad = datos.personal[datos.personal$ESTRUCTU == 210600, ]
+sum(datos.edad$TT_PERSO, na.rm = TRUE)
+```
+
+En 2011, algunas tablas también reúnen varias preguntas, pero ninguna columna las distingue: se reconocen porque cada pregunta llena columnas distintas. De 2017 a 2023, cada pregunta tiene su propia tabla, pero algunas incluyen, entre las categorías, una fila con su total. Por ejemplo, en la tabla `persinst` de 2017, el código `3` de la columna `ADM_CEPM` es el total de las otras categorías. El catálogo de la columna lo indica.
 
 # Censo Nacional de Derechos Humanos Federal
 
@@ -137,9 +154,9 @@ tablas.consejo = cndhf(2025, modulo = "estructura", tema = "consejo consultivo",
 datos.hechos = cndhf(2025, modulo = "proteccion", tema = "expedientes calificados", tabla = "m2s5p24")
 ```
 
-El nombre de las tablas cambia con la edición. Hasta el CNDHF de 2019, tienen nombres cortos (por ejemplo, `partciud`). Desde el CNDHF de 2020, el INEGI publica una tabla por cada pregunta del cuestionario: en 2020, su nombre indica el módulo y la pregunta (`m1p2`) y, desde 2021, el módulo, la sección y la pregunta (`m1s1p4` es la pregunta 4 de la sección 1 del módulo 1). Desde el CNDHF de 2020, cada tema incluye también un índice que describe el contenido de cada tabla, y que se obtiene con `tabla = "indice"`.
+El nombre de las tablas cambia con la edición. Hasta el CNDHF de 2019, tienen nombres cortos (por ejemplo, `partciud`). Desde el CNDHF de 2020, el INEGI publica una tabla por cada pregunta del cuestionario: en 2020, su nombre indica el módulo y la pregunta (`m1p2`) y, desde 2021, el módulo, la sección y la pregunta (`m1s1p4` es la pregunta 4 de la sección 1 del módulo 1). El contenido de cada tabla se consulta con `tabla = "indice"`. Hasta el CNDHF de 2019, el texto es el del diccionario de datos del INEGI, que no describe todas las tablas.
 
-El contenido de las tablas sigue las mismas reglas que en el CNGMD. Los nombres de las columnas son los del INEGI, en mayúsculas. La mayoría de las variables de clasificación están codificadas; la función devuelve los códigos, y su descripción está en los catálogos del tema, que se obtienen con `tabla = "catalogos"`. De las siglas que el INEGI escribe en lugar de un dato, la función convierte `NA` (no aplica), `N/A` y `NO APLICA` en el valor perdido de R (`NA`) y conserva `NSS` como la publica el INEGI. Por lo tanto, las columnas de cantidades que contienen `NSS` se devuelven como texto. El texto `NULL`, que algunos archivos traen en lugar de un dato, también se convierte en `NA`.
+El contenido de las tablas sigue las mismas reglas que en el CNGMD. Los nombres de las columnas son los del INEGI, en mayúsculas. La mayoría de las variables de clasificación están codificadas; la función devuelve los códigos, y su descripción está en los catálogos del tema, que se obtienen con `tabla = "catalogos"`. De las siglas que el INEGI escribe en lugar de un dato, la función convierte `NA` (no aplica), `N/A` y `NO APLICA` en el valor perdido de R (`NA`) y conserva `NSS` como la publica el INEGI. Por lo tanto, las columnas de cantidades que contienen `NSS` se devuelven como texto. El texto `NULL`, que algunos archivos traen en lugar de un dato, también se convierte en `NA`. De 2017 a 2019, algunas tablas incluyen, entre las categorías, una fila con su total: por ejemplo, en la tabla `expeconc`, el código `3` de la columna `EXPCONCL` es el total de expedientes concluidos.
 
 A diferencia del CNGMD, el CNDHF tiene un solo informante, la CNDH; por lo tanto, la función `cndhf()` no tiene el parámetro `estado`. Sin embargo, desde el CNDHF de 2020, algunas tablas desglosan la información por entidad federativa o por municipio. De 2020 a 2022, la clave del municipio viene en una sola columna (`UBICAGEO_B` en 2020, `UBICAGEO_C` en 2021 y `UBICAGEO_E` en 2022), que se devuelve como texto de cinco dígitos, para que se pueda combinar con las tablas de otros proyectos. Desde 2022, la clave de la entidad federativa viene en la columna `ENTICVE1`, que se devuelve como texto de dos dígitos, y desde 2023, la clave del municipio viene en la columna `MUNICVE1`, que se devuelve como texto de tres dígitos. En estas últimas ediciones, la clave de cinco dígitos del municipio se obtiene al unir las dos columnas, como se muestra en el siguiente bloque de código.
 
@@ -181,7 +198,7 @@ temas = bases_importinegi(proyecto = "cndhe")
 temas.proteccion = temas[temas$modulo == "proteccion", ]
 ```
 
-La función descarga una lista de R con las tablas del tema; con el parámetro `tabla` se descarga una sola tabla, o una lista con las tablas indicadas. Las tablas se nombran igual que en el CNDHF, y desde 2020 cada tema incluye un índice, que se obtiene con `tabla = "indice"`. En el siguiente bloque de código, se descarga el tema "Solicitudes de queja" del módulo `proteccion` y se extrae la tabla de las solicitudes por forma de recepción; después, se descarga una sola tabla del tema "Recursos presupuestales" del módulo `estructura`.
+La función descarga una lista de R con las tablas del tema; con el parámetro `tabla` se descarga una sola tabla, o una lista con las tablas indicadas. Las tablas se nombran igual que en el CNDHF, y su contenido se consulta de la misma manera, con `tabla = "indice"`. En el siguiente bloque de código, se descarga el tema "Solicitudes de queja" del módulo `proteccion` y se extrae la tabla de las solicitudes por forma de recepción; después, se descarga una sola tabla del tema "Recursos presupuestales" del módulo `estructura`.
 
 ```{r, eval = FALSE}
 # Descargar el tema "Solicitudes de queja" del CNDHE 2025
@@ -231,7 +248,7 @@ En 2020 y 2021, el INEGI también publica estas listas de municipios en varias t
 datos.eventos = cndhe(2020, modulo = "proteccion", tema = "capacitación y difusión", tabla = "m2p7")
 ```
 
-Finalmente, los archivos del CNDHE tienen algunas particularidades. En 2017, tres tablas faltan en los datos abiertos del INEGI (`desccons`, `infoesta` y `presfunc`), y la función las lee de los microdatos de la misma edición. En 2018 y 2019, algunas letras con acento vienen dañadas, y en la tabla `m2s9p3` de 2023, la clave del municipio trae pegada la de la entidad en nueve entidades; la función corrige los dos defectos. En dos entidades, las listas de municipios vienen incompletas: 42 municipios de Chihuahua en los eventos de capacitación (2020 y 2021) y 545 de Oaxaca en los hechos violatorios (2020) dicen `NSS`, y sus cantidades están sumadas en la clave que termina en `997`. Además, una tabla puede llamarse igual en el CNDHE y en el CNDHF y corresponder a otra pregunta; antes de combinar los dos censos, conviene comparar los índices de sus temas.
+Finalmente, los archivos del CNDHE tienen algunas particularidades. En 2017, tres tablas faltan en los datos abiertos del INEGI (`desccons`, `infoesta` y `presfunc`), y la función las lee de los microdatos de la misma edición. En 2018 y 2019, algunas letras con acento vienen dañadas, y en la tabla `m2s9p3` de 2023, la clave del municipio trae pegada la de la entidad en nueve entidades; la función corrige los dos defectos. De 2017 a 2019, igual que en el CNDHF, algunas tablas incluyen, entre las categorías, una fila con su total, como el código `3` de la columna `EXPCONCL` en la tabla `expeconc`. En dos entidades, las listas de municipios vienen incompletas: 42 municipios de Chihuahua en los eventos de capacitación (2020 y 2021) y 545 de Oaxaca en los hechos violatorios (2020) dicen `NSS`, y sus cantidades están sumadas en la clave que termina en `997`. Además, una tabla puede llamarse igual en el CNDHE y en el CNDHF y corresponder a otra pregunta; antes de combinar los dos censos, conviene comparar los índices de sus temas.
 
 # Censo Nacional de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal
 
@@ -275,7 +292,7 @@ datos.consejeras = datos.consejo$m1s1p2
 datos.personal = cntaippdpf(2023, modulo = "sujetos", tema = "unidad de transparencia", tabla = "m3s4p1cp")
 ```
 
-El nombre de las tablas cambia con la edición. Hasta el CNTAIPPDPF de 2019, tienen nombres cortos (por ejemplo, `denu_act`). Desde el CNTAIPPDPF de 2020, el INEGI publica una tabla por cada pregunta del cuestionario: en 2020, su nombre indica el módulo y la pregunta (`m2p40`) y, desde 2021, el módulo, la sección y la pregunta (`m3s4p1` es la pregunta 1 de la sección 4 del módulo 3). Desde el CNTAIPPDPF de 2020, cada tema incluye también un índice que describe el contenido de cada tabla, y que se obtiene con `tabla = "indice"`. En el módulo `sujetos` de 2023, casi todas las tablas tienen una fila por tipo de sujeto obligado (por ejemplo, Poder Ejecutivo, partidos políticos o sindicatos), y no una fila por institución; la excepción es `m3s4p1cp`, que tiene una fila por cada sujeto obligado (563 filas).
+El nombre de las tablas cambia con la edición. Hasta el CNTAIPPDPF de 2019, tienen nombres cortos (por ejemplo, `denu_act`). Desde el CNTAIPPDPF de 2020, el INEGI publica una tabla por cada pregunta del cuestionario: en 2020, su nombre indica el módulo y la pregunta (`m2p40`) y, desde 2021, el módulo, la sección y la pregunta (`m3s4p1` es la pregunta 1 de la sección 4 del módulo 3). El contenido de cada tabla se consulta con `tabla = "indice"`. Hasta el CNTAIPPDPF de 2019, el texto es el del diccionario de datos del INEGI. En el módulo `sujetos` de 2023, casi todas las tablas tienen una fila por tipo de sujeto obligado (por ejemplo, Poder Ejecutivo, partidos políticos o sindicatos), y no una fila por institución; la excepción es `m3s4p1cp`, que tiene una fila por cada sujeto obligado (562, más una fila `NO ESPECIFICADO` sin datos).
 
 El CNTAIPPDPF de 2023 incluye, además, un registro de datos estadísticos de los sujetos obligados del ámbito federal, con datos desagregados que las ediciones anteriores no tienen. El registro se descarga con `modulo = "registro"`; este módulo tiene un solo tema, por lo que el parámetro `tema` se omite. El registro tiene nueve tablas. Siete tienen una fila por sujeto obligado; entre ellas, `eds1_so` lista los 854 sujetos obligados que reportaron información durante el año, con su nombre y su tipo. Las otras dos son `eds1_3`, que tiene una fila por cada recurso de revisión (24,925 filas), y `eds1_8`, que tiene una fila por cada solicitud de acceso a la información pública o de protección de datos personales (305,550 filas). Las nueve tablas tienen la columna `ID_SUJETO_OBLIGADO`, con la que se pueden unir. Además, los recursos de revisión se pueden unir con las solicitudes por el folio (`FOLIO_SOLICITUD_IMPUGNADA` con `FOLIO_SOLICITUD`): 22,409 de los 24,925 recursos impugnan una solicitud de la tabla `eds1_8`. Estas columnas, `RAMO` y `UNIDAD_RESPONSABLE` se devuelven siempre como texto, para conservar sus ceros a la izquierda. El siguiente bloque de código ilustra la descarga del registro.
 
@@ -296,6 +313,8 @@ table(datos.solicitudes$MATERIA)
 
 El contenido de las tablas sigue las mismas reglas que en el CNGMD y en el CNDHF. Los nombres de las columnas son los del INEGI, en mayúsculas. La mayoría de las variables de clasificación están codificadas; la función devuelve los códigos, y su descripción está en los catálogos del tema, que se obtienen con `tabla = "catalogos"`. En lugar de un dato, las tablas del CNTAIPPDPF traen la sigla `NA` o la frase `NO APLICA` (no aplica), o la sigla `NSS` (el informante no cuenta con elementos para responder). La función convierte las dos primeras en el valor perdido de R (`NA`) y conserva `NSS` como la publica el INEGI; por lo tanto, las columnas de cantidades que contienen esta sigla se devuelven como texto. La documentación del INEGI define además las siglas `ND` (información no disponible) y `NP` (no publicable por confidencialidad o por reserva de información), que no aparecen en las tablas publicadas. El texto `NULL`, que los diccionarios del INEGI listan entre los valores válidos, también se convierte en `NA`.
 
+Al igual que en el CNGMD, algunas tablas repiten sus totales. En 2016, la mayoría reúne varias preguntas del cuestionario: por ejemplo, la tabla `rec_hum` contiene siete veces a las 681 personas del INAI. La función lo avisa con un mensaje, y antes de sumar hay que elegir una pregunta con la columna `ESTRUCTU` y su catálogo. En 2017 y 2019, algunas tablas incluyen, entre las categorías, una fila con su total: en la tabla `perso_og`, el código `3` de la columna `SEXO` es el total del personal.
+
 El CNTAIPPDPF tiene un solo informante, el INAI; por lo tanto, la función `cntaippdpf()` no tiene el parámetro `estado`, y casi ninguna tabla tiene contenido geográfico. La excepción son tres tablas de 2023 que indican la ubicación del Instituto y de sus archivos (`m1s3p1cp1`, `m1s7p3` y `m1s7p3cp3`). En ellas, la clave de la entidad federativa viene en la columna `ENTICVE1`, que se devuelve como texto de dos dígitos, y la clave del municipio viene en la columna `MUNICVE1`, que se devuelve como texto de tres dígitos. Las coordenadas (`LATITUD1` y `LONGITU1`; ediciones de 2020, 2021 y 2023) se devuelven como texto, tal como las publica el INEGI. En el CNTAIPPDPF de 2020, el INEGI escribió las coordenadas con dos puntos en lugar del punto decimal (por ejemplo, `19:307540`); la función no las corrige.
 
 ```{r, eval = FALSE}
@@ -308,3 +327,92 @@ catalogos = cntaippdpf(2023, modulo = "registro", tabla = "catalogos")
 # Ubicación del Instituto en el CNTAIPPDPF 2023
 datos.ubicacion = cntaippdpf(2023, modulo = "estructura", tema = "estructura organizacional", tabla = "m1s3p1cp1")
 ```
+
+# Censo Nacional de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Estatal
+
+La función `cntaippdpe()` descarga las tablas del Censo Nacional de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Estatal (CNTAIPPDPE), un proyecto estadístico sobre la gestión y el desempeño de los organismos garantes del acceso a la información y la protección de datos personales de las 32 entidades federativas. El INEGI lo levanta desde 2016, aunque no todos los años, y cada edición pregunta por el año anterior; por ejemplo, el CNTAIPPDPE de 2023 informa de 2022. Las ediciones disponibles se consultan con `bases_importinegi("cntaippdpe")`. La reforma constitucional publicada el 20 de diciembre de 2024 extinguió a estos organismos, en fechas que dependen de cada entidad. La función se utiliza de la misma manera que `cntaippdpf()` y tiene los mismos tres parámetros indispensables: `year`, `modulo` y `tema`. Además, tiene el parámetro opcional `estado`, porque en este censo informa un organismo por cada entidad federativa.
+
+El CNTAIPPDPE tiene tres módulos, disponibles en todos los años de levantamiento, como se muestra en la siguiente tabla. Son los tres primeros del CNTAIPPDPF; el registro de datos estadísticos solo existe en el censo federal.
+
+| `modulo` | Módulo | Temas del CNTAIPPDPE de 2023 |
+|:---------|:-------|:-----------------------------|
+| `estructura` | Estructura organizacional y recursos | 7 temas; entre ellos, Consejo Consultivo, Pleno del organismo garante, estructura organizacional y recursos, y control interno y anticorrupción |
+| `garantia` | Garantía del acceso a la información y protección de datos personales | 7 temas; entre ellos, medios de impugnación, medidas de apremio y sanciones, y denuncias por actos u omisiones |
+| `sujetos` | Información de los sujetos obligados | 11 temas; entre ellos, sujetos obligados, unidad de transparencia, comité de transparencia, y solicitudes de acceso a la información y protección de datos personales |
+
+El CNTAIPPDPE tiene entre 25 y 45 temas en cada edición, y sus nombres cambian de una edición a otra. Por ejemplo, los recursos de revisión están en el tema "Medios de impugnación" desde 2020 y, hasta 2019, en el tema "Recursos de revisión en materia de acceso a la información pública y de protección de datos personales". Se recomienda consultar los temas de cada módulo y año de levantamiento con la función `bases_importinegi()`, como se muestra en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Temas del CNTAIPPDPE 2023, con su módulo y el tamaño de cada descarga
+temas.2023 = bases_importinegi(proyecto = "cntaippdpe", year = 2023)
+
+# Temas del módulo de garantía del acceso a la información en todas las ediciones
+temas = bases_importinegi(proyecto = "cntaippdpe")
+temas.garantia = temas[temas$modulo == "garantia", ]
+```
+
+La función descarga una lista de R con las tablas del tema; con el parámetro `tabla` se descarga una sola tabla, o una lista con las tablas indicadas. Las tablas se nombran igual que en el CNTAIPPDPF, y su contenido se consulta de la misma manera, con `tabla = "indice"`. En el siguiente bloque de código, se descarga el tema "Medios de impugnación" del módulo `garantia` y se extrae la tabla de los recursos de revisión recibidos; después, se descarga el presupuesto de cada organismo, que está en el tema "Estructura organizacional y recursos" del módulo `estructura`.
+
+```{r, eval = FALSE}
+# Índice de las tablas del tema "Medios de impugnación" del CNTAIPPDPE 2023
+indice = cntaippdpe(2023, modulo = "garantia", tema = "medios de impugnación", tabla = "indice")
+
+# Descargar el tema y extraer la tabla de los recursos recibidos con su nombre
+datos.medios = cntaippdpe(year = 2023, modulo = "garantia", tema = "medios de impugnación")
+datos.recursos = datos.medios$m2s3p1
+
+# Descargar una sola tabla: presupuesto de cada organismo
+datos.presupuesto = cntaippdpe(2023, modulo = "estructura", tema = "estructura organizacional", tabla = "m1s3p16")
+
+# Descargar dos tablas del tema, en una lista
+tablas.estructura = cntaippdpe(2023, modulo = "estructura", tema = "estructura organizacional", tabla = c("m1s3p3", "m1s3p16"))
+```
+
+La primera columna de todas las tablas es la clave de la entidad federativa del organismo que informa. Se llama `ENTIDAD` hasta el CNTAIPPDPE de 2019 y `ENTIDAD_A` desde el de 2020, y la función la devuelve siempre como texto de dos dígitos (`01`). Con el parámetro `estado`, la función conserva las filas de los organismos de una o varias entidades; por omisión, devuelve las de todo el país. Algunas tablas tienen una fila por entidad y otras, varias: por ejemplo, una por materia, por persona o por sujeto obligado. Los nombres de las entidades están en uno de los catálogos del tema, como se ilustra en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Medios de impugnación de los organismos de Jalisco y Nuevo León
+medios.dos = cntaippdpe(2023, modulo = "garantia", tema = "medios de impugnación", estado = c("Jalisco", "Nuevo León"))
+
+# Recursos de revisión que recibió cada organismo, en las dos materias
+recursos.entidad = aggregate(TINGRETT ~ ENTIDAD_A, data = datos.recursos, FUN = sum)
+
+# Agregar el nombre de cada entidad con el catálogo del tema
+catalogos = cntaippdpe(2023, modulo = "garantia", tema = "medios de impugnación", tabla = "catalogos")
+recursos.entidad = merge(recursos.entidad, catalogos$entidad_a, by = "ENTIDAD_A")
+
+# Recursos de revisión de cada organismo, de mayor a menor
+orden = order(recursos.entidad$TINGRETT, decreasing = TRUE)
+recursos.entidad[orden, c("DESCRIP", "TINGRETT")]
+```
+
+El censo incluye listas de los sujetos obligados de cada entidad, con su nombre y su tipo. En el CNTAIPPDPE de 2023, la tabla `m3s1p1a` contiene los 7,128 sujetos obligados que reportaban información a los organismos, y la tabla `m3s4p1cp`, el personal de la unidad de transparencia de 6,540 sujetos obligados (sus otras 32 filas, una por entidad, dicen `NO ESPECIFICADO` o `NO IDENTIFICADO` y no traen datos). El número consecutivo de cada lista (`NUMERAL` o `IDENTIFI`) no sirve para unirlas, porque cambia de una lista a otra. En 2023 se unen por la clave de la entidad y la columna `INTEGRA1`, que es la clave que cada organismo da a sus sujetos obligados y que se repite en unos pocos casos. En las ediciones anteriores solo está el nombre, que no siempre se escribe igual. El siguiente bloque de código une las dos tablas.
+
+```{r, eval = FALSE}
+# Lista de los sujetos obligados y personal de sus unidades de transparencia en 2023
+sujetos = cntaippdpe(2023, modulo = "sujetos", tema = "sujetos obligados", tabla = "m3s1p1a")
+unidades = cntaippdpe(2023, modulo = "sujetos", tema = "unidad de transparencia", tabla = "m3s4p1cp")
+
+# Unir las dos tablas por la entidad y la clave del sujeto obligado
+datos.sujetos = merge(sujetos, unidades, by = c("ENTIDAD_A", "INTEGRA1"))
+```
+
+El contenido de las tablas sigue las mismas reglas que en el CNTAIPPDPF. En el CNTAIPPDPE, la sigla `NSS` (el informante no cuenta con elementos para responder) es frecuente: la traen 44 % de las columnas de 2017 y entre 18 % y 26 % de las columnas de las ediciones siguientes. La función la conserva, y por esa razón devuelve esas columnas como texto. En el CNTAIPPDPE de 2016 no hay siglas: la cantidad que falta viene vacía, y una columna cuyo nombre empieza con `EST_` dice por qué, con los códigos del catálogo `estatus`. Las coordenadas de los organismos y de sus archivos (`LATITUD1` y `LONGITU1`; ediciones de 2020, 2021 y 2023) se devuelven como texto, tal como las publica el INEGI; en 2020, con dos puntos en lugar del punto decimal. En cuatro tablas de 2023, la clave del municipio viene en la columna `MUNICVE1`, que se devuelve como texto de tres dígitos.
+
+Al igual que en el CNGMD, algunas tablas repiten sus totales. En 2016, la mayoría reúne varias preguntas del cuestionario: por ejemplo, la tabla `rec_hum` contiene siete veces a las 1,435 personas que trabajaban en los organismos. La función lo avisa con un mensaje, y antes de sumar hay que elegir una pregunta con la columna `ESTRUCTU` y su catálogo. En 2017 y 2019, algunas tablas incluyen, entre las categorías, una fila con su total: en la tabla `perso_og`, el código `3` de la columna `SEXO` es el total del personal. El siguiente bloque de código muestra los dos casos.
+
+```{r, eval = FALSE}
+# Personal de los organismos en el CNTAIPPDPE 2016, con varias preguntas en la misma tabla
+datos.personal = cntaippdpe(2016, modulo = "estructura", tema = "recursos humanos", tabla = "rec_hum")
+
+# Elegir una pregunta (personal según sexo) y sumar
+personal.sexo = datos.personal[datos.personal$ESTRUCTU == 10200800, ]
+sum(personal.sexo$TT_PERSO, na.rm = TRUE)
+
+# Personal de los organismos en el CNTAIPPDPE 2017, sin las filas del total
+personal.2017 = cntaippdpe(2017, modulo = "estructura", tema = "recursos humanos", tabla = "perso_og")
+personal.2017 = personal.2017[personal.2017$SEXO != 3, ]
+sum(personal.2017$TOTALCA1, na.rm = TRUE)
+```
+
+Finalmente, una tabla puede llamarse igual en el CNTAIPPDPE y en el CNTAIPPDPF y corresponder a otra pregunta; antes de combinar los dos censos, conviene comparar los índices de sus temas.

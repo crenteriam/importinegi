@@ -34,6 +34,11 @@
 #                            entrada "metadatos\" (con barra invertida).
 #   cntaippdpf2016_sujetos   Edición 2016, que el INEGI lista en la página de
 #                            la edición 2017: la misma forma que la de 2017.
+#   cntaippdpf2016_recursos  Edición 2016: una tabla que reúne varias preguntas
+#                            del cuestionario (columna estructu) y repite sus
+#                            totales, y otra con una sola pregunta. Las
+#                            cantidades que faltan vienen vacías, y una columna
+#                            "est_" dice por qué.
 #
 # Las entradas con "\" se guardan así solo si el script corre en Linux o
 # macOS: en Windows, "\" separa carpetas.
@@ -210,6 +215,34 @@ escribir_zip_crudo("cntaippdpf2016_sujetos.zip", list(
   )),
   entrada("catalogos/sujeoblf.csv", tabla(sujeoblf = c("1", "2"), descrip = c("Poder Ejecutivo", "Poder Legislativo"))),
   entrada("diccionario_de_datos/diccionario_de_datos_sujetos.csv", reporte(2016, "SUJEOBLI", "SUJEOBLF")),
+  list(nombre = charToRaw("metadatos\\"), contenido = raw())
+))
+
+# Recursos humanos de 2016. Las mismas 30 personas están dos veces en rec_hum: por
+# sexo (10200800) y por sexo y edad (10200900). La tercera pregunta (10201500) no
+# cuenta personas.
+escribir_zip_crudo("cntaippdpf2016_recursos.zip", list(
+  entrada("conjunto_de_datos/rec_hum.csv", tabla(
+    sexo = c("1", "2", "1", "1", "2", "2", ""), rangedad = c("", "", "1", "2", "1", "2", ""),
+    exi_area = c("", "", "", "", "", "", "1"), estructu = c(rep("10200800", 2), rep("10200900", 4), "10201500"),
+    tt_perso = c("12", "18", "5", "7", "10", "8", ""), est_pers = c("", "", "", "", "", "", "0")
+  )),
+  entrada("conjunto_de_datos/cap_prda.csv", tabla(
+    sexo = c("1", "2"), estructu = "10201700", tt_perca = c("4", ""), est_perc = c("", "2")
+  )),
+  entrada("catalogos/sexo.csv", tabla(sexo = c("1", "2"), descrip = c("Hombres", "Mujeres"))),
+  entrada("catalogos/estructu.csv", tabla(
+    estructu = c("10200800", "10200900", "10201500", "10201700"),
+    descrip = c("Personal, seg\u00fan sexo", "Personal, seg\u00fan sexo y rango de edad", "Existencia de una unidad",
+                "Personal capacitado, seg\u00fan sexo")
+  )),
+  entrada("catalogos/estatus.csv", tabla(
+    estatus = c("0", "1", "2"),
+    descrip = c("No aplica (NA)", "Informaci\u00f3n no disponible (ND)", "No cuenta con elementos para responder (NS)")
+  )),
+  entrada("diccionario_de_datos/diccionario_datos_recursos_humanos_cntaippdpf2016.csv", c(
+    reporte(2016, "REC_HUM", "SEXO"), "\"Archivo: CAP_PRDA.dbf (Muestra inventada)\",,,,,,,,"
+  )),
   list(nombre = charToRaw("metadatos\\"), contenido = raw())
 ))
 

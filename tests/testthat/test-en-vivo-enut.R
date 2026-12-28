@@ -110,7 +110,7 @@ de_la_base_enut <- function(tabla, year, base) {
 
 test_that("el inventario de la prueba en vivo es el de las 33 tablas de la ENUT", {
   esperadas <- dimensiones_enut()
-  tablas <- enut_tablas()
+  tablas <- encuesta_tablas("enut")
   expect_identical(esperadas$year, tablas$year)
   expect_identical(esperadas$base, tablas$base)
   expect_identical(esperadas$tabla, tablas$tabla)
@@ -139,9 +139,9 @@ revisar_tabla_enut <- function(etiqueta, datos, esperada, factores) {
   revisar_columnas(etiqueta, datos)
   # La llave identifica cada fila
   llave <- attr(datos, "llave")
-  tablas <- enut_tablas()
+  tablas <- encuesta_tablas("enut")
   declarada <- with(tablas, llave[year == esperada$year & base == esperada$base & tabla == esperada$tabla])
-  expect_identical(llave, enut_partes(declarada), info = etiqueta)
+  expect_identical(llave, encuesta_partes(declarada), info = etiqueta)
   expect_false(anyNA(datos[llave]), info = paste(etiqueta, "llave en blanco"))
   expect_identical(anyDuplicated(enoe_clave(datos, llave)), 0L, info = paste(etiqueta, "llave repetida"))
   # Los factores son numeros; desde 2009, todo lo demas es texto
@@ -283,6 +283,8 @@ test_that("EN VIVO: enut() lee las 33 tablas de la ENUT", {
       cat("[en vivo] ", etiqueta, " nota: ", gsub("\\s+", " ", paste(nota, collapse = " ")), "\n", sep = "")
     }
     expect_identical(any(grepl("no se debe apilar ni unir", mensajes)), base == "indigena", info = etiqueta)
+    # El aviso de que une los archivos del modulo (regla A-11)
+    expect_identical(any(grepl("los une en una sola tabla", mensajes)), year %in% c(2009, 2014), info = etiqueta)
     if (year == 2002) {
       # Las dos columnas con \u00f1, y los tiempos como numeros
       expect_identical(as.integer(table(tablas$hogar[["TAMA\u00d1O_LOC"]])), c(3319L, 1464L))

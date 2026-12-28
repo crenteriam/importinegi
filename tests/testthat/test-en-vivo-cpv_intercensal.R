@@ -162,7 +162,15 @@ test_that("EN VIVO: cpv_intercensal() lee los principales resultados por localid
       length(unique(todos$CVEGEO[rowSums(todos[texto] == "MI", na.rm = TRUE) > 0])), "\n", sep = "")
   de_texto <- function(d) sum(vapply(d[intersect(indicadores, names(d))], is.character, logical(1)))
   for (un_nivel in c("localidad", "entidad", "nacional", "municipio")) {
-    parte <- suppressMessages(cpv_intercensal(2025, "resultados", nivel = un_nivel))
+    # Las localidades son el valor por omision: sin `nivel`, con un aviso de lo que se quito
+    por_omision <- un_nivel == "localidad"
+    mensajes <- testthat::capture_messages(
+      parte <- cpv_intercensal(2025, "resultados", nivel = if (!por_omision) un_nivel)
+    )
+    expect_identical(nrow(parte), sum(niveles == un_nivel), info = un_nivel)
+    if (por_omision) {
+      revisar_aviso_nivel("2025 resultados", mensajes, niveles, "localidad")
+    }
     cat("[en vivo] 2025 resultados nivel = ", un_nivel, ": ", nrow(parte), " filas; indicadores como texto: ",
         de_texto(parte), " de ", length(indicadores), "\n", sep = "")
     if (un_nivel == "municipio") {

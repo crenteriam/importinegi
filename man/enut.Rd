@@ -22,14 +22,14 @@ Una lista con las tablas de la edición en formato data.frame, cada una con su n
 Descarga los microdatos de una edición de la Encuesta Nacional sobre Uso del Tiempo (ENUT), desde 2002, y devuelve sus tablas como data.frame.
 }
 \details{
-La ENUT mide el tiempo que las personas de 12 años o más dedican en una semana al trabajo para el mercado, al trabajo no remunerado de los hogares y a sus demás actividades. El INEGI la levanta cada cinco años desde 2009; la edición de 2002 fue un módulo de la Encuesta Nacional de Ingresos y Gastos de los Hogares (ver \code{\link{enigh_tradicional}}). Todas las ediciones son representativas del país y, desde 2019, también de cada entidad federativa.
+La ENUT mide el tiempo que las personas de 12 años o más dedican en una semana al trabajo para el mercado, al trabajo no remunerado de los hogares y a sus demás actividades. El INEGI la levanta cada cinco años desde 2009; la edición de 2002 fue un módulo de la Encuesta Nacional de Ingresos y Gastos de los Hogares (ver \code{\link{enigh_tradicional}}). Todas las ediciones son representativas del país y, desde 2019, de cada entidad federativa.
 
 Cada edición se publica en varias tablas, que se eligen con el argumento \code{tabla}. Las que no indican edición están en todas:
 \describe{
 \item{\code{"vivienda"}}{Características de las viviendas. Desde 2009.}
 \item{\code{"hogar"}}{Características de los hogares y, en 2002, de sus viviendas.}
 \item{\code{"sdem"}}{Características sociodemográficas: una fila por residente, de cualquier edad.}
-\item{\code{"modulo"}}{Cuestionario de uso del tiempo: una fila por persona de 12 años o más que respondió (en 2002, una por residente). En 2009 y 2014, la función une los archivos en que el INEGI lo divide.}
+\item{\code{"modulo"}}{Cuestionario de uso del tiempo: una fila por persona de 12 años o más que respondió (en 2002, una por residente). En 2009 y 2014, el INEGI lo divide en varios archivos: la función los une y lo avisa.}
 \item{\code{"cuidados"}}{Tiempo de cuidado: una fila por persona que cuida y persona cuidada. Edición de 2009.}
 \item{\code{"noresidentes"}}{Personas que no residen en el hogar y ayudaron en él. Ediciones de 2002, 2009 y 2014.}
 \item{\code{"var_crea"}}{Tiempos que el INEGI calcula para cada persona de 12 años o más, como el trabajo total. Desde 2024.}

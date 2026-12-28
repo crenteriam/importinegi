@@ -1,0 +1,174 @@
+---
+title: "Microdatos de la ENDUTIH en R: Encuesta Nacional sobre Disponibilidad y Uso de Tecnologías de la Información en los Hogares"
+description: >-
+  Cómo descargar en R, con importinegi, los microdatos de la ENDUTIH del INEGI,
+  desde 2015, unir sus tablas y calcular el uso de internet en México.
+author: "Cesar Renteria"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_vignette:
+    fig_caption: yes
+vignette: >
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteIndexEntry{Microdatos de la ENDUTIH en R: Encuesta Nacional sobre Disponibilidad y Uso de Tecnologías de la Información en los Hogares}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` los microdatos de la Encuesta Nacional sobre Disponibilidad y Uso de Tecnologías de la Información en los Hogares (ENDUTIH) del INEGI, con la función `endutih()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+
+# Encuesta Nacional sobre Disponibilidad y Uso de Tecnologías de la Información en los Hogares
+
+La función `endutih()` descarga las tablas de la Encuesta Nacional sobre Disponibilidad y Uso de Tecnologías de la Información en los Hogares (ENDUTIH). La encuesta mide el equipo y los servicios que tienen los hogares, como televisor, computadora, internet y televisión de paga, y el uso que las personas de 6 años o más hacen de la computadora, internet y el teléfono celular. El INEGI la levanta cada año desde 2015, y la función incluye todas las ediciones. Las ediciones disponibles se consultan con `bases_importinegi("endutih")`, que se actualiza sin necesidad de instalar otra versión del paquete.
+
+Todas las ediciones son representativas del país y, salvo la de 2019, de cada entidad federativa. De 2015 a 2018, la muestra también da resultados para un conjunto de ciudades, que se identifican con las variables `AREAM` (2015), `CD` (2016) y `CD_ENDUTIH` (2017 y 2018).
+
+La sintaxis de la función tiene tres parámetros, de los cuales solo el primero es indispensable. El primer parámetro es el año del levantamiento (`year`) en formato numérico. El segundo parámetro es la entidad federativa (`estado`); la selección por omisión descarga los datos de todo el país. El tercer parámetro es la tabla (`tabla`) en formato alfanumérico; la selección por omisión devuelve las cuatro tablas de la edición.
+
+## Tablas de la encuesta
+
+Todas las ediciones tienen las mismas cuatro tablas, que se muestran a continuación.
+
+| `tabla` | Contenido | Una fila por |
+|:--------|:----------|:-------------|
+| `viviendas` | Características de las viviendas | Vivienda |
+| `hogares` | Equipo y servicios del hogar, y lo que paga por ellos | Hogar |
+| `residentes` | Características sociodemográficas de los residentes del hogar, de cualquier edad | Residente |
+| `usuarios` | Uso de la computadora, internet y el teléfono celular | Persona que respondió, una por hogar |
+
+La tabla `usuarios` es la parte central de la encuesta. En cada hogar se elige al azar a una persona de 6 años o más, que responde sobre su propio uso de las tecnologías. A pesar de su nombre, la tabla incluye también a las personas que no usan ninguna de ellas, por lo que sirve para calcular qué porcentaje de la población las usa.
+
+Desde 2020, el INEGI publica la tabla de usuarios dividida en dos archivos, con las mismas personas: el segundo es la continuación del cuestionario, a partir de las preguntas sobre el teléfono celular. La función los une, por lo que `usuarios` es una sola tabla en todas las ediciones, y lo avisa con un mensaje que dice los nombres de los archivos.
+
+La función solo acepta los nombres del paquete, que son los mismos en todas las ediciones. Son los nombres que el INEGI dio a sus archivos hasta 2024 (`tic_2024_hogares`). En 2025, el INEGI llama a los suyos de otra forma: la tabla `viviendas` corresponde al archivo `ti25viv`; `hogares`, a `ti25hog`; `residentes`, a `ti25res`, y `usuarios`, a `ti25usu` y `ti25usu2`.
+
+Por omisión, la función devuelve una lista de R con las cuatro tablas de la edición, y cada una se extrae de la lista con su nombre. Si se indica una sola tabla, la función devuelve directamente la tabla (data.frame); si se indican varias, una lista con esas tablas. En el siguiente bloque de código se presentan tres ejemplos de descarga.
+
+```{r, eval = FALSE}
+# Por omisión: las cuatro tablas de la ENDUTIH 2025, en una lista
+tablas25 = endutih(year = 2025)
+
+# Revisar los nombres de las tablas y extraer la de hogares y la de usuarios
+names(tablas25)
+hogares25 = tablas25$hogares
+usuarios25 = tablas25$usuarios
+
+# Descargar solamente la tabla de usuarios de la ENDUTIH 2024
+usuarios24 = endutih(year = 2024, tabla = "usuarios")
+
+# Descargar dos tablas de la ENDUTIH 2015, en una lista
+tablas15 = endutih(year = 2015, tabla = c("residentes", "usuarios"))
+```
+
+El INEGI publica cada edición en un solo archivo, que pesa de 3 a 17 MB. La función descarga el archivo completo aunque se pida una tabla, pero solo lee las tablas que se piden. Las cuatro tablas de una edición ocupan de 70 a 425 MB de memoria. La edición de 2017 necesita, además, unos 800 MB libres en la carpeta temporal, porque el archivo de su tabla de usuarios es mucho más grande una vez descomprimido.
+
+## Entidades federativas
+
+El parámetro `estado` conserva los datos de una o varias entidades federativas, que se pueden escribir con su nombre, su abreviatura o su clave del INEGI. El INEGI publica la ENDUTIH en archivos nacionales, por lo que la función descarga el archivo completo de la edición aunque se indique una entidad.
+
+```{r, eval = FALSE}
+# Descargar las tablas de Jalisco de la ENDUTIH 2025
+tablas25.jal = endutih(year = 2025, estado = "Jalisco")
+
+# Descargar la tabla de usuarios de Oaxaca y de Chiapas de la ENDUTIH 2025
+usuarios25.sur = endutih(year = 2025, tabla = "usuarios", estado = c("Oaxaca", "Chiapas"))
+```
+
+La entidad de cada observación es la variable `ENT` hasta 2023 y `CVE_ENT` desde 2024. En 2015 y 2016, la tabla `residentes` no la incluye, y la función toma la entidad de la vivienda de cada residente. En 2019, el INEGI no publica la entidad: la función devuelve los datos de todo el país y lo avisa con un mensaje.
+
+## Llaves y factores de expansión
+
+Las tablas de una misma edición se unen con las variables que identifican a la vivienda, al hogar y a la persona. Cada tabla lleva en su atributo `llave` los nombres de las columnas que identifican sus filas.
+
+| Edición | Vivienda | Hogar | Persona |
+|:--------|:---------|:------|:--------|
+| 2015 | `UPM` y `VIV_SEL` | Las de la vivienda y `HOGAR` | Las del hogar y `NREN` en `residentes` o `NRENELEGI` en `usuarios` |
+| 2016 | `UPM_DIS` y `VIV_SEL` | Las de la vivienda y `HOGAR` | Las del hogar y `NREN` |
+| 2017 | `UPM` y `VIV_SEL` | Las de la vivienda y `HOGAR` | Las del hogar y `N_REN` |
+| 2018 y desde 2020 | `UPM` y `VIV_SEL` | Las de la vivienda y `HOGAR` | Las del hogar y `NUM_REN` |
+| 2019 | `UPM` y `VIV_SEL` | Las de la vivienda y `HOGAR` | Las del hogar y `NUMREN` |
+
+El siguiente bloque de código une a la tabla de usuarios la conexión a internet del hogar de cada persona (`P4_4`), que solo se encuentra en la tabla `hogares`. En 2015, la tabla `usuarios` no incluye el sexo ni la edad, que se toman de `residentes`; en esa edición, el renglón de la persona tiene un nombre distinto en cada tabla.
+
+```{r, eval = FALSE}
+# Unir la conexión a internet del hogar a la tabla de usuarios de la ENDUTIH 2025
+llave25 = attr(hogares25, "llave")
+personas25 = merge(usuarios25, hogares25[, c(llave25, "P4_4")], by = llave25)
+
+# Unir el sexo y la edad de cada persona a la tabla de usuarios de la ENDUTIH 2015
+llaves15 = attr(tablas15, "llave")
+residentes15 = tablas15$residentes[, c(llaves15$residentes, "SEXO", "EDAD")]
+personas15 = merge(tablas15$usuarios, residentes15, by.x = llaves15$usuarios, by.y = llaves15$residentes)
+```
+
+En los archivos de 2016, 170 residentes de 49 hogares no tienen registro en la tabla `hogares` ni en la tabla `usuarios`, por lo que se pierden al unirlas.
+
+La ENDUTIH es una encuesta por muestreo, por lo que las estimaciones deben utilizar el factor de expansión, que indica cuántas viviendas, hogares o personas representa cada fila de la muestra. Su nombre depende de la edición y de la tabla, como se muestra a continuación.
+
+| Edición | `viviendas` | `hogares` | `residentes` | `usuarios` |
+|:--------|:------------|:----------|:-------------|:-----------|
+| 2015 y 2016 | `FACTOR` | `FACTOR` | `FACTOR` | `FAC_PER` |
+| 2017 | `FACTOR` | `FAC_HOG` | `FAC_HOG` | `FAC_PER` |
+| 2018 y 2019 | `FAC_VIV` | `FAC_HOG` | `FAC_HOG` | `FAC_PER` |
+| Desde 2020 | `FAC_VIV` | `FAC_HOG` | `FAC_HOGAR` | `FAC_PER` |
+
+Las variables del diseño muestral, que sirven para calcular la precisión de las estimaciones, son el estrato (`EST_DIS`) y la unidad primaria de muestreo (`UPM_DIS`). Se encuentran en todas las tablas, salvo en `usuarios` de 2017, que las puede tomar de `viviendas`.
+
+En 2022, el INEGI reemplazó los factores de expansión de las ediciones de 2015 a 2020, para actualizarlos con una nueva estimación de la población. Por esa razón, las cifras que se publicaron antes no coinciden con las que se calculan con los archivos actuales.
+
+## Uso de internet
+
+El siguiente bloque de código calcula el porcentaje de personas de 6 años o más que usaron internet en los últimos tres meses, según la ENDUTIH 2025, y el porcentaje de hogares que tienen conexión. La pregunta `P7_1` de la tabla `usuarios` y la pregunta `P4_4` de la tabla `hogares` tienen dos respuestas: 1 (sí) y 2 (no). Los resultados son las cifras que publicó el INEGI: 86.1% de las personas, 85.6% de las mujeres y 78.3% de los hogares.
+
+```{r, eval = FALSE}
+# Calcular el porcentaje de personas que usaron internet, con el factor de expansión
+100 * weighted.mean(usuarios25$P7_1 == "1", usuarios25$FAC_PER)
+
+# Calcular el porcentaje de las mujeres
+mujeres25 = usuarios25[usuarios25$SEXO == "2", ]
+100 * weighted.mean(mujeres25$P7_1 == "1", mujeres25$FAC_PER)
+
+# Calcular el porcentaje de hogares con conexión a internet
+100 * weighted.mean(hogares25$P4_4 == "1", hogares25$FAC_HOG)
+```
+
+Con las tablas unidas se pueden cruzar las características del hogar y las de la persona. El siguiente bloque de código calcula, entre quienes usaron internet, el porcentaje de personas cuyo hogar no tiene conexión.
+
+```{r, eval = FALSE}
+# Conservar a las personas que usaron internet
+internet25 = personas25[personas25$P7_1 == "1", ]
+
+# Calcular el porcentaje de ellas que no tiene conexión en su hogar
+100 * weighted.mean(internet25$P4_4 == "2", internet25$FAC_PER)
+```
+
+## Contenido y documentación de las tablas
+
+La función devuelve las columnas con los nombres que utiliza el INEGI, todos en mayúsculas, y con el tipo de dato que tienen en el archivo: casi todas se almacenan como texto, para conservar los ceros a la izquierda, y los factores de expansión se almacenan como números. La edad (`EDAD`) se almacena como texto hasta 2019 y como número desde 2020. Los datos que el INEGI deja en blanco se codifican como valores perdidos (`NA`). Los códigos de "no sabe", "no responde" y "no especificado" se conservan.
+
+La función solo quita una columna, `_NullFlags`, que tienen algunos archivos del INEGI. Es una columna de control del programa con que se hicieron y no contiene datos de la encuesta.
+
+El INEGI describe las tablas y las variables de cada edición en su descriptor de archivos. La dirección de ese documento queda almacenada en el objeto, junto con la dirección del archivo descargado. La documentación de la encuesta se puede buscar también en el catálogo de proyectos del INEGI, como se muestra en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Consultar la dirección del descriptor de archivos de la edición
+attr(usuarios24, "descriptor")
+
+# Consultar la dirección del archivo descargado
+attr(usuarios24, "fuente")
+
+# Buscar la documentación de la encuesta en el catálogo de proyectos del INEGI
+catalogo_inegi(buscar = "endutih")
+```
+
+## Comparación entre ediciones
+
+Según el INEGI, las ediciones de la ENDUTIH son comparables entre sí desde 2015. Sin embargo, el cuestionario cambia de una edición a otra, por lo que las tablas de dos ediciones no se pueden combinar sin revisarlas. Una variable con el mismo nombre puede ser otra pregunta: la conexión a internet del hogar es `P4_5` en 2015 y 2016 y `P4_4` desde 2017, mientras que en 2015 y 2016 `P4_4` es la razón por la que el hogar no tiene computadora. También puede cambiar el periodo de la pregunta: el uso de internet es `P7_1` en todas las ediciones, pero en 2015 se refiere a los últimos doce meses y, desde 2016, a los últimos tres.
+
+Entre 2001 y 2014, el INEGI levantó el Módulo sobre Disponibilidad y Uso de Tecnologías de la Información en los Hogares (MODUTIH), que es otro proyecto y que la función no descarga. Según el INEGI, sus variables sobre el equipo y los servicios de los hogares se pueden comparar con las de la ENDUTIH, pero no las de las personas usuarias, porque en el módulo un solo integrante del hogar respondía por los demás.

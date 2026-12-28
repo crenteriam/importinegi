@@ -81,5 +81,5 @@ attr(usos, "fuente")
 
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin descargar nada, las series y las capas disponibles. \code{\link{sig_dcah}} para las colonias, \code{\link{sig_mg}} para las capas del Marco Geoestadístico y \code{\link{sig_rnc}} para la Red Nacional de Caminos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("capas-geograficas")} explica la función con ejemplos.
+\code{\link{bases_importinegi}} para consultar, sin descargar nada, las series y las capas disponibles. \code{\link{sig_cem}} para el relieve, \code{\link{sig_dcah}} para las colonias, \code{\link{sig_mg}} para las capas del Marco Geoestadístico y \code{\link{sig_rnc}} para la Red Nacional de Caminos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("capas-geograficas")} explica la función con ejemplos.
 }

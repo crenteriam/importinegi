@@ -153,6 +153,18 @@ huella <- function(x) {
   if (is.data.frame(x)) {
     return(huella_tabla(x))
   }
+  # Una capa de terra: sus valores, donde esta cada celda y sus coordenadas
+  if (inherits(x, "SpatRaster")) {
+    lugar <- sprintf("%.10f", c(as.vector(terra::ext(x)), terra::res(x)))
+    return(list(
+      forma = paste0("SpatRaster ", paste(dim(x), collapse = "x")),
+      datos = md5_lineas(c(
+        names(x), canonico(as.vector(terra::values(x))), lugar, as.character(terra::is.lonlat(x)),
+        normalizar(attr(x, "fuente"))
+      )),
+      marcas = "ascii", validos = TRUE
+    ))
+  }
   if (is.list(x)) {
     partes <- lapply(x, huella)
     return(list(
@@ -250,11 +262,13 @@ interno <- function(nombre) {
 servidor_local <- function(familia, entorno) {
   switch(familia,
     censo = censo_local(entorno),
+    cem = cem_local(entorno),
     dcah = dcah_local(entorno),
     mg = marcogeo_local(entorno),
     rnc = rnc_local(entorno),
     usyv = usyv_local(entorno),
     ce = ce_local(entorno),
+    denue = denue_local(entorno),
     cat = {
       censo_local(entorno)
       interno("memoria_borrar")("catalogo_rnm")
@@ -315,13 +329,18 @@ tarea_entorno <- function() {
 
   emitir("entorno", "orden de sort()", paste(sort(c("b", "A", "a", "B", "_", "1", "Z")), collapse = " "),
          paste0("toupper=", toupper("a\u00f1o")), paste0("tolower=", tolower("A\u00d1O")))
-  paquetes <- c("httr2", "curl", "jsonlite", "foreign", "readxl", "sf", "webfakes", "testthat", "withr", "pkgload")
+  paquetes <- c(
+    "httr2", "curl", "jsonlite", "foreign", "readxl", "sf", "terra", "webfakes", "testthat", "withr", "pkgload"
+  )
   versiones <- vapply(paquetes, function(p) {
     if (requireNamespace(p, quietly = TRUE)) as.character(utils::packageVersion(p)) else "NO INSTALADO"
   }, character(1))
   emitir("entorno", "paquetes", paste(paquetes, versiones, collapse = " "))
   emitir("entorno", "libcurl", curl::curl_version()$version, paste0("zlib=", extSoftVersion()[["zlib"]]),
          paste0("iconv=", extSoftVersion()[["iconv"]]))
+  if (requireNamespace("terra", quietly = TRUE)) {
+    emitir("entorno", "GDAL de terra", terra::gdal())
+  }
   if (requireNamespace("sf", quietly = TRUE)) {
     externas <- sf::sf_extSoftVersion()
     emitir("entorno", "GDAL", externas[["GDAL"]], paste0("GEOS=", externas[["GEOS"]]), paste0("PROJ=", externas[["PROJ"]]))
@@ -476,6 +495,12 @@ contrato_llamadas <- function() {
     censo = quote(enut(2019, "indigena", tabla = "sdem")),
     censo = quote(enut(2024)),
     censo = quote(enut(2024, estado = "Jalisco", tabla = "modulo")),
+    # Las formas de los DBF de la ENDUTIH: con y sin pagina de codigos, y los de
+    # Visual FoxPro, con una columna interna
+    censo = quote(endutih(2015, estado = "Jalisco")),
+    censo = quote(endutih(2019)),
+    censo = quote(endutih(2024, estado = "Jalisco")),
+    censo = quote(endutih(2025)),
     censo = quote(etoe(2020, "abril")),
     censo = quote(etoe(2020, "abril", tabla = "sdem", estado = "Jalisco")),
     censo = quote(etoe(2020, "abril", integrar = TRUE)),
@@ -486,6 +511,22 @@ contrato_llamadas <- function() {
     ce = quote(ce(2019, "Colima", nivel = "clase", scian = 2018)),
     ce = quote(ce(2024, tabla = "catalogos")),
     ce = quote(ce(2004, tabla = "diccionario", scian = 2018)),
+    denue = quote(denue_tablas(2026, "noviembre", "Colima")),
+    denue = quote(denue_tablas(2026, 11, "Jalisco", actividad = "61")),
+    denue = quote(denue_tablas(2016, "enero", "nacional", actividad = "517")),
+    denue = quote(denue_tablas(2012, estado = c("Colima", "Guerrero", "Jalisco"))),
+    denue = quote(denue_tablas(2015, estado = c("Aguascalientes", "Guanajuato"))),
+    denue = quote(denue_mapas(2026, 11, c("Aguascalientes", "Colima"))),
+    denue = quote(denue_mapas(2011, estado = c("Colima", "Zacatecas"))),
+    # El nombre de la capa y los de sus campos, con acentos en otra codificacion
+    denue = quote(denue_mapas(2010, estado = "M\u00e9xico")),
+    denue = quote(denue_mapas(2012, estado = "Coahuila")),
+    denue = quote(denue_mapas(2019, "noviembre", "Aguascalientes")),
+    # Un raster cuyo nombre esta en una pagina de codigos de DOS, dos que se unen y uno
+    # que viene en dos partes
+    cem = quote(sig_cem(2025, "Ciudad de M\u00e9xico")),
+    cem = quote(sig_cem(2013, c("Ciudad de M\u00e9xico", "Morelos"), 120)),
+    cem = quote(sig_cem(2013, "nacional", 60)),
     # Las tres maneras de declarar la codificacion: "ISO 88591", ninguna y UTF-8
     dcah = quote(sig_dcah(2023)),
     dcah = quote(sig_dcah(2025, "Colima")),
@@ -509,6 +550,9 @@ contrato_llamadas <- function() {
     censo = quote(cndhf(2021, "proteccion", "seguimiento", tabla = "indice")),
     censo = quote(cndhe(2019, "estructura", "funciones espec\u00edficas")),
     censo = quote(cndhe(2017, "estructura", "Estructura organizacional", tabla = "desccons")),
+    censo = quote(cntaippdpe(2016, "estructura", "recursos humanos")),
+    censo = quote(cntaippdpe(2019, "estructura", "recursos humanos", tabla = "indice")),
+    censo = quote(cntaippdpe(2023, "garantia", "medios de impugnaci\u00f3n", estado = "Nuevo Le\u00f3n")),
     cat = quote(catalogo_inegi()),
     cat = quote(catalogo_inegi(buscar = "poblaci\u00f3n")),
     cat = quote(catalogo_inegi(year = 2020)),
@@ -572,6 +616,10 @@ rutas_caso <- function(nombre, carpeta) {
     censo = quote(enigh_ns(2024, estado = "Colima")),
     censo = quote(cngmd(2021, "ayuntamiento", "alcaldias")),
     ce = quote(ce(2024, "Colima")),
+    denue = quote(denue_tablas(2026, 11, "Colima")),
+    # sf lee la capa dentro del zip: depende de la ruta de la copia
+    denue = quote(denue_mapas(2026, 11, "Colima")),
+    cem = quote(sig_cem(2025, "Morelos")),
     dcah = quote(sig_dcah(2026, "Colima")),
     mg = quote(sig_mg(2025, "municipios", estado = "Colima")),
     rnc = quote(sig_rnc(2024, "puente")),
@@ -675,12 +723,22 @@ vivo_llamadas <- function() {
     # Dos columnas con una letra que no es ASCII en el nombre
     quote(enut(2002, tabla = "hogar")),
     quote(enut(2019, "indigena", tabla = "vivienda")),
+    quote(endutih(2025, estado = "Colima")),
     quote(etoe(2020, "abril", tabla = "viv")),
     # Las dos formas de los Censos Economicos: sin y con marca de orden de bytes,
     # tabuladores en las claves y una coma de mas en cada fila
     quote(ce(2024, "Colima", nivel = "sector")),
     quote(ce(2004, "Colima", scian = 2018)),
     quote(ce(2024, tabla = "catalogos")),
+    # La edicion mas reciente y una de 2010, cuya capa tiene un nombre con acentos en
+    # una pagina de codigos de DOS (5 MB)
+    quote(denue_tablas(2026, "noviembre", "nacional", actividad = "55")),
+    quote(denue_mapas(2026, "noviembre", "nacional", actividad = "55")),
+    quote(denue_mapas(2010, estado = "Quer\u00e9taro")),
+    # Los dos formatos del Continuo de Elevaciones Mexicano: TIFF, con el nombre en una
+    # pagina de codigos de DOS, y BIL, en dos entidades que se unen
+    quote(sig_cem(2025, "Ciudad de M\u00e9xico")),
+    quote(sig_cem(2013, c("Ciudad de M\u00e9xico", "Morelos"), 120)),
     # Texto en Latin-1 con el .cpg "ISO 88591", que GNU libiconv no reconoce, y sin
     # .cpg
     quote(sig_dcah(2023, "Colima")),
@@ -706,6 +764,9 @@ vivo_llamadas <- function() {
     quote(cndhe(2019, "estructura", "funciones espec\u00edficas")),
     quote(cndhe(2020, "proteccion", "capacitaci\u00f3n")),
     quote(cndhe(2017, "estructura", "Estructura organizacional")),
+    # Indice que sale del diccionario y carpetas separadas con "\\"
+    quote(cntaippdpe(2017, "garantia", "denuncias_actos", tabla = "indice")),
+    quote(cntaippdpe(2023, "garantia", "denun_acto_omisi")),
     quote(catalogo_inegi(buscar = "poblaci\u00f3n y vivienda")),
     quote(bases_importinegi("enoe", 2024))
   )

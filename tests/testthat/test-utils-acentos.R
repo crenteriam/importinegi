@@ -2,40 +2,42 @@
 # del censo municipal de 2011. Los ejemplos son celdas de esos archivos.
 
 test_that("se deshace cada una de las conversiones equivocadas", {
-  casos <- c(
+  # Danado y corregido, en dos columnas. Como nombres no servirian: en una sesion que no
+  # puede escribir uno de esos signos, R lo guarda como "<U+2014>"
+  casos <- matrix(c(
     # UTF-8 leido como Windows-1252 y vuelto a guardar
-    "COMISI\u00c3\u201cN DE AGUA" = "COMISI\u00d3N DE AGUA",
-    "MU\u00c2\u00a5OZ" = "MU\u00d1OZ",
-    "ACATL\u00c2\u00b5N" = "ACATL\u00c1N",
-    "BASE N\u00c2\u00af 1" = "BASE N\u00b0 1",
+    "COMISI\u00c3\u201cN DE AGUA", "COMISI\u00d3N DE AGUA",
+    "MU\u00c2\u00a5OZ", "MU\u00d1OZ",
+    "ACATL\u00c2\u00b5N", "ACATL\u00c1N",
+    "BASE N\u00c2\u00af 1", "BASE N\u00b0 1",
     # Windows-1252 leido como Mac Roman
-    "CA\u2014ADA DEL GALLO" = "CA\u00d1ADA DEL GALLO",
-    "POZO 10 SAN RAM\u201dN" = "POZO 10 SAN RAM\u00d3N",
-    "El\u00ccas Gonz\u00b7lez Ch\u00b7vez" = "El\u00edas Gonz\u00e1lez Ch\u00e1vez",
-    "LATITUD 21\u221e24\u00a510\u00a5\u00a5 - LONGITUD 100\u221e47\u00a507\u00a5\u00a5" = "LATITUD 21\u00b024\u00b410\u00b4\u00b4 - LONGITUD 100\u00b047\u00b407\u00b4\u00b4",
-    "19\u222b 36`53.74\"N" = "19\u00ba 36`53.74\"N",
-    "ANTIG\u2039A" = "ANTIG\u00dcA",
+    "CA\u2014ADA DEL GALLO", "CA\u00d1ADA DEL GALLO",
+    "POZO 10 SAN RAM\u201dN", "POZO 10 SAN RAM\u00d3N",
+    "El\u00ccas Gonz\u00b7lez Ch\u00b7vez", "El\u00edas Gonz\u00e1lez Ch\u00e1vez",
+    "LATITUD 21\u221e24\u00a510\u00a5\u00a5 - LONGITUD 100\u221e47\u00a507\u00a5\u00a5", "LATITUD 21\u00b024\u00b410\u00b4\u00b4 - LONGITUD 100\u00b047\u00b407\u00b4\u00b4",
+    "19\u222b 36`53.74\"N", "19\u00ba 36`53.74\"N",
+    "ANTIG\u2039A", "ANTIG\u00dcA",
     # 850 de DOS leido como Mac Roman
-    "VI\u2022EDOS SAN FELIPE" = "VI\u00d1EDOS SAN FELIPE",
-    "AMPLIACION TORRE\u2021N NUEVO" = "AMPLIACION TORRE\u00d3N NUEVO",
-    "SAN JOS\u00ea DEL R\u00f7O" = "SAN JOS\u00c9 DEL R\u00cdO",
-    "EJE N\u00af 1" = "EJE N\u00b0 1",
+    "VI\u2022EDOS SAN FELIPE", "VI\u00d1EDOS SAN FELIPE",
+    "AMPLIACION TORRE\u2021N NUEVO", "AMPLIACION TORRE\u00d3N NUEVO",
+    "SAN JOS\u00ea DEL R\u00f7O", "SAN JOS\u00c9 DEL R\u00cdO",
+    "EJE N\u00af 1", "EJE N\u00b0 1",
     # 850 de DOS leido como Windows-1252 o Latin-1
-    "CAMPA\u00a5A DE CONDONACION" = "CAMPA\u00d1A DE CONDONACION",
-    "R\u00d6O SAN PEDRO" = "R\u00cdO SAN PEDRO",
-    "COORDINACI\u00e0N DE OPERATIVOS" = "COORDINACI\u00d3N DE OPERATIVOS",
-    "COMIT\u0090 DE AGUA" = "COMIT\u00c9 DE AGUA",
-    "SAN JUAN \u00a5UMI" = "SAN JUAN \u00d1UMI",
+    "CAMPA\u00a5A DE CONDONACION", "CAMPA\u00d1A DE CONDONACION",
+    "R\u00d6O SAN PEDRO", "R\u00cdO SAN PEDRO",
+    "COORDINACI\u00e0N DE OPERATIVOS", "COORDINACI\u00d3N DE OPERATIVOS",
+    "COMIT\u0090 DE AGUA", "COMIT\u00c9 DE AGUA",
+    "SAN JUAN \u00a5UMI", "SAN JUAN \u00d1UMI",
     # Windows-1252 leido como 850 de DOS, una o varias veces
-    "PROGRAMA DE GESTI\u00cbN INTEGRAL" = "PROGRAMA DE GESTI\u00d3N INTEGRAL",
-    "MICHOAC\u2534N DE OCAMPO" = "MICHOAC\u00c1N DE OCAMPO",
-    "CASTA\u00d0OS" = "CASTA\u00d1OS",
-    "DISE\u00adO EST" = "DISE\u00d1O EST",
+    "PROGRAMA DE GESTI\u00cbN INTEGRAL", "PROGRAMA DE GESTI\u00d3N INTEGRAL",
+    "MICHOAC\u2534N DE OCAMPO", "MICHOAC\u00c1N DE OCAMPO",
+    "CASTA\u00d0OS", "CASTA\u00d1OS",
+    "DISE\u00adO EST", "DISE\u00d1O EST",
     # El byte que puede ser A o I acentuada
-    "REGLAMENTO DE ECOLOG\u00c3\u0081A" = "REGLAMENTO DE ECOLOG\u00cdA",
-    "L\u00c3\u0081ZARO" = "L\u00c1ZARO"
-  )
-  expect_identical(reparar_acentos(names(casos)), unname(casos))
+    "REGLAMENTO DE ECOLOG\u00c3\u0081A", "REGLAMENTO DE ECOLOG\u00cdA",
+    "L\u00c3\u0081ZARO", "L\u00c1ZARO"
+  ), ncol = 2, byrow = TRUE)
+  expect_identical(reparar_acentos(casos[, 1]), casos[, 2])
   # Una coordenada no se convierte en una palabra con enie
   expect_identical(reparar_acentos("46\u00a519.1\""), "46\u00b419.1\"")
 })

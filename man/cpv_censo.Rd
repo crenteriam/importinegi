@@ -15,7 +15,7 @@ cpv_censo(year, base = "iter", estado = NULL, tabla = NULL, nivel = NULL)
 
 \item{tabla}{Tabla o tablas que se devuelven, en las bases que tienen varias. Por omisión, la primera, con un aviso. Las opciones son: en \code{"muestra"}, salvo la de 1990, \code{"personas"}, \code{"viviendas"} y \code{"migrantes"}; en \code{"entorno"} de 2020, \code{"manzanas"} y \code{"vialidades"}.}
 
-\item{nivel}{Solo para las bases \code{"iter"} y \code{"ageb"}: niveles de agregación que se conservan. En \code{"iter"}: \code{"nacional"}, \code{"entidad"}, \code{"municipio"} y \code{"localidad"}; en \code{"ageb"}: \code{"entidad"}, \code{"municipio"}, \code{"localidad"}, \code{"ageb"} y \code{"manzana"}. Acepta varios niveles, o \code{"todos"} para conservar todas las filas. Por omisión, el nivel de mayor detalle.}
+\item{nivel}{Solo para las bases \code{"iter"} y \code{"ageb"}: niveles de agregación que se conservan. En \code{"iter"}: \code{"nacional"}, \code{"entidad"}, \code{"municipio"} y \code{"localidad"}; en \code{"ageb"}: \code{"entidad"}, \code{"municipio"}, \code{"localidad"}, \code{"ageb"} y \code{"manzana"}. Acepta varios niveles, o \code{"todos"} para conservar todas las filas. Por omisión, el nivel de mayor detalle, con un aviso.}
 }
 \value{
 Un data.frame o, con varias tablas, una lista con un data.frame por tabla. El atributo \code{"fuente"} contiene la dirección de los archivos descargados. Hasta 2010, cada tabla lleva además el atributo \code{"data_types"}, con el tipo de cada campo de su archivo DBF.

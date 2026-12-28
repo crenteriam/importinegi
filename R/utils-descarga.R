@@ -179,6 +179,24 @@ inegi_ejecutar <- function(solicitud, destino = NULL) {
   )
 }
 
+# Error de un archivo que el INEGI no tiene publicado. Es de la clase
+# "importinegi_no_publicado", para quien pueda buscarlo en otra direccion (ver
+# denue_descargar()).
+detener_no_publicado <- function(url) {
+  stop(structure(
+    class = c("importinegi_no_publicado", "error", "condition"),
+    list(
+      message = paste0(
+        "El INEGI no tiene publicado el archivo ", url, " ",
+        "(su sitio respondi\u00f3 con una p\u00e1gina de \"no encontrado\"). ",
+        "Es posible que la direcci\u00f3n haya cambiado; puedes reportarlo en ",
+        "https://github.com/crenteriam/importinegi/issues"
+      ),
+      call = NULL
+    )
+  ))
+}
+
 # Un zip valido empieza con la firma "PK".
 es_zip <- function(archivo) {
   if (!file.exists(archivo) || file.size(archivo) < 4) {
@@ -206,6 +224,13 @@ inegi_cache_dir <- function() {
 nombre_inegi <- function(archivo) {
   nombre <- memoria_obtener(paste0("origen:", archivo))
   if (is.null(nombre)) basename(archivo) else nombre
+}
+
+# Nombre del archivo que esta en una direccion, para los mensajes. Casi siempre es lo
+# ultimo de la ruta; en la aplicacion del Continuo de Elevaciones Mexicano va en un
+# parametro ("DownloadFile.do?res=15&file=e01_cem_r15_v4_tif.zip").
+nombre_url <- function(url) {
+  sub("^.*[?&]file=", "", basename(url))
 }
 
 # Archivo donde se recibe una descarga antes de darle su nombre final. Es
@@ -240,9 +265,9 @@ inegi_descargar <- function(url, destino = NULL, tamano = NULL, silencioso = FAL
     if (file.exists(destino)) {
       if (!espera_zip || zip_completo(destino)) {
         if (!silencioso) {
-          message("Usando la copia local de ", basename(url), ".")
+          message("Usando la copia local de ", nombre_url(url), ".")
         }
-        memoria_guardar(paste0("origen:", destino), basename(url))
+        memoria_guardar(paste0("origen:", destino), nombre_url(url))
         return(invisible(destino))
       }
       unlink(destino)
@@ -264,7 +289,7 @@ inegi_descargar <- function(url, destino = NULL, tamano = NULL, silencioso = FAL
   on.exit(unlink(parcial), add = TRUE)
   if (!silencioso) {
     message(
-      "Descargando ", basename(url),
+      "Descargando ", nombre_url(url),
       if (!is.null(tamano) && !is.na(tamano)) paste0(" (", tamano, ")"),
       " ..."
     )
@@ -285,23 +310,18 @@ inegi_descargar <- function(url, destino = NULL, tamano = NULL, silencioso = FAL
     }
     unlink(parcial)
     if (vuelta < intentos) {
-      message("La descarga de ", basename(url), " qued\u00f3 incompleta. Intento ", vuelta + 1, " de ", intentos, " ...")
+      message("La descarga de ", nombre_url(url), " qued\u00f3 incompleta. Intento ", vuelta + 1, " de ", intentos, " ...")
       Sys.sleep(espera * vuelta)
     }
   }
   if (cortado) {
     detener(
-      "La descarga de ", basename(url), " qued\u00f3 incompleta: al archivo recibido le falta el final. ",
+      "La descarga de ", nombre_url(url), " qued\u00f3 incompleta: al archivo recibido le falta el final. ",
       "Intenta de nuevo m\u00e1s tarde."
     )
   }
   if (estado == 404 || (estado < 400 && espera_zip && !es_zip(parcial))) {
-    detener(
-      "El INEGI no tiene publicado el archivo ", url, " ",
-      "(su sitio respondi\u00f3 con una p\u00e1gina de \"no encontrado\"). ",
-      "Es posible que la direcci\u00f3n haya cambiado; puedes reportarlo en ",
-      "https://github.com/crenteriam/importinegi/issues"
-    )
+    detener_no_publicado(url)
   }
   if (estado >= 400) {
     detener("El INEGI respondi\u00f3 con el c\u00f3digo ", estado, " al solicitar ", url, ".")
@@ -310,7 +330,7 @@ inegi_descargar <- function(url, destino = NULL, tamano = NULL, silencioso = FAL
   if (!file.rename(parcial, destino)) {
     file.copy(parcial, destino, overwrite = TRUE)
   }
-  memoria_guardar(paste0("origen:", destino), basename(url))
+  memoria_guardar(paste0("origen:", destino), nombre_url(url))
   invisible(destino)
 }
 

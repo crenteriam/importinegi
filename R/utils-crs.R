@@ -1,6 +1,6 @@
 # Utilidades internas: proyeccion cartografica de una capa ----------------------
 #
-# sig_dcah(), sig_mg(), sig_rnc() y sig_usyv() devuelven cada capa con las
+# sig_cem(), sig_dcah(), sig_mg(), sig_rnc() y sig_usyv() devuelven cada capa con las
 # coordenadas que declara su archivo, sin transformarlas, y al terminar las
 # describen en un mensaje: la proyeccion cartografica o, si la capa no tiene, que
 # sus coordenadas son geograficas; el datum, y el codigo EPSG equivalente.
@@ -26,7 +26,8 @@
 # Terrestrial Reference Frame 2008"...); si declara otro, su nombre tal cual, y
 # NA si no declara ninguno. Un datum desconocido ("D_unknown", en la serie VII
 # de Uso del Suelo y Vegetacion; "Unknown based on GRS 1980 ellipsoid", cuando
-# el sistema sale de un texto de PROJ) es un datum que no se declara.
+# el sistema sale de un texto de PROJ; "unnamed", en un TIFF que no lo nombra) es
+# un datum que no se declara.
 crs_datum <- function(crs) {
   wkt <- crs$wkt
   if (is.null(wkt) || is.na(wkt)) {
@@ -49,7 +50,7 @@ crs_datum <- function(crs) {
   if (grepl("wgs ?(19)?84|world geodetic system 1984", clave)) {
     return("WGS 84")
   }
-  if (grepl("^(d )?(unknown|not specified)( |$)", clave)) {
+  if (grepl("^(d )?(unknown|unnamed|not specified)( |$)", clave)) {
     return(NA_character_)
   }
   nombre
@@ -93,11 +94,13 @@ crs_es_albers <- function(parametros) {
 # Describe las coordenadas de una capa: `geografica` (TRUE si no tiene
 # proyeccion cartografica), `tipo` (el nombre de la proyeccion, o NA si es
 # geografica), `datum` y `epsg`, el codigo EPSG equivalente, o NA si no es una
-# de las declaraciones del INEGI y sf tampoco reconoce ninguna.
+# de las declaraciones del INEGI y sf tampoco reconoce ninguna. `crs` es un objeto
+# de sf o, para las capas que se leen con terra, una lista con los mismos elementos
+# (`wkt`, `proj4string`, `Name`, `epsg`) y con `geografica`.
 crs_describir <- function(crs) {
   datum <- crs_datum(crs)
   conocido <- if (is.na(datum)) "" else datum
-  geografica <- isTRUE(sf::st_is_longlat(crs))
+  geografica <- if (inherits(crs, "crs")) isTRUE(sf::st_is_longlat(crs)) else isTRUE(crs$geografica)
   parametros <- crs_parametros(crs)
   if (geografica) {
     tipo <- NA_character_
@@ -127,10 +130,11 @@ crs_describir <- function(crs) {
 # solo falta el datum, lo dice.
 crs_mensaje <- function(datos) {
   crs <- sf::st_crs(datos)
-  if (is.na(crs)) {
-    return(NULL)
-  }
-  descripcion <- crs_describir(crs)
+  if (is.na(crs)) NULL else crs_texto(crs_describir(crs))
+}
+
+# El mismo texto, a partir de lo que devuelve crs_describir().
+crs_texto <- function(descripcion) {
   paste0(
     if (descripcion$geografica) {
       paste0(
