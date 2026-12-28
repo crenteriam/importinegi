@@ -112,6 +112,17 @@ comparar_denue <- function(tabla, capa, etiqueta, otras = character(), toleranci
   expect_lte(mean(distintas), tolerancia, label = etiqueta)
 }
 
+# Registros de la capa que se lee de un zip: un valor logico por registro, TRUE si el
+# archivo lo marca como borrado.
+borrados_denue <- function(url) {
+  zip <- suppressMessages(inegi_descargar(url))
+  indice <- zip_indice_local(zip)
+  nombre <- sub("shp$", "dbf", tolower(denue_ubicar_shp(indice, zip)$nombre))
+  dbf <- withr::local_tempfile(fileext = ".dbf")
+  zip_local_entrada(zip, indice[tolower(indice$nombre) == nombre, ], dbf)
+  dbf_borrados(dbf)
+}
+
 # Lo que se compara distinto en algunas ediciones: la fecha de enero de 2016 y, en tres
 # ediciones, el texto. En sus SHP, a cerca de una de cada cien filas les falta una letra
 # que la tabla si trae; la funcion la repone, y unas cuantas pueden quedar distintas. En
@@ -274,9 +285,15 @@ test_that("EN VIVO: los archivos con defectos conocidos se leen como dice la ayu
   con_mensaje(datos, "trae da\u00f1adas las columnas `LATITUD` y `LONGITUD`")
   expect_gt(mean(datos$LATITUD > 14 & datos$LATITUD < 33.5 & datos$LONGITUD > -119 & datos$LONGITUD < -86), 0.99)
 
-  # Dos versiones de la capa en el mismo zip
+  # Dos versiones de la capa en el mismo zip. La que se lee declara 27,391 registros: los
+  # que el archivo marca como borrados no son datos, igual que en leer_dbf()
   datos <- leer_denue(denue_mapas, 2017, "noviembre", "nacional", actividad = "23")
-  expect_identical(nrow(datos), 27391L)
+  borrados <- borrados_denue(attr(datos, "fuente"))
+  tabla <- leer_denue(denue_tablas, 2017, "noviembre", "nacional", actividad = "23")
+  cat("[en vivo] actividad 23, 11/2017:", length(borrados), "registros en la capa,", sum(borrados), "borrados; la tabla trae",
+      nrow(tabla), "filas,", sum(!tabla$ID %in% datos$ID), "sin su punto\n")
+  expect_identical(length(borrados), 27391L)
+  expect_identical(nrow(datos), sum(!borrados))
 })
 
 # Colima en todas las ediciones, como tabla y como capa (235 MB); Guerrero y Jalisco en
