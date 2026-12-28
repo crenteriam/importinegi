@@ -487,15 +487,16 @@ servidor_prueba <- function(entorno = parent.frame()) {
   app$get("/etoe/descargas", function(req, res) {
     res$send(as.character(req$app$locals$descargas_etoe))
   })
-  # Archivos de la ENUT y de la ENDUTIH, en las rutas del registro del paquete
-  # (las de la ENDUTIH empiezan con "dutih" hasta 2022). Responde con las muestras
-  # de fixtures/enut y de fixtures/endutih, que se llaman como los archivos del
-  # INEGI (enut_2002_dbf.zip, dutih2015_bd_dbf.zip); para el resto, como el INEGI
-  # cuando un archivo no existe.
-  app$locals$descargas_encuestas <- c(enut = 0, endutih = 0)
-  app$get(webfakes::new_regexp("^/contenidos/programas/(enut|dutih|endutih)/[0-9]{4}/microdatos/"), function(req, res) {
+  # Archivos de la ENADID, de la ENUT y de la ENDUTIH, en las rutas del registro del
+  # paquete (las de la ENDUTIH empiezan con "dutih" hasta 2022). Responde con las
+  # muestras de fixtures/enadid, de fixtures/enut y de fixtures/endutih, que se llaman
+  # como los archivos del INEGI (base_datos_enadid92_dbf.zip, enut_2002_dbf.zip,
+  # dutih2015_bd_dbf.zip); para el resto, como el INEGI cuando un archivo no existe.
+  app$locals$descargas_encuestas <- c(enadid = 0, enut = 0, endutih = 0)
+  app$get(webfakes::new_regexp("^/contenidos/programas/(enadid|enut|dutih|endutih)/[0-9]{4}/microdatos/"), function(req, res) {
     locales <- req$app$locals
-    encuesta <- if (grepl("/enut/", req$path, fixed = TRUE)) "enut" else "endutih"
+    encuesta <- sub("^/contenidos/programas/([a-z]+)/.*$", "\\1", req$path)
+    encuesta <- if (encuesta == "dutih") "endutih" else encuesta
     locales$descargas_encuestas[[encuesta]] <- locales$descargas_encuestas[[encuesta]] + 1
     archivo <- basename(req$path)
     carpeta <- file.path(locales$carpeta, encuesta)
@@ -761,8 +762,8 @@ descargas_etoe <- function(servidor) {
   as.integer(httr2::resp_body_string(httr2::req_perform(httr2::request(servidor$url("/etoe/descargas")))))
 }
 
-# Numero de archivos de la ENUT ("enut") o de la ENDUTIH ("endutih") que se han
-# pedido al servidor local.
+# Numero de archivos de la ENADID ("enadid"), de la ENUT ("enut") o de la ENDUTIH
+# ("endutih") que se han pedido al servidor local.
 descargas_encuesta <- function(servidor, encuesta) {
   ruta <- servidor$url(paste0("/encuestas/descargas?de=", encuesta))
   as.integer(httr2::resp_body_string(httr2::req_perform(httr2::request(ruta))))

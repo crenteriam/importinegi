@@ -21,6 +21,11 @@ Acentos y simbolos:
 
 Informacion Demografica y Social:
 
+* `enadid()`, nueva, descarga los microdatos de la Encuesta Nacional de la Dinamica Demografica (ENADID) de 1992, 1997, 2009, 2014, 2018 y 2023: `enadid(year, estado, tabla)`. Sin `tabla` devuelve todas las tablas de la edicion, en una lista.
+* `enadid()` une en una sola tabla, `"mujeres"`, los dos archivos en que el INEGI la publica, y lo avisa.
+* En 1992 y 1997, la tabla `"residentes"` de `enadid()` incluye a los jefes del hogar que viven en otro lugar, que el INEGI no cuenta en la poblacion. Un mensaje dice cuantos son y como quitarlos.
+* `bases_importinegi("enadid")` lista las ediciones y sus tablas.
+* `vignette("enadid")`, nueva, explica la funcion con ejemplos.
 * `enut()`, nueva, descarga los microdatos de la Encuesta Nacional sobre Uso del Tiempo (ENUT) de 2002, 2009, 2014, 2019 y 2024, y la base de poblacion indigena de 2014 y 2019: `enut(year, base, estado, tabla)`. Sin `tabla` devuelve todas las tablas de la edicion, en una lista.
 * `enut()` une en una sola tabla, `"modulo"`, los archivos en que el INEGI divide el cuestionario de 2009 y el de 2014, y lo avisa.
 * `bases_importinegi("enut")` lista las ediciones, sus bases y sus tablas.

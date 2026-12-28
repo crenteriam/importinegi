@@ -173,7 +173,7 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   expect_identical(bases_importinegi("CPV_CENSO "), bases_importinegi("cpv_censo"))
   # Por programa del INEGI y, dentro de cada uno, en orden alfabetico (H-78)
   proyectos <- c(
-    "cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "enut",
+    "cpv_censo", "cpv_conteo", "cpv_intercensal", "enadid", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "enut",
     "etoe", "ce", "denue_mapas", "denue_tablas", "endutih", "sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos",
     "sig_usyv", "cndhe", "cndhf", "cngmd", "cntaippdpe", "cntaippdpf"
   )
@@ -231,7 +231,7 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
 })
 
 test_that("bases_importinegi() valida sus argumentos", {
-  expect_error(bases_importinegi("enadid"), "`proyecto = \"enadid\"` no es una opci\u00f3n v\u00e1lida. Proyectos disponibles: \"cpv_censo\", \"cpv_conteo\", \"cpv_intercensal\"")
+  expect_error(bases_importinegi("enadis"), "`proyecto = \"enadis\"` no es una opci\u00f3n v\u00e1lida. Proyectos disponibles: \"cpv_censo\", \"cpv_conteo\", \"cpv_intercensal\"")
   expect_error(bases_importinegi(2020), "`proyecto` debe ser el nombre de un proyecto")
   expect_error(bases_importinegi(NA_character_), "`proyecto` debe ser el nombre de un proyecto")
   expect_error(bases_importinegi(year = "dos mil"), "`year` debe ser uno o varios a\u00f1os")
@@ -241,7 +241,7 @@ test_that("bases_importinegi() valida sus argumentos", {
   expect_error(bases_importinegi(year = "2020.9"), "`year = \"2020.9\"` no es un a\u00f1o")
   expect_error(bases_importinegi(year = c(2020, 20)), "`year = 20` no es un a\u00f1o")
   # El error repite el valor como se escribio
-  expect_error(bases_importinegi("ENADID"), "`proyecto = \"ENADID\"` no es una opci\u00f3n v\u00e1lida. Proyectos disponibles:", fixed = TRUE)
+  expect_error(bases_importinegi("ENADIS"), "`proyecto = \"ENADIS\"` no es una opci\u00f3n v\u00e1lida. Proyectos disponibles:", fixed = TRUE)
   # Un año en el lugar del proyecto da una pista (H-76)
   expect_error(
     bases_importinegi(2020),
@@ -288,8 +288,8 @@ test_that("los proyectos van por programa del INEGI y, dentro de cada uno, en or
   funciones <- c(
     "denue_mapas", "denue_tablas",
     vapply(poblacion_programas(), function(programa) programa$funcion, character(1)),
-    gobierno_programas()$programa, names(enigh_programas()), "enoe", "enut", "etoe", "ce", "endutih", "sig_cem", "sig_dcah",
-    "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv"
+    gobierno_programas()$programa, names(enigh_programas()), "enadid", "enoe", "enut", "etoe", "ce", "endutih", "sig_cem",
+    "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv"
   )
   expect_setequal(orden, funciones)
   expect_true(all(orden %in% getNamespaceExports("importinegi")))

@@ -1,9 +1,9 @@
 # Motor de las encuestas que el INEGI publica en un zip nacional por edicion ----
 #
-# Lo usan enut() y endutih(). Que ediciones, bases y tablas hay, y en que
-# archivos vienen, lo dice el registro (reglas D-1 y D-11), en dos tablas por
-# proyecto que tienen las mismas columnas (enut_bases y enut_tablas,
-# endutih_bases y endutih_tablas) y se editan en data-raw:
+# Lo usan enadid(), enut() y endutih(). Que ediciones, bases y tablas hay, y en
+# que archivos vienen, lo dice el registro (reglas D-1 y D-11), en dos tablas por
+# proyecto que tienen las mismas columnas (enadid_bases y enadid_tablas, enut_bases
+# y enut_tablas, endutih_bases y endutih_tablas) y se editan en data-raw:
 #
 #   *_bases       Una fila por edicion y base.
 #     titulo      Descripcion de la base en bases_importinegi().
@@ -15,7 +15,8 @@
 #     archivos    Archivos de la tabla, sin la extension y separados con
 #                 espacios. Si son varios, se unen (ver encuesta_unir()).
 #     lugar       Zip interno o carpeta donde estan. Vacio, donde sea.
-#     llave       Columnas que identifican cada fila, separadas con espacios.
+#     llave       Columnas que identifican cada fila, separadas con espacios. En tres
+#                 tablas de la ENADID, donde ninguna lo hace, las de su hogar.
 #     entidad     De donde sale la entidad federativa de cada fila: la columna
 #                 que empieza con su clave, en mayusculas, o la tabla de la misma
 #                 edicion que la tiene, en minusculas (la de las viviendas).
@@ -46,7 +47,9 @@ encuesta_partes <- function(texto) {
 # el tamano del zip en que viene cada una y la direccion del descriptor de
 # archivos de la edicion. Solo incluye las que tienen sus tablas y su zip en el
 # registro. El titulo del descriptor empieza igual en todas ("Descriptor de
-# archivos (FD)"), aunque en la ENDUTIH de 2025 viene mal escrito.
+# archivos (FD)"), aunque en la ENDUTIH de 2025 viene mal escrito. Si la pagina tiene
+# los archivos de otro producto, los titulos llevan antes su apartado ("ENADID
+# 2018|Base de datos"): el descriptor es el del mismo apartado que el zip.
 encuesta_ediciones <- function(proyecto) {
   bases <- registro_tabla(paste0(proyecto, "_bases"))
   tablas <- encuesta_tablas(proyecto)
@@ -58,13 +61,16 @@ encuesta_ediciones <- function(proyecto) {
     propios <- which(registro$edicion == bases$year[i] & grepl(bases$archivo[i], tolower(basename(direccion))))
     if (length(propios) == 1) propios else NA_integer_
   }, integer(1))
-  es_descriptor <- startsWith(normalizar_texto(registro$titulo), "descriptor")
+  apartado <- ifelse(grepl("|", registro$titulo, fixed = TRUE), sub("[|][^|]*$", "", registro$titulo), "")
+  es_descriptor <- startsWith(normalizar_texto(sub("^.*[|]", "", registro$titulo)), "descriptor")
+  descriptores <- direccion[es_descriptor]
+  donde <- paste(registro$edicion, apartado)
   ediciones <- data.frame(
     bases[c("year", "base", "titulo", "formato")],
     url = direccion[posicion],
     tamano = registro$tamano[posicion],
     bytes = registro$bytes[posicion],
-    descriptor = direccion[es_descriptor][match(bases$year, registro$edicion[es_descriptor])],
+    descriptor = descriptores[match(donde[posicion], donde[es_descriptor])],
     stringsAsFactors = FALSE
   )
   ediciones <- ediciones[!is.na(posicion), , drop = FALSE]
@@ -119,6 +125,58 @@ encuesta_es_tabla <- function(texto, proyecto, year = NULL) {
   nombres <- c(tablas$tabla, unlist(archivos), unlist(sin_prefijo))
   posicion <- match(encuesta_compacto(texto), encuesta_compacto(nombres))
   if (is.na(posicion)) NULL else c(tablas$tabla, rep(rep(tablas$tabla, lengths(archivos)), 2))[posicion]
+}
+
+# Tablas pedidas, con su nombre del paquete. Sin `tabla`, todas las de la edicion.
+# `pista` recibe lo que se escribio, la tabla que nombra y la edicion, y devuelve una frase
+# que se agrega al error, o NULL.
+encuesta_validar_tabla <- function(tabla, proyecto, year, pista = function(escrita, tabla, year) NULL) {
+  tablas <- encuesta_tablas(proyecto)
+  de_la_edicion <- tablas[tablas$year == year, , drop = FALSE]
+  propias <- de_la_edicion$tabla
+  if (is.null(tabla)) {
+    return(propias)
+  }
+  disponibles <- paste0(" Tablas de ", proyecto, "(", year, "): ", enumerar(propias), ".")
+  if (!is.character(tabla) || length(tabla) == 0 || anyNA(tabla)) {
+    detener("`tabla` debe ser el nombre de una o varias tablas.", disponibles)
+  }
+  nombres <- unique(tablas$tabla)
+  pedidas <- nombres[match(encuesta_compacto(tabla), encuesta_compacto(nombres))]
+  ajenas <- which(!pedidas %in% propias)
+  if (length(ajenas) > 0) {
+    detalle <- vapply(ajenas, function(i) {
+      escrita <- paste0("`tabla = ", comillas(tabla[i]), "`")
+      # El nombre que el INEGI da a un archivo, en cualquier edicion
+      nombre <- encuesta_es_tabla(tabla[i], proyecto)
+      if (is.null(nombre)) {
+        return(paste0(escrita, " no es una tabla de la ", toupper(proyecto), "."))
+      }
+      if (!nombre %in% propias) {
+        years <- unique(tablas$year[tablas$tabla == nombre])
+        return(paste0(
+          "La tabla ", comillas(nombre), " no existe en la edici\u00f3n ", year, ": existe en ", enumerar_y(years), ".",
+          pista(tabla[i], nombre, year)
+        ))
+      }
+      partes <- encuesta_partes(de_la_edicion$archivos[propias == nombre])
+      if (length(partes) > 1) {
+        paste0(
+          escrita, " no se pide aparte: el INEGI publica la tabla de ", nombre, " en ", enumerar_y(partes),
+          ", y ", proyecto, "() los une. Usa `tabla = ", comillas(nombre), "`.", pista(tabla[i], nombre, year)
+        )
+      } else if (is.null(encuesta_es_tabla(tabla[i], proyecto, year))) {
+        paste0(escrita, " no es una tabla de la ", toupper(proyecto), ".")
+      } else {
+        paste0(
+          escrita, " es el nombre que el INEGI da al archivo de esa tabla. En el paquete, esa tabla se llama ",
+          comillas(nombre), "."
+        )
+      }
+    }, character(1))
+    detener(paste(unique(detalle), collapse = " "), disponibles)
+  }
+  unique(pedidas)
 }
 
 # Claves de las entidades de `estado`, o NULL si es todo el pais. Si el valor es
@@ -209,11 +267,19 @@ encuesta_leer_archivo <- function(zip, ruta) {
   datos
 }
 
+# Convierte en numero los factores de expansion que el archivo guarda como texto.
+encuesta_factores <- function(datos, factores) {
+  for (factor in intersect(factores, names(datos))) {
+    datos[factor] <- convertir_numericas(datos[factor], ceros = TRUE)
+  }
+  datos
+}
+
 # Une los archivos en que el INEGI divide una tabla: el modulo de la ENUT de 2009
-# y 2014 y los usuarios de la ENDUTIH desde 2020 (regla R-6). Tienen las mismas
-# personas, pero pueden venir en distinto orden: se unen por la llave. Las columnas
-# que se repiten (la llave, las geograficas, las del diseno muestral y el factor)
-# tienen los mismos valores en todos y quedan una sola vez.
+# y 2014, los usuarios de la ENDUTIH desde 2020 y las mujeres de la ENADID (regla
+# R-6). Tienen las mismas personas, pero pueden venir en distinto orden: se unen por
+# la llave. Las columnas que se repiten (la llave, las geograficas, las del diseno
+# muestral y el factor) tienen los mismos valores en todos y quedan una sola vez.
 encuesta_unir <- function(partes, llave, tabla, proyecto) {
   # Un numero puede ser entero en un archivo y decimal en otro: importa su valor
   mismos <- function(a, b) identical(a, b) || (is.numeric(a) && is.numeric(b) && identical(as.numeric(a), as.numeric(b)))
@@ -282,22 +348,22 @@ encuesta_de_otra <- function(origen) {
 # Avisa que la funcion unio los archivos en que el INEGI divide una tabla (`fila`,
 # de encuesta_tablas()). Siempre se dice cuando una tabla no va en su forma original
 # (regla A-11, decision del autor, 26-dic-2026). `tema` es de que trata la tabla, si
-# su nombre no lo dice ("uso del tiempo").
-encuesta_avisar_union <- function(proyecto, year, fila, tema = NULL) {
+# su nombre no lo dice ("uso del tiempo"), y `unidad`, lo que es cada fila.
+encuesta_avisar_union <- function(proyecto, year, fila, tema = NULL, unidad = "persona") {
   archivos <- encuesta_partes(fila$archivos)
   cuantos <- if (length(archivos) <= 4) c("dos", "tres", "cuatro")[length(archivos) - 1] else length(archivos)
   message(
     "El INEGI publica la tabla de ", tema %||% fila$tabla, " de la ", toupper(proyecto), " de ", year, " en ", cuantos,
     " archivos: ", enumerar_y(archivos), ". ", proyecto, "() los une en una sola tabla, ", comillas(fila$tabla),
-    ", con una fila por persona."
+    ", con una fila por ", unidad, "."
   )
 }
 
 # Descarga el zip de una edicion (una fila de encuesta_ediciones()), lee las
 # tablas pedidas y arma el resultado. `ajustar` es lo que cada encuesta hace a una
-# tabla ya leida, y `tema`, el de la tabla que se une (ver
+# tabla ya leida, y `tema` y `unidad`, los de la tabla que se une (ver
 # encuesta_avisar_union()).
-encuesta_leer <- function(proyecto, edicion, pedidas, entidades, ajustar = identity, tema = NULL) {
+encuesta_leer <- function(proyecto, edicion, pedidas, entidades, ajustar = identity, tema = NULL, unidad = "persona") {
   tablas <- encuesta_tablas(proyecto, edicion)
   zip <- inegi_descargar(edicion$url, tamano = edicion$tamano)
   if (!isTRUE(getOption("importinegi.cache", FALSE))) {
@@ -332,7 +398,7 @@ encuesta_leer <- function(proyecto, edicion, pedidas, entidades, ajustar = ident
       return(ajustar(partes[[1]]))
     }
     unida <- encuesta_unir(partes, encuesta_partes(fila$llave), fila$tabla, proyecto)
-    encuesta_avisar_union(proyecto, edicion$year, fila, tema)
+    encuesta_avisar_union(proyecto, edicion$year, fila, tema, unidad)
     ajustar(unida)
   }
   con_atributos <- function(resultado, llave) {

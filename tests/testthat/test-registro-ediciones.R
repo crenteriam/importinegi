@@ -39,7 +39,8 @@ tablas_siguientes <- function() {
   list(
     archivos = rbind(
       archivos_denue_siguiente("2027/05"), trimestre, archivos_nuevos("ccpv", 2020, 2030), archivos_nuevos("eic", 2025, 2035),
-      archivos_nuevos("enigh_ns", 2024, 2026), archivos_nuevos("enut", 2024, 2029), archivos_nuevos("ce", 2024, 2029),
+      archivos_nuevos("enadid", 2023, 2028), archivos_nuevos("enigh_ns", 2024, 2026), archivos_nuevos("enut", 2024, 2029),
+      archivos_nuevos("ce", 2024, 2029),
       archivos_nuevos("endutih", 2025, 2026), archivos_nuevos("cngmd", 2025, 2027), archivos_nuevos("cndhe", 2025, 2026),
       archivos_nuevos("cndhf", 2025, 2026), archivos_nuevos("cntaippdpe", 2023, 2025)
     ),
@@ -48,6 +49,8 @@ tablas_siguientes <- function() {
     enigh_tablas = agregar_filas(
       actual$enigh_tablas, actual$enigh_tablas$programa == "enigh_ns" & actual$enigh_tablas$year == 2024, year = 2026L
     ),
+    enadid_bases = agregar_filas(actual$enadid_bases, actual$enadid_bases$year == 2023, year = 2028L),
+    enadid_tablas = agregar_filas(actual$enadid_tablas, actual$enadid_tablas$year == 2023, year = 2028L),
     enut_bases = agregar_filas(actual$enut_bases, actual$enut_bases$year == 2024, year = 2029L),
     enut_tablas = agregar_filas(actual$enut_tablas, actual$enut_tablas$year == 2024, year = 2029L),
     endutih_bases = agregar_filas(actual$endutih_bases, actual$endutih_bases$year == 2025, year = 2026L),
@@ -113,7 +116,7 @@ test_that("cada funcion ofrece la edicion siguiente con solo agregarla al regist
   for (caso in list(
     list("cpv_censo", 2020, 2030), list("cpv_intercensal", 2025, 2035), list("enigh_ns", 2024, 2026),
     list("enut", 2024, 2029), list("cngmd", 2025, 2027), list("cndhe", 2025, 2026), list("cndhf", 2025, 2026),
-    list("cntaippdpe", 2023, 2025), list("endutih", 2025, 2026),
+    list("cntaippdpe", 2023, 2025), list("endutih", 2025, 2026), list("enadid", 2023, 2028),
     list("sig_cem", 2025, 2030), list("sig_dcah", 2026, 2027), list("sig_mg", 2025, 2027),
     list("sig_rnc", 2024, 2027), list("sig_suelos", 2013, 2021), list("sig_usyv", 2023, 2028)
   )) {
@@ -135,6 +138,7 @@ test_that("cada funcion ofrece la edicion siguiente con solo agregarla al regist
   expect_match(primera_descarga(enigh_ns(2026, tabla = "agrogasto"))$url, "/enigh2026_ns_agrogasto_dbf[.]zip$")
   expect_match(primera_descarga(enut(2029, tabla = "var_crea"))$url, "/programas/enut/2029/.*enut_2029_bd_csv[.]zip$")
   expect_match(primera_descarga(endutih(2026))$url, "/programas/endutih/2026/microdatos/endutih2026_bd_dbf[.]zip$")
+  expect_match(primera_descarga(enadid(2028))$url, "/programas/enadid/2028/microdatos/base_datos_enadid23_csv[.]zip$")
   trimestre <- primera_descarga(enoe(2026, "trim4"))
   expect_match(trimestre$url, "/enoe_2026_trim4_dbf[.]zip$")
   expect_no_match(paste(trimestre$mensajes, collapse = " "), "posterior al registro")
@@ -202,7 +206,7 @@ test_that("agregar ediciones no cambia lo que ya se podia descargar", {
     cpv_censo(2020), cpv_intercensal(2025), enigh_ns(2024), enoe(2026, "trim3"), enut(2024),
     enut(2019, "indigena", tabla = "sdem"), ce(2024), ce(2019, "Colima"), ce(2014, scian = 2018),
     denue_tablas(2025), denue_tablas(2026, "mayo"), denue_mapas(2024, "mayo", "Jalisco"),
-    endutih(2025), endutih(2019, "Colima"),
+    endutih(2025), endutih(2019, "Colima"), enadid(2023), enadid(1992, "Colima"),
     sig_cem(2025), sig_cem(2013, "nacional", 120), sig_dcah(2024), sig_dcah(2026, "Colima"),
     sig_mg(2025, "municipios"), sig_mg(2024, "manzanas"),
     sig_rnc(2024, "puente"), sig_suelos(2013, "perfiles"), sig_suelos(2008, "erosion"), sig_usyv(2014, "vegetacion"),
@@ -319,12 +323,13 @@ versiones_de_prueba <- function(version) {
   data.frame(
     funcion = c(
       "cpv_censo", "enigh_ns", "enoe", "enut", "ce", "endutih", "sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos",
-      "sig_usyv", "cndhf", "cndhe", "denue_tablas", "denue_mapas"
+      "sig_usyv", "cndhf", "cndhe", "denue_tablas", "denue_mapas", "enadid"
     ),
     year = c(
-      2030L, 2026L, 2026L, 2029L, 2029L, 2026L, 2030L, 2027L, 2027L, 2027L, 2021L, 2028L, 2026L, 2026L, 2027L, 2027L
+      2030L, 2026L, 2026L, 2029L, 2029L, 2026L, 2030L, 2027L, 2027L, 2027L, 2021L, 2028L, 2026L, 2026L, 2027L, 2027L,
+      2028L
     ),
-    detalle = c("", "", "trim4", "", "", "", "", "", "2027", "", "", "", "", "", "", "mayo"),
+    detalle = c("", "", "trim4", "", "", "", "", "", "2027", "", "", "", "", "", "", "mayo", ""),
     version = version,
     stringsAsFactors = FALSE
   )
@@ -349,6 +354,7 @@ test_that("una edicion que pide una version posterior del paquete lo dice", {
   expect_identical(primera_descarga(denue_tablas(2027))$error, esperado("2027", "denue_tablas"))
   expect_identical(primera_descarga(denue_mapas(2027, "mayo"))$error, esperado("2027", "denue_mapas"))
   expect_identical(primera_descarga(endutih(2026))$error, esperado("2026", "endutih"))
+  expect_identical(primera_descarga(enadid(2028))$error, esperado("2028", "enadid"))
   expect_identical(primera_descarga(sig_cem(2030))$error, esperado("2030", "sig_cem"))
   expect_identical(primera_descarga(sig_dcah(2027))$error, esperado("2027", "sig_dcah"))
   expect_identical(primera_descarga(sig_mg(2027, "municipios"))$error, esperado("2027", "sig_mg"))

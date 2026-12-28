@@ -236,10 +236,7 @@ enut_validar_tabla <- function(tabla, year, base) {
 # general de 2014 el DBF los guarda como texto ("0470"), aunque el descriptor los
 # declara como numero (decision del autor, 19 de diciembre de 2026).
 enut_factores <- function(datos) {
-  for (factor in intersect(c("FACTOR", "FAC_VIV", "FAC_HOG", "FAC_PER"), names(datos))) {
-    datos[factor] <- convertir_numericas(datos[factor], ceros = TRUE)
-  }
-  datos
+  encuesta_factores(datos, c("FACTOR", "FAC_VIV", "FAC_HOG", "FAC_PER"))
 }
 
 # Flujo de la funcion ----------------------------------------------------------

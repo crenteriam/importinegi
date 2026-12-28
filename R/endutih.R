@@ -115,44 +115,6 @@ endutih <- function(year, estado = NULL, tabla = NULL) {
 # segundo es la continuacion del cuestionario, desde la seccion del celular. En
 # 2024 vienen en distinto orden.
 
-# Tablas pedidas, con su nombre del paquete. Sin `tabla`, todas las de la edicion.
-endutih_validar_tabla <- function(tabla, year) {
-  tablas <- encuesta_tablas("endutih")
-  de_la_edicion <- tablas[tablas$year == year, , drop = FALSE]
-  propias <- de_la_edicion$tabla
-  if (is.null(tabla)) {
-    return(propias)
-  }
-  disponibles <- paste0(" Tablas de endutih(", year, "): ", enumerar(propias), ".")
-  if (!is.character(tabla) || length(tabla) == 0 || anyNA(tabla)) {
-    detener("`tabla` debe ser el nombre de una o varias tablas.", disponibles)
-  }
-  pedidas <- propias[match(encuesta_compacto(tabla), encuesta_compacto(propias))]
-  if (anyNA(pedidas)) {
-    detalle <- vapply(which(is.na(pedidas)), function(i) {
-      escrita <- paste0("`tabla = ", comillas(tabla[i]), "`")
-      # El nombre que el INEGI da a un archivo, en cualquier edicion
-      del_inegi <- encuesta_es_tabla(tabla[i], "endutih")
-      partes <- if (!is.null(del_inegi)) encuesta_partes(de_la_edicion$archivos[propias == del_inegi])
-      if (length(partes) > 1) {
-        paste0(
-          escrita, " no se pide aparte: el INEGI publica la tabla de ", del_inegi, " en ", enumerar_y(partes),
-          ", y endutih() los une. Usa `tabla = ", comillas(del_inegi), "`."
-        )
-      } else if (is.null(encuesta_es_tabla(tabla[i], "endutih", year))) {
-        paste0(escrita, " no es una tabla de la ENDUTIH.")
-      } else {
-        paste0(
-          escrita, " es el nombre que el INEGI da al archivo de esa tabla. En el paquete, esa tabla se llama ",
-          comillas(del_inegi), "."
-        )
-      }
-    }, character(1))
-    detener(paste(unique(detalle), collapse = " "), disponibles)
-  }
-  unique(pedidas)
-}
-
 endutih_obtener <- function(year, estado, tabla) {
   ediciones <- encuesta_ediciones("endutih")
   if (nrow(ediciones) == 0) {
@@ -161,7 +123,7 @@ endutih_obtener <- function(year, estado, tabla) {
   year <- validar_year(year, ediciones$year, "endutih")
   edicion <- as.list(ediciones[ediciones$year == year, , drop = FALSE])
   entidades <- encuesta_entidades(estado, "endutih")
-  pedidas <- endutih_validar_tabla(tabla, year)
+  pedidas <- encuesta_validar_tabla(tabla, "endutih", year)
   entidades <- encuesta_elegir_entidades(entidades, "endutih", edicion, "la ENDUTIH")
   encuesta_leer("endutih", edicion, pedidas, entidades)
 }

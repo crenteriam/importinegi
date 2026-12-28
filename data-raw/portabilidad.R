@@ -496,6 +496,12 @@ contrato_llamadas <- function() {
     censo = quote(enut(2019, "indigena", tabla = "sdem")),
     censo = quote(enut(2024)),
     censo = quote(enut(2024, estado = "Jalisco", tabla = "modulo")),
+    # Las formas de la ENADID: factores como texto, respuestas abiertas en una pagina de
+    # codigos de DOS que el archivo no declara, mujeres en distinto orden y un CSV
+    censo = quote(enadid(1992, estado = "Jalisco")),
+    censo = quote(enadid(1997)),
+    censo = quote(enadid(2018, tabla = c("hogares", "mujeres"))),
+    censo = quote(enadid(2023, estado = "Jalisco")),
     # Las formas de los DBF de la ENDUTIH: con y sin pagina de codigos, y los de
     # Visual FoxPro, con una columna interna
     censo = quote(endutih(2015, estado = "Jalisco")),
@@ -732,6 +738,8 @@ vivo_llamadas <- function() {
     # Dos columnas con una letra que no es ASCII en el nombre
     quote(enut(2002, tabla = "hogar")),
     quote(enut(2019, "indigena", tabla = "vivienda")),
+    # Respuestas abiertas en una pagina de codigos de DOS que el archivo no declara
+    quote(enadid(1992, tabla = c("mujeres", "migrantes"))),
     quote(endutih(2025, estado = "Colima")),
     quote(etoe(2020, "abril", tabla = "viv")),
     # Las dos formas de los Censos Economicos: sin y con marca de orden de bytes,

@@ -8,7 +8,8 @@ fecha <- function(registro) attr(registro, "generado")
 test_that("la copia del paquete trae todas las tablas, con sus tipos", {
   registro <- registro_paquete()
   expect_setequal(names(registro), c(
-    "archivos", "poblacion_bases", "poblacion_tablas", "enigh_tablas", "enut_bases", "enut_tablas", "ce_ediciones",
+    "archivos", "poblacion_bases", "poblacion_tablas", "enadid_bases", "enadid_tablas", "enigh_tablas", "enut_bases",
+    "enut_tablas", "ce_ediciones",
     "denue_ediciones",
     "endutih_bases", "endutih_tablas",
     "cem_productos", "cem_archivos", "dcah_productos", "dcah_archivos",
@@ -76,8 +77,8 @@ test_that("las tablas del registro concuerdan entre si", {
   clave <- function(tabla) paste(tabla$programa, tabla$year, tabla$base)
   expect_true(all(clave(registro$poblacion_tablas) %in% clave(registro$poblacion_bases)))
   expect_setequal(unique(registro$enigh_tablas$programa), names(enigh_programas()))
-  # Cada base de la ENUT y de la ENDUTIH tiene su zip y sus tablas, y todas se ofrecen
-  viviendas <- list(enut = c("2019 CVE_ENT"), endutih = c("2015 ENT", "2016 ENT"))
+  # Cada base de la ENADID, de la ENUT y de la ENDUTIH tiene su zip y sus tablas, y todas se ofrecen
+  viviendas <- list(enadid = character(), enut = c("2019 CVE_ENT"), endutih = c("2015 ENT", "2016 ENT"))
   for (encuesta in names(viviendas)) {
     bases <- registro[[paste0(encuesta, "_bases")]]
     tablas <- registro[[paste0(encuesta, "_tablas")]]
@@ -104,7 +105,7 @@ test_that("las tablas del registro concuerdan entre si", {
   patrones <- c(
     registro$poblacion_bases$reconoce, registro$poblacion_bases$ruta, registro$poblacion_tablas$patron,
     registro$enigh_tablas$archivo, registro$enigh_tablas$patron, registro$enut_bases$archivo,
-    registro$endutih_bases$archivo, registro$gobierno_modulos$patron
+    registro$endutih_bases$archivo, registro$enadid_bases$archivo, registro$gobierno_modulos$patron
   )
   for (patron in unique(patrones[nzchar(patrones)])) expect_no_error(grepl(patron, "texto"))
   expect_named(registro_partes("ce2019_ags", registro$ce_ediciones$archivo[2]), c("year", "entidad"))
