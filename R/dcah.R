@@ -76,7 +76,7 @@ dcah_lugares <- function(claves) {
 # sesion de R. Asi, pedir otra vez una entidad no repite la descarga, y si una
 # llamada de varias se interrumpe, las que ya se descargaron se conservan (D-5).
 dcah_ruta_local <- function(nombre) {
-  carpeta <- if (isTRUE(getOption("importinegi.cache", FALSE))) {
+  carpeta <- if (inegi_cache()) {
     file.path(inegi_cache_dir(), "dcah")
   } else {
     file.path(tempdir(), "importinegi", "dcah")

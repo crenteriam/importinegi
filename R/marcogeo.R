@@ -552,7 +552,7 @@ marcogeo_entidad <- function(valor, edicion) {
 # carpeta temporal que dura la sesion de R. Asi, pedir un segundo mapa de la
 # misma edicion o de la misma entidad no repite la descarga.
 marcogeo_ruta_local <- function(nombre) {
-  carpeta <- if (isTRUE(getOption("importinegi.cache", FALSE))) {
+  carpeta <- if (inegi_cache()) {
     file.path(inegi_cache_dir(), "marcogeo")
   } else {
     file.path(tempdir(), "importinegi", "marcogeo")
@@ -662,7 +662,9 @@ marcogeo_leer <- function(shp, marcas = c("NULL", marcas_no_aplica())) {
     file.copy(vapply(otras, hermano, character(1)), paste0(copia, ".", otras))
     legible <- paste0(copia, ".shp")
   }
-  datos <- sf::st_read(legible, quiet = TRUE, stringsAsFactors = FALSE, options = "ENCODING=")
+  datos <- capa_sin_borrados(
+    sf::st_read(legible, quiet = TRUE, stringsAsFactors = FALSE, options = "ENCODING="), hermano("dbf")
+  )
   if (length(ajenos$campo) > 0) {
     datos <- poner_nombres(datos, replace(names(datos), ajenos$campo, ajenos$nombre))
   }
@@ -865,7 +867,7 @@ marcogeo_via_b <- function(edicion, mapa, claves) {
   # en la carpeta temporal de la sesion, para que al repetir la llamada solo se
   # descarguen los que faltan (regla D-5); si todos se leen bien, se borran.
   # Con la copia local activada (importinegi.cache) se usa esa copia.
-  conservar <- isTRUE(getOption("importinegi.cache", FALSE))
+  conservar <- inegi_cache()
   varios <- length(urls) > 1 && !conservar
   destinos <- if (varios) ruta_reintento(urls) else rep(NA_character_, length(urls))
   partes <- lapply(seq_along(claves), function(i) {

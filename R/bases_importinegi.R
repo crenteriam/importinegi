@@ -219,7 +219,7 @@ bases_tabla <- function(pedidos = NULL, years = NULL) {
   # Censos de gobierno, ENIGH, ocupacion, uso del tiempo, Censo Agropecuario, Censos Economicos,
   # tecnologias de la informacion en los hogares, dinamica demografica e informacion
   # georreferenciada (Continuo de Elevaciones Mexicano, Delimitacion de Colonias, Marco
-  # Geoestadistico, Red Nacional de Caminos y Uso del Suelo y Vegetacion)
+  # Geoestadistico, Red Nacional de Caminos, Suelos y Uso del Suelo y Vegetacion)
   partes <- c(poblacion, list(
     gobierno_bases(), enigh_bases(), enoe_bases(), encuesta_bases("enut"), etoe_bases(), ca_bases(), ce_bases(),
     encuesta_bases("endutih"), encuesta_bases("enadid"), cem_bases(), dcah_bases(), marcogeo_bases(), rnc_bases(),

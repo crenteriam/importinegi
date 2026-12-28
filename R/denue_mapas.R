@@ -223,8 +223,9 @@ denue_abrir_shp <- function(zip) {
 # se pide como Latin-1, y texto_ordenar() pone los signos que esa pagina no tiene.
 denue_leer_shp <- function(ruta) {
   leer <- function(codificacion) {
-    suppressWarnings(sf::st_read(
-      ruta, quiet = TRUE, stringsAsFactors = FALSE, options = paste0("ENCODING=", codificacion)
+    suppressWarnings(capa_sin_borrados(
+      sf::st_read(ruta, quiet = TRUE, stringsAsFactors = FALSE, options = paste0("ENCODING=", codificacion)),
+      sub("shp$", "dbf", ruta)
     ))
   }
   datos <- tryCatch(leer(""), error = function(e) leer("ISO-8859-1"))

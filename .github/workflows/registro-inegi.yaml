@@ -224,7 +224,8 @@ jobs:
   censo-zip:
     if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.censo_zip) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # Con 7,890 zip tardo 47 minutos
+    timeout-minutes: 90
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}

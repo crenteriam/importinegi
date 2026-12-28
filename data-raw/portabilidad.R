@@ -718,9 +718,10 @@ tarea_pruebas <- function() {
   emitidas <- 0
   for (bloque in lista) {
     for (resultado in bloque$results) {
-      if (inherits(resultado, c("expectation_failure", "expectation_error")) && emitidas < 80) {
+      tipo <- if (inherits(resultado, "expectation_warning")) "advertencia" else "falla"
+      if (inherits(resultado, c("expectation_failure", "expectation_error", "expectation_warning")) && emitidas < 80) {
         emitidas <- emitidas + 1
-        emitir("pruebas", "falla", bloque$file, bloque$test, class(resultado)[1], recortar(conditionMessage(resultado), 420))
+        emitir("pruebas", tipo, bloque$file, bloque$test, class(resultado)[1], recortar(conditionMessage(resultado), 420))
       }
     }
   }

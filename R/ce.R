@@ -391,7 +391,7 @@ ce_elegir <- function(archivos, year, scian) {
 # local del usuario si la activo (opcion importinegi.cache) o, si no, una
 # carpeta temporal que dura la sesion de R.
 ce_ruta_local <- function(nombre) {
-  carpeta <- if (isTRUE(getOption("importinegi.cache", FALSE))) {
+  carpeta <- if (inegi_cache()) {
     file.path(inegi_cache_dir(), "ce")
   } else {
     file.path(tempdir(), "importinegi", "ce")

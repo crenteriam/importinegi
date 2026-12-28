@@ -148,7 +148,7 @@ rnc_capa <- function(capa, edicion) {
 # carpeta temporal que dura la sesion de R. Asi, pedir otra vez una capa, u
 # otra capa del mismo GeoPackage, no repite la descarga.
 rnc_ruta_local <- function(nombre) {
-  carpeta <- if (isTRUE(getOption("importinegi.cache", FALSE))) {
+  carpeta <- if (inegi_cache()) {
     file.path(inegi_cache_dir(), "rnc")
   } else {
     file.path(tempdir(), "importinegi", "rnc")

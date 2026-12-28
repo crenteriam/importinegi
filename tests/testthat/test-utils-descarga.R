@@ -371,6 +371,63 @@ test_that("las opciones de descarga se validan antes de hacer una solicitud", {
   expect_identical(inegi_texto(servidor$url("/solicitudes")), "0")
 })
 
+test_that("todas las funciones revisan importinegi.cache antes de descargar", {
+  llamadas <- list(
+    ca = quote(ca(2022, tabla = "04")),
+    ce = quote(ce(2024)),
+    cndhe = quote(cndhe(2025, "estructura", "recursos humanos")),
+    cndhf = quote(cndhf(2025, "proteccion", "hechos violatorios")),
+    cnge = quote(cnge(2025, "administracion", "recursos humanos")),
+    cngmd = quote(cngmd(2021, "ayuntamiento", "alcaldias")),
+    cntaippdpe = quote(cntaippdpe(2023, "estructura", "estruc_orga_rec")),
+    cntaippdpf = quote(cntaippdpf(2023, "registro")),
+    cpv_censo = quote(cpv_censo(2020, estado = "Colima")),
+    cpv_conteo = quote(cpv_conteo(2005, estado = "Colima")),
+    cpv_intercensal = quote(cpv_intercensal(2015, estado = "Colima")),
+    denue_mapas = quote(denue_mapas(2025, estado = "Colima")),
+    denue_tablas = quote(denue_tablas(2025, estado = "Colima")),
+    enadid = quote(enadid(2023)),
+    endutih = quote(endutih(2025)),
+    enigh_nc = quote(enigh_nc(2014)),
+    enigh_ns = quote(enigh_ns(2024)),
+    enigh_tradicional = quote(enigh_tradicional(1984)),
+    enoe = quote(enoe(2024, 1)),
+    enut = quote(enut(2024)),
+    etoe = quote(etoe(2020, "abril")),
+    sig_cem = quote(sig_cem(2025, "Colima")),
+    sig_dcah = quote(sig_dcah(2026, "Colima")),
+    sig_mg = quote(sig_mg(2025, "municipios", estado = "Colima")),
+    sig_rnc = quote(sig_rnc(2024, "puente")),
+    sig_suelos = quote(sig_suelos(2013, "perfiles")),
+    sig_usyv = quote(sig_usyv(2023, "union"))
+  )
+  withr::local_options(
+    # Ahi no hay ningun servidor: si una funcion intentara descargar, el error seria otro
+    importinegi.base = "http://127.0.0.1:9", importinegi.intentos = 1, importinegi.espera = 0,
+    importinegi.registro_archivos = NULL, importinegi.cache = "si"
+  )
+  # Una funcion nueva se agrega aqui
+  expect_setequal(names(llamadas), unique(bases_importinegi()$proyecto))
+  opcionales <- list(sf = "^sig_(?!cem)|^denue_mapas$", terra = "^sig_cem$")
+  for (paquete in names(opcionales)) {
+    if (!requireNamespace(paquete, quietly = TRUE)) {
+      llamadas <- llamadas[!grepl(opcionales[[paquete]], names(llamadas), perl = TRUE)]
+    }
+  }
+  for (funcion in names(llamadas)) {
+    avisos <- character()
+    error <- tryCatch(
+      withCallingHandlers(eval(llamadas[[funcion]]), message = function(m) {
+        avisos <<- c(avisos, conditionMessage(m))
+        invokeRestart("muffleMessage")
+      }),
+      error = conditionMessage
+    )
+    expect_identical(error, "La opci\u00f3n `importinegi.cache` debe ser TRUE o FALSE.", info = funcion)
+    expect_false(any(grepl("^Descargando", avisos)), info = funcion)
+  }
+})
+
 test_that("con un solo intento el error lo dice en singular", {
   servidor <- servidor_prueba()
   withr::local_options(importinegi.espera = 0, importinegi.intentos = 1)
