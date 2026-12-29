@@ -15,8 +15,8 @@
 #   - el tamano real del archivo (cabecera Content-Range), para compararlo con
 #     el del registro, que guarda el tamano redondeado que publica el INEGI.
 #
-# Hace lo mismo con los tabulados en Excel que lee ca(), que el registro trae en
-# ca_tablas.
+# Hace lo mismo con los tabulados en Excel que leen ca() y ena(), que el registro trae
+# en ca_tablas y en ena_tablas.
 #
 # No descarga ningun archivo completo: si el servidor ignora la solicitud
 # parcial, la transferencia se corta en 1 MB. Al final revisa como envia el
@@ -38,10 +38,15 @@ barrido_direcciones <- function() {
     stringsAsFactors = FALSE
   )
   tabulados <- tablas$ca_tablas[nzchar(tablas$ca_tablas$tabulado), ]
+  de_la_ena <- tablas$ena_tablas[nzchar(tablas$ena_tablas$tabulado), ]
   productos <- rbind(
     data.frame(
       origen = "tabulados del censo agropecuario", url = ns("inegi_url")(tabulados$tabulado), bytes = tabulados$bytes,
       stringsAsFactors = FALSE
+    ),
+    data.frame(
+      origen = "tabulados de la encuesta agropecuaria", url = ns("inegi_url")(de_la_ena$tabulado),
+      bytes = de_la_ena$bytes, stringsAsFactors = FALSE
     ),
     data.frame(
       origen = "continuo de elevaciones", url = ns("inegi_url")(tablas$cem_archivos$ruta),

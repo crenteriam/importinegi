@@ -356,7 +356,7 @@ censo_formatos_leidos <- list(
   cntaippdpe = "csv", cntaippdpf = "csv",
   enigh_trad = c("csv", "dbf"), enigh_nc = c("csv", "dbf"), enigh_ns = c("csv", "dbf"),
   enadid = c("csv", "dbf"), enif = c("csv", "dbf"), enoe = "dbf", enut = c("csv", "dbf", "zip"), etoe = "dbf",
-  ca = "csv", ce = "csv", denue = c("csv", "shp"), endutih = "dbf",
+  ca = "csv", ce = "csv", denue = c("csv", "shp"), ena = "csv", endutih = "dbf",
   "continuo de elevaciones" = c("tif", "bil")
 )
 censo_mapas <- c(

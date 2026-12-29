@@ -269,6 +269,7 @@ servidor_local <- function(familia, entorno) {
     suelos = suelos_local(entorno),
     usyv = usyv_local(entorno),
     ca = ca_local(entorno),
+    ena = ena_local(entorno),
     ce = ce_local(entorno),
     denue = denue_local(entorno),
     cat = {
@@ -528,6 +529,16 @@ contrato_llamadas <- function() {
     ca = quote(ca(2007, tabla = "8")),
     ca = quote(ca(2007, tabla = "84")),
     ca = quote(ca(2007, tabla = "80", nivel = "entidad")),
+    # Las formas de la ENA: tablas anchas, con la estimacion en Excel o corregidas; el diccionario; las
+    # largas, con la precision por el orden de las celdas o por la cifra, y las claves que salen de un
+    # nombre, de un Excel o de la variable
+    ena = quote(ena(2012, tabla = c("agricola_ent_estimacion", "pecuaria_ent_estimacion"))),
+    ena = quote(ena(2014, tabla = c("agricola_entidad", "agropecuaria_nacional"))),
+    ena = quote(ena(2014, tabla = "diccionario")),
+    ena = quote(ena(2017, tabla = c("cria01", "ent_cria02", "ent_agri03", "for01"))),
+    ena = quote(ena(2017, "Coahuila", "mun_agri13")),
+    ena = quote(ena(2019, c("M\u00e9xico", "Veracruz"), c("nac_soci01", "ent_cria01"))),
+    ena = quote(ena(2025, tabla = c("agr01", "gan02b", "gan19b", "soc01"))),
     ce = quote(ce(2024)),
     ce = quote(ce(2024, c("Colima", "Aguascalientes"), nivel = c("municipio", "sector"))),
     ce = quote(ce(2004, "Aguascalientes", scian = 2018)),
@@ -653,6 +664,7 @@ rutas_caso <- function(nombre, carpeta) {
     censo = quote(enigh_ns(2024, estado = "Colima")),
     censo = quote(cngmd(2021, "ayuntamiento", "alcaldias")),
     ca = quote(ca(2007, "Oaxaca", "84")),
+    ena = quote(ena(2025, "Sonora", "agr01")),
     ce = quote(ce(2024, "Colima")),
     denue = quote(denue_tablas(2026, 11, "Colima")),
     # sf lee la capa dentro del zip: depende de la ruta de la copia
@@ -774,6 +786,12 @@ vivo_llamadas <- function() {
     quote(ca(2022, "Oaxaca", "11", "municipio")),
     quote(ca(2022, tabla = "mo01", nivel = "entidad")),
     quote(ca(2007, "Michoac\u00e1n", "84")),
+    # Los datos abiertos de la ENA y sus tabulados en Excel, de donde salen la precision, la
+    # estimacion de 2014 y una tabla de 2025
+    quote(ena(2014, "Jalisco", "agricola_entidad")),
+    quote(ena(2017, "Veracruz", "ent_agri03")),
+    quote(ena(2019, tabla = "nac_soci01")),
+    quote(ena(2025, tabla = c("agr01", "gan02b"))),
     quote(ce(2024, "Colima", nivel = "sector")),
     quote(ce(2004, "Colima", scian = 2018)),
     quote(ce(2024, tabla = "catalogos")),
