@@ -6,7 +6,7 @@ Bases de datos disponibles:
 
 * Las ediciones de cada proyecto y la direccion de sus archivos ya no dependen de la version instalada del paquete. Estan en un registro que se publica en el repositorio del paquete en GitHub y que se actualiza por separado: cuando el INEGI publica una edicion nueva o cambia la direccion de un archivo, se puede descargar sin instalar otra version. Otra version solo es necesaria para un proyecto nuevo o para una edicion cuyos archivos cambian de forma.
 * `bases_importinegi()` muestra lo que contiene el registro, que es lo que se puede descargar. Su atributo `"registro"` es la fecha del registro que se uso.
-* El paquete consulta el registro en linea una vez al dia como maximo. Si no lo puede consultar, lo avisa y usa la ultima copia consultada, un archivo de unos 220 KB que se guarda en la carpeta que R asigna al paquete, o la copia que trae el paquete. Con `options(importinegi.registro = "paquete")` usa solo la copia que trae el paquete.
+* El paquete consulta el registro en linea una vez al dia como maximo. Si no lo puede consultar, lo avisa y usa la ultima copia consultada, un archivo de unos 270 KB que se guarda en la carpeta que R asigna al paquete, o la copia que trae el paquete. Con `options(importinegi.registro = "paquete")` usa solo la copia que trae el paquete.
 * El error de un año que no esta disponible dice la fecha del registro consultado. Si una edicion necesita una version posterior del paquete, el error dice cual.
 * En `sig_mg()`, cuando el INEGI publica otra edicion en un año que tenia una sola, la llamada sin `version` sigue descargando la primera y avisa que existe la otra.
 * `vignette("importinegi")` explica el registro en una seccion nueva. La ayuda y las viñetas dicen desde que año hay datos de cada proyecto y remiten a `bases_importinegi()` para los años disponibles.
@@ -26,6 +26,11 @@ Informacion Demografica y Social:
 * En 1992 y 1997, la tabla `"residentes"` de `enadid()` incluye a los jefes del hogar que viven en otro lugar, que el INEGI no cuenta en la poblacion. Un mensaje dice cuantos son y como quitarlos.
 * `bases_importinegi("enadid")` lista las ediciones y sus tablas.
 * `vignette("enadid")`, nueva, explica la funcion con ejemplos.
+* `enif()`, nueva, descarga los microdatos de la Encuesta Nacional de Inclusion Financiera (ENIF) de 2012, 2015, 2018, 2021 y 2024: `enif(year, estado, tabla)`. Sin `tabla` devuelve todas las tablas de la edicion, en una lista.
+* `enif()` une en una sola tabla, `"modulo"`, los archivos en que el INEGI divide el cuestionario hasta 2018, y lo avisa.
+* En `enif()`, `estado` elige las filas de una entidad desde 2024, la primera edicion en que el INEGI la publica. En las anteriores devuelve todo el pais y lo avisa.
+* `bases_importinegi("enif")` lista las ediciones y sus tablas.
+* `vignette("enif")`, nueva, explica la funcion con ejemplos.
 * `enut()`, nueva, descarga los microdatos de la Encuesta Nacional sobre Uso del Tiempo (ENUT) de 2002, 2009, 2014, 2019 y 2024, y la base de poblacion indigena de 2014 y 2019: `enut(year, base, estado, tabla)`. Sin `tabla` devuelve todas las tablas de la edicion, en una lista.
 * `enut()` une en una sola tabla, `"modulo"`, los archivos en que el INEGI divide el cuestionario de 2009 y el de 2014, y lo avisa.
 * `bases_importinegi("enut")` lista las ediciones, sus bases y sus tablas.
@@ -50,6 +55,12 @@ Informacion Economica:
 * Las dos reponen las letras con acento y las ñ que faltan en los archivos del INEGI (`JUÃ?REZ` se devuelve como `JUÁREZ`), sobre todo en trece SHP de marzo de 2017 y de 2018 y en las ediciones de noviembre de 2023 y de 2024. La letra se deduce de las que la rodean o de la misma palabra, completa en otro renglon.
 * `bases_importinegi("denue")` lista las ediciones, con su mes y su clasificador.
 * `vignette("denue")`, nueva, explica las dos funciones con ejemplos.
+* `ena()`, nueva, descarga los resultados de la Encuesta Nacional Agropecuaria (ENA) de 2012, 2014, 2017, 2019 y 2025: `ena(year, estado, tabla)`. Son 265 tablas, que se piden con la clave del INEGI; 66 traen a las entidades.
+* En `ena()`, `tabla = "indice"` lista las tablas de una edicion, sin descargar nada, y `tabla = "diccionario"` describe las columnas de 2012 y 2014.
+* `ena()` agrega a las cifras de 2017, 2019 y 2025 sus limites de confianza y su coeficiente de variacion, que el INEGI solo publica en Excel, y dice cuantas tienen precision baja. En 301 cifras de 2017, los que publica el INEGI no les corresponden, y quedan en `NA`.
+* `ena()` corrige con los tabulados en Excel los datos abiertos de 16 tablas, agrega la clave de la entidad donde falta y lee de Excel cuatro tablas de 2025 que el INEGI no publica en datos abiertos. Un mensaje dice cada cambio.
+* `bases_importinegi("ena")` lista las ediciones.
+* `vignette("encuesta-agropecuaria")`, nueva, explica la funcion con ejemplos.
 * `endutih()`, nueva, descarga los microdatos de la Encuesta Nacional sobre Disponibilidad y Uso de Tecnologias de la Informacion en los Hogares (ENDUTIH) de 2015 a 2025: `endutih(year, estado, tabla)`. Sin `tabla` devuelve las cuatro tablas de la edicion (`"viviendas"`, `"hogares"`, `"residentes"` y `"usuarios"`), en una lista.
 * `endutih()` une en una sola tabla, `"usuarios"`, los dos archivos en que el INEGI la publica desde 2020, y lo avisa.
 * `bases_importinegi("endutih")` lista las ediciones y sus tablas.
@@ -67,6 +78,13 @@ Informacion Geografica, Medio Ambiente, Ordenamiento Territorial y Urbano:
     * Descarga solo los archivos de la capa y la devuelve como un objeto de clase `sf`, con los nombres de las columnas en mayusculas. Conserva el codigo postal `"00000"`, que el INEGI escribe en los asentamientos de los que no tiene el dato.
     * La delimitacion no cubre todos los municipios del pais: al terminar, un mensaje dice cuantos trae la capa. Otro mensaje avisa si la capa trae claves `CVEGEO` que no coinciden con las demas columnas (nueve asentamientos en la edicion de 2026), que se devuelven sin corregir.
     * `bases_importinegi("sig_dcah")` lista las ediciones. `vignette("capas-geograficas")` explica la funcion con ejemplos.
+* `sig_geol()`, nueva, descarga las capas de Geologia y Fisiografia (GEOL): la fisiografia, las fallas, las minas, el Inventario Nacional de Fenomenos Geologicos, la erosion costera, la petrografia y la carta geologica a escala 1:250 000.
+    * `sig_geol(capa, carta)`: `capa` es obligatorio y elige una de 25 capas. No tiene `year`, porque cada capa tiene una sola edicion; un mensaje dice cual es.
+    * `carta` es obligatorio en `"rocas"`, `"estructuras"` y `"sitios_geologicos"`, que el INEGI publica en 142 cartas. Acepta la clave de una (`"E14-2"`), las de varias o `"nacional"`. La funcion asigna a cada carta la proyeccion cartografica que indican los metadatos del INEGI, porque su archivo no la declara, y, para unir varias, transforma sus coordenadas y agrega la columna `CARTA`. Lo avisa con un mensaje.
+    * Descarga solo los archivos de la capa que se pide y la devuelve como un objeto de clase `sf`, con los nombres de las columnas en mayusculas. Convierte en `NA` las marcas `"No aplicable"`, `"No aplica"` y `"N/A"`.
+    * En dos de cada tres sismos, el INEGI no escribio la magnitud en su columna, sino en la geometria: la funcion la pasa a `MAGNITUD`. En las muestras sedimentarias y en los fosiles repone las letras con acento que el archivo perdio. Un mensaje dice cuantos datos cambio.
+    * Otros mensajes avisan que el inventario no tiene el mismo detalle en todas las entidades, que la tasa de las playas no siempre es una medicion y que en las minas hay filas repetidas.
+    * `bases_importinegi("sig_geol")` lista las capas y su edicion. `vignette("capas-geograficas")` explica la funcion con ejemplos y dice que entidades cubre cada carta.
 * `sig_suelos()`, nueva, descarga las capas de Suelos (SUE) a escala 1:250 000: los poligonos de suelo, los perfiles y la erosion, de la serie I (1980 a 1998) a la serie III (2013 a 2020).
     * `sig_suelos(year, capa)`: los dos argumentos son obligatorios. `year` es el primer año del periodo de la serie (1980, 2002, 2008 o 2013), que no es el de su edicion; con otro año del periodo, el error dice con cual se pide. `capa` puede ser `"suelos"`, `"perfiles"`, `"erosion"` o `"sitios_erosion"`.
     * Descarga solo los archivos de la capa que se pide y la devuelve como un objeto de clase `sf`, con los nombres de las columnas en mayusculas. Convierte en `NA` las marcas `"No aplicable"`, `"No aplica"` y `"N/A"`.
@@ -89,8 +107,15 @@ Informacion de Gobierno, Seguridad Publica e Imparticion de Justicia:
 * `bases_importinegi("cndhe")` lista los temas del censo, por edicion y modulo.
 * `cnge()`, nueva, descarga el Censo Nacional de Gobiernos Estatales (CNGE) de 2021 a 2025, por modulo y tema: `cnge(year, modulo, tema, estado, tabla)`. Los modulos son `"administracion"`, `"proteccion_civil"`, `"periciales"`, `"defensoria"`, `"justicia"`, `"medio_ambiente"`, `"catastro"`, `"registro_publico"` y `"territorio"`, y `estado` elige las instituciones de una o varias entidades. La clave de la entidad se devuelve siempre como texto de 2 digitos, y las coordenadas, como texto.
 * `bases_importinegi("cnge")` lista los temas del censo, por edicion y modulo.
-* `vignette("censos-gobierno")` explica en una seccion nueva las preguntas de opcion multiple de los seis censos: desde 2021, hay tablas que traen una fila por cada opcion posible, y la columna `SIAPLICA` dice cuales aplican.
-* Cambio incompatible: en los censos de gobierno, los telefonos (`TELEFO1` y su extension, `EXTENCI1`) se devuelven siempre como texto. En la 2.0.0, `cngmd()` y `cndhf()` los devolvian como numero en las tablas en que todos eran numeros.
+* `cngspspe()`, nueva, descarga el Censo Nacional de Gobierno, Seguridad Publica y Sistema Penitenciario Estatales (CNGSPSPE) de 2011 a 2020, el antecesor del CNGE, por modulo y tema: `cngspspe(year, modulo, tema, estado, tabla)`. Los modulos son `"administracion"`, `"seguridad"`, `"penitenciario"`, `"justicia"`, `"medio_ambiente"`, `"catastro"` y `"territorio"`, y `estado` elige las filas de una o varias entidades. La clave de la entidad se devuelve siempre como texto de 2 digitos, y las coordenadas, como texto.
+* `cngspspe()` une en una sola tabla las doce listas de municipios que el INEGI publica en dos, de 2017 a 2020, y lo avisa. La fila "Resto de los municipios" se sustituye por los municipios que suma.
+* Donde los datos abiertos del CNGSPSPE tienen un error que no esta en los microdatos de la misma edicion, `cngspspe()` lo corrige. Avisa cuando cambia una tabla: 60 del modulo `"territorio"` de 2018 y `spinfrae` de 2014, que repiten cada fila, y `ejer_fnc` de 2012, que tiene dos nombres de columna intercambiados. Tambien lee de los microdatos cinco tablas que faltan o vienen vacias (`datoinst`, `tramifre`, `actexclu` y `aregesdo`, de 2018, y `tratasex`, de 2019) y 15 catalogos.
+* `bases_importinegi("cngspspe")` lista los temas del censo, por edicion y modulo.
+* Desde la edicion 2017, `cngmd()`, `cnge()` y `cngspspe()` avisan cuando una tabla por delito o por falta civica trae algunas claves con su total y con su desglose, porque quien suma la columna completa los cuenta dos veces. El mensaje dice que claves sumar: casi siempre, solo las que terminan en `00` o en `999`. Lo que devuelven no cambia. La ayuda de las tres funciones y una seccion nueva de `vignette("censos-gobierno")` lo explican.
+* Cambio incompatible: `cngmd()` devuelve una sola vez cada fila de la tabla `esta_geo` de 2015, que el INEGI publica repetida, y lo avisa. Tiene 17,620 filas; en la 2.0.0, 35,240.
+* `cngmd()` encuentra los catalogos del tema de `esta_geo` (`"act_estadis_geograficas"`, 2015), que en la 2.0.0 no se podian pedir.
+* `vignette("censos-gobierno")` explica en otra seccion nueva las preguntas de opcion multiple: desde 2021, hay tablas que traen una fila por cada opcion posible, y la columna `SIAPLICA` dice cuales aplican.
+* Cambio incompatible: en los censos de gobierno, los telefonos (`TELEFO1` y su extension, `EXTENCI1`) se devuelven siempre como texto. En la 2.0.0, `cndhf()` los devolvia como numero en las tablas en que todos eran numeros.
 * `cntaippdpf()`, nueva, descarga el Censo Nacional de Transparencia, Acceso a la Informacion Publica y Proteccion de Datos Personales Federal (CNTAIPPDPF) de 2016 a 2023, por modulo y tema. Se usa como `cndhf()`, sin `estado`: `cntaippdpf(year, modulo, tema, tabla)`. Los modulos son `"estructura"`, `"garantia"`, `"sujetos"` y, solo en 2023, `"registro"`: el registro de datos estadisticos de los sujetos obligados, que se pide sin `tema`.
 * En `cntaippdpf()`, las coordenadas (`LATITUD1` y `LONGITU1`) y, en el modulo `"registro"`, los identificadores (`ID_SUJETO_OBLIGADO`, `RAMO`, `UNIDAD_RESPONSABLE`, `FOLIO_SOLICITUD` y `FOLIO_SOLICITUD_IMPUGNADA`) se devuelven siempre como texto.
 * `bases_importinegi("cntaippdpf")` lista los temas del censo, por edicion y modulo.

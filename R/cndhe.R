@@ -12,7 +12,7 @@
 #'
 #' Los temas cambian de una edición a otra: cada edición tiene entre 17 y 22. \code{bases_importinegi("cndhe", 2025)} los lista. Si el texto de \code{tema} coincide con varios temas del módulo o con ninguno, la función se detiene y los muestra.
 #'
-#' Cada tema tiene entre 1 y 35 tablas. Hasta la edición 2019 tienen nombres cortos (\code{"soliquej"}). Desde la edición 2020 hay una tabla por cada pregunta del cuestionario: en 2020 su nombre indica el módulo y la pregunta (\code{"m2p7"}) y, desde 2021, el módulo, la sección y la pregunta (\code{"m2s3p1"}). \code{tabla = "indice"} dice qué contiene cada tabla; hasta la edición 2019, con el texto del diccionario de datos, que no describe todas.
+#' Cada tema tiene entre 1 y 35 tablas. Hasta 2019 tienen nombres cortos (\code{"soliquej"}). Desde la edición 2020 hay una tabla por cada pregunta del cuestionario: en 2020 su nombre indica el módulo y la pregunta (\code{"m2p7"}) y, desde 2021, el módulo, la sección y la pregunta (\code{"m2s3p1"}). \code{tabla = "indice"} dice qué contiene cada tabla; hasta la edición 2019, con el texto del diccionario de datos, que no describe todas.
 #'
 #' La función toma la dirección de cada archivo del registro de bases de datos del paquete, que se actualiza en línea, descarga el archivo en una carpeta temporal y lo lee. Usa los datos abiertos, en formato CSV; tres tablas de 2017 que faltan en ellos (\code{desccons}, \code{infoesta} y \code{presfunc}) se leen de los microdatos, en formato DBF. Requiere conexión a internet.
 #'
@@ -75,7 +75,7 @@
 #' }
 #'
 #' @return Si no se indica \code{tabla}, o si se indican varias tablas, una lista con un data.frame por tabla, cada uno con el nombre de su tabla. Si se indica una sola tabla, un data.frame. Con \code{tabla = "indice"}, un data.frame con el nombre de cada tabla y su contenido. Con \code{tabla = "catalogos"}, una lista con los catálogos del tema. Con \code{tabla = "diccionario"}, un data.frame con la descripción de las variables de cada tabla (desde la edición 2020; antes es un documento dentro del archivo del tema). El atributo \code{"fuente"} contiene la dirección de los archivos descargados y, en las listas de tablas, el atributo \code{"indice"}, el índice del tema.
-#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cndhf}}, \code{\link{cnge}}, \code{\link{cngmd}}, \code{\link{cntaippdpe}} y \code{\link{cntaippdpf}} para los otros censos de gobierno, que se usan igual. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-gobierno")} explica la función con ejemplos.
+#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cndhf}}, \code{\link{cnge}}, \code{\link{cngmd}}, \code{\link{cngspspe}}, \code{\link{cntaippdpe}} y \code{\link{cntaippdpf}} para los otros censos de gobierno, que se usan igual. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-gobierno")} explica la función con ejemplos.
 #' @export
 cndhe <- function(year, modulo, tema = NULL, estado = NULL, tabla = NULL) {
   if (missing(year)) {

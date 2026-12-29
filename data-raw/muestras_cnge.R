@@ -35,6 +35,11 @@
 #   cnge2021_justicia       Edición 2021: justicia cívica, solo de la Ciudad de México,
 #                           con la clave en entidad_b.
 #   cnge2021_atmosfera      Edición 2021: un municipio sin la clave de su entidad.
+#   cnge2021_faltas         Edición 2021: faltas cívicas, con el total de una y con su
+#                           desglose, y una lista con las mismas claves y respuestas de sí
+#                           o no.
+#   cnge2021_tramites       Edición 2021: trámites del registro público, con el total de
+#                           cada grupo, el de una de sus partes y el desglose de esa parte.
 #
 # Las entradas con "\" se guardan así solo si el script corre en Linux o
 # macOS: en Windows, "\" separa carpetas.
@@ -318,6 +323,44 @@ escribir_zip_crudo("cnge2021_atmosfera.zip", entradas(
     munatmos = tabla(id_mpio = c("1417", "1418"), id_prog = "1241", entidad_a = c("31", ""), ag_cve_mpi = c("50", "102"), ag_nom_mpi = c("M\u00c9RIDA", "VALLADOLID"))
   ),
   catalogos = list(entidad_a = entidad_a, munpro = tabla(munpro = c("0", "1", "2"), descrip = c("No aplica / sin respuesta", "Todos los municipios", "Solo algunos")))
+))
+
+# Edición 2021: faltas cívicas ----------------------------------------------------------
+# 10300 es la suma de 10301 y 10302. En el censo, la lista de sí o no (m1s14p30) es del
+# registro público
+faltas <- c("10100", "10300", "10301", "10302", "19999")
+escribir_zip_crudo("cnge2021_faltas.zip", entradas(
+  2021, separador = "\\",
+  indice = c(
+    m3s3p8 = "Faltas c\u00edvicas registradas en los procedimientos administrativos iniciados por los juzgados c\u00edvicos, seg\u00fan tipo, durante el a\u00f1o 2020.",
+    m1s14p30 = "Elementos de los formatos del registro, durante el a\u00f1o 2020."
+  ),
+  datos = list(
+    m3s3p8 = tabla(entidad_b = "9", contrave_b = "1", faltcivi_c = faltas, totalca1 = c("2781", "150", "90", "60", "12")),
+    m1s14p30 = tabla(entidad_a = rep(clave, each = 5), compelec_a = rep(faltas, 4), rensnn1 = rep(c("1", "1", "1", "1", "2"), 4))
+  ),
+  catalogos = list(entidad_b = tabla(entidad_b = "9", descrip = "Ciudad de M\u00e9xico"),
+                   faltcivi_c = tabla(faltcivi_c = faltas, descrip = paste("Falta c\u00edvica", 1:5)))
+))
+
+# Edición 2021: trámites del registro público --------------------------------------------
+# Un nivel más que en las faltas: 10000 es la suma de 10100 a 19900, y 10100, la de 10101 a
+# 10109. Hay claves de cinco y de seis dígitos
+tramites <- c(
+  "10000", "10100", "10101", "10102", "10109", "10200", "19900", "20000", "20100", "20200", "30000",
+  "100000", "100100", "100200"
+)
+escribir_zip_crudo("cnge2021_tramites.zip", entradas(
+  2021,
+  indice = c(m1s14p32 = "Tr\u00e1mites o servicios brindados y la cantidad realizada, durante el a\u00f1o 2020."),
+  datos = list(m1s14p32 = tabla(
+    entidad_a = rep(c("1", "31"), each = 14), servtram_a = rep(tramites, 2),
+    totalca1 = c(
+      "15", "6", "3", "2", "1", "4", "5", "5", "2", "3", "7", "10", "8", "2",
+      "12", "9", "4", "4", "1", "3", "0", "6", "6", "0", "NSS", "3", "1", "2"
+    )
+  )),
+  catalogos = list(entidad_a = entidad_a, servtram_a = tabla(servtram_a = tramites, descrip = paste("Tr\u00e1mite", 1:14)))
 ))
 
 message("Muestras escritas en ", destino, ": ", paste(list.files(destino), collapse = ", "))

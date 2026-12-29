@@ -1,0 +1,224 @@
+---
+title: "Microdatos de la ENIF en R: Encuesta Nacional de Inclusión Financiera"
+description: >-
+  Cómo descargar en R, con importinegi, los microdatos de la ENIF del INEGI,
+  desde 2012, unir sus tablas y calcular quién tiene una cuenta de ahorro.
+author: "Cesar Renteria"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_vignette:
+    fig_caption: yes
+vignette: >
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteIndexEntry{Microdatos de la ENIF en R: Encuesta Nacional de Inclusión Financiera}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` los microdatos de la Encuesta Nacional de Inclusión Financiera (ENIF) del INEGI, con la función `enif()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+
+# Encuesta Nacional de Inclusión Financiera
+
+La función `enif()` descarga las tablas de la Encuesta Nacional de Inclusión Financiera (ENIF), que mide el acceso de la población adulta a los productos y servicios financieros y el uso que hace de ellos. La encuesta pregunta por las cuentas de ahorro, los créditos, los seguros y las cuentas para el retiro, y también por temas relacionados con ellos, como los pagos, el ahorro informal y el uso de sucursales y cajeros automáticos. El INEGI la levanta cada tres años desde 2012, con la Comisión Nacional Bancaria y de Valores, y la función incluye todas las ediciones. Las ediciones disponibles se consultan con `bases_importinegi("enif")`, que se actualiza sin necesidad de instalar otra versión del paquete.
+
+Todas las ediciones son representativas del país y de sus localidades urbanas y rurales; las urbanas son las que tienen 15,000 habitantes o más. Desde 2018, también lo son de seis regiones: Noroeste, Noreste, Occidente y Bajío, Ciudad de México, Centro Sur y Oriente, y Sur. Ninguna edición es representativa de cada entidad federativa.
+
+La sintaxis de la función tiene tres parámetros, de los cuales solo el primero es indispensable. El primer parámetro es el año del levantamiento (`year`) en formato numérico. El segundo parámetro es la entidad federativa (`estado`), que el INEGI publica desde 2024; la selección por omisión descarga los datos de todo el país. El tercer parámetro es la tabla (`tabla`) en formato alfanumérico; la selección por omisión devuelve todas las tablas de la edición.
+
+## Tablas de la encuesta
+
+Las ediciones tienen tres tablas hasta 2018 y cuatro desde 2021, que se muestran a continuación. Esta información se puede consultar también con `bases_importinegi(proyecto = "enif")`.
+
+| `tabla` | Contenido | Una fila por | Ediciones |
+|:--------|:----------|:-------------|:----------|
+| `viviendas` | Número de residentes y de hogares y, desde 2021, cuartos, baños, automóvil e internet | Vivienda | Todas |
+| `hogares` | Número de personas del hogar que tienen un trabajo remunerado | Hogar | Desde 2021 |
+| `residentes` | Características sociodemográficas de los residentes del hogar, de cualquier edad | Residente | Todas |
+| `modulo` | Cuestionario sobre los productos y servicios financieros | Persona elegida, una por hogar | Todas |
+
+La tabla `modulo` es la parte central de la encuesta. En cada hogar se elige al azar a una persona, que responde sobre sus propios productos y servicios financieros. Hasta 2018 se elige entre las personas de 18 a 70 años y, desde 2021, entre las de 18 años o más. Algunos hogares no tienen una persona elegida, casi siempre porque ninguno de sus integrantes tiene esa edad: son 203 en 2012 y 589 en 2018.
+
+Hasta 2018, el INEGI publica el cuestionario dividido en varios archivos, con las mismas personas: dos en 2012 y en 2018, y tres en 2015. La función los une, por lo que `modulo` es una sola tabla en todas las ediciones, y lo avisa con un mensaje que dice los nombres de los archivos.
+
+La función solo acepta los nombres del paquete, que son los mismos en todas las ediciones. El INEGI, en cambio, ha cambiado los de sus archivos, que se muestran a continuación.
+
+| `tabla` | 2012 | 2015 | 2018 | Desde 2021 |
+|:--------|:-----|:-----|:-----|:-----------|
+| `viviendas` | `stvivienda_e2` | `tvivienda` | `tvivienda` | `tvivienda` |
+| `hogares` | | | | `thogar` |
+| `residentes` | `stsdem_e2` | `tsdem` | `tsdem` | `tsdem` |
+| `modulo` | `stmodulo1_e2` y `stmodulo2_e2` | `tmodulo1`, `tmodulo2` y `tmodulo3` | `tmodulo` y `tmodulo2` | `tmodulo` |
+
+Por omisión, la función devuelve una lista de R con todas las tablas de la edición, y cada una se extrae de la lista con su nombre. Si se indica una sola tabla, la función devuelve directamente la tabla (data.frame); si se indican varias, una lista con esas tablas. En el siguiente bloque de código se presentan tres ejemplos de descarga.
+
+```{r, eval = FALSE}
+# Por omisión: todas las tablas de la ENIF 2024, en una lista
+tablas24 = enif(year = 2024)
+
+# Revisar los nombres de las tablas y extraer la de viviendas y la de residentes
+names(tablas24)
+viviendas24 = tablas24$viviendas
+residentes24 = tablas24$residentes
+
+# Descargar solamente la tabla de la persona elegida de la ENIF 2018
+modulo18 = enif(year = 2018, tabla = "modulo")
+
+# Descargar dos tablas de la ENIF 2021, en una lista
+tablas21 = enif(year = 2021, tabla = c("hogares", "modulo"))
+```
+
+El INEGI publica cada edición en un solo archivo, que pesa de 0.5 a 3 MB. La función descarga el archivo completo aunque se pida una tabla, pero solo lee las tablas que se piden. Las tablas de una edición ocupan de 18 a 62 MB de memoria.
+
+## Entidades federativas y regiones
+
+El parámetro `estado` conserva los datos de una o varias entidades federativas, que se pueden escribir con su nombre, su abreviatura o su clave del INEGI. El INEGI publica la ENIF en archivos nacionales, por lo que la función descarga el archivo completo de la edición aunque se indique una entidad.
+
+```{r, eval = FALSE}
+# Descargar las tablas de Jalisco de la ENIF 2024
+tablas24.jal = enif(year = 2024, estado = "Jalisco")
+
+# Descargar la tabla de la persona elegida de Oaxaca y de Chiapas de la ENIF 2024
+modulo24.sur = enif(year = 2024, tabla = "modulo", estado = c("Oaxaca", "Chiapas"))
+```
+
+La edición de 2024 es la primera en que el INEGI publica la entidad, y solo en la tabla `viviendas` (`ENT`). La función toma de ahí la de los hogares, los residentes y las personas elegidas. En las ediciones anteriores, la función devuelve los datos de todo el país y lo avisa con un mensaje.
+
+La muestra no está diseñada para dar resultados por entidad, tampoco la de 2024, que tiene entre 315 y 952 personas elegidas en cada una. Por esa razón, las estimaciones de una sola entidad son poco precisas. Los resultados se pueden separar por región con la variable `REGION`, desde 2018, y por tamaño de localidad con la variable `TLOC` (`TL` en 2012), en la que los códigos 1 y 2 corresponden a las localidades urbanas, y 3 y 4, a las rurales. Las dos variables se encuentran en todas las tablas, salvo en `hogares`. Las regiones son las siguientes.
+
+| `REGION` | Región | Entidades federativas |
+|:---------|:-------|:----------------------|
+| 1 | Noroeste | Baja California, Baja California Sur, Chihuahua, Durango, Sinaloa y Sonora |
+| 2 | Noreste | Coahuila, Nuevo León, San Luis Potosí y Tamaulipas |
+| 3 | Occidente y Bajío | Aguascalientes, Colima, Guanajuato, Jalisco, Michoacán, Nayarit, Querétaro y Zacatecas |
+| 4 | Ciudad de México | Ciudad de México |
+| 5 | Centro Sur y Oriente | Estado de México, Hidalgo, Morelos, Puebla, Tlaxcala y Veracruz |
+| 6 | Sur | Campeche, Chiapas, Guerrero, Oaxaca, Quintana Roo, Tabasco y Yucatán |
+
+## Llaves y factores de expansión
+
+Las tablas de una misma edición se unen con las variables que identifican a la vivienda, al hogar y a la persona. Cada tabla lleva en su atributo `llave` los nombres de las columnas que identifican sus filas.
+
+| Edición | Vivienda | Hogar | Persona |
+|:--------|:---------|:------|:--------|
+| 2012 | `CONTROL` y `VIV_SEL` | Las de la vivienda y `HOGAR` | Las del hogar y `N_REN` en `residentes` o `R_SEL` en `modulo` |
+| 2015 | `UPM` y `VIV_SEL` | Las de la vivienda y `HOGAR` | Las del hogar y `N_REN` en `residentes` o `R_SEL` en `modulo` |
+| 2018 | `UPM` y `VIV_SEL` | Las de la vivienda y `HOGAR` | Las del hogar y `N_REN` |
+| Desde 2021 | `FOLIO` y `VIV_SEL` | Las de la vivienda y `HOGAR` | Las del hogar y `N_REN` |
+
+En 2024, el INEGI incluye además las llaves en una sola columna: `LLAVEVIV` (vivienda), `LLAVEHOG` (hogar), `LLAVESDE` (residente) y `LLAVEMOD` (persona elegida).
+
+La ENIF es una encuesta por muestreo, por lo que las estimaciones deben utilizar el factor de expansión, que indica cuántas viviendas, hogares o personas representa cada fila de la muestra. Su nombre depende de la edición y de la tabla, como se muestra a continuación. Cada estimación se hace con el factor de la tabla que se utiliza: desde 2018, el de un hogar no siempre es el de su vivienda.
+
+| Edición | `viviendas` | `hogares` | `residentes` | `modulo` |
+|:--------|:------------|:----------|:-------------|:---------|
+| 2012 | `FAC_VIV` | | `FAC_VIV` | `FAC_PER` |
+| 2015 | `FACTOR` | | `FACTOR` | `FAC_PER` |
+| 2018 | `FAC_VIV` | | `FAC_HOG` | `FAC_PER` |
+| 2021 | `FAC_VIV` | `FAC_HOG` | `FAC_HOG` | `FAC_ELE` |
+| Desde 2024 | `FAC_VIV` | `FAC_HOG` | `FAC_HOG` | `FAC_PER` |
+
+Las variables del diseño muestral, que sirven para calcular la precisión de las estimaciones, son el estrato (`EST_DIS`) y la unidad primaria de muestreo (`UPM_DIS`), y se encuentran en todas las tablas.
+
+Hasta 2018 no hay una tabla de hogares, por lo que los hogares se cuentan con la tabla `residentes`, con una sola fila de cada uno. No basta con conservar las filas en que `N_REN` es 01, porque algunos hogares no tienen ese renglón. El resultado del siguiente bloque de código, 35,166,264 hogares en 2018, es la cifra que publicó el INEGI.
+
+```{r, eval = FALSE}
+# Descargar la tabla de residentes de la ENIF 2018
+residentes18 = enif(year = 2018, tabla = "residentes")
+
+# Conservar una fila de cada hogar
+hogares18 = residentes18[!duplicated(residentes18[, c("UPM", "VIV_SEL", "HOGAR")]), ]
+
+# Calcular el número de hogares, con el factor de expansión
+sum(hogares18$FAC_HOG)
+```
+
+## Personas con una cuenta de ahorro
+
+El siguiente bloque de código calcula el porcentaje de personas de 18 a 70 años que tenían al menos una cuenta de ahorro en 2021 y en 2024. Las de 71 años y más se quitan para que los resultados se puedan comparar con los de las ediciones anteriores, que no las incluyen. También se quitan las personas cuya edad no se especificó, que tienen el código 98. La pregunta `P5_4` se hace para nueve tipos de cuenta, y sus respuestas son 1 (sí) y 2 (no). Los resultados, 49.1% en 2021 y 63.0% en 2024, son las cifras que publicó el INEGI.
+
+```{r, eval = FALSE}
+# Descargar la tabla de la persona elegida de la ENIF 2021 y de la 2024
+modulo21 = enif(year = 2021, tabla = "modulo")
+modulo24 = enif(year = 2024, tabla = "modulo")
+
+# Conservar a las personas de 18 a 70 años, como en las ediciones anteriores
+modulo21 = modulo21[as.numeric(modulo21$EDAD) <= 70, ]
+modulo24 = modulo24[as.numeric(modulo24$EDAD_V) <= 70, ]
+
+# Identificar a quienes tienen al menos uno de los nueve tipos de cuenta
+cuentas = paste0("P5_4_", 1:9)
+modulo21$CUENTA = rowSums(modulo21[, cuentas] == "1", na.rm = TRUE) > 0
+modulo24$CUENTA = rowSums(modulo24[, cuentas] == "1", na.rm = TRUE) > 0
+
+# Calcular el porcentaje, con el factor de expansión de cada edición
+100 * weighted.mean(modulo21$CUENTA, modulo21$FAC_ELE)
+100 * weighted.mean(modulo24$CUENTA, modulo24$FAC_PER)
+```
+
+Con las mismas tablas se puede calcular la cifra de cada región. En 2024 va de 55.5% en el Sur a 71.3% en el Noroeste.
+
+```{r, eval = FALSE}
+# Calcular el porcentaje de cada región
+region24 = xtabs(FAC_PER ~ REGION + CUENTA, data = modulo24)
+100 * prop.table(region24, margin = 1)[, "TRUE"]
+```
+
+En 2012, la tabla `modulo` no incluye el sexo ni la edad de la persona elegida, que se toman de `residentes`. El siguiente bloque de código une las dos tablas y calcula el porcentaje de hombres y de mujeres que tenían una cuenta de ahorro. En esa edición, el renglón de la persona tiene un nombre distinto en cada tabla, por lo que se indican las dos llaves. Los resultados, 41.7% de los hombres y 30.3% de las mujeres, son las cifras que publicó el INEGI.
+
+```{r, eval = FALSE}
+# Descargar las tablas de la persona elegida y de residentes de la ENIF 2012
+tablas12 = enif(year = 2012, tabla = c("modulo", "residentes"))
+
+# Agregar a cada persona elegida su sexo, que está en la tabla de residentes
+llaves12 = attr(tablas12, "llave")
+personas12 = merge(
+  tablas12$modulo, tablas12$residentes[, c(llaves12$residentes, "SEXO")],
+  by.x = llaves12$modulo, by.y = llaves12$residentes
+)
+
+# Calcular el porcentaje de hombres (1) y de mujeres (2) con una cuenta de ahorro
+sexo12 = xtabs(FAC_PER ~ SEXO + P5_3, data = personas12)
+100 * prop.table(sexo12, margin = 1)[, "1"]
+```
+
+## Contenido y documentación de las tablas
+
+La función devuelve las columnas con los nombres que utiliza el INEGI, todos en mayúsculas. Casi todas se almacenan como texto, para conservar los ceros a la izquierda, y los factores de expansión se almacenan como números. Los datos que el INEGI deja en blanco se codifican como valores perdidos (`NA`). Los códigos de "no sabe" y "no especificado" se conservan.
+
+Desde 2021, la escolaridad en la tabla `residentes` (`NIV` y `GRA`) es solo la de la jefa o el jefe del hogar. La de la persona elegida se encuentra en la tabla `modulo`, en las variables `P3_1_1` y `P3_1_2` en 2021 y, desde 2024, en `NIV` y `GRA`, que se llaman igual que las de `residentes`.
+
+Los archivos de 2015 son los únicos que incluyen las respuestas abiertas de las personas, en variables con el nombre de la pregunta y una `A` al final, como `P5_6A`. En esa edición, una de ellas se llama `P6_8_A` en la tabla y `P6_8A` en el descriptor de archivos, y a cuatro viviendas les faltan residentes en la tabla `residentes`.
+
+El INEGI describe las tablas y las variables de cada edición en su descriptor de archivos. La dirección de ese documento queda almacenada en el objeto, junto con la dirección del archivo descargado. La documentación de la encuesta se puede buscar también en el catálogo de proyectos del INEGI, como se muestra en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Consultar la dirección del descriptor de archivos de la edición
+attr(residentes18, "descriptor")
+
+# Consultar la dirección del archivo descargado
+attr(residentes18, "fuente")
+
+# Buscar la documentación de la encuesta en el catálogo de proyectos del INEGI
+catalogo_inegi(buscar = "inclusion financiera")
+```
+
+## Comparación entre ediciones
+
+Según el INEGI, las ediciones de la ENIF son comparables si se conserva solo a las personas de 18 a 70 años, como en los ejemplos anteriores. Sin embargo, las preguntas cambian de número y de redacción de una edición a otra, por lo que las tablas de dos ediciones no se pueden combinar sin revisarlas. La siguiente tabla muestra las variables con las que se calcula quién tiene cada producto. En todas, la respuesta 1 quiere decir que sí y, donde son varias, basta con que una lo diga.
+
+| Producto | 2012 | 2015 | 2018 | 2021 | 2024 |
+|:---------|:-----|:-----|:-----|:-----|:-----|
+| Cuenta de ahorro | `P5_3` | `P5_4` | `P5_9_1` a `P5_9_8` | `P5_4_1` a `P5_4_9` | `P5_4_1` a `P5_4_9` |
+| Crédito | `P6_4` | `P6_4` | `P6_8_1` a `P6_8_8` | `P6_2_1` a `P6_2_9` | `P6_2_1` a `P6_2_9` |
+| Seguro | `P7_1` | `P7_1` | `P8_1` y `P8_2` | `P8_1` y `P8_2` | `P8_1` |
+| Cuenta para el retiro | `P8_1` | `P8_1` | `P9_1` | `P9_1` | `P9_1` |
+
+En 2012, la cifra de la cuenta para el retiro no es comparable con las siguientes. Sale de `P8_1`, que en esa edición no pregunta por la cuenta, sino que registra si la persona es derechohabiente de una institución pública de salud, como el IMSS o el ISSSTE.
+
+La Encuesta Nacional sobre Salud Financiera (ENSAFI) y la Encuesta Nacional sobre las Finanzas de los Hogares (ENFIH) tratan temas cercanos, pero son otros proyectos, y la función no las descarga.

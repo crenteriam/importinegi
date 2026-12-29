@@ -15,11 +15,11 @@ bases_importinegi(proyecto = NULL, year = NULL)
 \code{data.frame} con una fila por proyecto, año y base de datos (en los censos nacionales de gobierno, una fila por edición y tema), y las siguientes columnas:
 \describe{
 \item{\code{proyecto}}{Proyecto estadístico, con el nombre de la función que lo descarga.}
-\item{\code{year}}{Año del levantamiento.}
-\item{\code{modulo}}{Solo en los censos nacionales de gobierno (\code{"cndhe"}, \code{"cndhf"}, \code{"cnge"}, \code{"cngmd"}, \code{"cntaippdpe"} y \code{"cntaippdpf"}): módulo al que pertenece el tema, como se escribe en el argumento \code{modulo} de la función. En los demás proyectos, \code{NA}.}
+\item{\code{year}}{Año del levantamiento o de la edición.}
+\item{\code{modulo}}{Solo en los censos nacionales de gobierno (\code{"cndhe"}, \code{"cndhf"}, \code{"cnge"}, \code{"cngmd"}, \code{"cngspspe"}, \code{"cntaippdpe"} y \code{"cntaippdpf"}): módulo al que pertenece el tema, como se escribe en el argumento \code{modulo} de la función. En los demás proyectos, \code{NA}.}
 \item{\code{base}}{Nombre de la base de datos, como se escribe en el argumento \code{base} de la función. En los censos de gobierno, nombre del archivo del tema, que se puede escribir en el argumento \code{tema}.}
 \item{\code{descripcion}}{Descripción de la base de datos. En los censos de gobierno, título que el INEGI le da al tema, que también se puede escribir en el argumento \code{tema}.}
-\item{\code{tablas}}{Tablas de la base de datos, separadas por comas, cuando se publica en varias tablas. La primera es la que se descarga por omisión. Se eligen con el argumento \code{tabla} de la función de descarga. En las bases de una sola tabla, \code{NA}. En los censos de gobierno, también \code{NA}: las tablas de un tema se conocen al descargarlo.}
+\item{\code{tablas}}{Tablas de la base de datos, separadas por comas, cuando se publica en varias tablas. La primera es la que se descarga por omisión. Se eligen con el argumento \code{tabla} de la función de descarga. En las funciones \code{sig_}, lista las capas, que se piden con el argumento \code{capa}. En las bases de una sola tabla, \code{NA}. En los censos de gobierno, también \code{NA}: las tablas de un tema se conocen al descargarlo.}
 \item{\code{cobertura}}{\code{"nacional y por entidad"} si el INEGI publica un archivo nacional además de los archivos por entidad federativa, \code{"por entidad"} si solo publica archivos por entidad, o \code{"nacional"} si solo publica el archivo nacional.}
 \item{\code{formato}}{Formato de los archivos que lee el paquete (\code{"dbf"}, \code{"csv"}, \code{"xlsx"}, \code{"shp"}, \code{"gpkg"}, \code{"tif"} o \code{"bil"}).}
 \item{\code{tamano_mb}}{Tamaño de la descarga de todo el país, en megabytes: el archivo nacional si existe o, si no, la suma de los archivos de todas las entidades.}
@@ -35,25 +35,27 @@ En \code{"etoe"} hay una fila por mes: \code{base} es el mes, como se escribe en
 
 En \code{"enut"} hay una fila por edición y base de datos: \code{base} es la base, como se escribe en el argumento \code{base} de la función (\code{"general"} o \code{"indigena"}); \code{tablas} lista las tablas de la edición, que se descargan todas por omisión, y \code{tamano_mb} es el tamaño del archivo de la edición, que en 2014 y 2019 contiene las dos bases.
 
-En \code{"ca"} hay una fila por censo, y sus tablas se consultan con \code{ca(2022, tabla = "indice")}.
+En \code{"ca"} y \code{"ena"} hay una fila por edición, y sus tablas se consultan con \code{tabla = "indice"}.
 
 En \code{"ce"} hay una fila por censo y edición: \code{base} es el clasificador de actividades de la edición, como se escribe en el argumento \code{scian} de la función (en cada censo, la primera es la que se descarga por omisión); \code{tablas} lista lo que se pide con el argumento \code{tabla}, y \code{tamano_mb} es el peso del archivo nacional, que trae solo los totales del país.
 
 En \code{"denue_mapas"} y \code{"denue_tablas"} hay una fila por edición: \code{base} es el mes, como se escribe en el argumento \code{mes} de las dos funciones, y \code{descripcion} indica el clasificador de actividades.
 
-En \code{"enadid"} y \code{"endutih"} hay una fila por edición: \code{base} vale \code{"microdatos"}; \code{tablas} lista las tablas de la edición, que se descargan todas por omisión, y \code{tamano_mb} es el tamaño que publica el INEGI, que en algunas ediciones de la ENDUTIH no es el del archivo actual.
+En \code{"enadid"}, \code{"endutih"} y \code{"enif"} hay una fila por edición: \code{base} vale \code{"microdatos"}; \code{tablas} lista las tablas de la edición, que se descargan todas por omisión, y \code{tamano_mb} es el tamaño que publica el INEGI, que en algunas ediciones de la ENDUTIH no es el del archivo actual.
 
 En \code{"sig_cem"} hay una fila por versión y resolución: \code{base} es la resolución, en metros.
 
 En \code{"sig_dcah"} hay una fila por edición: \code{base} vale \code{"dcah"} y \code{tamano_mb} es el peso de la capa de todo el país.
 
-En \code{"sig_mg"} hay una fila por edición del Marco Geoestadístico: \code{year} es el año de edición; \code{base} es la versión de la edición, como se escribe en el argumento \code{version} de la función (solo hace falta indicarla en los años que tienen varias ediciones); \code{tablas} lista las capas de la edición, que se piden con el argumento \code{capa}, y \code{tamano_mb} es el peso de todas las capas de la edición para todo el país.
+En \code{"sig_geol"} hay una fila por tema y edición: \code{base} es el tema, y \code{year}, el año de la edición, que la función no pide. En la carta geológica, \code{year} es el primer año de su periodo, y \code{cobertura}, \code{"por carta"}.
 
-En \code{"sig_rnc"} hay una fila por edición de la Red Nacional de Caminos: \code{year} es el año de edición; \code{base} vale \code{"rnc"}; \code{tablas} lista las capas de la edición, que se piden con el argumento \code{capa}; \code{formato} es \code{"shp"} hasta 2024 y \code{"gpkg"} desde 2025, y \code{tamano_mb} es el peso del archivo de la edición, con todas sus capas (la función descarga solo la capa que se pide, salvo desde 2025).
+En \code{"sig_mg"} hay una fila por edición: \code{base} es la versión, como se escribe en el argumento \code{version} de la función (solo hace falta indicarla en los años que tienen varias ediciones), y \code{tamano_mb} es el peso de todas las capas de la edición para todo el país.
 
-En \code{"sig_suelos"} hay una fila por serie: \code{year} es el primer año de su periodo; \code{base}, su nombre (\code{"serie III"}, \code{"erosión"}), y \code{tablas} lista sus capas.
+En \code{"sig_rnc"} hay una fila por edición: \code{base} vale \code{"rnc"}; \code{formato} es \code{"shp"} hasta 2024 y \code{"gpkg"} desde 2025, y \code{tamano_mb} es el peso del archivo de la edición, con todas sus capas (la función descarga solo la capa que se pide, salvo desde 2025).
 
-En \code{"sig_usyv"} hay una fila por serie: \code{year} es su año base; \code{base}, su número (\code{"serie VII"}); \code{tablas} lista sus capas, y \code{tamano_mb} es el peso de todas ellas (la función descarga solo la que se pide).
+En \code{"sig_suelos"} hay una fila por serie: \code{year} es el primer año de su periodo, y \code{base}, su nombre (\code{"serie III"}, \code{"erosión"}).
+
+En \code{"sig_usyv"} hay una fila por serie: \code{year} es su año base; \code{base}, su número (\code{"serie VII"}), y \code{tamano_mb}, el peso de todas sus capas (la función descarga solo la que se pide).
 }
 \description{
 Devuelve una tabla con las bases de datos del INEGI que se pueden descargar con las funciones de este paquete, por proyecto estadístico y año. La lista se actualiza en línea, sin instalar otra versión del paquete.

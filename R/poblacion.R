@@ -292,7 +292,10 @@ unir_y <- function(textos) {
   if (length(textos) < 2) {
     return(paste(textos, collapse = ""))
   }
-  paste(paste(textos[-length(textos)], collapse = ", "), "y", textos[length(textos)])
+  ultimo <- textos[length(textos)]
+  # Antes del sonido i se escribe "e": "delfftip" e "infcomti"
+  sonido_i <- grepl("^\"?h?[i\u00ed]", tolower(ultimo)) && !grepl("^\"?hi[ae]", tolower(ultimo))
+  paste(paste(textos[-length(textos)], collapse = ", "), if (sonido_i) "e" else "y", ultimo)
 }
 
 # Lista entre comillas unida con "y": "a", "b" y "c".

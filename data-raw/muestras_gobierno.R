@@ -33,6 +33,10 @@
 #                            del cuestionario (columna estructu) y un diccionario
 #                            con forma de reporte, en la pagina de codigos de
 #                            Windows, que no describe todas las tablas.
+#   cngmd2015_estadistica    Edicion 2015: cada fila de esta_geo viene dos veces, y
+#                            los catalogos estan en la carpeta "catalogo".
+#   cngmd2021_disposicion    Edicion 2021: delitos y faltas civicas, con el total de
+#                            algunos y con su desglose.
 #
 # Las rutas con "\" se guardan asi solo si el script corre en Linux o macOS: en
 # Windows, "\" separa carpetas.
@@ -388,6 +392,52 @@ escribir_zip(
   otros = list(
     "conjunto_de_datos/m1s1p1_cngmd2021.csv" = c("cvegeo,dato", "01001,1"),
     "conjunto_de_datos/m1s1p1_cngmd2021_bitacora_de_cambios.csv" = c("cvegeo,dato", "01001,1")
+  )
+)
+
+# Actividades estadisticas y geograficas de 2015 ---------------------------------------------------
+# Las dos copias de cada fila, mezcladas
+estadistica <- tabla(
+  ubic_geo = c("1001", "01001", "14039", "31050"), ins_estg = c("2", "", "1", "2"), tipo_inf = c("", "1", "", ""),
+  estructu = c("213000", "213100", "213000", "213000"), tt_perin = c("", "4", "12", "")
+)
+raiz <- "act_estadis_geograficas_cngmd2015_dbf/"
+escribir_zip(
+  "cngmd2015_estadistica.zip",
+  tablas = stats::setNames(
+    list(
+      estadistica[c(3, 1, 2, 3, 4, 2, 1, 4), ],
+      tabla(estructu = c("213000", "213100"), descrip = c("Existencia de un \u00e1rea", "Personal del \u00e1rea")),
+      tabla(ubic_geo = c("01001", "14039"), descrip = c("Aguascalientes", "Guadalajara"))
+    ),
+    paste0(raiz, c("conjunto_de_datos/esta_geo.csv", "catalogo/estructu.csv", "catalogo/ubic_geo.csv"))
+  ),
+  otros = stats::setNames(list("Muestra inventada"), paste0(raiz, "metadatos/metadatos_cngmd_2015.txt"))
+)
+
+# Puestas a disposicion de 2021 --------------------------------------------------------------------
+# El delito 20600 es la suma de 20601, 20602 y 20699, y la falta 10300, la de 10301 y 10302.
+# m3s2p10 no trae ni delitos ni faltas
+delitos <- c("10100", "20600", "20601", "20602", "20699", "99999")
+faltas <- c("10100", "10300", "10301", "10302", "19999")
+escribir_zip(
+  "cngmd2021_disposicion.zip",
+  tablas = list(
+    "conjunto_de_datos/0_indice_cngmd2021.csv" = tabla(
+      ARCHIVO = c("m3s2p10", "m3s2p11", "m3s2p13"),
+      CONTENIDO = c("Puestas a disposici\u00f3n.", "Presuntas faltas c\u00edvicas, seg\u00fan tipo.", "Presuntos delitos, seg\u00fan tipo.")
+    ),
+    "conjunto_de_datos/m3s2p10_cngmd2021.csv" = tabla(ubicageo_c = c("1001", "14039"), totalca1 = c("300", "NSS")),
+    "conjunto_de_datos/m3s2p11_cngmd2021.csv" = tabla(
+      ubicageo_c = rep(c("1001", "14039"), each = 5), contrave_b = "1", faltcivi_c = rep(faltas, 2),
+      infsextt = c("19", "8", "3", "5", "2", "40", "NSS", "NSS", "NSS", "0"),
+      infsexs1 = c("17", "8", "3", "5", "1", "35", "NSS", "NSS", "NSS", "0")
+    ),
+    "conjunto_de_datos/m3s2p13_cngmd2021.csv" = tabla(
+      ubicageo_c = rep(c("1001", "14039"), each = 6), bienjuri_b = rep(c("1", "2", "2", "2", "2", "9"), 2),
+      tipdelit_e = rep(delitos, 2), totalca1 = c("24", "6", "3", "2", "1", "10", "90", "4", "0", "4", "0", "7")
+    ),
+    "catalogos/faltcivi_c_cngmd2021.csv" = tabla(faltcivi_c = faltas, descrip = paste("Falta c\u00edvica", 1:5))
   )
 )
 

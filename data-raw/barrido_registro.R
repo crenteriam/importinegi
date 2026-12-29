@@ -7,16 +7,17 @@
 #
 # Requiere conexion a internet con acceso a https://www.inegi.org.mx. De cada
 # archivo del registro y de cada producto del Continuo de Elevaciones Mexicano, del
-# Marco Geoestadistico, de la Delimitacion de Colonias, de la Red Nacional de Caminos,
-# de Suelos y de Uso del Suelo y Vegetacion pide solo los primeros 512 bytes y anota:
+# Marco Geoestadistico, de la Delimitacion de Colonias, de Geologia y Fisiografia, de la
+# Red Nacional de Caminos, de Suelos y de Uso del Suelo y Vegetacion pide solo los
+# primeros 512 bytes y anota:
 #
 #   - el codigo de la respuesta y si el servidor acepto la solicitud parcial;
 #   - si el contenido empieza como un zip o es una pagina de "no encontrado";
 #   - el tamano real del archivo (cabecera Content-Range), para compararlo con
 #     el del registro, que guarda el tamano redondeado que publica el INEGI.
 #
-# Hace lo mismo con los tabulados en Excel que lee ca(), que el registro trae en
-# ca_tablas.
+# Hace lo mismo con los tabulados en Excel que leen ca() y ena(), que el registro trae
+# en ca_tablas y en ena_tablas.
 #
 # No descarga ningun archivo completo: si el servidor ignora la solicitud
 # parcial, la transferencia se corta en 1 MB. Al final revisa como envia el
@@ -29,6 +30,13 @@ ns <- function(nombre) get(nombre, envir = asNamespace("importinegi"))
 
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0 || is.na(a)) b else a
 
+# Productos de Geologia y Fisiografia: los de todo el pais, uno para varias capas, y las cartas,
+# que estan en otra tabla.
+barrido_geologia <- function(tablas) {
+  nacional <- tablas$geol_capas[tablas$geol_capas$cobertura == "nacional", ]
+  rbind(nacional[c("edicion", "ruta", "bytes")], tablas$geol_cartas[c("edicion", "ruta", "bytes")])
+}
+
 barrido_direcciones <- function() {
   # El de la copia del repositorio, no el publicado
   tablas <- ns("registro_paquete")()
@@ -38,10 +46,16 @@ barrido_direcciones <- function() {
     stringsAsFactors = FALSE
   )
   tabulados <- tablas$ca_tablas[nzchar(tablas$ca_tablas$tabulado), ]
+  de_la_ena <- tablas$ena_tablas[nzchar(tablas$ena_tablas$tabulado), ]
+  geologia <- barrido_geologia(tablas)
   productos <- rbind(
     data.frame(
       origen = "tabulados del censo agropecuario", url = ns("inegi_url")(tabulados$tabulado), bytes = tabulados$bytes,
       stringsAsFactors = FALSE
+    ),
+    data.frame(
+      origen = "tabulados de la encuesta agropecuaria", url = ns("inegi_url")(de_la_ena$tabulado),
+      bytes = de_la_ena$bytes, stringsAsFactors = FALSE
     ),
     data.frame(
       origen = "continuo de elevaciones", url = ns("inegi_url")(tablas$cem_archivos$ruta),
@@ -54,6 +68,10 @@ barrido_direcciones <- function() {
     data.frame(
       origen = "delimitacion de colonias", url = ns("inegi_url")(tablas$dcah_archivos$ruta),
       bytes = tablas$dcah_archivos$bytes, stringsAsFactors = FALSE
+    ),
+    data.frame(
+      origen = "geologia y fisiografia", url = ns("inegi_url")(geologia$ruta), bytes = geologia$bytes,
+      stringsAsFactors = FALSE
     ),
     data.frame(
       origen = "red de caminos", url = ns("inegi_url")(tablas$rnc_productos$ruta),

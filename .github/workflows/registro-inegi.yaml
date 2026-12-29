@@ -1,13 +1,14 @@
 # Genera la lista de archivos del INEGI (data-raw/registro.R), los datos del
 # Marco Geoestadistico (data-raw/marcogeo.R), los del Continuo de Elevaciones
 # Mexicano (data-raw/cem.R), los de la Delimitacion de Colonias (data-raw/dcah.R),
-# los de la Red Nacional de Caminos (data-raw/rnc.R), los de Suelos
-# (data-raw/suelos.R) y los de Uso del Suelo y Vegetacion (data-raw/usyv.R); arma con
-# ellos el registro que consulta el paquete (data-raw/armar.R), y deja todo como
-# artefacto de la ejecucion. El segundo script sondea mas de cinco mil direcciones y
-# tarda varios minutos; los otros cinco leen, sin descargarlos, el indice de unos 200,
-# de 132, de 13, de 5 y de 8 zip (33 por resolucion, 33 por edicion, uno por edicion,
-# uno por producto y uno por serie).
+# los de Geologia y Fisiografia (data-raw/geol.R), los de la Red Nacional de Caminos
+# (data-raw/rnc.R), los de Suelos (data-raw/suelos.R) y los de Uso del Suelo y
+# Vegetacion (data-raw/usyv.R); arma con ellos el registro que consulta el paquete
+# (data-raw/armar.R), y deja todo como artefacto de la ejecucion. El segundo script
+# sondea mas de cinco mil direcciones y tarda varios minutos; los otros seis leen, sin
+# descargarlos, el indice de unos 200, de 132, de 154, de 13, de 5 y de 8 zip (33 por
+# resolucion, 33 por edicion, 12 de todo el pais y uno por carta, uno por edicion, uno
+# por producto y uno por serie).
 #
 # No publica nada: el registro se publica cuando su cambio llega a master
 # (publicar-registro.yaml).
@@ -53,6 +54,7 @@ on:
       - 'R/registro-consulta.R'
       - 'R/cem-registro.R'
       - 'R/dcah-registro.R'
+      - 'R/geol-registro.R'
       - 'R/marcogeo-registro.R'
       - 'R/rnc-registro.R'
       - 'R/suelos-registro.R'
@@ -99,6 +101,10 @@ jobs:
       - name: Generar los datos de la Delimitacion de Colonias
         if: always()
         run: Rscript data-raw/dcah.R
+
+      - name: Generar los datos de Geologia y Fisiografia
+        if: always()
+        run: Rscript data-raw/geol.R
 
       - name: Generar los datos de la Red Nacional de Caminos
         if: always()
@@ -159,6 +165,12 @@ jobs:
       - name: Cambios en los datos de la Delimitacion de Colonias
         if: always()
         run: git diff --unified=0 -- data-raw/dcah_productos.csv data-raw/dcah_archivos.csv | head -n 1000
+
+      # Capas y cartas de Geologia y Fisiografia que el INEGI cambio. Una nueva detiene el
+      # script, que dice cual es y como agregarla.
+      - name: Cambios en los datos de Geologia y Fisiografia
+        if: always()
+        run: git diff --unified=0 -- data-raw/geol_capas.csv data-raw/geol_cartas.csv | head -n 1000
 
       # Ediciones y capas de la Red Nacional de Caminos que el INEGI agrego,
       # quito o cambio.

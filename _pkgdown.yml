@@ -33,6 +33,7 @@ reference:
   - cpv_conteo
   - cpv_intercensal
   - enadid
+  - enif
   - enigh_tradicional
   - enigh_nc
   - enigh_ns
@@ -45,11 +46,13 @@ reference:
   - ce
   - denue_tablas
   - denue_mapas
+  - ena
   - endutih
 - title: Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano
   contents:
   - sig_cem
   - sig_dcah
+  - sig_geol
   - sig_mg
   - sig_rnc
   - sig_suelos
@@ -58,6 +61,7 @@ reference:
   contents:
   - cngmd
   - cnge
+  - cngspspe
   - cndhf
   - cndhe
   - cntaippdpf
@@ -72,6 +76,7 @@ articles:
   contents:
   - censo-poblacion-vivienda
   - enadid
+  - enif
   - enigh
   - enoe-etoe
   - enut
@@ -81,6 +86,7 @@ articles:
   - censo-agropecuario
   - censos-economicos
   - denue
+  - encuesta-agropecuaria
   - endutih
 - title: Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano
   navbar: ~

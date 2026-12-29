@@ -1,9 +1,10 @@
 # Utilidades internas: proyeccion cartografica de una capa ----------------------
 #
-# sig_cem(), sig_dcah(), sig_mg(), sig_rnc(), sig_suelos() y sig_usyv() devuelven cada
-# capa con las coordenadas que declara su archivo, sin transformarlas, y al terminar las
-# describen en un mensaje: la proyeccion cartografica o, si la capa no tiene, que
-# sus coordenadas son geograficas; el datum, y el codigo EPSG equivalente.
+# sig_cem(), sig_dcah(), sig_geol(), sig_mg(), sig_rnc(), sig_suelos() y sig_usyv()
+# devuelven cada capa con las coordenadas que declara su archivo, sin transformarlas
+# (sig_geol(), salvo cuando une varias cartas), y al terminar las describen en un mensaje:
+# la proyeccion cartografica o, si la capa no tiene, que sus coordenadas son geograficas;
+# el datum, y el codigo EPSG equivalente.
 #
 # La descripcion sale de lo que declara el archivo, no de una tabla por
 # edicion. El codigo EPSG no se toma del que reconozca sf: el INEGI escribe un
@@ -94,6 +95,13 @@ crs_es_albers <- function(parametros) {
   identical(parametros$proj, "aea") && identical(parametros$units %||% "m", "m")
 }
 
+# Zona de la proyeccion Universal Transversa de Mercator (UTM), o NA si los parametros son de
+# otra. La usan las cartas de sig_geol().
+crs_zona_utm <- function(parametros) {
+  zona <- suppressWarnings(as.integer(parametros$zone %||% NA))
+  if (identical(parametros$proj, "utm") && identical(parametros$units %||% "m", "m")) zona else NA_integer_
+}
+
 # Describe las coordenadas de una capa: `geografica` (TRUE si no tiene
 # proyeccion cartografica), `tipo` (el nombre de la proyeccion, o NA si es
 # geografica), `datum` y `epsg`, el codigo EPSG equivalente, o NA si no es una
@@ -113,6 +121,9 @@ crs_describir <- function(crs) {
     epsg <- switch(conocido, "ITRF2008" = 6372L, "ITRF92" = 6362L, NA_integer_)
   } else if (crs_es_albers(parametros)) {
     tipo <- "C\u00f3nica Equivalente de Albers (en metros)"
+    epsg <- NA_integer_
+  } else if (!is.na(crs_zona_utm(parametros))) {
+    tipo <- paste0("Universal Transversa de Mercator (UTM), zona ", crs_zona_utm(parametros), " (en metros)")
     epsg <- NA_integer_
   } else {
     nombre <- crs$Name

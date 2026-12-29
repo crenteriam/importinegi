@@ -275,5 +275,5 @@ test_that("bases_importinegi() lista los temas del censo antes que los del feder
   expect_identical(y2023$modulo, rep(c("estructura", "garantia", "sujetos"), c(7L, 7L, 11L)))
   expect_identical(y2023$descripcion[y2023$base == "medio_impugna"], "Medios de impugnaci\u00f3n")
   expect_identical(unique(bases_importinegi(c("cntaippdpf", "cntaippdpe"))$proyecto), c("cntaippdpe", "cntaippdpf"))
-  expect_error(bases_importinegi("cntaip"), "Proyectos disponibles: .*\"cngmd\", \"cntaippdpe\", \"cntaippdpf\"")
+  expect_error(bases_importinegi("cntaip"), "Proyectos disponibles: .*\"cngspspe\", \"cntaippdpe\", \"cntaippdpf\"")
 })

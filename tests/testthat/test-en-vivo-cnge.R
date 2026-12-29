@@ -296,3 +296,26 @@ test_that("EN VIVO: los ejemplos de la ayuda y de la vineta dan lo que se docume
   cat("[en vivo] municipios donde el gobierno estatal cobra el impuesto predial: ", nrow(con_clave), " en ",
       length(unique(con_clave$CVE_ENT)), " entidades\n", sep = "")
 })
+
+test_that("EN VIVO: cnge() avisa de las claves que vienen con su total y con su desglose", {
+  en_vivo()
+  sumar <- function(tabla, columna) sum(suppressWarnings(as.numeric(tabla[[columna]])), na.rm = TRUE)
+  # Tabla, columna de las claves, como terminan las que se suman, suma de la columna completa
+  # y suma sin el desglose. Las de tramites tienen un nivel mas
+  esperado <- list(
+    list(2025, "justicia", "ejerc_func", "m5s5p32", "FALTCIVI_G", "00 o en 999", 78812, 73275),
+    list(2021, "registro_publico", "tram_serv_inscri", "m1s14p32", "SERVTRAM_A", "0000", 4189712, 2325175),
+    list(2022, "registro_publico", "tramites_servicios", "m1s14p28", "SERVTRAM_B", "0000", 5581602, 2746334)
+  )
+  for (caso in esperado) {
+    mensajes <- avisos_en_vivo(tabla <- cnge(caso[[1]], caso[[2]], caso[[3]], tabla = caso[[4]]))
+    expect_match(mensajes, paste0(
+      "algunas claves de ", caso[[5]], " vienen con su total y con su desglose: .* usa solo las que terminan en ", caso[[6]], "[.]"
+    ), all = FALSE)
+    terminan <- paste0("(", sub(" o en ", "|", caso[[6]]), ")$")
+    claves <- format(tabla[[caso[[5]]]], scientific = FALSE, trim = TRUE)
+    cifras <- c(sumar(tabla, "TOTALCA1"), sumar(tabla[grepl(terminan, claves), ], "TOTALCA1"))
+    cat("[en vivo] ", caso[[1]], " ", caso[[4]], ": ", cifras[1], " con el desglose y ", cifras[2], " sin el\n", sep = "")
+    expect_equal(cifras, c(caso[[7]], caso[[8]]), info = paste(caso[[1]], caso[[4]]))
+  }
+})

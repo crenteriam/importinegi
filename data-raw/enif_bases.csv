@@ -1,0 +1,6 @@
+"year","base","titulo","archivo","formato"
+2012,"microdatos","Encuesta Nacional de Inclusión Financiera 2012","^bases_enif[0-9]{4}_dbf[.]zip$","dbf"
+2015,"microdatos","Encuesta Nacional de Inclusión Financiera 2015","^enif_[0-9]{4}_bd_dbf[.]zip$","dbf"
+2018,"microdatos","Encuesta Nacional de Inclusión Financiera 2018","^enif_[0-9]{4}_bd_dbf[.]zip$","dbf"
+2021,"microdatos","Encuesta Nacional de Inclusión Financiera 2021","^enif_[0-9]{4}_bd_csv[.]zip$","csv"
+2024,"microdatos","Encuesta Nacional de Inclusión Financiera 2024","^enif_[0-9]{4}_bd_csv[.]zip$","csv"

@@ -134,6 +134,13 @@ test_that("ca() tiene los argumentos de ce(), y `tabla` es obligatoria", {
   expect_identical(names(formals(ca)), setdiff(names(formals(ce)), "scian"))
 })
 
+test_that("ena() tiene los argumentos de ca(), sin `nivel`", {
+  expect_true("ena" %in% getNamespaceExports("importinegi"))
+  # Cada fila es una cifra con su etiqueta: no hay totales y detalle que separar (decision del
+  # autor, 28-dic-2026)
+  expect_identical(formals(ena), as.pairlist(alist(year = , estado = NULL, tabla = )))
+})
+
 test_that("enigh_tradicional() se exporta con sus tres argumentos", {
   expect_true("enigh_tradicional" %in% getNamespaceExports("importinegi"))
   argumentos <- formals(enigh_tradicional)
@@ -170,7 +177,7 @@ test_that("las funciones de informacion georreferenciada se llaman sig_ y las si
   exportadas <- getNamespaceExports("importinegi")
   expect_identical(
     sort(grep("^sig_", exportadas, value = TRUE)),
-    c("sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv")
+    c("sig_cem", "sig_dcah", "sig_geol", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv")
   )
 })
 
@@ -184,6 +191,12 @@ test_that("sig_cem() no tiene `capa`, y agrega `resolucion` despues de `estado`"
 test_that("sig_dcah() no tiene `capa`, y `estado` es opcional", {
   # Cada edicion es una sola capa (decision del autor, 25-dic-2026)
   expect_identical(formals(sig_dcah), as.pairlist(alist(year = , estado = NULL)))
+})
+
+test_that("sig_geol() no tiene `year` ni `estado`, y `carta` es opcional", {
+  # Cada capa tiene una sola edicion, y solo tres se piden por carta (decision del autor,
+  # 28-dic-2026)
+  expect_identical(formals(sig_geol), as.pairlist(alist(capa = , carta = NULL)))
 })
 
 test_that("sig_suelos() y sig_usyv() tienen los argumentos de sig_rnc(), los dos obligatorios", {
@@ -207,8 +220,8 @@ test_that("`estado` va antes de `tabla` en todas las funciones que tienen los do
   }
   expect_setequal(
     con_los_dos,
-    c("cpv_censo", "cpv_conteo", "cpv_intercensal", "enadid", "enigh_tradicional", "enigh_nc", "enigh_ns", "enoe", "enut",
-      "etoe", "ca", "ce", "endutih", "cndhe", "cnge", "cngmd", "cntaippdpe")
+    c("cpv_censo", "cpv_conteo", "cpv_intercensal", "enadid", "enif", "enigh_tradicional", "enigh_nc", "enigh_ns", "enoe", "enut",
+      "etoe", "ca", "ce", "ena", "endutih", "cndhe", "cnge", "cngmd", "cngspspe", "cntaippdpe")
   )
 })
 
