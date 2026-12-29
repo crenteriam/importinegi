@@ -264,6 +264,7 @@ servidor_local <- function(familia, entorno) {
     censo = censo_local(entorno),
     cem = cem_local(entorno),
     dcah = dcah_local(entorno),
+    geol = geol_local(entorno),
     mg = marcogeo_local(entorno),
     rnc = rnc_local(entorno),
     suelos = suelos_local(entorno),
@@ -565,6 +566,18 @@ contrato_llamadas <- function() {
     dcah = quote(sig_dcah(2023)),
     dcah = quote(sig_dcah(2025, "Colima")),
     dcah = quote(sig_dcah(2026, c("Colima", "Nayarit"))),
+    # Un zip dentro de otro, con un nombre que no esta en UTF-8; espacios en el nombre de la
+    # capa; texto en UTF-8 sin declararlo; magnitudes que pasan a texto, y letras que se
+    # reponen. De las cartas unidas, solo la tabla: las coordenadas transformadas cambian en
+    # las ultimas cifras de una version de PROJ a otra
+    geol = quote(sig_geol("subprovincias")),
+    geol = quote(sig_geol("minas")),
+    geol = quote(sig_geol("movimientos")),
+    geol = quote(sig_geol("sismos")),
+    geol = quote(sig_geol("muestras_sedimentarias")),
+    geol = quote(sig_geol("muestras_fosiles")),
+    geol = quote(sig_geol("rocas", "E14-2")),
+    geol = quote(sf::st_drop_geometry(sig_geol("rocas", c("E14-2", "E14-5")))),
     mg = quote(sig_mg(2025, "municipios")),
     mg = quote(sig_mg(2025, "municipios", estado = "Colima")),
     mg = quote(sig_mg(2025, "manzanas")),
@@ -671,6 +684,7 @@ rutas_caso <- function(nombre, carpeta) {
     denue = quote(denue_mapas(2026, 11, "Colima")),
     cem = quote(sig_cem(2025, "Morelos")),
     dcah = quote(sig_dcah(2026, "Colima")),
+    geol = quote(sig_geol("estructuras", c("E14-2", "E14-5"))),
     mg = quote(sig_mg(2025, "municipios", estado = "Colima")),
     rnc = quote(sig_rnc(2024, "puente")),
     suelos = quote(sig_suelos(2002, "perfiles")),
@@ -809,6 +823,10 @@ vivo_llamadas <- function() {
     quote(sig_dcah(2023, "Colima")),
     quote(sig_dcah(2025, "Colima")),
     quote(sig_dcah(2026, "Colima")),
+    # Espacios en el nombre de la capa, letras que se reponen y un zip dentro de otro
+    quote(sig_geol("minas")),
+    quote(sig_geol("muestras_sedimentarias")),
+    quote(sig_geol("rocas", "E14-2")),
     quote(sig_mg(2025, "municipios", estado = "Colima")),
     quote(sig_mg(2018, "municipios", estado = "Colima", version = "febrero")),
     # Producto con zip anidados y comprimidos, nombres que no son ASCII y

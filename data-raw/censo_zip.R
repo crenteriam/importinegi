@@ -35,6 +35,7 @@ censo_direcciones <- function() {
   registro <- tablas$archivos
   cem <- tablas$cem_archivos
   version <- function(tabla) paste(tabla$year, tabla$resolucion)
+  geologia <- barrido_geologia(tablas)
   todas <- rbind(
     data.frame(origen = registro$proyecto, edicion = as.character(registro$edicion),
                formato = registro$formato, url = ns("registro_url")(registro), stringsAsFactors = FALSE),
@@ -45,6 +46,8 @@ censo_direcciones <- function() {
                formato = "shp", url = ns("inegi_url")(tablas$mg_productos$ruta), stringsAsFactors = FALSE),
     data.frame(origen = "delimitacion de colonias", edicion = as.character(tablas$dcah_archivos$year),
                formato = "shp", url = ns("inegi_url")(tablas$dcah_archivos$ruta), stringsAsFactors = FALSE),
+    data.frame(origen = "geologia y fisiografia", edicion = as.character(geologia$edicion), formato = "shp",
+               url = ns("inegi_url")(geologia$ruta), stringsAsFactors = FALSE),
     data.frame(origen = "red de caminos", edicion = as.character(tablas$rnc_productos$edicion),
                formato = tablas$rnc_productos$formato, url = ns("inegi_url")(tablas$rnc_productos$ruta),
                stringsAsFactors = FALSE),
@@ -335,11 +338,12 @@ resumir_censo <- function(censo) {
 # (poblacion_zip_ilegibles()).
 #
 # Hallazgo H-32: los motores de extraccion de cpv_*(), enoe(), enut(), etoe(),
-# enadid(), endutih(), enif(), sig_dcah(), sig_mg(), sig_rnc(), sig_suelos() y sig_usyv() usan
-# el nombre que trae el zip (los de mapas, salvo sig_mg(), solo para encontrar los archivos). Hoy
-# ningun zip suyo los pone en aprietos. Se avisa, sin fallar, si alguno empieza a
-# traer nombres que no son ASCII, "\" como separador o nombres que solo cambian en
-# las mayusculas; y, en cualquier zip, si una ruta interna llega a 256 bytes, el
+# enadid(), endutih(), enif(), sig_dcah(), sig_geol(), sig_mg(), sig_rnc(),
+# sig_suelos() y sig_usyv() usan el nombre que trae el zip (los de mapas, salvo
+# sig_mg(), solo para encontrar los archivos). Hoy ningun zip suyo los pone en
+# aprietos. Se avisa, sin fallar, si alguno empieza a traer nombres que no son
+# ASCII, "\" como separador o nombres que solo cambian en las mayusculas; y, en
+# cualquier zip, si una ruta interna llega a 256 bytes, el
 # limite a partir del cual fallan cuatro de los cinco motores. denue_tablas(),
 # denue_mapas() y sig_cem() no dependen de los nombres: seis zip del DENUE de 2010 y
 # siete del Continuo de Elevaciones Mexicano traen acentos en una pagina de codigos
@@ -348,8 +352,8 @@ resumir_censo <- function(censo) {
 # Formatos del registro que lee el paquete en cada proyecto (del Marco
 # Geoestadistico, de la Delimitacion de Colonias, de la Red Nacional de Caminos y
 # de Uso del Suelo y Vegetacion lee todos los productos; del Continuo de Elevaciones
-# Mexicano y de Suelos, todos los que estan en el registro). El INEGI anota la ENUT
-# de 2019, que es un CSV, con el formato "zip".
+# Mexicano, de Geologia y Fisiografia y de Suelos, todos los que estan en el registro).
+# El INEGI anota la ENUT de 2019, que es un CSV, con el formato "zip".
 censo_formatos_leidos <- list(
   ccpv = c("csv", "dbf", "xlsx"), eic = c("csv", "dbf", "xlsx"),
   cngmd = c("csv", "dbf"), cnge = "csv", cngspspe = c("csv", "dbf"), cndhe = c("csv", "dbf"), cndhf = c("csv", "dbf"),
@@ -360,7 +364,8 @@ censo_formatos_leidos <- list(
   "continuo de elevaciones" = c("tif", "bil")
 )
 censo_mapas <- c(
-  "marco geoestadistico", "delimitacion de colonias", "red de caminos", "suelos", "uso del suelo y vegetacion"
+  "marco geoestadistico", "delimitacion de colonias", "geologia y fisiografia", "red de caminos", "suelos",
+  "uso del suelo y vegetacion"
 )
 censo_por_nombre <- c("ccpv", "eic", "enadid", "enoe", "enut", "etoe", "endutih", "enif", censo_mapas)
 censo_largo_limite <- 256
@@ -370,9 +375,10 @@ censo_largo_limite <- 256
 # y Windows; claude/portabilidad-fase3.md, seccion 5.1). Se anotan con el
 # nombre del zip. En los siete, el archivo es un documento que acompana a las
 # capas, con el nombre en una pagina de codigos de DOS o de Windows, salvo el de
-# Suelos, que esta en UTF-8. En los zip
-# por entidad de la Delimitacion de Colonias 2026 son los metadatos; como esos zip
-# se llaman igual en las demas ediciones, se reconocen por su carpeta.
+# Suelos, que esta en UTF-8. Dos casos se reconocen por su carpeta. En los zip por entidad
+# de la Delimitacion de Colonias 2026 son los metadatos, y esos zip se llaman igual en las
+# demas ediciones. Los tres de Fisiografia guardan otro zip, y el nombre de uno no esta en
+# UTF-8: sig_geol() lo reconoce por su extension.
 censo_conocidos <- list(
   no_ascii = c(
     "702825296520_s.zip", # Marco Geoestadistico 2010, version 4.3: "LEEME MARCO GEOESTADISTICO 2010 VERSION 4.3.docx"
@@ -383,7 +389,7 @@ censo_conocidos <- list(
     "702825007023_s.zip", # Uso del Suelo y Vegetacion, serie IV: metadatos
     "889463598459_s.zip"  # Uso del Suelo y Vegetacion, serie VI: metadatos
   ),
-  carpeta_no_ascii = "/delimitaciones/794551207598/"
+  carpetas_no_ascii = c("/delimitaciones/794551207598/", "/tematicas/FISIOGRAFIA/")
 )
 
 censo_juzgar <- function(censo) {
@@ -401,7 +407,8 @@ censo_juzgar <- function(censo) {
                stringsAsFactors = FALSE)
   }
   por_nombre <- leidos$origen %in% censo_por_nombre & propio
-  conocidos <- archivo %in% censo_conocidos$no_ascii | grepl(censo_conocidos$carpeta_no_ascii, leidos$url, fixed = TRUE)
+  conocidos <- archivo %in% censo_conocidos$no_ascii |
+    grepl(paste(censo_conocidos$carpetas_no_ascii, collapse = "|"), leidos$url)
   casos <- rbind(
     caso("falla", "metodo de compresion que R no abre", propio & leidos$otros_metodos > 0 & !archivo %in% previstos,
          paste("metodos", leidos$metodos)),
