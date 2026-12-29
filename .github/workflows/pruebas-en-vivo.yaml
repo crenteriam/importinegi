@@ -46,7 +46,11 @@
 #   red, lee zip sinteticos con cada motor de extraccion y hace una descarga
 #   pequena por funcion contra el INEGI; deja en el registro una linea por
 #   resultado para compararlas entre sistemas.
-# - En pull requests que tocan el codigo del paquete o estas pruebas.
+# - En pull requests que tocan el codigo del paquete o estas pruebas. No corren
+#   todas, sino las que usan algo de lo que cambia: data-raw/elegir_en_vivo.R las
+#   elige, y el resumen de la ejecucion dice cuales y por que. Si cambia codigo que
+#   usan todas las funciones (el de descargar y el de corregir el texto), corren todas.
+# - Antes de publicar una version, a mano y sin opciones: asi corren todas.
 #
 # Si el sitio del INEGI no responde, esta tarea falla aunque el paquete este
 # bien; por eso va separada de R-CMD-check.
@@ -118,6 +122,8 @@ on:
       - 'R/**'
       - 'tests/testthat/test-en-vivo*'
       - 'tests/testthat/helper*'
+      - 'tests/testthat/setup.R'
+      - 'data-raw/elegir_en_vivo.R'
       - '.github/workflows/pruebas-en-vivo.yaml'
 
 name: pruebas-en-vivo.yaml
@@ -150,6 +156,10 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Tambien el commit anterior: en un pull request es master, con el que se
+          # compara para elegir las pruebas
+          fetch-depth: 2
 
       - uses: r-lib/actions/setup-r@v2
 
@@ -161,13 +171,21 @@ jobs:
           # terra: lo necesita sig_cem()
           extra-packages: any::pkgload, any::testthat, any::withr, any::webfakes, any::readxl, any::sf, any::terra
 
+      - name: Elegir las pruebas segun lo que cambia
+        id: elegir
+        if: github.event_name == 'pull_request'
+        run: Rscript data-raw/elegir_en_vivo.R
+
       - name: Pruebas en vivo contra el INEGI
         # Las lineas se recortan: una linea enorme en la salida de una prueba deja
         # el registro de la ejecucion sin el resto de la salida.
         shell: bash
+        env:
+          # Todas, salvo que el paso anterior haya elegido
+          FILTRO: ${{ steps.elegir.outputs.filtro || 'en-vivo' }}
         run: |
           set -o pipefail
-          Rscript -e 'testthat::test_local(filter = "en-vivo", stop_on_failure = TRUE)' 2>&1 | cut -c1-3000
+          Rscript -e 'testthat::test_local(filter = Sys.getenv("FILTRO"), stop_on_failure = TRUE)' 2>&1 | cut -c1-3000
 
   # Todas las capas de Uso del Suelo y Vegetacion, con una tarea por serie. Las
   # ocho no cabian en una sola: el 25 de diciembre de 2026, tres horas alcanzaron
