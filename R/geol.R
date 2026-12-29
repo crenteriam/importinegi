@@ -581,7 +581,7 @@ geol_obtener <- function(capa, carta = NULL) {
   avisos <- geol_mensaje_edicion(capa)
   if (capa$capa == "sismos") {
     completa <- geol_completar_magnitud(datos)
-    datos <- completa$datos
+    datos <- texto_poner_letras(completa$datos, "geol", capa$capa, capa$edicion)
     avisos <- c(avisos, geol_mensaje_magnitud(completa$completados, nrow(datos)))
   } else if (capa$capa %in% c("movimientos", "inundaciones", "subsidencia", "sitios_subsidencia", "colapsos")) {
     avisos <- c(avisos, geol_mensaje_cobertura(datos))

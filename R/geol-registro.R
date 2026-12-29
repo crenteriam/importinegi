@@ -35,7 +35,8 @@ geol_api_a_tabla <- function(mapas) {
       if (identical(tolower(formato$extension %||% ""), "shp") && is.character(ruta) && nzchar(ruta)) {
         return(data.frame(
           clave = as.character(mapa$key %||% NA),
-          titulo = mapa$titulo %||% "",
+          # El servicio da algunos titulos con un espacio al final
+          titulo = trimws(mapa$titulo %||% ""),
           nacional = identical(mapa$entidad, "Estados Unidos Mexicanos"),
           edicion = suppressWarnings(as.integer(mapa$edicion %||% NA)),
           ruta = gsub(" ", "%20", ruta, fixed = TRUE),

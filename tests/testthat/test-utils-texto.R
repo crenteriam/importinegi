@@ -539,6 +539,11 @@ test_that("se pone la letra donde el INEGI dejo un signo, en las bases que lo ti
   expect_identical(poner(c("Ni?os Heroes", "Trevi?o"), "censo", "entorno", 2020), c("Ni\u00f1os Heroes", "Trevi\u00f1o"))
   expect_identical(poner(c("Jag\u00e3?Ey Blanco", "Mag\u00e3?Iras"), "rnc", "localidad", 2016), c("Jag\u00dcEy Blanco", "Mag\u00dcIras"))
   expect_identical(poner(c("la ca=ada", "Pe&uelas"), "rnc", "puente", 2024), c("la ca\u00f1ada", "Pe\u00f1uelas"))
+  # Sismos del inventario de fenomenos geologicos
+  expect_identical(
+    poner(c("71 km al NOROESTE de PUERTO PE?ASCO, SON", "\u00bfN?", NA), "geol", "sismos", 2024),
+    c("71 km al NOROESTE de PUERTO PE\u00d1ASCO, SON", "\u00bfN?", NA)
+  )
 })
 
 test_that("se pone la enie con que empieza una palabra, en las vialidades de 2020", {

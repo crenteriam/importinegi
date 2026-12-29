@@ -747,6 +747,8 @@ test_that("la magnitud de los sismos se toma de la geometr\u00eda donde falta, c
   expect_identical(sismos$MAGNITUD, c("5.5", "8.2", "4", "N/D", "3.9"))
   # La geometria no cambia
   expect_identical(unname(sf::st_coordinates(sismos)[, 3]), c(0, 8.2, 4, 0, 0))
+  # En lugar de la enie, el INEGI dejo un signo en las referencias a Puerto Penasco
+  expect_identical(sismos$LOCALIDAD[5], "71 km al NOROESTE de PUERTO PE\u00d1ASCO, SON")
 
   # Una edicion corregida no se toca, y no hay aviso
   punto <- function(...) sf::st_sfc(lapply(list(...), sf::st_point))

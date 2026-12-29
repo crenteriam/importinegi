@@ -815,6 +815,8 @@ texto_completar_signos <- function(datos) {
 #                            dieresis mayuscula de la pagina de DOS). Son cinco
 #                            servicios puntuales de 2017 a 2021; en 2022, el INEGI
 #                            ya los publica con su letra
+#   Fenomenos geologicos     PUERTO PE?ASCO, en 14 referencias de los sismos (29 de
+#                            diciembre de 2026)
 #
 # En el DENUE, el signo esta en lugar de cualquier letra con acento: ver
 # texto_completar_signos().
@@ -829,6 +831,7 @@ texto_signo_sustituto <- function(programa, base, year) {
     "censo entorno" = if (year == 2020) "[?]",
     "rnc localidad" = if (year %in% 2015:2019) "\u00e3[?]",
     "rnc puente" = "[=&]",
+    "geol sismos" = "[?]",
     "mg servicios_punto" = if (year %in% 2017:2021) "(?:\u00e3?[?]|#|(?<=[Gg])\u0161)"
   )
 }

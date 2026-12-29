@@ -179,6 +179,8 @@ test_that("en vivo: la magnitud de los sismos", {
   expect_identical(del_dia("07/09/2017", "08/09/2017"), 8.2)
   expect_identical(del_dia("19/09/2017"), 7.1)
   expect_identical(del_dia("16/02/2018"), 7.2)
+  # El archivo trae "PUERTO PE?ASCO"
+  expect_true(any(endsWith(sismos$LOCALIDAD, " de PUERTO PE\u00d1ASCO, SON")))
   # "N" es el mar, como dice la ayuda
   expect_identical(sum(sismos$ENTIDAD %in% "N"), 68944L)
   # Los enteros se escriben de una sola manera

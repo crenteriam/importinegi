@@ -24,7 +24,7 @@
 #                   mas esta en el mismo punto con otro mineral.
 #   794551118276_s  Inventario de 2024: siete capas en UTF-8. La de movimientos en masa no
 #                   declara su codificacion. Tres sismos traen la magnitud en "N/D" y, dos de
-#                   ellos, en la tercera coordenada del punto.
+#                   ellos, en la tercera coordenada del punto. Uno trae un signo en lugar de la enie.
 #   702825004662_s  Inventario de 2011: las dos capas que se ofrecen y una de las otras.
 #   794551118269_s  Erosion costera: las cuatro capas que se ofrecen y la otra.
 #   889463842736_s y 889463842743_s
@@ -301,7 +301,10 @@ producto("794551118276", function(carpeta) {
       MAGNITUD = c("5.5", n_d, n_d, n_d, "3.9"), INTENSIDAD = n_d, PROF = c("10", "58", "22", "5", "16"),
       TIEMPO = c("01:12:11", "04:49:17", "11:30:19", "10:01:00", "23:40:02"), LATITUD = 16.3, LONGITUD = -97.9,
       ENTIDAD = c("Baja California", "N", "Oaxaca", "Oaxaca", "N"), MUNICIPIO = c("002", "N", "414", "414", "N"),
-      LOCALIDAD = c("Guadalupe Victoria", "133 km al SUROESTE de PIJIJIAPAN, CHIS", "Pinotepa Nacional", "N", "N"),
+      LOCALIDAD = c(
+        "Guadalupe Victoria", "133 km al SUROESTE de PIJIJIAPAN, CHIS", "Pinotepa Nacional", "N",
+        "71 km al NOROESTE de PUERTO PE?ASCO, SON"
+      ),
       REGISTRO = c("09/02/2008", "08/09/2017", "09/04/2018", "03/03/1912", "10/10/2010"),
       F_INF = "Servicio Sismol\u00f3gico Nacional", OBSERVA = "Recopilaci\u00f3n cibergr\u00e1fica federal.",
       REPRESENTA = "Definida"
@@ -645,8 +648,8 @@ servicio <- list(
       ficha("702825004662", "Inventario nacional de fen\u00f3menos geol\u00f3gicos. Escala 1:250 000", 2011L, historica, 2.66),
       # La carta de Aguascalientes esta dos veces
       de_carta("702825219413", "Aguascalientes", 2002L, 460.25, aguascalientes),
-      geologia("702825267605", "Fallas fracturas", 2.4),
-      geologia("702825267612", "Minas otras ubicaciones geol\u00f3gicas", 0.27),
+      geologia("702825267605", "Fallas fracturas ", 2.4),
+      geologia("702825267612", "Minas otras ubicaciones geol\u00f3gicas ", 0.27),
       fisio("702825267575", "Provincias fisiogr\u00e1ficas", 4.57),
       fisio("702825267599", "Subprovincias fisiogr\u00e1ficas", 6.92),
       fisio("702825267582", "Sistema topoformas", 23.14),
