@@ -177,7 +177,7 @@ test_that("las funciones de informacion georreferenciada se llaman sig_ y las si
   exportadas <- getNamespaceExports("importinegi")
   expect_identical(
     sort(grep("^sig_", exportadas, value = TRUE)),
-    c("sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv")
+    c("sig_cem", "sig_dcah", "sig_geol", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv")
   )
 })
 
@@ -191,6 +191,12 @@ test_that("sig_cem() no tiene `capa`, y agrega `resolucion` despues de `estado`"
 test_that("sig_dcah() no tiene `capa`, y `estado` es opcional", {
   # Cada edicion es una sola capa (decision del autor, 25-dic-2026)
   expect_identical(formals(sig_dcah), as.pairlist(alist(year = , estado = NULL)))
+})
+
+test_that("sig_geol() no tiene `year` ni `estado`, y `carta` es opcional", {
+  # Cada capa tiene una sola edicion, y solo tres se piden por carta (decision del autor,
+  # 28-dic-2026)
+  expect_identical(formals(sig_geol), as.pairlist(alist(capa = , carta = NULL)))
 })
 
 test_that("sig_suelos() y sig_usyv() tienen los argumentos de sig_rnc(), los dos obligatorios", {

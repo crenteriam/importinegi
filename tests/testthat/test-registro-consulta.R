@@ -11,7 +11,7 @@ test_that("la copia del paquete trae todas las tablas, con sus tipos", {
     "archivos", "poblacion_bases", "poblacion_tablas", "enadid_bases", "enadid_tablas", "enif_bases", "enif_tablas",
     "enigh_tablas", "enut_bases", "enut_tablas", "ce_ediciones", "ca_tablas", "ca_solo_excel", "denue_ediciones",
     "ena_tablas", "ena_correcciones", "ena_solo_excel", "endutih_bases", "endutih_tablas",
-    "cem_productos", "cem_archivos", "dcah_productos", "dcah_archivos",
+    "cem_productos", "cem_archivos", "dcah_productos", "dcah_archivos", "geol_capas", "geol_cartas",
     "mg_ediciones", "mg_productos", "mg_capas", "rnc_productos", "rnc_capas", "suelos_ediciones", "suelos_capas",
     "usyv_productos", "usyv_capas",
     "gobierno_modulos", "patrones", "versiones"
@@ -54,9 +54,14 @@ test_that("las tablas del registro concuerdan entre si", {
     unique(paste(cem$year, cem$resolucion)), paste(registro$cem_productos$year, registro$cem_productos$resolucion)
   )
   expect_true(all(table(paste(cem$year, cem$resolucion)) == 32))
-  for (nombre in c("cem_archivos", "dcah_archivos", "mg_productos", "rnc_productos", "suelos_capas", "usyv_productos")) {
+  for (nombre in c(
+    "cem_archivos", "dcah_archivos", "geol_cartas", "mg_productos", "rnc_productos", "suelos_capas", "usyv_productos"
+  )) {
     expect_true(all(startsWith(registro[[nombre]]$ruta, "/")), info = nombre)
   }
+  # Las capas de la carta geologica no tienen un producto: su direccion es la de cada carta
+  geol <- registro$geol_capas
+  expect_identical(startsWith(geol$ruta, "/"), geol$cobertura == "nacional")
   # Cada censo economico tiene una sola edicion por omision
   censos <- unlist(strsplit(registro$ce_ediciones$omision, " ", fixed = TRUE))
   expect_setequal(censos, as.character(unique(ce_archivos()$year)))

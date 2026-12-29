@@ -25,7 +25,9 @@ test_that("bases_importinegi() lista las bases del paquete sin conexion", {
   expect_true(all(is.na(bases$tablas[bases$proyecto %in% c("ca", "ena")])))
   expect_false(any(!is.na(bases$tablas) & !nzchar(bases$tablas)))
   expect_true(all(bases$tamano_mb > 0))
-  expect_true(all(bases$cobertura %in% c("nacional y por entidad", "por entidad", "nacional")))
+  expect_true(all(bases$cobertura %in% c("nacional y por entidad", "por entidad", "nacional", "por carta")))
+  # Por carta, solo la carta geologica
+  expect_identical(bases$base[bases$cobertura == "por carta"], "carta geol\u00f3gica")
   expect_true(all(bases$formato %in% c("dbf", "csv", "xlsx", "shp", "gpkg", "tif", "bil")))
 })
 
@@ -176,8 +178,8 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   # Por programa del INEGI y, dentro de cada uno, en orden alfabetico (H-78)
   proyectos <- c(
     "cpv_censo", "cpv_conteo", "cpv_intercensal", "enadid", "enif", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe",
-    "enut", "etoe", "ca", "ce", "denue_mapas", "denue_tablas", "ena", "endutih", "sig_cem", "sig_dcah", "sig_mg", "sig_rnc",
-    "sig_suelos", "sig_usyv", "cndhe", "cndhf", "cnge", "cngmd", "cngspspe", "cntaippdpe", "cntaippdpf"
+    "enut", "etoe", "ca", "ce", "denue_mapas", "denue_tablas", "ena", "endutih", "sig_cem", "sig_dcah", "sig_geol", "sig_mg",
+    "sig_rnc", "sig_suelos", "sig_usyv", "cndhe", "cndhf", "cnge", "cngmd", "cngspspe", "cntaippdpe", "cntaippdpf"
   )
   expect_identical(unique(bases_importinegi()$proyecto), proyectos)
   expect_identical(bases_importinegi(proyectos), bases_importinegi())
@@ -259,7 +261,8 @@ test_that("bases_importinegi() acepta una parte del nombre del proyecto", {
   expect_identical(unique(bases_importinegi("enigh")$proyecto), c("enigh_nc", "enigh_ns", "enigh_tradicional"))
   expect_identical(unique(bases_importinegi("cpv")$proyecto), c("cpv_censo", "cpv_conteo", "cpv_intercensal"))
   expect_identical(
-    unique(bases_importinegi("SIG")$proyecto), c("sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv")
+    unique(bases_importinegi("SIG")$proyecto),
+    c("sig_cem", "sig_dcah", "sig_geol", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv")
   )
   expect_identical(unique(bases_importinegi("denue")$proyecto), c("denue_mapas", "denue_tablas"))
   expect_identical(bases_importinegi("censo"), bases_importinegi("cpv_censo"))
@@ -292,7 +295,7 @@ test_that("los proyectos van por programa del INEGI y, dentro de cada uno, en or
     "denue_mapas", "denue_tablas",
     vapply(poblacion_programas(), function(programa) programa$funcion, character(1)),
     gobierno_programas()$programa, names(enigh_programas()), "enadid", "enif", "enoe", "enut", "etoe", "ca", "ce", "ena",
-    "endutih", "sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv"
+    "endutih", "sig_cem", "sig_dcah", "sig_geol", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv"
   )
   expect_setequal(orden, funciones)
   expect_true(all(orden %in% getNamespaceExports("importinegi")))

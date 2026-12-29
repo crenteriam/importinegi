@@ -1,7 +1,8 @@
 # Arma el registro que consulta el paquete con las tablas de data-raw.
 #
 # Uso, desde la carpeta raiz del paquete, despues de cambiar cualquiera de los
-# CSV (a mano o con registro.R, ca.R, cem.R, dcah.R, ena.R, marcogeo.R, rnc.R, suelos.R o usyv.R):
+# CSV (a mano o con registro.R, ca.R, cem.R, dcah.R, ena.R, geol.R, marcogeo.R, rnc.R, suelos.R
+# o usyv.R):
 #
 #   Rscript data-raw/armar.R
 #   Rscript data-raw/armar.R --permitir-cambios
@@ -17,8 +18,10 @@
 #   R/sysdata.rda              La copia que trae el paquete (`registro_interno`). Lleva
 #                              ademas lo que no esta en el registro: `ca_interno`, con
 #                              los municipios, el diccionario y las notas de ca()
-#                              (ca_municipios.csv, ca_diccionario.csv y ca_notas.csv), y
-#                              `ena_interno`, con las notas de ena() (ena_notas.csv).
+#                              (ca_municipios.csv, ca_diccionario.csv y ca_notas.csv);
+#                              `ena_interno`, con las notas de ena() (ena_notas.csv), y
+#                              `geol_interno`, con las palabras con que sig_geol()
+#                              repara el texto de la petrografia (geol_palabras.csv).
 #
 # Antes de escribir compara lo que se podria descargar con el registro nuevo y
 # con el anterior: que bases de datos se agregan, cuales cambian o desaparecen y
@@ -49,6 +52,8 @@
 #                     dcah_productos.csv y dcah_archivos.csv (dcah.R).
 #   ena_tablas, ena_correcciones, ena_solo_excel
 #                     ena_tablas.csv, ena_correcciones.csv y ena_solo_excel.csv (ena.R).
+#   geol_capas, geol_cartas
+#                     geol_capas.csv y geol_cartas.csv (geol.R).
 #   mg_productos, mg_capas
 #                     marcogeo_productos.csv y marcogeo_capas.csv (marcogeo.R).
 #   rnc_productos, rnc_capas
@@ -107,6 +112,7 @@ origen <- c(
   denue_ediciones = "denue_ediciones",
   cem_productos = "cem_productos", cem_archivos = "cem_archivos",
   dcah_productos = "dcah_productos", dcah_archivos = "dcah_archivos",
+  geol_capas = "geol_capas", geol_cartas = "geol_cartas",
   mg_ediciones = "marcogeo_ediciones", mg_productos = "marcogeo_productos", mg_capas = "marcogeo_capas",
   rnc_productos = "rnc_productos", rnc_capas = "rnc_capas",
   suelos_ediciones = "suelos_ediciones", suelos_capas = "suelos_capas",
@@ -149,6 +155,7 @@ claves <- list(
   ena_correcciones = c("year", "tabla", "fila", "columna"), ena_solo_excel = c("year", "tabla"),
   ce_ediciones = "edicion", denue_ediciones = c("year", "mes"),
   cem_productos = c("year", "resolucion"),
+  geol_capas = c("capa", "edicion"), geol_cartas = "carta",
   suelos_ediciones = "year", suelos_capas = c("year", "capa"),
   mg_ediciones = c("year", "version", "etiqueta"), gobierno_modulos = c("programa", "modulo"), patrones = "clave",
   versiones = c("funcion", "year", "detalle")
@@ -168,6 +175,11 @@ for (nombre in c("cem_archivos", "dcah_archivos", "mg_productos", "rnc_productos
   if (!all(startsWith(tablas[[nombre]]$ruta, "/"))) {
     terminar("data-raw/", origen[[nombre]], ".csv tiene un producto sin direccion: corre antes el script que lo genera.")
   }
+}
+
+geol_nacionales <- tablas$geol_capas[tablas$geol_capas$cobertura == "nacional", ]
+if (!all(startsWith(c(geol_nacionales$ruta, tablas$geol_cartas$ruta), "/"))) {
+  terminar("data-raw/geol_capas.csv o geol_cartas.csv tiene un producto sin direccion.")
 }
 
 # Las versiones del Continuo de Elevaciones Mexicano se anotan a mano, y cem.R agrega
@@ -289,6 +301,8 @@ ofrece <- function(registro) {
   mg <- mg[mg$omision == "si", ]
   archivos <- registro$archivos
   # De cada tabla del Censo Agropecuario, el juego de cuadros y de donde se lee
+  geol <- registro$geol_capas[registro$geol_capas$cobertura == "nacional", ]
+  geol <- geol[order(geol$capa, geol$edicion), ]
   ca <- registro$ca_tablas
   ca$cual <- paste(
     "tabla", ca$tabla, "de ca", ca$year, ifelse(grepl("municipio", ca$niveles), "por municipio", "por entidad"),
@@ -314,16 +328,18 @@ ofrece <- function(registro) {
       paste(ena$archivo, ena$filtro, ena$entidad, ena$tabulado, ena$celdas, corrige, recycle0 = TRUE), ena$cual
     ),
     omision = stats::setNames(
-      c(tablas, ce$base, denue$clave, mg$clave),
+      c(tablas, ce$base, denue$clave, geol$clave[!duplicated(geol$capa)], mg$clave),
       c(
         paste("tabla de", claves), paste("edicion de ce", ce$year), paste("edicion del DENUE de", denue$year, recycle0 = TRUE),
+        paste("edicion de sig_geol", geol$capa[!duplicated(geol$capa)], recycle0 = TRUE),
         paste("edicion de sig_mg", mg$year)
       )
     ),
     urls = stats::setNames(
       c(
-        archivos$url, ca$tabulado, ena$tabulado, registro$cem_archivos$ruta, registro$dcah_archivos$ruta,
-        registro$mg_productos$ruta, registro$rnc_productos$ruta, registro$suelos_capas$ruta, registro$usyv_productos$ruta
+        archivos$url, ca$tabulado, ena$tabulado, registro$cem_archivos$ruta, registro$dcah_archivos$ruta, geol$ruta,
+        registro$geol_cartas$ruta, registro$mg_productos$ruta, registro$rnc_productos$ruta, registro$suelos_capas$ruta,
+        registro$usyv_productos$ruta
       ),
       c(
         paste(archivos$proyecto, archivos$edicion, archivos$id_archivo, archivos$titulo, archivos$formato),
@@ -334,6 +350,8 @@ ofrece <- function(registro) {
           registro$cem_archivos$parte, recycle0 = TRUE
         ),
         paste("sig_dcah", registro$dcah_archivos$year, registro$dcah_archivos$entidad, recycle0 = TRUE),
+        paste("sig_geol", geol$capa, geol$edicion, recycle0 = TRUE),
+        paste("sig_geol, carta", registro$geol_cartas$carta, recycle0 = TRUE),
         paste("sig_mg", registro$mg_productos$clave), paste("sig_rnc", registro$rnc_productos$clave),
         paste("sig_suelos", registro$suelos_capas$year, registro$suelos_capas$capa, recycle0 = TRUE),
         paste("sig_usyv", registro$usyv_productos$clave)
@@ -391,7 +409,9 @@ ca_interno <- lapply(
 )
 # Las notas al pie de los tabulados de la ENA, que los datos abiertos no traen
 ena_interno <- list(notas = interna("registro_tipificar")(leer_csv("ena_notas")))
-save(registro_interno, ca_interno, ena_interno, file = "R/sysdata.rda", compress = "xz", version = 2)
+# Las palabras de sig_geol(): si cambiaran con el registro, cambiaria lo que ya devolvia una llamada
+geol_interno <- list(palabras = leer_csv("geol_palabras")[c("palabra", "salvo", "signos", "corte")])
+save(registro_interno, ca_interno, ena_interno, geol_interno, file = "R/sysdata.rda", compress = "xz", version = 2)
 message(
   "Escritos ", archivo_json, " (", round(file.size(archivo_json) / 1024), " KB) y R/sysdata.rda (",
   round(file.size("R/sysdata.rda") / 1024), " KB)."

@@ -485,6 +485,56 @@ test_that("zip_fuente_indice() lee el indice de un zip guardado sin comprimir de
   expect_error(zip_fuente_datos(fuente, falsa), "no corresponde a su contenido")
 })
 
+test_that("el final de un zip guardado dentro de otro no se pide si ya vino con el del producto", {
+  servidor <- zip_local()
+  # Una carta de sig_geol(): 2.7 KB, y su zip de adentro ocupa casi todo
+  ruta <- paste0(
+    "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Geologia_hist/1_250_000/",
+    "702825674625_s.zip"
+  )
+  zip <- muestra("geol/producto_702825674625_s.zip")
+  carpeta <- withr::local_tempdir()
+  utils::unzip(zip, exdir = carpeta)
+  esperado <- zip_indice_local(file.path(carpeta, "conjunto_de_datos", "cdgv_1_250_000_serie1.zip"))
+  # Solicitudes que hacen falta para leer el indice de adentro, segun lo que ya se tiene del producto
+  solicitudes <- function(cola) {
+    memoria_borrar()
+    testthat::local_mocked_bindings(zip_tamano_cola = function() cola)
+    fuente <- zip_fuente_remota(ruta, withr::local_tempfile(fileext = ".zip"))
+    entrada <- zip_fuente_indice(fuente)[1, ]
+    inicio <- zip_fuente_datos(fuente, entrada)
+    antes <- descargas_sig(servidor)$solicitudes
+    indice <- zip_fuente_indice(fuente, inicio, entrada$comprimido)
+    # Siempre es el mismo
+    columnas <- c("nombre", "metodo", "comprimido", "tamano", "crc")
+    expect_identical(indice[columnas], esperado[columnas], info = as.character(cola))
+    expect_identical(indice$posicion - inicio, esperado$posicion, info = as.character(cola))
+    descargas_sig(servidor)$solicitudes - antes
+  }
+  # Todo el producto; el final del zip de adentro con su indice; solo una parte del indice, y tan
+  # poco que se pide como si no se tuviera nada
+  expect_identical(vapply(c(3000, 2000, 1300, 900), solicitudes, numeric(1)), c(0, 0, 0, 1))
+  # Si lo que ya se tiene no trae el registro que cierra el zip, se pide
+  testthat::local_mocked_bindings(zip_indice_interpretar = function(cola, tamano, leer) {
+    if (length(cola) < 2000) {
+      detener("El archivo no es un zip v\u00e1lido: no se encontr\u00f3 su \u00edndice.")
+    }
+    esperado
+  })
+  local({
+    fuente <- list(tipo = "remota", nombre = "x", url = "http://x/x.zip", tamano = 5000, cola = raw(2000))
+    leidos <- list()
+    testthat::local_mocked_bindings(zip_fuente_leer = function(fuente, desde, cuantos) {
+      leidos[[length(leidos) + 1]] <<- c(desde, cuantos)
+      raw(cuantos)
+    })
+    testthat::local_mocked_bindings(zip_tamano_cola = function() 2500)
+    memoria_borrar()
+    expect_identical(zip_fuente_indice(fuente, 100, 4500)$nombre, esperado$nombre)
+    expect_identical(leidos, list(c(3000, 1600), c(2100, 2500)))
+  })
+})
+
 test_that("zip_fuente_remota() conserva el archivo completo si el servidor no atiende la solicitud parcial", {
   servidor <- zip_local()
   completo <- file.path(withr::local_tempdir(), "descargas", "muestra.zip")

@@ -33,6 +33,8 @@ tablas_siguientes <- function() {
   tablas <- agregar_filas(tablas, del_censo(tablas), year = 2030L)
   cem <- actual$cem_archivos
   dcah <- actual$dcah_archivos
+  geol <- actual$geol_capas
+  cartas <- actual$geol_cartas
   mg <- actual$mg_productos
   rnc <- actual$rnc_productos
   # La edicion siguiente del Censo Agropecuario, con todas sus tablas en los datos abiertos
@@ -98,6 +100,14 @@ tablas_siguientes <- function() {
     dcah_archivos = agregar_filas(
       dcah, dcah$year == 2026, year = 2027L,
       ruta = sub("794551207598", "dcah2027", dcah$ruta[dcah$year == 2026], fixed = TRUE)
+    ),
+    # Una edicion de la erosion costera, con una capa nueva, y una carta mas
+    geol_capas = agregar_filas(
+      geol, geol$base == "costa", capa = c(geol$capa[geol$base == "costa"][-1], "dunas"), edicion = 2030L,
+      clave = "geol2030", ruta = "/contenidos/geol2030_s.zip"
+    ),
+    geol_cartas = agregar_filas(
+      cartas, cartas$carta == "F16-11", carta = "F16-12", clave = "geol1612", ruta = "/contenidos/geol1612_s.zip"
     ),
     mg_ediciones = agregar_filas(
       actual$mg_ediciones, actual$mg_ediciones$year == 2025, year = 2027L, etiqueta = "2027", clave = "mg2027"
@@ -178,6 +188,9 @@ test_that("cada funcion ofrece la edicion siguiente con solo agregarla al regist
   expect_match(primera_descarga(sig_cem(2030, "Colima"))$url, "/DownloadFile[.]do[?]res=15&file=e06_cem_r15_v5_tif[.]zip$")
   expect_match(primera_descarga(sig_dcah(2027))$url, "/delimitaciones/dcah2027/00_integrado[.]zip$")
   expect_match(primera_descarga(sig_dcah(2027, "Colima"))$url, "/delimitaciones/dcah2027/06_colima[.]zip$")
+  expect_match(primera_descarga(sig_geol("dunas"))$url, "/contenidos/geol2030_s[.]zip$")
+  expect_match(primera_descarga(sig_geol("rocas", "F16-12"))$url, "/contenidos/geol1612_s[.]zip$")
+  expect_identical(nuevas$tablas[nuevas$proyecto == "sig_geol"], "dunas")
   expect_match(primera_descarga(sig_mg(2027, "municipios"))$url, "/MGN2027/2027_1_00_MUN[.]zip$")
   expect_match(primera_descarga(sig_rnc(2027, "puente"))$url, "/contenidos/rnc2027_s[.]zip$")
   expect_match(primera_descarga(sig_suelos(2021, "perfiles"))$url, "/contenidos/suelos2021_s[.]zip$")
@@ -243,6 +256,8 @@ test_that("agregar ediciones no cambia lo que ya se podia descargar", {
     ca(2007, tabla = "8"), ca(2007, "Colima", "84"),
     ena(2025, tabla = "gan19"), ena(2019, tabla = "nac_cria12"), ena(2014, "Colima", "pecuaria_entidad"),
     sig_cem(2025), sig_cem(2013, "nacional", 120), sig_dcah(2024), sig_dcah(2026, "Colima"),
+    # De una capa con otra edicion se sigue descargando la primera
+    sig_geol("transectos"), sig_geol("sismos"), sig_geol("rocas", "F16-11"),
     sig_mg(2025, "municipios"), sig_mg(2024, "manzanas"),
     sig_rnc(2024, "puente"), sig_suelos(2013, "perfiles"), sig_suelos(2008, "erosion"), sig_usyv(2014, "vegetacion"),
     cndhf(2025, "estructura", "indice")
@@ -358,13 +373,13 @@ versiones_de_prueba <- function(version) {
   data.frame(
     funcion = c(
       "cpv_censo", "enigh_ns", "enoe", "enut", "ce", "endutih", "sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos",
-      "sig_usyv", "cndhf", "cndhe", "denue_tablas", "denue_mapas", "enadid", "ca", "enif", "ena"
+      "sig_usyv", "cndhf", "cndhe", "denue_tablas", "denue_mapas", "enadid", "ca", "enif", "ena", "sig_geol"
     ),
     year = c(
       2030L, 2026L, 2026L, 2029L, 2029L, 2026L, 2030L, 2027L, 2027L, 2027L, 2021L, 2028L, 2026L, 2026L, 2027L, 2027L,
-      2028L, 2027L, 2027L, 2027L
+      2028L, 2027L, 2027L, 2027L, 2030L
     ),
-    detalle = c("", "", "trim4", "", "", "", "", "", "2027", "", "", "", "", "", "", "mayo", "", "", "", ""),
+    detalle = c("", "", "trim4", "", "", "", "", "", "2027", "", "", "", "", "", "", "mayo", "", "", "", "", "dunas"),
     version = version,
     stringsAsFactors = FALSE
   )
@@ -395,6 +410,7 @@ test_that("una edicion que pide una version posterior del paquete lo dice", {
   expect_identical(primera_descarga(enif(2027))$error, esperado("2027", "enif"))
   expect_identical(primera_descarga(sig_cem(2030))$error, esperado("2030", "sig_cem"))
   expect_identical(primera_descarga(sig_dcah(2027))$error, esperado("2027", "sig_dcah"))
+  expect_identical(primera_descarga(sig_geol("dunas"))$error, esperado("2030 (dunas)", "sig_geol"))
   expect_identical(primera_descarga(sig_mg(2027, "municipios"))$error, esperado("2027", "sig_mg"))
   expect_identical(primera_descarga(sig_rnc(2027, "puente"))$error, esperado("2027", "sig_rnc"))
   expect_identical(primera_descarga(sig_suelos(2021, "suelos"))$error, esperado("2021", "sig_suelos"))

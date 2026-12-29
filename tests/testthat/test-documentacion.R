@@ -216,7 +216,8 @@ test_that("ninguna p\u00e1gina de ayuda se corta en un signo de porcentaje", {
 
 # Regla T-25: las bases de datos disponibles cambian sin que cambie la version del
 # paquete, asi que la documentacion no da la lista de las series que siguen
-# abiertas; dice desde que año hay datos y remite a bases_importinegi().
+# abiertas; dice desde que año hay datos y remite a bases_importinegi(). sig_geol() no
+# lleva año: lo que puede cambiar es la lista de sus capas, y lo dice `capa`.
 test_that("la ayuda de cada funcion dice donde se consultan los a\u00f1os disponibles", {
   skip_on_cran()
   raiz <- raiz_fuente()
@@ -224,7 +225,8 @@ test_that("la ayuda de cada funcion dice donde se consultan los a\u00f1os dispon
   cerradas <- c("cpv_conteo", "enigh_nc", "enigh_tradicional", "etoe", "cngspspe", "cntaippdpf")
   bases <- bases_importinegi()
   for (funcion in bases_proyectos()) {
-    texto <- argumento_ayuda(raiz, funcion, "year")
+    sin_year <- funcion == "sig_geol"
+    texto <- argumento_ayuda(raiz, funcion, if (sin_year) "capa" else "year")
     years <- sort(unique(bases$year[bases$proyecto == funcion]))
     if (funcion %in% cerradas) {
       # Una serie que el INEGI ya no publica da la lista completa
@@ -233,7 +235,9 @@ test_that("la ayuda de cada funcion dice donde se consultan los a\u00f1os dispon
     } else {
       expect_match(texto, paste0("bases_importinegi(\"", funcion, "\")"), fixed = TRUE)
       expect_match(texto, "la lista se actualiza sin instalar otra versi\u00f3n del paquete", fixed = TRUE, info = funcion)
-      expect_match(texto, as.character(years[1]), fixed = TRUE, info = funcion)
+      if (!sin_year) {
+        expect_match(texto, as.character(years[1]), fixed = TRUE, info = funcion)
+      }
     }
   }
 })
@@ -262,6 +266,34 @@ test_that("ningun texto dice que la lista de bases de datos depende de la versio
   for (vineta in vinetas) {
     expect_match(paste(leer_utf8(vineta), collapse = " "), "bases_importinegi(", fixed = TRUE, info = basename(vineta))
   }
+})
+
+# La vineta capas-geograficas lleva dos tablas de sig_geol() que salen del registro: el peso de cada
+# capa, y el nombre y las entidades de cada carta. Si el INEGI agrega o corrige una, hay que
+# cambiarlas tambien ahi.
+test_that("las tablas de sig_geol() en la vineta son las del registro", {
+  skip_on_cran()
+  raiz <- raiz_fuente()
+  skip_if(is.null(raiz), "El codigo fuente del paquete no esta disponible")
+  lineas <- vinetas_fuente(raiz)[["capas-geograficas"]]
+  capas <- registro_paquete()$geol_capas
+  for (i in seq_len(nrow(capas))) {
+    peso <- regmatches(lineas, regexec(paste0("`", capas$capa[i], "` [(]([0-9.]+) (KB|MB)[)]"), lineas))
+    peso <- unique(Filter(length, peso))
+    expect_length(peso, 1)
+    bytes <- as.numeric(peso[[1]][2]) * 1024^match(peso[[1]][3], c("KB", "MB"))
+    expect_equal(bytes, capas$bytes_capa[i], tolerance = 0.1, info = capas$capa[i])
+  }
+
+  cartas <- registro_paquete()$geol_cartas
+  estados <- inegi_estados()
+  entidades <- vapply(strsplit(cartas$entidades, ",", fixed = TRUE), function(claves) {
+    paste(estados$nombre[match(claves, estados$clave)], collapse = ", ")
+  }, character(1))
+  expect_identical(
+    grep("^[|] [A-Z][0-9]{2}-[0-9]+ [|]", lineas, value = TRUE),
+    paste("|", cartas$carta, "|", cartas$nombre, "|", entidades, "|")
+  )
 })
 
 test_that("CITATION.cff lleva la version, el titulo, el DOI y las palabras clave del paquete", {

@@ -588,7 +588,9 @@ servidor_prueba <- function(entorno = parent.frame()) {
   # por capa ("capa_" mas el nombre del archivo). Los productos de la Red
   # Nacional de Caminos (carpeta "caminos" del sitio) salen de fixtures/rnc, y
   # los de Uso del Suelo y Vegetacion ("tematicas/uso_suelo"), de fixtures/usyv; los
-  # de Suelos ("tematicas/Edafologia_hist", "perfil" y "erosion"), de fixtures/suelos.
+  # de Suelos ("tematicas/Edafologia_hist", "perfil" y "erosion"), de fixtures/suelos, y
+  # los de Geologia y Fisiografia ("tematicas/FISIOGRAFIA", "tematicas/GEOLOGIA",
+  # "tematicas/Geologia_hist" y "Fenomeno"), de fixtures/geol.
   # Los de la Delimitacion de Colonias ("delimitaciones") salen de fixtures/dcah,
   # con las mismas carpetas del sitio: los de cada entidad se llaman igual en
   # todas las ediciones.
@@ -651,6 +653,8 @@ servidor_prueba <- function(entorno = parent.frame()) {
         "usyv"
       } else if (grepl("/geografia/(tematicas/Edafologia_hist|perfil|erosion)/", req$path)) {
         "suelos"
+      } else if (grepl("/geografia/(tematicas/(FISIOGRAFIA|GEOLOGIA|Geologia_hist)|Fenomeno)/", req$path)) {
+        "geol"
       } else {
         "sig"
       }
@@ -728,11 +732,11 @@ servidor_prueba <- function(entorno = parent.frame()) {
   # Servicio de productos del INEGI: responde con la muestra a la consulta de
   # la coleccion del Marco Geoestadistico y a las de los programas de la Red
   # Nacional de Caminos, de la Delimitacion de Colonias, de Uso del Suelo y
-  # Vegetacion y de Suelos y, a cualquier otra, como el servicio real cuando faltan
-  # parametros. El servicio distingue los
+  # Vegetacion, de Geologia y Fisiografia y de Suelos y, a cualquier otra, como el
+  # servicio real cuando faltan parametros. El servicio distingue los
   # campos nulos de los vacios: las consultas por programa llevan `tema` nulo.
-  # Los productos de Uso del Suelo y Vegetacion y los de Suelos se entregan por
-  # paginas, como los pide la consulta (`pag`, desde 0, y `tam`).
+  # Los productos de los tres ultimos se entregan por paginas, como los pide la
+  # consulta (`pag`, desde 0, y `tam`).
   app$post("/app/api/productos/interna_v2/componente/mapas/lista/resultados/", function(req, res) {
     consulta <- req$json
     if (identical(consulta$tema, "213") && identical(consulta$titg, "4328")) {
@@ -741,8 +745,10 @@ servidor_prueba <- function(entorno = parent.frame()) {
       res$send_file(file.path("rnc", "api_productos.json"), root = req$app$locals$carpeta)
     } else if (identical(consulta$prog, "3374") && "tema" %in% names(consulta) && is.null(consulta$tema)) {
       res$send_file(file.path("dcah", "api_productos.json"), root = req$app$locals$carpeta)
-    } else if (isTRUE(consulta$prog %in% c("3220", "3460")) && "tema" %in% names(consulta) && is.null(consulta$tema)) {
-      carpeta <- if (consulta$prog == "3220") "usyv" else "suelos"
+    } else if (
+      isTRUE(consulta$prog %in% c("3220", "3459", "3460")) && "tema" %in% names(consulta) && is.null(consulta$tema)
+    ) {
+      carpeta <- c("3220" = "usyv", "3459" = "geol", "3460" = "suelos")[[consulta$prog]]
       respuesta <- jsonlite::fromJSON(
         file.path(req$app$locals$carpeta, carpeta, "api_productos.json"), simplifyVector = FALSE
       )
@@ -931,6 +937,28 @@ suelos_local <- function(entorno = parent.frame(), cola = 1500) {
   testthat::skip_if_not_installed("sf")
   limpiar <- function() {
     unlink(file.path(tempdir(), "importinegi", "suelos"), recursive = TRUE)
+    memoria_borrar()
+  }
+  limpiar()
+  withr::defer(limpiar(), envir = entorno)
+  servidor <- servidor_prueba(entorno)
+  withr::local_options(
+    importinegi.base = sub("/$", "", servidor$url("/")),
+    importinegi.espera = 0,
+    importinegi.cache = FALSE,
+    .local_envir = entorno
+  )
+  testthat::local_mocked_bindings(zip_tamano_cola = function() cola, .package = "importinegi", .env = entorno)
+  servidor
+}
+
+# Servidor local con las muestras de Geologia y Fisiografia. Empieza y termina sin las
+# descargas que sig_geol() conserva durante la sesion y sin lo que guarda en la memoria.
+# `cola`, como en ce_local().
+geol_local <- function(entorno = parent.frame(), cola = 1500) {
+  testthat::skip_if_not_installed("sf")
+  limpiar <- function() {
+    unlink(file.path(tempdir(), "importinegi", "geol"), recursive = TRUE)
     memoria_borrar()
   }
   limpiar()

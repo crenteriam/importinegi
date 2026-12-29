@@ -1,0 +1,502 @@
+{
+  "success": true,
+  "list": {
+    "columnas": [],
+    "mapas": [
+      {
+        "key": "794551118269",
+        "titulo": "Conjunto de datos nacional de Susceptibilidad al Fenómeno de Erosión Costera 2012-2022",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2024,
+        "escala": "1:250 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 31.78,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/Fenomeno/Erosion/794551118269_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "794551118252",
+        "titulo": "Conjunto de datos nacional de Susceptibilidad al Fenómeno de Movimiento en Masa 2012-2022",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2024,
+        "escala": "1:250 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 2.43,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/Fenomeno/Movimiento/794551118252_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "794551118283",
+        "titulo": "Conjunto de datos nacional de Susceptibilidad al Fenómeno de Subsidencia 2012-2022",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2024,
+        "escala": "1:250 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 1.92,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/Fenomeno/Subsidencia/794551118283_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "794551118276",
+        "titulo": "Inventario nacional de fenómenos geológicos. Tercera edición",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2024,
+        "escala": "1:250 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 10.96,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Geologia_hist/1_250_000/794551118276_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "889463842767",
+        "titulo": "Inventario nacional de fenómenos geológicos. Escala 1:250 000",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2020,
+        "escala": "1:250 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 15.03,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Geologia_hist/1_250_000/889463842767_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "889463807490",
+        "titulo": "Mapa de Susceptibilidad del Fenómeno de Movimiento en Masa, Carso Huasteco Norte",
+        "entidad": "San Luis Potosí, Querétaro, Guanajuato, Hidalgo",
+        "edicion": 2020,
+        "escala": "1:350 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "PDFZIP",
+            "siglas": "MB",
+            "peso": 31.64,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/Fenomeno/Movimiento/889463807490_pdf.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "889463807513",
+        "titulo": "Mapa de susceptibilidad del fenómeno de subsidencia en el Valle de Ameca, Jalisco",
+        "entidad": "Jalisco",
+        "edicion": 2020,
+        "escala": "1:25 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "PDFZIP",
+            "siglas": "MB",
+            "peso": 16.69,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/Fenomeno/Subsidencia/889463807513_pdf.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "889463842736",
+        "titulo": "Conjunto de datos nacional de información petrográfica rocas ígneas",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2019,
+        "escala": "1:250 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 2.11,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/GEOLOGIA/889463842736_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "889463842750",
+        "titulo": "Conjunto de datos nacional de información petrográfica rocas sedimentarias",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2019,
+        "escala": "1:250 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 2.19,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/GEOLOGIA/889463842750_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "889463842743",
+        "titulo": "Conjunto de datos nacional de información petrográfica rocas metamórficas",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2019,
+        "escala": "1:250 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 1.68,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/GEOLOGIA/889463842743_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "889463842675",
+        "titulo": "Conjunto de datos nacional de información petrográfica fósiles",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2019,
+        "escala": "1:250 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 1.83,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/GEOLOGIA/889463842675_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825004662",
+        "titulo": "Inventario nacional de fenómenos geológicos. Escala 1:250 000",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2011,
+        "escala": "1:250 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 2.66,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Geologia_hist/1_250_000/702825004662_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825219413",
+        "titulo": "Conjunto de datos vectoriales Geológicos serie I. Aguascalientes",
+        "entidad": "Aguascalientes, Jalisco, Nayarit, Zacatecas",
+        "edicion": 2002,
+        "escala": "1:250 000",
+        "serie": "I",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 460.25,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Geologia_hist/1_250_000/702825219413_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267605",
+        "titulo": "Conjunto de datos vectoriales Geológicos. Continuo Nacional. Fallas fracturas",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2002,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 2.4,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/GEOLOGIA/702825267605_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267612",
+        "titulo": "Conjunto de datos vectoriales Geológicos. Continuo Nacional. Minas otras ubicaciones geológicas",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2002,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 0.27,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/GEOLOGIA/702825267612_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267575",
+        "titulo": "Conjunto de datos vectoriales Fisiográficos. Continuo Nacional serie I. Provincias fisiográficas",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2001,
+        "escala": "1:1 000 000",
+        "serie": "I",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 4.57,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/FISIOGRAFIA/702825267575_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267599",
+        "titulo": "Conjunto de datos vectoriales Fisiográficos. Continuo Nacional serie I. Subprovincias fisiográficas",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2001,
+        "escala": "1:1 000 000",
+        "serie": "I",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 6.92,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/FISIOGRAFIA/702825267599_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267582",
+        "titulo": "Conjunto de datos vectoriales Fisiográficos. Continuo Nacional serie I. Sistema topoformas",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2001,
+        "escala": "1:1 000 000",
+        "serie": "I",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 23.14,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/FISIOGRAFIA/702825267582_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825674649",
+        "titulo": "Conjunto de datos vectoriales Geológicos serie I. Zihuatanejo",
+        "entidad": "Guerrero",
+        "edicion": 1985,
+        "escala": "1:250 000",
+        "serie": "I",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 1007.12,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Geologia_hist/1_250_000/702825674649_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825236571",
+        "titulo": "Conjunto de datos vectoriales Geológicos serie I. Colima",
+        "entidad": "Colima, Jalisco, Michoacán de Ocampo",
+        "edicion": 1984,
+        "escala": "1:250 000",
+        "serie": "I",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 794.31,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Geologia_hist/1_250_000/702825236571_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825236700",
+        "titulo": "Conjunto de datos vectoriales Geológicos serie I. Islas Marías",
+        "entidad": "Territorio Insular",
+        "edicion": 1984,
+        "escala": "1:250 000",
+        "serie": "I",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 58.42,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Geologia_hist/1_250_000/702825236700_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825675011",
+        "titulo": "Conjunto de datos vectoriales Geológicos serie I. Mérida",
+        "entidad": "Yucatán, Campeche, Quintana Roo",
+        "edicion": 1984,
+        "escala": "1:250 000",
+        "serie": "I",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 648.47,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Geologia_hist/1_250_000/702825675011_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825674564",
+        "titulo": "Conjunto de datos vectoriales Geológicos serie I. Morelia",
+        "entidad": "Michoacán de Ocampo, Guanajuato, Jalisco",
+        "edicion": 1983,
+        "escala": "1:250 000",
+        "serie": "I",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 936.53,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Geologia_hist/1_250_000/702825674564_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825674595",
+        "titulo": "Conjunto de datos vectoriales Geológicos serie I. Ciudad de México",
+        "entidad": "Ciudad de México, Hidalgo, México, Morelos, Puebla, Tlaxcala",
+        "edicion": 1983,
+        "escala": "1:250 000",
+        "serie": "I",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 817.63,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Geologia_hist/1_250_000/702825674595_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825674625",
+        "titulo": "Conjunto de datos vectoriales Geológicos serie I. Cuernavaca",
+        "entidad": "Morelos, Guerrero, México, Puebla",
+        "edicion": 1983,
+        "escala": "1:250 000",
+        "serie": "I",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 1.75,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Geologia_hist/1_250_000/702825674625_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825674885",
+        "titulo": "Conjunto de datos vectoriales Geológicos serie I. Aguascalientes",
+        "entidad": "Aguascalientes, Jalisco, Nayarit, Zacatecas",
+        "edicion": 1982,
+        "escala": "1:250 000",
+        "serie": "I",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 461.32,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/tematicas/Geologia_hist/1_250_000/702825674885_s.zip"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

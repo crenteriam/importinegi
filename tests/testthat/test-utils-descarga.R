@@ -399,6 +399,7 @@ test_that("todas las funciones revisan importinegi.cache antes de descargar", {
     etoe = quote(etoe(2020, "abril")),
     sig_cem = quote(sig_cem(2025, "Colima")),
     sig_dcah = quote(sig_dcah(2026, "Colima")),
+    sig_geol = quote(sig_geol("minas")),
     sig_mg = quote(sig_mg(2025, "municipios", estado = "Colima")),
     sig_rnc = quote(sig_rnc(2024, "puente")),
     sig_suelos = quote(sig_suelos(2013, "perfiles")),

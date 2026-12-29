@@ -652,16 +652,23 @@ zip_fuente_leer <- function(fuente, desde, cuantos) {
 
 # Indice del zip que ocupa `largo` bytes de la fuente a partir de `inicio`: toda
 # la fuente o un zip guardado sin comprimir dentro de ella. Las posiciones del
-# indice son posiciones en la fuente.
+# indice son posiciones en la fuente. El final de un zip guardado dentro de otro
+# suele estar en el tramo que ya se tiene del producto: se busca primero ahi, para
+# no pedirlo otra vez.
 zip_fuente_indice <- function(fuente, inicio = 0, largo = fuente$tamano) {
   clave <- paste0("zip_indice:", fuente$url %||% fuente$ruta, ":", zip_posicion(inicio))
   guardado <- if (identical(fuente$tipo, "remota")) memoria_obtener(clave)
   if (!is.null(guardado)) {
     return(guardado)
   }
+  leer <- function(desde, n) zip_fuente_leer(fuente, inicio + desde, n)
+  interpretar <- function(cuantos) zip_indice_interpretar(leer(largo - cuantos, cuantos), largo, leer)
   cuantos <- min(largo, zip_tamano_cola())
-  cola <- zip_fuente_leer(fuente, inicio + largo - cuantos, cuantos)
-  indice <- zip_indice_interpretar(cola, largo, function(desde, n) zip_fuente_leer(fuente, inicio + desde, n))
+  en_cola <- inicio + largo - (fuente$tamano - length(fuente$cola))
+  indice <- if (en_cola >= 1024 && en_cola < cuantos) {
+    tryCatch(interpretar(en_cola), error = function(e) NULL)
+  }
+  indice <- indice %||% interpretar(cuantos)
   indice$posicion <- indice$posicion + inicio
   indice$fin <- indice$fin + inicio
   if (identical(fuente$tipo, "remota")) {

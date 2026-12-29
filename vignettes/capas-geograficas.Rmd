@@ -1,8 +1,8 @@
 ---
-title: "Mapas de México en R: Marco Geoestadístico, relieve, colonias, Red Nacional de Caminos, suelos y Uso del Suelo y Vegetación del INEGI"
+title: "Mapas de México en R: Marco Geoestadístico, relieve, colonias, geología, Red Nacional de Caminos, suelos y Uso del Suelo y Vegetación del INEGI"
 description: >-
-  Cómo descargar en R, con importinegi, capas geográficas del INEGI para hacer
-  mapas de México: municipios, colonias, AGEB, relieve, caminos, suelos y
+  Cómo descargar en R, con importinegi, capas del INEGI para hacer mapas de
+  México: municipios, colonias, AGEB, relieve, geología, caminos, suelos y
   vegetación.
 author: "Cesar Renteria"
 date: "`r Sys.Date()`"
@@ -11,7 +11,7 @@ output:
     fig_caption: yes
 vignette: >
   %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteIndexEntry{Mapas de México en R: Marco Geoestadístico, relieve, colonias, Red Nacional de Caminos, suelos y Uso del Suelo y Vegetación del INEGI}
+  %\VignetteIndexEntry{Mapas de México en R: Marco Geoestadístico, relieve, colonias, geología, Red Nacional de Caminos, suelos y Uso del Suelo y Vegetación del INEGI}
   %\VignetteEncoding{UTF-8}
 ---
 
@@ -22,7 +22,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las capas geográficas del INEGI para hacer mapas de México: las del Marco Geoestadístico, con la función `sig_mg()`; la del Continuo de Elevaciones Mexicano, con la función `sig_cem()`; la de la Delimitación de Colonias y otros Asentamientos Humanos, con la función `sig_dcah()`; las de la Red Nacional de Caminos, con la función `sig_rnc()`; las de Suelos, con la función `sig_suelos()`, y las de la Carta de Uso del Suelo y Vegetación, con la función `sig_usyv()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las capas geográficas del INEGI para hacer mapas de México: las del Marco Geoestadístico, con la función `sig_mg()`; la del Continuo de Elevaciones Mexicano, con la función `sig_cem()`; la de la Delimitación de Colonias y otros Asentamientos Humanos, con la función `sig_dcah()`; las de Geología y Fisiografía, con la función `sig_geol()`; las de la Red Nacional de Caminos, con la función `sig_rnc()`; las de Suelos, con la función `sig_suelos()`, y las de la Carta de Uso del Suelo y Vegetación, con la función `sig_usyv()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
 
 # Marco Geoestadístico
 
@@ -128,6 +128,81 @@ mapa.jalisco = merge(mapa.jalisco, municipios[, c("CVE_ENT", "CVE_MUN", "NOMGEO"
 punto = sf::st_sfc(sf::st_point(c(-103.347, 20.677)), crs = 4326)
 punto = sf::st_transform(punto, sf::st_crs(mapa.guadalajara))
 mapa.guadalajara[punto, ]
+```
+
+# Geología y Fisiografía
+
+La función `sig_geol()` descarga las capas de Geología y Fisiografía (GEOL), el programa del INEGI que describe el relieve, las rocas y los fenómenos geológicos del país. Esta función utiliza el paquete `sf`, que se instala aparte. Las capas y la edición de cada una se consultan con `bases_importinegi("sig_geol")`.
+
+La sintaxis de la función tiene dos parámetros, de los cuales uno es indispensable: la capa. A diferencia de las demás funciones de esta viñeta, no se especifica el año, porque el INEGI no publica el programa por años ni por series: cada capa tiene una sola edición, y la función la indica en un mensaje al descargarla. El segundo parámetro, `carta`, se utiliza solamente en las tres capas de la carta geológica, que se explican más adelante. La siguiente tabla presenta las capas de cada tema, su edición y el peso de su descarga.
+
+| Tema | Edición | Capas |
+|:------------------------|:------------|:------------------------------------------|
+| Fisiografía, escala 1:1 000 000 | 2001 | `provincias` (4.6 MB), `subprovincias` (6.9 MB) y `topoformas` (23 MB) |
+| Geología, escala 1:1 000 000 | 2002 | `fallas` (2.4 MB) y `minas` (269 KB) |
+| Inventario Nacional de Fenómenos Geológicos | 2024 | `sismos` (6.8 MB), `volcanes` (147 KB), `movimientos` (1.1 MB), `inundaciones` (24 KB), `erosion_costera` (87 KB), `subsidencia` (415 KB) y `sitios_subsidencia` (109 KB) |
+| Inventario Nacional de Fenómenos Geológicos | 2011 | `colapsos` (6 KB) y `zonas_inundacion` (28 KB) |
+| Erosión costera, de 2012 a 2022 | 2024 | `playas` (15 MB), `tipo_costa` (15 MB), `infraestructura_costera` (754 KB) y `transectos` (185 KB) |
+| Petrografía | 2019 | `muestras_igneas` (492 KB), `muestras_sedimentarias` (566 KB), `muestras_metamorficas` (62 KB) y `muestras_fosiles` (212 KB) |
+| Carta geológica, escala 1:250 000 | 1977 a 1989 | `rocas` (129 MB), `estructuras` (19 MB) y `sitios_geologicos` (1 MB) |
+
+- **Fisiografía.** Son tres capas de polígonos: las 15 provincias fisiográficas, sus subprovincias y las formas del terreno (sierras, llanuras, lomeríos y valles, entre otras). Incluyen el mar y parte de los países vecinos, que conviene descartar antes de calcular una superficie o un porcentaje. La capa `subprovincias` no indica a qué provincia pertenece cada una; el dato se obtiene al cruzar las dos capas.
+- **Geología.** La capa `fallas` contiene las líneas de las fallas, las fracturas y los ejes estructurales. La capa `minas` contiene los puntos de las minas, con hasta tres minerales cada una, y también los de los aparatos volcánicos y las zonas geotérmicas.
+- **Fenómenos geológicos.** El inventario reúne los sismos, de 1696 a enero de 2020; los volcanes; los movimientos en masa, como deslizamientos y caídos; las inundaciones; los sitios con erosión costera, y la subsidencia: las fallas y grietas por hundimiento del terreno (`subsidencia`) y los sitios donde se observó (`sitios_subsidencia`). La mayoría de los movimientos en masa y de los registros de subsidencia no tiene fecha. Los colapsos y las zonas de inundación son de la primera edición, porque no están en las siguientes.
+- **Costa.** La capa `playas` contiene las líneas de playa, con su avance o su retroceso. Las otras tres contienen el tipo de costa, la infraestructura costera y los transectos de playa.
+- **Petrografía.** Son los puntos donde se tomaron las muestras de roca y de fósiles que el INEGI analizó en laboratorio.
+- **Carta geológica.** La capa `rocas` contiene los polígonos de las unidades de roca, con su clase (ígnea, sedimentaria o metamórfica), su tipo y su edad. La capa `estructuras` contiene las líneas de las fallas, las fracturas y los ejes estructurales, y la capa `sitios_geologicos`, los puntos con estratos, minas y bancos de material, entre otros.
+
+El INEGI no publica la carta geológica en un archivo de todo el país, sino en 142 cartas. Por lo tanto, en estas tres capas el parámetro `carta` es indispensable. Se puede especificar la clave de una carta (`"E14-2"`), las de varias (`c("E14-2", "E14-5")`) o `"nacional"`, que son todas. La tabla del final de esta viñeta presenta la clave, el nombre y las entidades que cubre cada carta. También se puede escribir el nombre de una entidad en `carta`: la función se detiene, y el mensaje de error muestra la llamada con las cartas que la cubren. No hay carta de la isla Guadalupe, de las islas Revillagigedo ni del arrecife Alacranes.
+
+Cuando se especifican varias cartas, la función las une en una sola capa y lo avisa con un mensaje. La columna `CARTA` indica de cuál es cada fila y sustituye a dos columnas con el número de renglón, que en cada carta se llaman distinto. En el límite entre dos cartas, los polígonos y las líneas quedan cortados, por lo que un mismo cuerpo de roca puede ocupar varias filas. Doce cartas no tienen la capa `estructuras`, y siete, la capa `sitios_geologicos`; la función lo indica cuando se pide una de ellas.
+
+El resultado es un objeto espacial de la clase `sf`. La función conserva las columnas con las que el INEGI publica cada capa y devuelve sus nombres en mayúsculas; la columna con la geometría se llama `GEOMETRY`. Convierte en `NA` los valores que el INEGI marca como no aplicables (`N/A`, `No aplica` y `No aplicable`) y conserva como texto los que marca como no disponibles (`N/D`) y como ninguno (`N`), que en la entidad de los sismos es el mar. La columna `ENTIDAD` no significa lo mismo en todas las capas. En el inventario y en la costa es la entidad federativa, que en la petrografía está en `NOM_ESTADO`. En la fisiografía, la geología y la carta geológica es el tipo de objeto: por ejemplo, `PROVINCIA` o `CUERPO DE AGUA PERENNE`. Para limitar una de estas últimas a una entidad federativa, se utiliza el polígono de la entidad en el Marco Geoestadístico, como se muestra en el ejemplo.
+
+Cinco particularidades de los datos pueden cambiar un resultado. La función las indica con un mensaje:
+
+- **La magnitud de los sismos.** En 115,351 de los 172,423 sismos, el INEGI no escribió la magnitud en su columna, sino en la tercera coordenada del punto. La función la pasa a la columna `MAGNITUD`, que sigue siendo texto y se convierte en número con `as.numeric()`. Como la publica el INEGI, esa columna no tiene ningún sismo de magnitud 7 o más desde noviembre de 2011; completa, tiene seis, entre ellos los de septiembre de 2017.
+- **La cobertura del inventario.** Los movimientos en masa, la subsidencia, los colapsos y las inundaciones no tienen el mismo detalle en todo el país: Chiapas y Oaxaca reúnen 62 % de los movimientos en masa, y nueve entidades no tienen ninguno. Por lo tanto, estas capas no sirven para comparar entidades.
+- **La tasa de las playas.** La columna `TASA` está en metros cuadrados por año, pero el INEGI escribe `0` donde hay acreción o no hay dato, y `1` en casi todas las playas estables. Conviene leerla junto con la columna `CONDICION`, porque un promedio mezclaría mediciones con rellenos.
+- **Las minas repetidas.** De las 6,500 filas de la capa, 182 repiten a otra con un número de registro distinto. Conviene descartarlas antes de contar, como se muestra en el ejemplo.
+- **El texto de la petrografía.** En las muestras sedimentarias y en los fósiles, el archivo del INEGI trae un signo cualquiera en lugar de cada letra con acento (`aloqu,mica`), o el texto se corta ahí (`Nuevo Le`). La función repone la letra en las palabras que solo tienen una lectura posible, que son casi todas, y en los nombres de las entidades. Lo que seguía en las celdas cortadas no se puede recuperar.
+
+La función descarga solamente los archivos de la capa que se pide: por ejemplo, la capa `volcanes` pesa 147 KB, mientras que el archivo completo del inventario pesa 11 MB. La función avisa antes de las descargas de más de 50 MB. Las rocas de las 142 cartas, que son muchos archivos, pueden tardar varios minutos en descargarse; ya leídas, ocupan cerca de 250 MB de memoria.
+
+La función no descarga las demás capas de las ediciones de 2011 ([clave 702825004662](https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=702825004662)) y de 2020 ([clave 889463842767](https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463842767)) del inventario, porque la de 2024 las contiene casi por completo. Si se necesitan (por ejemplo, para replicar un análisis que las utilizó), se pueden descargar del sitio del INEGI y leer con `sf::st_read()`.
+
+La proyección cartográfica cambia entre capas. La fisiografía, la geología y las dos capas de 2011 utilizan la Cónica Conforme de Lambert, con datum ITRF92. El resto del inventario y la costa utilizan la misma, con datum ITRF2008. La petrografía no tiene proyección cartográfica: sus coordenadas son geográficas (longitud y latitud, en grados). Cada carta geológica está en su zona de la proyección UTM, con datum NAD27; su archivo no lo declara, y la función asigna la proyección que indican los metadatos del INEGI. Cuando se especifican varias cartas, la función transforma sus coordenadas a la Cónica Conforme de Lambert, con datum ITRF2008, para unirlas. Las columnas con superficies, longitudes y coordenadas (por ejemplo, `AREA`, `LENGTH` y `X_COORD`) conservan los valores del INEGI, en la proyección original. Al terminar la descarga, la función describe en un mensaje la proyección cartográfica de la capa. Para combinar dos capas, o para sobreponerlas a las del Marco Geoestadístico, primero hay que transformar una de ellas con `sf::st_transform()`.
+
+En el siguiente bloque de código se descargan las provincias fisiográficas y se dibujan sin el mar ni los países vecinos. Después, se dibujan sobre ellas los sismos de magnitud 7 o más y se descartan las minas repetidas. Por último, se unen las dos cartas geológicas que cubren Morelos y se conservan las rocas que tocan el estado.
+
+```{r, eval = FALSE}
+# Obtener las provincias fisiográficas y descartar el mar y los países vecinos
+mapa.provincias = sig_geol(capa = "provincias")
+mapa.provincias = mapa.provincias[mapa.provincias$ENTIDAD == "PROVINCIA", ]
+plot(mapa.provincias["NOMBRE"])
+
+# Obtener los sismos y conservar los de magnitud 7 o más
+mapa.sismos = sig_geol(capa = "sismos")
+mapa.sismos = mapa.sismos[as.numeric(mapa.sismos$MAGNITUD) >= 7, ]
+
+# Dibujar los sismos sobre las provincias
+mapa.sismos = sf::st_transform(mapa.sismos, sf::st_crs(mapa.provincias))
+plot(sf::st_geometry(mapa.provincias))
+plot(sf::st_geometry(mapa.sismos), add = TRUE, col = "red", pch = 20)
+
+# Obtener las minas y descartar las filas que repiten a otra
+mapa.minas = sig_geol(capa = "minas")
+columnas = c("X_COORD", "Y_COORD", "ENTIDAD", "TIPO", "P_MINERAL", "S_MINERAL", "T_MINERAL")
+mapa.minas = mapa.minas[!duplicated(sf::st_drop_geometry(mapa.minas)[columnas]), ]
+
+# Unir las rocas de las dos cartas geológicas de Morelos
+mapa.rocas = sig_geol(capa = "rocas", carta = c("E14-2", "E14-5"))
+
+# Conservar las rocas que tocan el estado
+mapa.morelos = sig_mg(year = 2020, capa = "entidades", estado = "Morelos")
+mapa.morelos = sf::st_transform(mapa.morelos, sf::st_crs(mapa.rocas))
+mapa.rocas = mapa.rocas[mapa.morelos, ]
+plot(mapa.rocas["CLASE"])
 ```
 
 # Red Nacional de Caminos
@@ -258,3 +333,152 @@ plot(sf::st_geometry(mapa.ags), add = TRUE, border = "red")
 mapa.usos14 = sig_usyv(year = 2014, capa = "union")
 mapa.usos14 = sf::st_transform(mapa.usos14, sf::st_crs(mapa.usos18))
 ```
+
+# Cartas geológicas
+
+La siguiente tabla presenta las cartas geológicas a escala 1:250 000, que se piden con el parámetro `carta` de `sig_geol()`. Las entidades de cada carta se obtuvieron con los límites del Marco Geoestadístico de 2010 y son aquellas de las que cubre 5 km² o más.
+
+| Clave | Nombre | Entidades |
+|:-------|:--------------------------|:------------------------------------------|
+| D14-3 | Puerto Escondido | Oaxaca |
+| D15-1 | Juchitán | Oaxaca |
+| D15-2 | Huixtla | Chiapas |
+| D15-3 | Las Margaritas | Chiapas |
+| D15-5 | Tapachula | Chiapas |
+| E13-2 | Manzanillo | Colima, Jalisco |
+| E13-3 | Colima | Colima, Jalisco, Michoacán |
+| E13-5 | Manzanillo | Colima |
+| E13-6 | Lázaro Cárdenas | Colima, Guerrero, Jalisco, Michoacán |
+| E13-9 | Lázaro Cárdenas | Guerrero, Michoacán |
+| E14-1 | Morelia | Guanajuato, México, Michoacán |
+| E14-2 | Ciudad de México | Ciudad de México, Hidalgo, México, Morelos, Puebla, Tlaxcala |
+| E14-3 | Veracruz | Puebla, Tlaxcala, Veracruz |
+| E14-4 | Ciudad Altamirano | Guerrero, México, Michoacán |
+| E14-5 | Cuernavaca | Guerrero, México, Morelos, Puebla |
+| E14-6 | Orizaba | Oaxaca, Puebla, Veracruz |
+| E14-7 | Zihuatanejo | Guerrero |
+| E14-8 | Chilpancingo | Guerrero, Oaxaca, Puebla |
+| E14-9 | Oaxaca | Oaxaca, Puebla |
+| E14-10 | Zihuatanejo | Guerrero |
+| E14-11 | Acapulco | Guerrero, Oaxaca |
+| E14-12 | Zaachila | Oaxaca |
+| E15-1 | Coatzacoalcos | Veracruz |
+| E15-3 | Campeche | Campeche |
+| E15-4 | Coatzacoalcos | Oaxaca, Tabasco, Veracruz |
+| E15-5 | Frontera | Campeche, Tabasco |
+| E15-6 | Ciudad del Carmen | Campeche, Tabasco |
+| E15-7 | Minatitlán | Oaxaca, Tabasco, Veracruz |
+| E15-8 | Villahermosa | Chiapas, Oaxaca, Tabasco, Veracruz |
+| E15-9 | Tenosique | Campeche, Chiapas, Tabasco |
+| E15-10 | Juchitán | Chiapas, Oaxaca |
+| E15-11 | Tuxtla Gutiérrez | Chiapas, Oaxaca |
+| E15-12 | Las Margaritas | Chiapas |
+| E16-1 | Felipe Carrillo Puerto | Campeche, Quintana Roo, Yucatán |
+| E16-2 | Bahía de la Ascensión | Quintana Roo |
+| E16-4 | Chetumal | Campeche, Quintana Roo |
+| E16-5 | Bahía de la Ascensión | Quintana Roo |
+| E16-7 | Chetumal | Campeche, Quintana Roo |
+| F12-2 | San José del Cabo | Baja California Sur |
+| F12-3 | San José del Cabo | Baja California Sur |
+| F12-5 | San José del Cabo | Baja California Sur |
+| F12-6 | San José del Cabo | Baja California Sur |
+| F13-1 | Mazatlán | Sinaloa |
+| F13-2 | El Salto | Durango, Nayarit, Sinaloa, Zacatecas |
+| F13-3 | Fresnillo | Durango, San Luis Potosí, Zacatecas |
+| F13-4 | Islas Marías | Sinaloa |
+| F13-5 | Escuinapa | Durango, Jalisco, Nayarit, Sinaloa, Zacatecas |
+| F13-6 | Zacatecas | Aguascalientes, Jalisco, San Luis Potosí, Zacatecas |
+| F13-7 | Islas Marías | Nayarit |
+| F13-8 | Tepic | Jalisco, Nayarit |
+| F13-9 | Aguascalientes | Aguascalientes, Jalisco, Nayarit, Zacatecas |
+| F13-11 | Puerto Vallarta | Jalisco, Nayarit |
+| F13-12 | Guadalajara | Guanajuato, Jalisco, Michoacán |
+| F14-1 | Matehuala | Nuevo León, San Luis Potosí, Tamaulipas, Zacatecas |
+| F14-2 | Ciudad Victoria | Nuevo León, Tamaulipas |
+| F14-3 | Tampico | Tamaulipas |
+| F14-4 | San Luis Potosí | Aguascalientes, Jalisco, San Luis Potosí, Tamaulipas, Zacatecas |
+| F14-5 | Ciudad Mante | San Luis Potosí, Tamaulipas, Veracruz |
+| F14-6 | Tampico | Tamaulipas, Veracruz |
+| F14-7 | Guanajuato | Aguascalientes, Guanajuato, Jalisco, Querétaro, San Luis Potosí, Zacatecas |
+| F14-8 | Ciudad Valles | Guanajuato, Hidalgo, Querétaro, San Luis Potosí, Veracruz |
+| F14-9 | Tamiahua | Veracruz |
+| F14-10 | Querétaro | Guanajuato, Jalisco, México, Michoacán, Querétaro |
+| F14-11 | Pachuca | Hidalgo, México, Puebla, Querétaro, Veracruz |
+| F14-12 | Poza Rica | Hidalgo, Puebla, Veracruz |
+| F15-9 | Calkiní | Yucatán |
+| F15-12 | Calkiní | Campeche, Yucatán |
+| F16-7 | Tizimín | Yucatán |
+| F16-8 | Cancún | Quintana Roo, Yucatán |
+| F16-10 | Mérida | Campeche, Quintana Roo, Yucatán |
+| F16-11 | Cozumel | Quintana Roo, Yucatán |
+| G11-3 | Guerrero Negro | Baja California Sur |
+| G11-6 | Punta Los Lobos | Baja California Sur |
+| G12-1 | Santa Rosalía | Baja California Sur |
+| G12-2 | Guaymas | Baja California Sur, Sonora |
+| G12-3 | Ciudad Obregón | Chihuahua, Sinaloa, Sonora |
+| G12-4 | San Isidro | Baja California Sur |
+| G12-5 | Loreto | Baja California Sur |
+| G12-6 | Huatabampo | Chihuahua, Sinaloa, Sonora |
+| G12-7 | Villa Constitución | Baja California Sur |
+| G12-8 | Villa Constitución | Baja California Sur |
+| G12-9 | Los Mochis | Sinaloa |
+| G12-10 | La Paz | Baja California Sur |
+| G12-11 | La Paz | Baja California Sur |
+| G12-12 | Isla Cerralvo | Baja California Sur, Sinaloa |
+| G13-1 | San Juanito | Chihuahua |
+| G13-2 | Ciudad Camargo | Chihuahua |
+| G13-3 | Ocampo | Coahuila, Chihuahua |
+| G13-4 | Guachochi | Chihuahua, Durango, Sinaloa |
+| G13-5 | Hidalgo del Parral | Chihuahua, Durango |
+| G13-6 | Tlahualilo de Zaragoza | Coahuila, Chihuahua, Durango |
+| G13-7 | Pericos | Chihuahua, Durango, Sinaloa |
+| G13-8 | Santiago Papasquiaro | Durango |
+| G13-9 | Torreón | Coahuila, Durango, Zacatecas |
+| G13-10 | Culiacán | Durango, Sinaloa |
+| G13-11 | Durango | Durango, Sinaloa |
+| G13-12 | Juan Aldama | Coahuila, Durango, Zacatecas |
+| G14-1 | Nueva Rosita | Coahuila, Nuevo León |
+| G14-2 | Nuevo Laredo | Coahuila, Nuevo León, Tamaulipas |
+| G14-4 | Monclova | Coahuila, Nuevo León |
+| G14-5 | Reynosa | Nuevo León, Tamaulipas |
+| G14-6 | Matamoros | Tamaulipas |
+| G14-7 | Monterrey | Coahuila, Nuevo León, Zacatecas |
+| G14-8 | Río Bravo | Nuevo León, Tamaulipas |
+| G14-9 | Matamoros | Tamaulipas |
+| G14-10 | Concepción del Oro | Coahuila, Nuevo León, San Luis Potosí, Zacatecas |
+| G14-11 | Linares | Nuevo León, Tamaulipas |
+| G14-12 | Matamoros | Tamaulipas |
+| H11-2 | Ensenada | Baja California |
+| H11-3 | San Felipe | Baja California, Sonora |
+| H11-5 | Lázaro Cárdenas | Baja California |
+| H11-6 | Lázaro Cárdenas | Baja California |
+| H11-9 | Punta San Antonio | Baja California |
+| H11-12 | Isla Cedros | Baja California |
+| H12-1 | Puerto Peñasco | Sonora |
+| H12-2 | Nogales | Sonora |
+| H12-3 | Agua Prieta | Chihuahua, Sonora |
+| H12-4 | Caborca | Sonora |
+| H12-5 | Cananea | Sonora |
+| H12-6 | Nacozari | Chihuahua, Sonora |
+| H12-7 | Isla Ángel de la Guarda | Baja California, Sonora |
+| H12-8 | Hermosillo | Sonora |
+| H12-9 | Madera | Chihuahua, Sonora |
+| H12-10 | Isla San Esteban | Baja California, Sonora |
+| H12-11 | Sierra Libre | Sonora |
+| H12-12 | Tecoripa | Chihuahua, Sonora |
+| H13-1 | Ciudad Juárez | Chihuahua |
+| H13-2 | Porvenir | Chihuahua |
+| H13-4 | Nuevo Casas Grandes | Chihuahua |
+| H13-5 | San Antonio el Bravo | Chihuahua |
+| H13-7 | Buenaventura | Chihuahua |
+| H13-8 | Ojinaga | Chihuahua |
+| H13-9 | Manuel Benavides | Coahuila, Chihuahua |
+| H13-10 | Chihuahua | Chihuahua |
+| H13-11 | Ciudad Delicias | Chihuahua |
+| H13-12 | San Miguel | Coahuila, Chihuahua |
+| H14-7 | Ciudad Acuña | Coahuila |
+| H14-10 | Piedras Negras | Coahuila |
+| H14-11 | El Sauz | Coahuila |
+| I11-11 | Tijuana | Baja California |
+| I11-12 | Mexicali | Baja California, Sonora |
+| I12-10 | Los Vidrios | Sonora |

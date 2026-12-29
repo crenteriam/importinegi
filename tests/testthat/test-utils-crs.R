@@ -206,14 +206,37 @@ test_that("el mensaje reconoce los sistemas del INEGI por su codigo EPSG", {
   expect_identical(crs_mensaje(capa), mensaje_ccl("ITRF2008", 6372))
 })
 
+test_that("la proyeccion UTM se nombra en espa\u00f1ol, con su zona", {
+  skip_if_not_installed("sf")
+  # Las cartas de sig_geol()
+  mensaje <- function(epsg) crs_mensaje(sf::st_crs(epsg))
+  esperado <- function(zona, datum, epsg) {
+    paste0(
+      "Proyecci\u00f3n cartogr\u00e1fica de la capa: Universal Transversa de Mercator (UTM), zona ", zona, " (en metros), con datum ",
+      datum, ". Equivale a EPSG:", epsg, "."
+    )
+  }
+  expect_identical(mensaje(26714), esperado(14, "NAD27", 26714))
+  expect_identical(mensaje(26711), esperado(11, "NAD27", 26711))
+  expect_identical(mensaje(32614), esperado(14, "WGS 84", 32614))
+  expect_false(crs_describir(sf::st_crs(26714))$geografica)
+  zona <- function(epsg) crs_zona_utm(crs_parametros(sf::st_crs(epsg)))
+  expect_identical(zona(26716), 16L)
+  expect_identical(zona(6372), NA_integer_)
+  expect_identical(zona(4326), NA_integer_)
+  # En otra unidad no es la que describe el mensaje
+  expect_identical(crs_zona_utm(list(proj = "utm", zone = "14", units = "us-ft")), NA_integer_)
+  expect_identical(crs_zona_utm(list()), NA_integer_)
+})
+
 test_that("un sistema ajeno al INEGI se describe con lo que declara el archivo", {
   skip_if_not_installed("sf")
   # Proyeccion distinta: el nombre que declara y el codigo que reconoce sf
-  utm <- crs_mensaje(sf::st_crs(32614))
-  expect_match(utm, "^Proyecci\u00f3n cartogr\u00e1fica de la capa: WGS 84 / UTM zone 14N, con datum WGS 84[.]")
-  expect_identical(crs_describir(sf::st_crs(32614))$tipo, "WGS 84 / UTM zone 14N")
-  expect_false(crs_describir(sf::st_crs(32614))$geografica)
-  expect_match(utm, "Equivale a EPSG:32614[.]$")
+  mercator <- crs_mensaje(sf::st_crs(3857))
+  expect_match(mercator, "^Proyecci\u00f3n cartogr\u00e1fica de la capa: WGS 84 / Pseudo-Mercator, con datum WGS 84[.]")
+  expect_identical(crs_describir(sf::st_crs(3857))$tipo, "WGS 84 / Pseudo-Mercator")
+  expect_false(crs_describir(sf::st_crs(3857))$geografica)
+  expect_match(mercator, "Equivale a EPSG:3857[.]$")
   # Datum distinto en coordenadas geograficas
   nad83 <- crs_mensaje(sf::st_crs(4269))
   expect_match(
