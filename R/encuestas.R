@@ -1,9 +1,9 @@
 # Motor de las encuestas que el INEGI publica en un zip nacional por edicion ----
 #
-# Lo usan enadid(), enut() y endutih(). Que ediciones, bases y tablas hay, y en
-# que archivos vienen, lo dice el registro (reglas D-1 y D-11), en dos tablas por
-# proyecto que tienen las mismas columnas (enadid_bases y enadid_tablas, enut_bases
-# y enut_tablas, endutih_bases y endutih_tablas) y se editan en data-raw:
+# Lo usan enadid(), endutih(), enif() y enut(). Que ediciones, bases y tablas hay, y
+# en que archivos vienen, lo dice el registro (reglas D-1 y D-11), en dos tablas por
+# proyecto que tienen las mismas columnas (enadid_bases y enadid_tablas, enut_bases y
+# enut_tablas, y las demas) y se editan en data-raw:
 #
 #   *_bases       Una fila por edicion y base.
 #     titulo      Descripcion de la base en bases_importinegi().
@@ -109,9 +109,10 @@ encuesta_compacto <- function(texto) {
 
 # Tabla del paquete que nombra un texto, o NULL si no nombra ninguna. Reconoce
 # el nombre del paquete ("sdem") y el del archivo del INEGI ("TSDEM";
-# "tic_2020_usuarios2" o solo "usuarios2"). Las funciones solo aceptan el primero
-# (regla I-6): el segundo sirve para que los errores digan como se llama la tabla
-# en el paquete. Con `year`, solo los de esa edicion.
+# "tic_2020_usuarios2" o solo "usuarios2"; "stsdem_e2" o, como lo llama el descriptor
+# de la ENIF de 2012, "tsdem"). Las funciones solo aceptan el primero (regla I-6): el
+# segundo sirve para que los errores digan como se llama la tabla en el paquete. Con
+# `year`, solo los de esa edicion.
 encuesta_es_tabla <- function(texto, proyecto, year = NULL) {
   if (!is.character(texto) || length(texto) != 1 || is.na(texto)) {
     return(NULL)
@@ -121,7 +122,9 @@ encuesta_es_tabla <- function(texto, proyecto, year = NULL) {
     tablas <- tablas[tablas$year == year, , drop = FALSE]
   }
   archivos <- lapply(tablas$archivos, encuesta_partes)
-  sin_prefijo <- lapply(archivos, function(nombres) sub("^(tic_[0-9]{4}|tr_[a-z]+)_", "", nombres))
+  sin_prefijo <- lapply(archivos, function(nombres) {
+    sub("^s(t.+)_e2$", "\\1", sub("^(tic_[0-9]{4}|tr_[a-z]+)_", "", nombres))
+  })
   nombres <- c(tablas$tabla, unlist(archivos), unlist(sin_prefijo))
   posicion <- match(encuesta_compacto(texto), encuesta_compacto(nombres))
   if (is.na(posicion)) NULL else c(tablas$tabla, rep(rep(tablas$tabla, lengths(archivos)), 2))[posicion]
@@ -129,8 +132,9 @@ encuesta_es_tabla <- function(texto, proyecto, year = NULL) {
 
 # Tablas pedidas, con su nombre del paquete. Sin `tabla`, todas las de la edicion.
 # `pista` recibe lo que se escribio, la tabla que nombra y la edicion, y devuelve una frase
-# que se agrega al error, o NULL.
-encuesta_validar_tabla <- function(tabla, proyecto, year, pista = function(escrita, tabla, year) NULL) {
+# que se agrega al error, o NULL. `tema` es de que trata la tabla que la funcion une (ver
+# encuesta_avisar_union()).
+encuesta_validar_tabla <- function(tabla, proyecto, year, pista = function(escrita, tabla, year) NULL, tema = NULL) {
   tablas <- encuesta_tablas(proyecto)
   de_la_edicion <- tablas[tablas$year == year, , drop = FALSE]
   propias <- de_la_edicion$tabla
@@ -162,7 +166,7 @@ encuesta_validar_tabla <- function(tabla, proyecto, year, pista = function(escri
       partes <- encuesta_partes(de_la_edicion$archivos[propias == nombre])
       if (length(partes) > 1) {
         paste0(
-          escrita, " no se pide aparte: el INEGI publica la tabla de ", nombre, " en ", enumerar_y(partes),
+          escrita, " no se pide aparte: el INEGI publica la tabla de ", tema %||% nombre, " en ", enumerar_y(partes),
           ", y ", proyecto, "() los une. Usa `tabla = ", comillas(nombre), "`.", pista(tabla[i], nombre, year)
         )
       } else if (is.null(encuesta_es_tabla(tabla[i], proyecto, year))) {
@@ -276,10 +280,11 @@ encuesta_factores <- function(datos, factores) {
 }
 
 # Une los archivos en que el INEGI divide una tabla: el modulo de la ENUT de 2009
-# y 2014, los usuarios de la ENDUTIH desde 2020 y las mujeres de la ENADID (regla
-# R-6). Tienen las mismas personas, pero pueden venir en distinto orden: se unen por
-# la llave. Las columnas que se repiten (la llave, las geograficas, las del diseno
-# muestral y el factor) tienen los mismos valores en todos y quedan una sola vez.
+# y 2014, los usuarios de la ENDUTIH desde 2020, las mujeres de la ENADID y la
+# persona elegida de la ENIF hasta 2018 (regla R-6). Tienen las mismas personas, pero
+# pueden venir en distinto orden: se unen por la llave. Las columnas que se repiten (la
+# llave, las geograficas, las del diseno muestral y el factor) tienen los mismos valores
+# en todos y quedan una sola vez.
 encuesta_unir <- function(partes, llave, tabla, proyecto) {
   # Un numero puede ser entero en un archivo y decimal en otro: importa su valor
   mismos <- function(a, b) identical(a, b) || (is.numeric(a) && is.numeric(b) && identical(as.numeric(a), as.numeric(b)))
@@ -423,5 +428,33 @@ encuesta_leer <- function(proyecto, edicion, pedidas, entidades, ajustar = ident
   if (!is.null(nota)) {
     attr(resultado, "nota") <- nota
   }
+  resultado
+}
+
+# Flujo de las encuestas con una base por edicion ------------------------------
+
+# Lo que hacen enadid(), endutih() y enif() con sus argumentos: los validan sin descargar
+# nada y leen las tablas pedidas. Lo propio de cada encuesta:
+#   ajustar     Lo que hace a una tabla ya leida: ver encuesta_leer().
+#   tema        De que trata la tabla que une, y lo que es cada una de sus filas: ver
+#   unidad      encuesta_avisar_union().
+#   pista       La frase que agrega al error de `tabla`: ver encuesta_validar_tabla().
+#   nota        La que agrega al error de `year`: ver validar_year().
+#   avisar      Lo que dice al terminar. Recibe el resultado, las tablas pedidas y el año.
+encuesta_obtener <- function(proyecto, year, estado, tabla, ajustar = identity, tema = NULL, unidad = "persona",
+                             pista = function(escrita, tabla, year) NULL, nota = "",
+                             avisar = function(resultado, pedidas, year) NULL) {
+  ediciones <- encuesta_ediciones(proyecto)
+  de_la_encuesta <- paste("la", toupper(proyecto))
+  if (nrow(ediciones) == 0) {
+    detener("El registro de bases de datos no tiene los archivos de ", de_la_encuesta, ".")
+  }
+  year <- validar_year(year, ediciones$year, proyecto, nota = nota)
+  edicion <- as.list(ediciones[ediciones$year == year, , drop = FALSE])
+  entidades <- encuesta_entidades(estado, proyecto)
+  pedidas <- encuesta_validar_tabla(tabla, proyecto, year, pista, tema)
+  entidades <- encuesta_elegir_entidades(entidades, proyecto, edicion, de_la_encuesta)
+  resultado <- encuesta_leer(proyecto, edicion, pedidas, entidades, ajustar, tema, unidad)
+  avisar(resultado, pedidas, year)
   resultado
 }

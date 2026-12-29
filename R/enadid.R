@@ -188,16 +188,8 @@ enadid_avisar_jefes <- function(resultado, pedidas, year) {
 }
 
 enadid_obtener <- function(year, estado, tabla) {
-  ediciones <- encuesta_ediciones("enadid")
-  if (nrow(ediciones) == 0) {
-    detener("El registro de bases de datos no tiene los archivos de la ENADID.")
-  }
-  year <- validar_year(year, ediciones$year, "enadid", nota = enadid_nota_year)
-  edicion <- as.list(ediciones[ediciones$year == year, , drop = FALSE])
-  entidades <- encuesta_entidades(estado, "enadid")
-  pedidas <- encuesta_validar_tabla(tabla, "enadid", year, pista = enadid_pista_tabla)
-  entidades <- encuesta_elegir_entidades(entidades, "enadid", edicion, "la ENADID")
-  resultado <- encuesta_leer("enadid", edicion, pedidas, entidades, ajustar = enadid_factores, unidad = "mujer")
-  enadid_avisar_jefes(resultado, pedidas, year)
-  resultado
+  encuesta_obtener(
+    "enadid", year, estado, tabla, ajustar = enadid_factores, unidad = "mujer", pista = enadid_pista_tabla,
+    nota = enadid_nota_year, avisar = enadid_avisar_jefes
+  )
 }

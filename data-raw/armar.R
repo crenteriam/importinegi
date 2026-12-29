@@ -54,9 +54,9 @@
 #   usyv_productos, usyv_capas
 #                     usyv_productos.csv y usyv_capas.csv (usyv.R).
 #   Las demas se editan a mano cuando el INEGI publica una edicion:
-#   poblacion_bases, poblacion_tablas, enadid_bases, enadid_tablas, enigh_tablas,
-#   enut_bases, enut_tablas, endutih_bases, endutih_tablas, ce_ediciones,
-#   denue_ediciones, cem_productos, suelos_ediciones, mg_ediciones
+#   poblacion_bases, poblacion_tablas, enadid_bases, enadid_tablas, enif_bases,
+#   enif_tablas, enigh_tablas, enut_bases, enut_tablas, endutih_bases, endutih_tablas,
+#   ce_ediciones, denue_ediciones, cem_productos, suelos_ediciones, mg_ediciones
 #   (marcogeo_ediciones.csv), gobierno_modulos y patrones. Cada columna se explica junto
 #   a la funcion que lee la tabla, en R/.
 #   versiones         Ediciones que cambiaron de forma y desde que version del
@@ -94,6 +94,7 @@ origen <- c(
   archivos = "registro_inegi",
   poblacion_bases = "poblacion_bases", poblacion_tablas = "poblacion_tablas",
   enadid_bases = "enadid_bases", enadid_tablas = "enadid_tablas",
+  enif_bases = "enif_bases", enif_tablas = "enif_tablas",
   enigh_tablas = "enigh_tablas",
   enut_bases = "enut_bases", enut_tablas = "enut_tablas",
   endutih_bases = "endutih_bases", endutih_tablas = "endutih_tablas",
@@ -136,6 +137,7 @@ direcciones <- leer_csv("direcciones")$direccion
 claves <- list(
   poblacion_bases = c("programa", "year", "base"), poblacion_tablas = c("programa", "year", "base", "tabla"),
   enadid_bases = c("year", "base"), enadid_tablas = c("year", "base", "tabla"),
+  enif_bases = c("year", "base"), enif_tablas = c("year", "base", "tabla"),
   enigh_tablas = c("programa", "year", "tabla"), enut_bases = c("year", "base"),
   enut_tablas = c("year", "base", "tabla"), endutih_bases = c("year", "base"),
   endutih_tablas = c("year", "base", "tabla"), ca_tablas = c("year", "tabla", "niveles"),
@@ -271,7 +273,7 @@ ofrece <- function(registro) {
     bases$proyecto, " ", bases$year, " ", ifelse(is.na(bases$modulo), "", paste0(bases$modulo, " ")), bases$base
   )
   # Por omision se descarga la primera tabla o, en estas encuestas, todas
-  todas <- bases$proyecto %in% c("enadid", "endutih", "enoe", "enut", "etoe")
+  todas <- bases$proyecto %in% c("enadid", "endutih", "enif", "enoe", "enut", "etoe")
   tablas <- ifelse(todas, bases$tablas, sub(",.*$", "", bases$tablas))
   # La primera edicion de cada censo economico es la que se descarga por omision
   ce <- bases[bases$proyecto == "ce", ]

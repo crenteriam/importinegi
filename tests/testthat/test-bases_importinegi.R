@@ -175,7 +175,8 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   expect_identical(bases_importinegi("CPV_CENSO "), bases_importinegi("cpv_censo"))
   # Por programa del INEGI y, dentro de cada uno, en orden alfabetico (H-78)
   proyectos <- c(
-    "cpv_censo", "cpv_conteo", "cpv_intercensal", "enadid", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "enut",
+    "cpv_censo", "cpv_conteo", "cpv_intercensal", "enadid", "enif", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe",
+    "enut",
     "etoe", "ca", "ce", "denue_mapas", "denue_tablas", "endutih", "sig_cem", "sig_dcah", "sig_mg", "sig_rnc",
     "sig_suelos", "sig_usyv", "cndhe", "cndhf", "cnge", "cngmd", "cntaippdpe", "cntaippdpf"
   )
@@ -210,15 +211,15 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   )
 
   # En 2015 y 2025 hay Encuesta Intercensal, censo de gobiernos municipales,
-  # ENOE, DENUE, ENDUTIH y Red Nacional de Caminos; en 2025, tambien los dos censos de
+  # ENIF, ENOE, DENUE, ENDUTIH y Red Nacional de Caminos; en 2025, tambien los dos censos de
   # derechos humanos, censo de gobiernos estatales, Continuo de Elevaciones Mexicano,
   # Delimitacion de Colonias y Marco Geoestadistico
   de_2015_y_2025 <- bases_importinegi(year = c(2015, 2025))
   expect_identical(
     unique(de_2015_y_2025$proyecto),
     c(
-      "cpv_intercensal", "enoe", "denue_mapas", "denue_tablas", "endutih", "sig_cem", "sig_dcah", "sig_mg", "sig_rnc",
-      "cndhe", "cndhf", "cnge", "cngmd"
+      "cpv_intercensal", "enif", "enoe", "denue_mapas", "denue_tablas", "endutih", "sig_cem", "sig_dcah", "sig_mg",
+      "sig_rnc", "cndhe", "cndhf", "cnge", "cngmd"
     )
   )
   intercensales <- bases_importinegi("cpv_intercensal", year = c(2015, 2025))
@@ -290,7 +291,7 @@ test_that("los proyectos van por programa del INEGI y, dentro de cada uno, en or
   funciones <- c(
     "denue_mapas", "denue_tablas",
     vapply(poblacion_programas(), function(programa) programa$funcion, character(1)),
-    gobierno_programas()$programa, names(enigh_programas()), "enadid", "enoe", "enut", "etoe", "ca", "ce", "endutih",
+    gobierno_programas()$programa, names(enigh_programas()), "enadid", "enif", "enoe", "enut", "etoe", "ca", "ce", "endutih",
     "sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv"
   )
   expect_setequal(orden, funciones)

@@ -509,6 +509,12 @@ contrato_llamadas <- function() {
     censo = quote(endutih(2019)),
     censo = quote(endutih(2024, estado = "Jalisco")),
     censo = quote(endutih(2025)),
+    # Las formas de la ENIF: partes del cuestionario en distinto orden, factores como texto
+    # y respuestas abiertas, y un CSV con la entidad en una sola tabla
+    censo = quote(enif(2012)),
+    censo = quote(enif(2015, tabla = "modulo")),
+    censo = quote(enif(2018, estado = "Jalisco")),
+    censo = quote(enif(2024, estado = "Jalisco")),
     censo = quote(etoe(2020, "abril")),
     censo = quote(etoe(2020, "abril", tabla = "sdem", estado = "Jalisco")),
     censo = quote(etoe(2020, "abril", integrar = TRUE)),
@@ -756,6 +762,8 @@ vivo_llamadas <- function() {
     # Respuestas abiertas en una pagina de codigos de DOS que el archivo no declara
     quote(enadid(1992, tabla = c("mujeres", "migrantes"))),
     quote(endutih(2025, estado = "Colima")),
+    # Respuestas abiertas en la pagina de codigos 1252
+    quote(enif(2015, tabla = "modulo")),
     quote(etoe(2020, "abril", tabla = "viv")),
     # Las dos formas de los Censos Economicos: sin y con marca de orden de bytes,
     # tabuladores en las claves y una coma de mas en cada fila

@@ -116,14 +116,5 @@ endutih <- function(year, estado = NULL, tabla = NULL) {
 # 2024 vienen en distinto orden.
 
 endutih_obtener <- function(year, estado, tabla) {
-  ediciones <- encuesta_ediciones("endutih")
-  if (nrow(ediciones) == 0) {
-    detener("El registro de bases de datos no tiene los archivos de la ENDUTIH.")
-  }
-  year <- validar_year(year, ediciones$year, "endutih")
-  edicion <- as.list(ediciones[ediciones$year == year, , drop = FALSE])
-  entidades <- encuesta_entidades(estado, "endutih")
-  pedidas <- encuesta_validar_tabla(tabla, "endutih", year)
-  entidades <- encuesta_elegir_entidades(entidades, "endutih", edicion, "la ENDUTIH")
-  encuesta_leer("endutih", edicion, pedidas, entidades)
+  encuesta_obtener("endutih", year, estado, tabla)
 }

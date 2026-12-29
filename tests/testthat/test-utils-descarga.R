@@ -388,6 +388,7 @@ test_that("todas las funciones revisan importinegi.cache antes de descargar", {
     denue_tablas = quote(denue_tablas(2025, estado = "Colima")),
     enadid = quote(enadid(2023)),
     endutih = quote(endutih(2025)),
+    enif = quote(enif(2024)),
     enigh_nc = quote(enigh_nc(2014)),
     enigh_ns = quote(enigh_ns(2024)),
     enigh_tradicional = quote(enigh_tradicional(1984)),

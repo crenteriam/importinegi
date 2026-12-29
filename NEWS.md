@@ -26,6 +26,11 @@ Informacion Demografica y Social:
 * En 1992 y 1997, la tabla `"residentes"` de `enadid()` incluye a los jefes del hogar que viven en otro lugar, que el INEGI no cuenta en la poblacion. Un mensaje dice cuantos son y como quitarlos.
 * `bases_importinegi("enadid")` lista las ediciones y sus tablas.
 * `vignette("enadid")`, nueva, explica la funcion con ejemplos.
+* `enif()`, nueva, descarga los microdatos de la Encuesta Nacional de Inclusion Financiera (ENIF) de 2012, 2015, 2018, 2021 y 2024: `enif(year, estado, tabla)`. Sin `tabla` devuelve todas las tablas de la edicion, en una lista.
+* `enif()` une en una sola tabla, `"modulo"`, los archivos en que el INEGI divide el cuestionario hasta 2018, y lo avisa.
+* En `enif()`, `estado` elige las filas de una entidad desde 2024, la primera edicion en que el INEGI la publica. En las anteriores devuelve todo el pais y lo avisa.
+* `bases_importinegi("enif")` lista las ediciones y sus tablas.
+* `vignette("enif")`, nueva, explica la funcion con ejemplos.
 * `enut()`, nueva, descarga los microdatos de la Encuesta Nacional sobre Uso del Tiempo (ENUT) de 2002, 2009, 2014, 2019 y 2024, y la base de poblacion indigena de 2014 y 2019: `enut(year, base, estado, tabla)`. Sin `tabla` devuelve todas las tablas de la edicion, en una lista.
 * `enut()` une en una sola tabla, `"modulo"`, los archivos en que el INEGI divide el cuestionario de 2009 y el de 2014, y lo avisa.
 * `bases_importinegi("enut")` lista las ediciones, sus bases y sus tablas.

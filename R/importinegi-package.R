@@ -12,6 +12,7 @@
 #'   \item \code{\link{cpv_conteo}}: bases de datos de los Conteos de Población y Vivienda de 1995 y 2005 (ITER, muestra y viviendas) en una sola función.
 #'   \item \code{\link{cpv_intercensal}}: bases de datos de las Encuestas Intercensales desde 2015 (muestra y, desde 2025, principales resultados por localidad de 50,000 y más habitantes) en una sola función.
 #'   \item \code{\link{enadid}}: Encuesta Nacional de la Dinámica Demográfica, desde 1992, por tabla.
+#'   \item \code{\link{enif}}: Encuesta Nacional de Inclusión Financiera, desde 2012, por tabla.
 #'   \item \code{\link{enigh_tradicional}}: Encuesta Nacional de Ingresos y Gastos de los Hogares, serie tradicional, de 1984 a 2014, por tabla.
 #'   \item \code{\link{enigh_nc}}: Encuesta Nacional de Ingresos y Gastos de los Hogares, Nueva construcción, de 2008 a 2014, por tabla.
 #'   \item \code{\link{enigh_ns}}: Encuesta Nacional de Ingresos y Gastos de los Hogares, Nueva serie, desde 2016, por tabla y por entidad federativa.
@@ -72,7 +73,7 @@
 #'
 #' @section Guía de uso:
 #'
-#' La guía general del paquete, \code{vignette("importinegi")}, explica la configuración de la sesión, la sintaxis de las funciones y el registro de bases de datos. Cada familia de proyectos tiene su propia viñeta, con ejemplos: \code{vignette("censo-poblacion-vivienda")}, \code{vignette("enadid")}, \code{vignette("enigh")}, \code{vignette("enoe-etoe")}, \code{vignette("enut")}, \code{vignette("censo-agropecuario")}, \code{vignette("censos-economicos")}, \code{vignette("denue")}, \code{vignette("endutih")}, \code{vignette("capas-geograficas")} y \code{vignette("censos-gobierno")}.
+#' La guía general del paquete, \code{vignette("importinegi")}, explica la configuración de la sesión, la sintaxis de las funciones y el registro de bases de datos. Cada familia de proyectos tiene su propia viñeta, con ejemplos: \code{vignette("censo-poblacion-vivienda")}, \code{vignette("enadid")}, \code{vignette("enif")}, \code{vignette("enigh")}, \code{vignette("enoe-etoe")}, \code{vignette("enut")}, \code{vignette("censo-agropecuario")}, \code{vignette("censos-economicos")}, \code{vignette("denue")}, \code{vignette("endutih")}, \code{vignette("capas-geograficas")} y \code{vignette("censos-gobierno")}.
 #'
 #' @keywords internal
 "_PACKAGE"
