@@ -24,7 +24,7 @@ Si no se indica \code{tabla}, o si se indican varias tablas, una lista con un da
 Descarga las bases de datos del Censo Nacional de Gobiernos Estatales (CNGE), desde 2021, y devuelve las tablas del tema que se indique.
 }
 \details{
-El CNGE es un proyecto estadístico sobre la gestión y desempeño de las instituciones de la administración pública de las 32 entidades federativas. Se levanta cada año y pregunta por el año anterior: la edición 2025 informa de 2024. De 2011 a 2020, el INEGI levantó en su lugar el Censo Nacional de Gobierno, Seguridad Pública y Sistema Penitenciario Estatales (CNGSPSPE), que el paquete todavía no descarga.
+El CNGE es un proyecto estadístico sobre la gestión y desempeño de las instituciones de la administración pública de las 32 entidades federativas. Se levanta cada año y pregunta por el año anterior: la edición 2025 informa de 2024. De 2011 a 2020, el INEGI levantó en su lugar el Censo Nacional de Gobierno, Seguridad Pública y Sistema Penitenciario Estatales (CNGSPSPE), que se descarga con \code{\link{cngspspe}}.
 
 El censo se organiza en módulos y cada módulo, en temas. El INEGI publica un archivo por tema, con varias tablas. Los argumentos \code{modulo} y \code{tema} eligen el archivo, y \code{tabla}, las tablas que se devuelven. Tiene nueve módulos:
 \describe{
@@ -49,7 +49,7 @@ La función toma la dirección de cada archivo del registro de bases de datos de
 
 La clave de la entidad que informa es \code{ENTIDAD_A} de 2021 a 2024 (\code{ENTIDAD_B} en la justicia cívica de 2021) y \code{CVEGEO} desde 2025. La función la devuelve siempre como texto de 2 dígitos (\code{"01"}), también en el catálogo de entidades. El argumento \code{estado} elige las filas por esa columna. Desde 2022, muchas tablas la repiten en \code{ENTICVE1} (\code{CVE_ENT} desde 2025).
 
-Algunas tablas son listas de municipios, o de lugares con su municipio. La clave del municipio tiene 5 dígitos en las columnas que empiezan con \code{UBICAGEO} (\code{"01001"}) y 3 en las demás (\code{"001"}): \code{MUNICVE1}, \code{AG_CVE_MPI}, \code{RE_CVE_MPI}, \code{IDMUNICI} y \code{CVE_MUN}. Las que terminan en \code{000}, \code{997}, \code{998} o \code{999} no son de un municipio.
+En las listas de municipios, su clave tiene 5 dígitos en las columnas que empiezan con \code{UBICAGEO} (\code{"01001"}) y 3 en las demás (\code{"001"}): \code{MUNICVE1}, \code{AG_CVE_MPI}, \code{RE_CVE_MPI}, \code{IDMUNICI} y \code{CVE_MUN}. Las que terminan en \code{000}, \code{997}, \code{998} o \code{999} no son de un municipio.
 }
 
 \section{Cómo unir las tablas}{
@@ -57,18 +57,23 @@ Algunas tablas son listas de municipios, o de lugares con su municipio. La clave
 Muchas tablas son listas: de instituciones (en \code{"administracion"}), de oficinas o de inmuebles. Las de una misma lista se unen por la clave de la entidad y \code{NUMERAL}, el número de cada elemento, que puede cambiar entre ediciones. Las demás tienen una fila por entidad, o una por categoría. Los catálogos se unen por el código de la variable, que lleva el nombre de su columna.
 }
 
+\section{Tablas que repiten sus totales}{
+
+Las tablas por falta cívica traen algunas claves con su total y con su desglose: \code{10300} es la suma de \code{10301} a \code{10399}. Para sumar hay que usar solo las que terminan en \code{00} o en \code{999}; en la de trámites del registro público (2021 y 2022), en \code{0000}. La función lo avisa.
+}
+
 \section{Preguntas de opción múltiple}{
 
 Cuando una pregunta admite varias respuestas, la tabla tiene una fila por cada opción posible. Aplican las filas en que la columna \code{SIAPLICA} es un número distinto de \code{0}, casi siempre \code{1}; en las demás es \code{NA}, \code{0} o una sigla. Antes de contar hay que quitar estas últimas: en \code{m7s1p89} de 2025, sobre quién cobra el impuesto predial, aplican 42 de 96 filas. En 2021, casi todas esas tablas traen solo las opciones que aplican, sin la columna.
 
-La tabla más grande, la de los inmuebles de 2025 (\code{m1s1p2cp1}), repite cada inmueble por cada institución de su entidad: tiene 736,887 filas y ocupa unos 75 MB de memoria.
+La tabla más grande, la de los inmuebles de 2025 (\code{m1s1p2cp1}), tiene 736,887 filas y ocupa unos 75 MB de memoria.
 }
 
 \section{Contenido de las tablas}{
 
-Los nombres de las columnas son los del INEGI, en mayúsculas. La mayoría de las variables de clasificación están codificadas: la función devuelve los códigos, no su descripción. Cada archivo incluye un catálogo por variable codificada, con el nombre de su columna, en minúsculas; \code{tabla = "catalogos"} los devuelve.
+Los nombres de las columnas son los del INEGI, en mayúsculas. La mayoría de las variables de clasificación están codificadas: la función devuelve los códigos, no su descripción, que está en \code{tabla = "catalogos"}.
 
-El INEGI escribe siglas en lugar de un dato: \code{"NA"} (no aplica), \code{"NSS"} (el informante no cuenta con elementos para responder), \code{"ND"} (información no disponible) y \code{"NS"}. La función convierte en \code{NA} las marcas que significan "no aplica" (\code{"NA"}, \code{"N/A"}, \code{"NO APLICA"} y \code{"No aplicable"}) y el texto \code{"NULL"}, y conserva las demás. Por eso, las columnas de cantidades que contienen \code{"NSS"} se devuelven como texto; las que solo contienen números, como número. Las coordenadas (\code{LATITUD1} y \code{LONGITU1}) y los teléfonos (\code{TELEFO1}) son texto.
+El INEGI escribe siglas en lugar de un dato: \code{"NA"} (no aplica), \code{"NSS"} (el informante no cuenta con elementos para responder), \code{"ND"} (información no disponible) y \code{"NS"}. La función convierte en \code{NA} las marcas que significan "no aplica" y el texto \code{"NULL"}, y conserva las demás. Por eso, las columnas de cantidades que contienen \code{"NSS"} se devuelven como texto; las que solo contienen números, como número. Las coordenadas (\code{LATITUD1} y \code{LONGITU1}) y los teléfonos (\code{TELEFO1}) son texto.
 }
 
 \examples{
@@ -98,14 +103,11 @@ personal = merge(personal, catalogos$cve_ent, by = c("CVEGEO", "CVE_ENT"))
 # Convierte en número una columna que trae la sigla "NSS"
 mujeres = suppressWarnings(as.numeric(personal$SEXOS2))
 
-# Busca una pregunta en el índice de otra edición
-indice = cnge(2024, "administracion", "recursos humanos", tabla = "indice")
-
 # Dirección del archivo del que salió la tabla
 attr(recursos, "fuente")
 }
 
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cndhe}}, \code{\link{cndhf}}, \code{\link{cngmd}}, \code{\link{cntaippdpe}} y \code{\link{cntaippdpf}} para los otros censos nacionales de gobierno, que se usan igual. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-gobierno")} explica la función con ejemplos.
+\code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cndhe}}, \code{\link{cndhf}}, \code{\link{cngmd}}, \code{\link{cngspspe}}, \code{\link{cntaippdpe}} y \code{\link{cntaippdpf}} para los otros censos nacionales de gobierno, que se usan igual. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-gobierno")} explica la función con ejemplos.
 }

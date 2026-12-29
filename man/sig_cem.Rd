@@ -85,5 +85,5 @@ attr(pais, "fuente")
 Uribe-Alcántara, E. M., y otros (2018). Evaluación del Modelo de Elevación Digital oficial mexicano (CEM 3.0) de INEGI. \emph{Tecnología y ciencias del agua}, 9(5), 153-172.
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar las versiones disponibles sin descargar nada. \code{\link{sig_dcah}} para las colonias, \code{\link{sig_mg}} para las capas del Marco Geoestadístico, \code{\link{sig_rnc}} para la Red Nacional de Caminos, \code{\link{sig_suelos}} para los suelos y \code{\link{sig_usyv}} para el uso del suelo. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("capas-geograficas")} explica la función con ejemplos.
+\code{\link{bases_importinegi}} para consultar las versiones disponibles sin descargar nada. \code{\link{sig_dcah}} para las colonias, \code{\link{sig_geol}} para la geología, \code{\link{sig_mg}} para las capas del Marco Geoestadístico, \code{\link{sig_rnc}} para la Red Nacional de Caminos, \code{\link{sig_suelos}} para los suelos y \code{\link{sig_usyv}} para el uso del suelo. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("capas-geograficas")} explica la función con ejemplos.
 }

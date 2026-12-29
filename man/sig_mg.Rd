@@ -87,5 +87,5 @@ attr(municipios, "fuente")
 
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin descargar nada, las ediciones y las capas. \code{\link{sig_cem}} para el relieve, \code{\link{sig_dcah}} para las colonias, \code{\link{sig_rnc}} para los caminos, \code{\link{sig_suelos}} para los suelos y \code{\link{sig_usyv}} para el uso del suelo. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("capas-geograficas")} explica la función con ejemplos.
+\code{\link{bases_importinegi}} para consultar, sin descargar nada, las ediciones y las capas. Otras capas: \code{\link{sig_cem}} (relieve), \code{\link{sig_dcah}} (colonias), \code{\link{sig_geol}} (geología), \code{\link{sig_rnc}} (caminos), \code{\link{sig_suelos}} (suelos) y \code{\link{sig_usyv}} (uso del suelo). \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("capas-geograficas")} explica la función con ejemplos.
 }
