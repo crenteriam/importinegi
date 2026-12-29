@@ -294,3 +294,44 @@ test_that("EN VIVO: las tablas que repiten sus totales son las que dicen la ayud
   tipos <- vapply(tipos, sum, numeric(1), na.rm = TRUE)
   expect_equal(tipos[["3"]], sum(tipos[c("1", "2", "9")]))
 })
+
+test_that("EN VIVO: cngmd() avisa de los delitos que vienen con su total y con su desglose", {
+  en_vivo()
+  numeros <- function(x) suppressWarnings(as.numeric(x))
+  sumar <- function(tabla, columna) sum(numeros(tabla[[columna]]), na.rm = TRUE)
+  mensajes <- avisos_en_vivo(delitos <- cngmd(2025, "seguridad", "puestas a disposicion", tabla = "m3s2p13"))
+  expect_length(mensajes, 1)
+  expect_match(mensajes, "\"m3s2p13\", algunas claves de TIPDELIT_E vienen con su total y con su desglose")
+  sin_desglose <- delitos[grepl("(00|999)$", delitos$TIPDELIT_E), ]
+  total <- suppressMessages(cngmd(2025, "seguridad", "puestas a disposicion", tabla = "m3s2p12"))
+  # Las cifras de la vineta: presuntos delitos de 2024, con la columna completa, sin el
+  # desglose y en la tabla del total de cada municipio
+  cifras <- c(sumar(delitos, "TOTALCA2"), sumar(sin_desglose, "TOTALCA2"), sumar(total[total$ANIOREFE_D == 2, ], "TOTALCA1"))
+  cat("[en vivo] 2025 m3s2p13, presuntos delitos de 2024: ", paste(cifras, collapse = ", "), "\n", sep = "")
+  expect_equal(cifras, c(302133, 200221, 200221))
+  # En 2019 la columna se llama de otra forma
+  mensajes <- avisos_en_vivo(delitos <- cngmd(2019, "seguridad", "presunta_infracdelito", tabla = "delfctip"))
+  expect_match(mensajes, "algunas claves de TIPODELI vienen con su total y con su desglose")
+  sin_desglose <- delitos[grepl("(00|999)$", delitos$TIPODELI), ]
+  expect_equal(c(sumar(delitos, "TOTALCA1"), sumar(sin_desglose, "TOTALCA1")), c(835789, 582383))
+  # Los incidentes de las llamadas de emergencia de 2021 tienen un nivel mas
+  mensajes <- avisos_en_vivo(incidentes <- cngmd(2021, "seguridad", "centro_aten_sist_telef", tabla = "m3s1p100"))
+  expect_match(mensajes, "TINCIEME_A vienen .* 10000 es la suma de 10100 a 19999[.] Para sumar, usa solo las que terminan en 0000[.]")
+  de_arriba <- incidentes[incidentes$TINCIEME_A %% 10000 == 0, ]
+  expect_equal(c(sumar(incidentes, "INEMRE2"), sumar(de_arriba, "INEMRE2")), c(9443527, 5058796))
+  # Un total que no llega por poco a la suma de su desglose
+  expect_length(avisos_en_vivo(cngmd(2021, "justicia", "proc_admin_deter", tabla = "m4s4p27")), 1)
+  # Las mismas claves con respuestas de si o no: no hay nada que sumar y no se avisa
+  expect_length(avisos_en_vivo(cngmd(2023, "seguridad", "unidades especializadas", tabla = "m3s1p80")), 0)
+})
+
+test_that("EN VIVO: cngmd() devuelve una sola vez cada fila de esta_geo, de 2015", {
+  en_vivo()
+  mensajes <- avisos_en_vivo(tabla <- cngmd(2015, "administracion", "act_estadis_geograficas", tabla = "esta_geo"))
+  expect_match(mensajes, "el INEGI repite cada fila de \"esta_geo\"", all = FALSE)
+  cat("[en vivo] 2015 esta_geo: ", nrow(tabla), " filas\n", sep = "")
+  expect_identical(nrow(tabla), 17620L)
+  # Los catalogos del tema, que en la 2.0.0 no se encontraban
+  catalogos <- suppressMessages(cngmd(2015, "administracion", "act_estadis_geograficas", tabla = "catalogos"))
+  expect_gt(length(catalogos), 0)
+})

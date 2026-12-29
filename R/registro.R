@@ -76,6 +76,15 @@ tamano_a_bytes <- function(tamano) {
   }, numeric(1))
 }
 
+# Ruta de un archivo como la pide el sitio. En el listado del censo CNGSPSPE hay 66
+# rutas con "\" en lugar de "/" (edicion 2020) y cuatro con un espacio en el nombre del
+# archivo (2012 y 2016). Los navegadores las arreglan solos; el paquete las pide como
+# estan en el registro (comprobado con los 70 archivos el 28 de diciembre de 2026).
+registro_ruta <- function(ruta) {
+  ruta <- sub("^/+", "/", gsub("\\", "/", ruta, fixed = TRUE))
+  gsub(" ", "%20", ruta, fixed = TRUE)
+}
+
 # Convierte la respuesta del servicio en una tabla. Cada registro del servicio
 # describe un archivo con uno o varios formatos, por ejemplo
 #   formato   = "_csv.zip&384 KB&SIN_ESTANDAR|_dbf.zip&355 KB&SIN_ESTANDAR|"
@@ -103,7 +112,7 @@ api_a_tabla <- function(registros) {
       sub("^[._]", "", sub("\\.zip$", "", sufijo))
     }
 
-    ruta <- campo("pathLogico")
+    ruta <- registro_ruta(campo("pathLogico"))
     enlace <- campo("url")
     url <- if (nzchar(ruta)) {
       paste0(inegi_base(), "/contenidos", ruta, sufijo)

@@ -583,6 +583,10 @@ contrato_llamadas <- function() {
     censo = quote(cnge(2025, "administracion", "recursos humanos", estado = "Yucat\u00e1n")),
     censo = quote(cnge(2023, "medio_ambiente", "otros temas")),
     censo = quote(cnge(2022, "catastro", "resguardo", tabla = "catalogos")),
+    censo = quote(cngspspe(2020, "seguridad", "presuntos delitos", estado = "Coahuila")),
+    censo = quote(cngspspe(2019, "medio_ambiente")),
+    censo = quote(cngspspe(2018, "administracion", "estructura organizacional")),
+    censo = quote(cngspspe(2012, "seguridad", "ejercicio", tabla = "catalogos")),
     censo = quote(cntaippdpe(2016, "estructura", "recursos humanos")),
     censo = quote(cntaippdpe(2019, "estructura", "recursos humanos", tabla = "indice")),
     censo = quote(cntaippdpe(2023, "garantia", "medios de impugnaci\u00f3n", estado = "Nuevo Le\u00f3n")),
@@ -813,6 +817,11 @@ vivo_llamadas <- function() {
     # Una tabla separada con tabuladores y una lista de municipios
     quote(cnge(2023, "medio_ambiente", "otros_temas")),
     quote(cnge(2025, "catastro", "impuesto_predial", estado = "Yucat\u00e1n")),
+    # Columnas con el tipo de dato en su nombre, una tabla en DBF y un catalogo cuyo nombre
+    # esta en la pagina de codigos de DOS
+    quote(cngspspe(2019, "medio_ambiente")),
+    quote(cngspspe(2018, "administracion", "estructura_rechuma")),
+    quote(cngspspe(2012, "seguridad", "sp_ejercicio", tabla = "catalogos")),
     # Indice que sale del diccionario y carpetas separadas con "\\"
     quote(cntaippdpe(2017, "garantia", "denuncias_actos", tabla = "indice")),
     quote(cntaippdpe(2023, "garantia", "denun_acto_omisi")),

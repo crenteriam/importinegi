@@ -167,6 +167,10 @@ test_that("se reconocen las tablas, los catalogos y el diccionario de cada forma
   y2015 <- tipos("cngmd2015_estructura.zip")
   expect_identical(y2015$datos, "ayuntami")
   expect_identical(y2015$catalogo, "entidad")
+  # Los catalogos de un tema de 2015 estan en la carpeta "catalogo"
+  y2015 <- tipos("cngmd2015_estadistica.zip")
+  expect_identical(y2015$datos, "esta_geo")
+  expect_setequal(y2015$catalogo, c("estructu", "ubic_geo"))
   # DBF
   dbf <- tipos("cngmd2011_agua.zip", "dbf")
   expect_setequal(dbf$datos, c("secc_i_td_m5_2011_admn_aps", "secc_i_tr_m5_2011", "secc_iii_td_m5_2011_agua_bloq"))
@@ -520,6 +524,46 @@ test_that("en 2013 se avisa que tablas reunen varias preguntas y repiten sus tot
   }
   # Con `estado` se avisa igual: lo que se dice es de la tabla, no de sus filas
   expect_match(pedir(tabla = "rec_huma", estado = "Jalisco"), "Es el caso de \"rec_huma\"", all = FALSE)
+})
+
+test_that("en 2015, la tabla que repite cada fila se devuelve sin la copia, con aviso", {
+  # Hasta la version 2.0.0 se devolvia como viene (cambio incompatible)
+  censo_local()
+  mensajes <- avisos(tabla <- cngmd(2015, "administracion", "estad\u00edsticas", tabla = "esta_geo"))
+  expect_identical(mensajes[1], paste0(
+    "En los datos abiertos de 2015, el INEGI repite cada fila de \"esta_geo\". cngmd() la devuelve una sola vez, como en los ",
+    "microdatos de la misma edici\u00f3n.\n"
+  ))
+  expect_match(mensajes[2], "Es el caso de \"esta_geo\"[.] La columna ESTRUCTU .*, y el cat\u00e1logo \"estructu\" la describe")
+  expect_identical(tabla$UBIC_GEO, c("14039", "01001", "01001", "31050"))
+  expect_identical(tabla$TT_PERIN, c(12L, NA, 4L, NA))
+  jalisco <- suppressMessages(cngmd(2015, "administracion", "estad\u00edsticas", estado = "Jalisco"))
+  expect_identical(nrow(jalisco$esta_geo), 1L)
+  # Los catalogos de ese tema no se encontraban: su carpeta se llama "catalogo"
+  catalogos <- suppressMessages(cngmd(2015, "administracion", "estad\u00edsticas", tabla = "catalogos"))
+  expect_named(catalogos, c("estructu", "ubic_geo"))
+  expect_false(gobierno_viene_doble("cngmd", 2015, "administracion", "rec_huma"))
+  expect_false(gobierno_viene_doble("cngmd", 2017, "administracion", "esta_geo"))
+})
+
+test_that("desde 2017 se avisa que delitos y faltas civicas vienen con su total y con su desglose", {
+  censo_local()
+  mensajes <- avisos(tablas <- cngmd(2021, "seguridad", "puestas a disposici\u00f3n"))
+  expect_identical(mensajes, paste0(
+    "En \"m3s2p11\" y \"m3s2p13\", algunas claves de FALTCIVI_C y TIPDELIT_E vienen con su total y con su desglose: ",
+    "10300 es la suma de 10301 y 10302. Para sumar, usa solo las que terminan en 00 o en 999.\n"
+  ))
+  # Las tablas se devuelven como las publica el INEGI
+  expect_identical(vapply(tablas, nrow, integer(1), USE.NAMES = FALSE), c(2L, 10L, 12L))
+  delitos <- tablas$m3s2p13
+  expect_identical(sum(delitos$TOTALCA1), 151L)
+  expect_identical(sum(delitos$TOTALCA1[grepl("(00|999)$", delitos$TIPDELIT_E)]), 141L)
+  # De una tabla que no las trae no se dice nada
+  expect_length(avisos(cngmd(2021, "seguridad", "puestas a disposici\u00f3n", tabla = "m3s2p10")), 0)
+  expect_match(
+    avisos(cngmd(2021, "seguridad", "puestas a disposici\u00f3n", tabla = "m3s2p13")),
+    "^En \"m3s2p13\", algunas claves de TIPDELIT_E vienen .* 20600 es la suma de 20601 a 20699[.]"
+  )
 })
 
 test_that("se leen los temas de 2011 en CSV y en DBF", {

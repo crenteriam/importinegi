@@ -116,7 +116,7 @@ tablas_siguientes <- function() {
 }
 
 # Series que el INEGI ya no publica: no tienen edicion siguiente.
-series_cerradas <- c("cpv_conteo", "enigh_nc", "enigh_tradicional", "etoe", "cntaippdpf")
+series_cerradas <- c("cpv_conteo", "enigh_nc", "enigh_tradicional", "etoe", "cngspspe", "cntaippdpf")
 
 # D-12: la edicion siguiente -----------------------------------------------------------
 

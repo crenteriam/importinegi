@@ -29,13 +29,15 @@
 #' Algunas tablas tienen una fila por municipio y otras, varias (una por comisión, por fuente de captación o por vehículo). Los catálogos se unen por el código de la variable, que lleva el nombre de su columna.
 #'
 #' @section Contenido de las tablas:
-#' Los nombres de las columnas son los del INEGI, en mayúsculas. La mayoría de las variables están codificadas: la función devuelve los códigos, no su descripción. Casi todos los archivos incluyen un catálogo por cada variable codificada; la mayoría lleva el nombre de su columna, en minúsculas. \code{tabla = "catalogos"} los devuelve. Los nombres de los municipios no están en las tablas, sino en uno de los catálogos.
+#' Los nombres de las columnas son los del INEGI, en mayúsculas. La mayoría de las variables están codificadas: la función devuelve los códigos, no su descripción, que está en \code{tabla = "catalogos"}. Ahí están también los nombres de los municipios.
 #'
-#' El INEGI escribe siglas en lugar de un dato: \code{"NA"} (no aplica), \code{"NS"}, \code{"ND"} (información no disponible) y, desde la edición 2017, \code{"NSS"} (el informante no cuenta con elementos para responder). Algunas tablas las escriben con palabras (\code{"NO APLICA"}, \code{"NO SE SABE"}, \code{"NO IDENTIFICADO"}). La función convierte en \code{NA} las que significan "no aplica" (\code{"NA"}, \code{"N/A"} y \code{"NO APLICA"}) y conserva las demás. También convierte en \code{NA} el texto \code{"NULL"}. Por eso, las columnas de cantidades que contienen \code{"NSS"}, \code{"ND"} o \code{"NS"} se devuelven como texto; las que solo contienen números, como número. Los teléfonos siempre son texto.
+#' El INEGI escribe siglas en lugar de un dato: \code{"NA"} (no aplica), \code{"NS"}, \code{"ND"} (información no disponible) y, desde la edición 2017, \code{"NSS"} (el informante no cuenta con elementos para responder). La función convierte en \code{NA} las que significan "no aplica" (\code{"NA"}, \code{"N/A"} y \code{"NO APLICA"}) y el texto \code{"NULL"}, y conserva las demás. Por eso, las columnas de cantidades que contienen \code{"NSS"}, \code{"ND"} o \code{"NS"} se devuelven como texto; las que solo contienen números, como número. Los teléfonos siempre son texto.
 #'
-#' Algunos archivos del INEGI tienen defectos que la función no corrige. En el tema de actividades estadísticas y geográficas de 2015, la tabla \code{esta_geo} trae cada fila dos veces. En 2019, la tabla \code{fallpoed} termina con un registro incompleto: la función lo advierte y conserva esa fila.
+#' En 2015, el INEGI repite cada fila de la tabla \code{esta_geo}: la función la devuelve una sola vez y lo avisa. En 2019, la tabla \code{fallpoed} termina con un registro incompleto: la función lo advierte y conserva esa fila.
 #'
 #' @section Tablas que repiten sus totales:
+#' Desde 2017, las tablas por delito o por falta cívica traen algunas claves con su total y con su desglose: \code{20600} es el secuestro, y de \code{20601} a \code{20699}, sus tipos. Para sumar hay que usar solo las que terminan en \code{00} o en \code{999} (en \code{m3s1p100} de 2021, en \code{0000}). La función lo avisa.
+#'
 #' En 2013 y 2015, muchas tablas reúnen varias preguntas del cuestionario y repiten las mismas cantidades en cada una. Antes de sumar hay que elegir una pregunta, con la columna \code{ESTRUCTU} y su catálogo. La función lo avisa. En 2011, algunas tablas también reúnen varias preguntas, pero ninguna columna las distingue.
 #'
 #' De 2017 a 2023, algunas tablas traen, entre las categorías, una fila con su total (en \code{persinst}, \code{ADM_CEPM} igual a \code{3}).
@@ -78,7 +80,7 @@
 #' }
 #'
 #' @return Si no se indica \code{tabla}, o si se indican varias tablas, una lista con un data.frame por tabla, cada uno con el nombre de su tabla. Si se indica una sola tabla, un data.frame. Con \code{tabla = "indice"}, un data.frame con el nombre de cada tabla y su contenido. Con \code{tabla = "catalogos"}, una lista con los catálogos del tema. Con \code{tabla = "diccionario"}, un data.frame con la descripción de las variables de cada tabla (ediciones de 2021 en adelante). El atributo \code{"fuente"} contiene la dirección del archivo descargado y, en las listas de tablas, el atributo \code{"indice"} contiene el índice del tema.
-#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cndhe}}, \code{\link{cndhf}}, \code{\link{cnge}}, \code{\link{cntaippdpe}} y \code{\link{cntaippdpf}} para los otros censos nacionales de gobierno, que se usan de la misma manera. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-gobierno")} explica la función con ejemplos.
+#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cndhe}}, \code{\link{cndhf}}, \code{\link{cnge}}, \code{\link{cngspspe}}, \code{\link{cntaippdpe}} y \code{\link{cntaippdpf}} para los otros censos nacionales de gobierno, que se usan igual. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-gobierno")} explica la función con ejemplos.
 #' @export
 cngmd <- function(year, modulo, tema = NULL, estado = NULL, tabla = NULL) {
   if (missing(year)) {

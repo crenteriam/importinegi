@@ -213,12 +213,38 @@ texto_deshacer_control <- function(x) {
   chartr(intToUtf8((128:159)[definidos]), intToUtf8(win[definidos]), x)
 }
 
+# Texto en UTF-8 que se leyo en la pagina 850 de DOS y se volvio a guardar. Cada letra quedo
+# como dos signos, y el primero es una linea de cuadro que no va en ningun texto:
+# "ADMINISTRACI├ôN". Unas comillas quedan como tres ("ÔÇØ"). Es otro daño que el que deshace
+# texto_deshacer_pagina(), donde cada letra queda como un solo signo.
+texto_deshacer_850 <- function(x) {
+  texto_cambiar_trozos(x, "\u251c.|\u00d4\u00c7.", function(trozo) {
+    bytes <- match(utf8ToInt(trozo), texto_pagina("CP850")) - 1L
+    if (anyNA(bytes) || any(bytes == 0L)) {
+      return(trozo)
+    }
+    nuevo <- rawToChar(as.raw(bytes))
+    if (!validUTF8(nuevo)) {
+      return(trozo)
+    }
+    Encoding(nuevo) <- "UTF-8"
+    nuevo
+  })
+}
+
+# Los cinco bytes que la pagina de Windows no define, guardados como caracteres de uso
+# privado: el 8D es U+F18D. Son la segunda mitad de una letra que se codifico dos veces, y
+# texto_deshacer_doble() los espera como caracteres de control.
+texto_deshacer_privados <- function(x) {
+  chartr("\uf181\uf18d\uf18f\uf190\uf19d", "\u0081\u008d\u008f\u0090\u009d", x)
+}
+
 # Restos de una doble codificacion en la que el primer caracter ya se habia
 # cambiado por la vocal, con acento o sin el ("TRA" y un caracter de control
 # antes de "MITE"): el segundo dice que letra era.
 texto_deshacer_restos <- function(x) {
   patron <- paste0("[AEIOUNaeioun", texto_letras, "][\u0080-\u009f\u00ad]")
-  texto_cambiar_trozos(x, patron, function(trozo) {
+  x <- texto_cambiar_trozos(x, patron, function(trozo) {
     puntos <- utf8ToInt(trozo)
     letra <- puntos[2] + 64L
     enies <- c(209L, 241L)
@@ -230,6 +256,9 @@ texto_deshacer_restos <- function(x) {
     # Una letra y su minuscula estan a 32 lugares
     intToUtf8(if (minuscula) letra + 32L * (letra < 224L) else letra - 32L * (letra >= 224L))
   })
+  # En un catalogo del CNGSPSPE de 2019, el resto quedo delante de la letra ya corregida.
+  # Solo estos dos: los demas son signos en la pagina de Windows ("\u0093" abre comillas)
+  gsub("\u0081(?=\u00c1)|\u008d(?=\u00cd)", "", x, perl = TRUE)
 }
 
 # Unos textos se codificaron dos veces y ademas pasaron por la pagina de DOS: cada letra
@@ -890,7 +919,9 @@ texto_danado <- function(x) {
     paste0("[A-Za-z][", texto_extranjeras, "]|[", texto_extranjeras, "][a-z]"), "[A-Za-z]\u00b7([A-Za-z]| |$)",
     # Una mayuscula que se perdio (texto_deshacer_perdidas()) y grupos de signos que
     # siempre son lo mismo (texto_deshacer_fijos())
-    "[A-Z]\u00ff|\u00ff[A-Z]|\u00c7[`'?]|[+][\u00c6\u00e6]|\u00b6\u00ff|\u00e2\u00bf|\u0192\u00a8"
+    "[A-Z]\u00ff|\u00ff[A-Z]|\u00c7[`'?]|[+][\u00c6\u00e6]|\u00b6\u00ff|\u00e2\u00bf|\u0192\u00a8",
+    # Lineas de cuadro (texto_deshacer_850()) y caracteres de uso privado
+    "[\u2500-\u257f\ue000-\uf8ff]|\u00d4\u00c7"
   )
   grepl(paste(patrones, collapse = "|"), x, perl = TRUE)
 }
@@ -945,7 +976,8 @@ texto_ordenar_vectores <- function(vectores, declarada) {
   # al nombre de la primera columna: al leer, R la quita solo en una sesion en UTF-8. Sin
   # quitarla aqui, ese nombre contaria como una palabra mal escrita de la tabla
   sin_marca <- sub("^\\xef\\xbb\\xbf", "", distintos, perl = TRUE, useBytes = TRUE)
-  limpios <- texto_deshacer_doble(texto_decodificar(sin_marca, declarada))
+  limpios <- texto_deshacer_privados(texto_deshacer_850(texto_decodificar(sin_marca, declarada)))
+  limpios <- texto_deshacer_doble(limpios)
   limpios <- texto_deshacer_perdidas(texto_deshacer_fijos(limpios))
   limpios <- texto_deshacer_pagina(texto_deshacer_restos(limpios))
   limpios <- texto_invisibles(texto_deshacer_control(texto_quitar_restos(limpios)))

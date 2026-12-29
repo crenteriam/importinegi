@@ -119,6 +119,10 @@ test_that("unir_y() y enumerar_y() unen varios textos", {
   expect_identical(unir_y(character()), "")
   expect_identical(enumerar_y(c("a", "b", "c")), "\"a\", \"b\" y \"c\"")
   expect_identical(enumerar_y(2014:2015), "2014 y 2015")
+  # Antes del sonido i, "e"
+  expect_identical(enumerar_y(c("a", "delfftip", "infcomti")), "\"a\", \"delfftip\" e \"infcomti\"")
+  expect_identical(unir_y(c("TIPDELIT", "INFRACCI")), "TIPDELIT e INFRACCI")
+  expect_identical(unir_y(c("agua", "hielo")), "agua y hielo")
 })
 
 test_that("combinar_tablas() une entidades con columnas o tipos distintos", {

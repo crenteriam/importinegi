@@ -101,13 +101,14 @@ test_that("los argumentos se validan antes de descargar", {
   expect_error(cnge(2025, "catastro", "impuesto predial", tabla = c("indice", "m7s1p89")), "se pide sola")
 })
 
-test_that("de 2011 a 2020, el error de a\u00f1o dice que el censo era otro", {
+test_that("de 2011 a 2020, el error de a\u00f1o remite a cngspspe()", {
   sin_conexion()
   for (year in c(2011, 2019, 2020)) {
     expect_error(
       cnge(year, "administracion"),
       paste0("^`year = ", year, "` no est\u00e1 disponible[.] De 2011 a 2020, el INEGI levant\u00f3 en su lugar el Censo Nacional de ",
-             "Gobierno, Seguridad P\u00fablica y Sistema Penitenciario Estatales \\(CNGSPSPE\\).*A\u00f1os disponibles en cnge\\(\\): 2021, ")
+             "Gobierno, Seguridad P\u00fablica y Sistema Penitenciario Estatales \\(CNGSPSPE\\), que se descarga con ",
+             "cngspspe\\(\\)[.] A\u00f1os disponibles en cnge\\(\\): 2021, ")
     )
   }
   for (year in c(2010, 2099)) {
@@ -349,6 +350,38 @@ test_that("en 2021 se leen la justicia civica y las filas sin entidad", {
   expect_identical(atmosfera$munatmos$ENTIDAD_A, c("31", NA))
   yucatan <- suppressMessages(cnge(2021, "medio_ambiente", "atm\u00f3sfera", tabla = "munatmos", estado = "Yucat\u00e1n"))
   expect_identical(yucatan$AG_CVE_MPI, "050")
+})
+
+test_that("se avisa que las faltas civicas vienen con su total y con su desglose", {
+  censo_local()
+  mensajes <- avisos(faltas <- cnge(2021, "justicia", "procedimientos administrativos iniciados"))
+  # La otra tabla trae las mismas claves con respuestas de si o no: no hay nada que sumar
+  expect_identical(mensajes, paste0(
+    "En \"m3s3p8\", algunas claves de FALTCIVI_C vienen con su total y con su desglose: 10300 es la suma de 10301 y 10302. ",
+    "Para sumar, usa solo las que terminan en 00 o en 999.\n"
+  ))
+  expect_named(faltas, c("m1s14p30", "m3s3p8"))
+  tabla <- faltas$m3s3p8
+  expect_identical(sum(tabla$TOTALCA1[grepl("(00|999)$", tabla$FALTCIVI_C)]), 2943L)
+  expect_length(avisos(cnge(2021, "justicia", "procedimientos administrativos iniciados", tabla = "m1s14p30")), 0)
+})
+
+test_that("en los tramites del registro publico, las claves tienen un nivel mas y se suman con otra regla", {
+  censo_local()
+  mensajes <- avisos(tramites <- cnge(2021, "registro_publico", "tram_serv_inscri", tabla = "m1s14p32"))
+  expect_identical(mensajes, paste0(
+    "En \"m1s14p32\", algunas claves de SERVTRAM_A vienen con su total y con su desglose: 10000 es la suma de 10100 a 19900. ",
+    "Para sumar, usa solo las que terminan en 0000.\n"
+  ))
+  expect_identical(nrow(tramites), 28L)
+  cantidades <- suppressWarnings(as.numeric(tramites$TOTALCA1))
+  sumar <- function(terminan) sum(cantidades[grepl(terminan, tramites$SERVTRAM_A)], na.rm = TRUE)
+  # Aguascalientes, 37, y Yucatan, 21. Con las que terminan en 00 se contarian dos veces
+  expect_identical(c(sumar("0000$"), sumar("00$"), sumar("$")), c(58, 109, 124))
+  # Con el filtro de una entidad, el aviso es el mismo
+  filtrados <- avisos(yucatan <- cnge(2021, "registro_publico", "tram_serv_inscri", tabla = "m1s14p32", estado = "Yucat\u00e1n"))
+  expect_identical(utils::tail(filtrados, 1), mensajes)
+  expect_identical(nrow(yucatan), 14L)
 })
 
 # Ejemplos ----------------------------------------------------------------------------

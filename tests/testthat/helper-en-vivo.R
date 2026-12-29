@@ -13,6 +13,13 @@ en_vivo <- function(entorno = parent.frame()) {
   )
 }
 
+# Avisos de una llamada, sin los de la descarga. Las pruebas en vivo conservan los zip, y
+# desde la segunda lectura de un archivo la funcion dice que usa la copia local.
+avisos_en_vivo <- function(expr) {
+  mensajes <- avisos(expr)
+  mensajes[!grepl("^Usando la copia local ", mensajes)]
+}
+
 # Entidad con el archivo mas pequeño de una base, o NA si el registro no la tiene.
 entidad_menor <- function(programa, year, base) {
   archivos <- poblacion_archivos(programa, year, base)

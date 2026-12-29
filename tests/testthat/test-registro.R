@@ -60,6 +60,25 @@ test_that("las direcciones generadas coinciden con las verificadas en el sitio d
   )
 })
 
+test_that("una ruta con \"\\\\\" o con espacios queda como la pide el sitio", {
+  # El listado del censo CNGSPSPE
+  expect_identical(
+    registro_ruta(c(
+      "\\programas\\cngspspe\\2020\\datosabiertos\\m3\\egreso_cngspspe2020", "//programas/cngspspe/2020/m1/tema",
+      "/programas/cngspspe/2012/datosabiertos/sp_ infraestructura_cngspspe2012", "/programas/enut/2024/microdatos/enut_2024_bd", ""
+    )),
+    c(
+      "/programas/cngspspe/2020/datosabiertos/m3/egreso_cngspspe2020", "/programas/cngspspe/2020/m1/tema",
+      "/programas/cngspspe/2012/datosabiertos/sp_%20infraestructura_cngspspe2012", "/programas/enut/2024/microdatos/enut_2024_bd", ""
+    )
+  )
+  registros <- registros_muestra("api_mixto.json")[1]
+  registros[[1]]$pathLogico <- "\\programas\\enoe\\15ymas\\microdatos\\enoe 2026_trim2"
+  tabla <- api_a_tabla(registros)
+  expect_identical(unique(tabla$ruta), "/programas/enoe/15ymas/microdatos/enoe%202026_trim2")
+  expect_identical(tabla$url[1], "https://www.inegi.org.mx/contenidos/programas/enoe/15ymas/microdatos/enoe%202026_trim2_csv.zip")
+})
+
 test_that("api_a_tabla() interpreta tamanos, enlaces y documentos", {
   tabla <- api_a_tabla(registros_muestra("api_mixto.json"))
   expect_identical(nrow(tabla), 10L)

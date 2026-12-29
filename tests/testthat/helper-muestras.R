@@ -265,8 +265,8 @@ servidor_prueba <- function(entorno = parent.frame()) {
   })
   # Archivos del Censo Nacional de Gobiernos Municipales, en las rutas del
   # registro del paquete. Responde con las muestras de fixtures/gobierno (dos temas
-  # de 2011, uno en CSV y otro en DBF; dos de 2019 y de 2021, y uno de 2013, 2015,
-  # 2023 y 2025); para el resto, como el INEGI cuando un archivo no existe.
+  # de 2011, uno en CSV y otro en DBF; dos de 2015 y de 2019, tres de 2021, y uno de
+  # 2013, 2023 y 2025); para el resto, como el INEGI cuando un archivo no existe.
   app$get(webfakes::new_regexp("^/contenidos/programas/cngmd/"), function(req, res) {
     locales <- req$app$locals
     locales$descargas_censo <- locales$descargas_censo + 1
@@ -280,7 +280,9 @@ servidor_prueba <- function(entorno = parent.frame()) {
       cngmd2011_agua = "/2011/microdatos/agua_cngmd2011_dbf[.]zip$",
       cngmd2021_agua = "/2021/datosabiertos/m5/administracion_cngmd2021_csv[.]zip$",
       cngmd2023_agua = "/2023/datosabiertos/m6/administracion_cngmd2023_csv[.]zip$",
-      cngmd2019_residuos = "/2019/datosabiertos/m6/disp_final_rsu_cngmd2019_csv[.]zip$"
+      cngmd2019_residuos = "/2019/datosabiertos/m6/disp_final_rsu_cngmd2019_csv[.]zip$",
+      cngmd2015_estadistica = "/2015/datosabiertos/m2/Act_estadis_geograficas_cngmd2015_csv[.]zip$",
+      cngmd2021_disposicion = "/2021/datosabiertos/m3/puest_disposi_cngmd2021_csv[.]zip$"
     )
     archivo <- names(reglas)[vapply(reglas, function(regla) grepl(regla, req$path), logical(1))]
     if (length(archivo) == 1) {
@@ -292,9 +294,9 @@ servidor_prueba <- function(entorno = parent.frame()) {
     }
   })
   # Archivos del Censo Nacional de Gobiernos Estatales, en las rutas del registro del
-  # paquete. Responde con las muestras de fixtures/cnge (tres temas de 2025 y dos de
-  # cada una de las demas ediciones); para el resto, como el INEGI cuando un archivo no
-  # existe. En 2025, otro modulo tiene un tema cuyo archivo se llama igual que el de la
+  # paquete. Responde con las muestras de fixtures/cnge (tres temas de 2025, cuatro de
+  # 2021 y dos de cada una de las demas ediciones); para el resto, como el INEGI cuando
+  # un archivo no existe. En 2025, otro modulo tiene un tema cuyo archivo se llama igual que el de la
   # estructura organizacional, en otra carpeta.
   app$get(webfakes::new_regexp("^/contenidos/programas/cnge/"), function(req, res) {
     locales <- req$app$locals
@@ -310,11 +312,50 @@ servidor_prueba <- function(entorno = parent.frame()) {
       cnge2022_resguardo = "/2022/datosabiertos/m1/tecnologia_resguardo_cnge2022_csv[.]zip$",
       cnge2022_certificacion = "/2022/datosabiertos/m2/certificacion_ambiental_cnge2022_csv[.]zip$",
       cnge2021_justicia = "/2021/datosabiertos/m3/recursos_humanos_cnge2021_csv[.]zip$",
-      cnge2021_atmosfera = "/2021/datosabiertos/m2/atmosfera_cnge2021_csv[.]zip$"
+      cnge2021_atmosfera = "/2021/datosabiertos/m2/atmosfera_cnge2021_csv[.]zip$",
+      cnge2021_faltas = "/2021/datosabiertos/m3/proced_admin_iniciados_cnge2021_csv[.]zip$",
+      cnge2021_tramites = "/2021/datosabiertos/m1/tram_serv_inscri_cnge2021_csv[.]zip$"
     )
     archivo <- names(reglas)[vapply(reglas, function(regla) grepl(regla, req$path), logical(1))]
     if (length(archivo) == 1) {
       res$send_file(paste0(archivo, ".zip"), root = file.path(locales$carpeta, "cnge"))
+    } else {
+      res$set_status(200L)
+      res$set_type("text/html")
+      res$send("<!DOCTYPE html><html><head><title>Pagina no encontrada</title></head></html>")
+    }
+  })
+  # Archivos del Censo Nacional de Gobierno, Seguridad Publica y Sistema
+  # Penitenciario Estatales, en las rutas del registro del paquete. Responde con las
+  # muestras de fixtures/cngspspe (tres temas de 2020; dos de 2017, de 2018 y de 2019,
+  # y uno de cada una de las demas ediciones, menos la de 2013); los que terminan en
+  # _dbf son los microdatos del mismo tema. Para el resto, responde como el INEGI cuando
+  # un archivo no existe.
+  app$get(webfakes::new_regexp("^/contenidos/programas/cngspspe/"), function(req, res) {
+    locales <- req$app$locals
+    locales$descargas_censo <- locales$descargas_censo + 1
+    reglas <- c(
+      cngspspe2020_recursos = "/2020/datosabiertos/m1/recursos_humanos_cngspspe2020_csv[.]zip$",
+      cngspspe2020_delitos = "/2020/datosabiertos/m2/presunto_delito_interpolic_cngspspe2020_csv[.]zip$",
+      cngspspe2020_mando = "/2020/datosabiertos/m2/asociacion_interinstitu_segpublic_cngspspe2020_csv[.]zip$",
+      cngspspe2019_ambiente = "/2019/datosabiertos/m4/medio_ambiente_cngspspe2019_csv[.]zip$",
+      cngspspe2019_adolescentes = "/2019/datosabiertos/m3/adolesce_trata_ext_cngspspe2019_csv[.]zip$",
+      cngspspe2019_adolescentes_dbf = "/2019/microdatos/m3/Adolesce_trata_ext_cngspspe2019_dbf[.]zip$",
+      cngspspe2018_movilidad = "/2018/datosabiertos/m1/movilidad_cngspspe2018_csv[.]zip$",
+      cngspspe2018_estructura = "/2018/datosabiertos/m1/estructura_rechuma_cngspspe2018_csv[.]zip$",
+      cngspspe2018_estructura_dbf = "/2018/microdatos/m1/Estructura_rechuma_cngspspe2018_dbf[.]zip$",
+      cngspspe2017_ambiente = "/2017/microdatos/m4/Medio_amb_cngspspe2017_dbf[.]zip$",
+      cngspspe2017_delitos = "/2017/datosabiertos/m2/InterPrInfraDelVic_cngspspe2017_csv[.]zip$",
+      cngspspe2016_ambiente = "/2016/datosabiertos/m4/Medio_ambiente_cngspspe2016_csv[.]zip$",
+      cngspspe2015_transparencia = "/2015/datosabiertos/m1/transparencia_cngspspe2015_csv[.]zip$",
+      cngspspe2015_transparencia_dbf = "/2015/microdatos/m1/transparencia_cngspspe2015_dbf[.]zip$",
+      cngspspe2014_infraestructura = "/2014/datosabiertos/SP_Infraestructura_cngspspe2014_csv[.]zip$",
+      cngspspe2012_ejercicio = "/2012/datosabiertos/sp_ejercicio_cngspspe2012_csv[.]zip$",
+      cngspspe2011_recursos = "/2011/datosabiertos/Modulo_1_Administracion_publica/ape_recursos_cngspspe2011_csv[.]zip$"
+    )
+    archivo <- names(reglas)[vapply(reglas, function(regla) grepl(regla, req$path), logical(1))]
+    if (length(archivo) == 1) {
+      res$send_file(paste0(archivo, ".zip"), root = file.path(locales$carpeta, "cngspspe"))
     } else {
       res$set_status(200L)
       res$set_type("text/html")

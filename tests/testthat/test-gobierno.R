@@ -1,6 +1,7 @@
 # Pruebas de lo que comparten los censos de gobierno (R/gobierno.R) y que no depende
 # de los archivos de uno solo. La lectura completa se prueba en test-cngmd.R,
-# test-cnge.R, test-cndhe.R, test-cndhf.R, test-cntaippdpe.R y test-cntaippdpf.R.
+# test-cnge.R, test-cngspspe.R, test-cndhe.R, test-cndhf.R, test-cntaippdpe.R y
+# test-cntaippdpf.R.
 
 # Archivo de texto con las lineas indicadas, en UTF-8 y con BOM, como los del INEGI.
 # Con `pagina`, en esa pagina de codigos y sin BOM
@@ -43,6 +44,27 @@ test_that("gobierno_descripciones() reconoce las formas en que el diccionario no
   expect_identical(nrow(gobierno_descripciones(character())), 0L)
   expect_identical(nrow(gobierno_descripciones(NULL)), 0L)
   expect_identical(nrow(gobierno_descripciones(tempfile())), 0L)
+})
+
+test_that("una descripcion que no va entre comillas se lee completa aunque traiga comas", {
+  # Tres diccionarios del CNGSPSPE de 2018. En uno, ademas, unas comillas sin cerrar
+  # juntan en una celda todo lo que sigue
+  lineas <- c(
+    "\"Censo Nacional de Gobierno 2018", "Tema: Protecci\u00f3n de derechos humanos\"",
+    "Archivo: PROTDEHU.dbf (Contiene la protecci\u00f3n de los derechos humanos, en el a\u00f1o 2017.)",
+    "N\u00fam.de campo,Nombre de la columna,Descripcion,,\"Rango", "(Los valores NA, NSS y ND)\"", "1,ENTIDAD,Entidad (clave),Car\u00e1cter,2",
+    "7,ACINFO5,,Car\u00e1cter,3,,No se sabe,\"1, NA, NSS, ND,",
+    "\"Censo Nacional de Gobierno 2018", "Tema: Protecci\u00f3n de derechos humanos\"",
+    "Archivo: QUEJDEHU.dbf (Contiene las quejas (de las personas), seg\u00fan tipo),,,", "1,ENTIDAD,Entidad,Car\u00e1cter,2",
+    # Una que no trae comas se lee de su celda, como siempre
+    "Archivo: CENTRODH.dbf (Contiene los centros),1,2,(otra celda)"
+  )
+  for (pagina in list(NULL, "CP1252", "CP850")) {
+    descripciones <- gobierno_descripciones(documento(lineas, pagina = pagina), "cngspspe")
+    texto <- function(tabla) descripciones$texto[match(tabla, descripciones$tabla)]
+    expect_identical(texto("protdehu"), "Contiene la protecci\u00f3n de los derechos humanos, en el a\u00f1o 2017.")
+    expect_identical(texto("quejdehu"), "Contiene las quejas (de las personas), seg\u00fan tipo")
+  }
 })
 
 test_that("el diccionario se lee igual en cualquier codificacion", {
@@ -150,11 +172,102 @@ test_that("el aviso nombra el catalogo que describe las preguntas, si el tema lo
   expect_match(aviso(c("estruct", "sexo")), "cada fila, y el cat\u00e1logo \"estruct\" la describe[.] Elige")
   expect_match(aviso(c("sexo", "estructura")), "a qu\u00e9 pregunta pertenece cada fila[.] Elige una pregunta antes de sumar[.]")
   expect_length(avisos(gobierno_avisar_preguntas(character(), 2015, "estructu")), 0)
+  # Con una columna distinta en cada tabla (cngspspe(), 2011) y sin todos sus catalogos
+  varias <- avisos(gobierno_avisar_preguntas(c("rec_hum", "rec_mat"), 2011, "c_tot_pe", c("C_TOT_PE", "CTRL_TOT")))
+  expect_match(varias, "pertenece cada fila: C_TOT_PE en \"rec_hum\", CTRL_TOT en \"rec_mat\"[.] Elige una pregunta antes de sumar[.]")
+})
+
+# Claves que vienen con su total y con su desglose ---------------------------------------
+
+# Columnas de una tabla con las claves indicadas y, en cada fila, la cantidad
+con_claves <- function(claves, ...) {
+  datos <- data.frame(ENTIDAD = "01", CLAVES = claves, ..., stringsAsFactors = FALSE)
+  gobierno_columnas_desglose(datos, "ENTIDAD")
+}
+delitos <- c(10100, 20600, 20601, 20602, 20699, 99999)
+
+test_that("las claves con su total y su desglose se reconocen por su forma", {
+  cantidades <- c(24, 6, 3, 2, 1, 10)
+  expect_identical(con_claves(delitos, TOTAL = cantidades), c(CLAVES = 100L))
+  # Tambien como texto, con siglas y en cualquier orden
+  expect_identical(con_claves(as.character(delitos[6:1]), TOTAL = as.character(cantidades[6:1])), c(CLAVES = 100L))
+  expect_identical(con_claves(c(delitos, delitos), TOTAL = c(cantidades, rep("NSS", 6))), c(CLAVES = 100L))
+  expect_identical(con_claves(c(as.character(delitos), "NA", NA), TOTAL = c(cantidades, 0, 0)), c(CLAVES = 100L))
+  # Claves de seis digitos, y una que no se desglosa
+  expect_identical(con_claves(c(delitos, 999999, 100100), TOTAL = c(cantidades, 5, 7)), c(CLAVES = 100L))
+  # Un total que no llega a la suma en unas cuantas filas
+  expect_identical(con_claves(c(delitos, 30100, 30101, 30102, 40100, 40101, 40102), TOTAL = c(cantidades, 5, 3, 2, 1, 1, 1)), c(CLAVES = 100L))
+  # Se revisa cada columna de cantidades: basta con una
+  expect_identical(con_claves(delitos, BIENJURI = c(1, 2, 2, 2, 2, 9), TOTAL = cantidades), c(CLAVES = 100L))
+})
+
+test_that("otras columnas con numeros de cinco digitos no se confunden con esas claves", {
+  cantidades <- c(24, 6, 3, 2, 1, 10)
+  # Sin desglose, sin el total de uno, con menos de cinco claves o con otro numero de digitos
+  expect_length(con_claves(c(10100, 20600, 30100, 40100, 50100, 99999), TOTAL = cantidades), 0)
+  expect_length(con_claves(c(10100, 20601, 20602, 20699, 30100, 99999), TOTAL = cantidades), 0)
+  # Con un total de mas arriba solo en un grupo, ninguna regla sirve para sumar
+  expect_length(con_claves(c(10000, 10100, 10200, 20600, 20601, 20602), TOTAL = c(9, 5, 4, 6, 4, 2)), 0)
+  expect_length(con_claves(delitos[1:4], TOTAL = cantidades[1:4]), 0)
+  expect_length(con_claves(delitos / 100, TOTAL = cantidades), 0)
+  expect_length(con_claves(delitos * 100, TOTAL = cantidades), 0)
+  # Codigos postales, claves de municipio y la columna de las preguntas
+  expect_length(con_claves(c(20000, 20010, 20020, 21300, 21301, 21410), TOTAL = cantidades), 0)
+  municipios <- data.frame(UBIC_GEO = as.character(delitos), ESTRUCTU = delitos, TOTAL = cantidades)
+  expect_length(gobierno_columnas_desglose(municipios, "UBIC_GEO"), 0)
+  # Una lista de respuestas de si o no no trae nada que sumar
+  expect_length(con_claves(delitos, RENSNN1 = c(1, 1, 1, 2, 1, 1)), 0)
+  expect_length(con_claves(c(delitos, delitos), BIENJURI = rep(c(1, 2, 2, 2, 2, 9), 2), RNSNNI1 = c(rep(1, 6), rep(0, 6))), 0)
+  expect_length(con_claves(delitos, TOTAL = 0), 0)
+  expect_length(con_claves(delitos), 0)
+  expect_length(gobierno_columnas_desglose(data.frame()), 0)
+})
+
+# Tramites del registro publico (cnge(), 2021 y 2022): 10000 es la suma de 10100 a 19900, y
+# 10100, la de 10101 a 10109
+tramites <- c(10000, 10100, 10101, 10102, 10109, 10200, 19900, 20000, 20100, 20200, 30000)
+
+test_that("las claves con un nivel mas se distinguen de las demas", {
+  cantidades <- c(20, 9, 4, 3, 2, 6, 5, 7, 3, 4, 8)
+  expect_identical(con_claves(tramites, TOTAL = cantidades), c(CLAVES = 10000L))
+  expect_identical(con_claves(rev(as.character(tramites)), TOTAL = as.character(rev(cantidades))), c(CLAVES = 10000L))
+  # Solo con los dos niveles de arriba, y con las que terminan en 999 (cngmd(), 2021)
+  expect_identical(con_claves(c(10000, 10100, 10200, 19999, 20000), TOTAL = c(12, 5, 4, 3, 7)), c(CLAVES = 10000L))
+  # Un total que no llega por poco a la suma de sus partes (2022)
+  expect_identical(con_claves(tramites, TOTAL = c(1995, 900, 400, 300, 200, 600, 500, 699, 300, 400, 8)), c(CLAVES = 10000L))
+  # Respuestas de si o no
+  expect_length(con_claves(tramites, RENSNN1 = rep(1, 11)), 0)
+  # Cada parte se cuenta una vez: 10101 ya esta en 10100
+  expect_identical(tramites[gobierno_partes_desglose(tramites, 10000L)], c(10100, 10200, 19900, 20100, 20200))
+  expect_identical(tramites[gobierno_partes_desglose(tramites, 100L)], c(10101, 10102, 10109))
+})
+
+test_that("el aviso explica las claves con las de la primera tabla", {
+  aviso <- function(...) avisos(gobierno_avisar_desglose(...))
+  expect_identical(aviso(list(m2p68 = c(TIPDELIT_B = 100L)), list("100" = delitos)), paste0(
+    "En \"m2p68\", algunas claves de TIPDELIT_B vienen con su total y con su desglose: 20600 es la suma de 20601 a 20699. ",
+    "Para sumar, usa solo las que terminan en 00 o en 999.\n"
+  ))
+  tres <- list(uno = c(FALTCIVI_C = 100L), dos = c(TIPDELIT_E = 100L), tres = c(TIPDELIT_E = 100L))
+  varias <- aviso(tres, list("100" = c("10100", "NA", "10302", "10300", "10301")))
+  expect_match(varias, "^En \"uno\", \"dos\" y \"tres\", algunas claves de FALTCIVI_C y TIPDELIT_E vienen .* 10300 es la suma de 10301 y 10302[.]")
+  expect_length(aviso(list(), list()), 0)
+  # Las que se suman con otra regla van en otro mensaje
+  dos <- aviso(list(uno = c(SERVTRAM_A = 10000L), dos = c(TIPDELIT_E = 100L)), list("10000" = tramites, "100" = delitos))
+  expect_length(dos, 2)
+  expect_match(dos[1], "^En \"dos\", algunas claves de TIPDELIT_E .* terminan en 00 o en 999[.]")
+  expect_identical(dos[2], paste0(
+    "En \"uno\", algunas claves de SERVTRAM_A vienen con su total y con su desglose: 10000 es la suma de 10100 a 19900. ",
+    "Para sumar, usa solo las que terminan en 0000.\n"
+  ))
+  # Solo desde 2017 y en los tres censos que las traen
+  expect_true(gobierno_con_desglose("cngmd", 2017) && gobierno_con_desglose("cnge", 2025) && gobierno_con_desglose("cngspspe", 2020))
+  expect_false(gobierno_con_desglose("cngspspe", 2016) || gobierno_con_desglose("cndhe", 2020))
 })
 
 # Telefonos ------------------------------------------------------------------------------
 
-test_that("los telefonos se devuelven como texto en los seis censos", {
+test_that("los telefonos se devuelven como texto en los censos que los traen", {
   datos <- data.frame(
     telefo1 = c("5500000001", "5500000002"), extenci1 = c("12", "3456"), ad_tel = c("5500001", NA),
     ad_lada = c("55", "55"), sistelef_d = c("1", "0"), accinfo_num_telefonico = c("3", "4"), total = c("7", "8"),

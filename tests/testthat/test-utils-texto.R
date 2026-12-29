@@ -350,6 +350,32 @@ test_that("se corrigen los textos que se codificaron dos veces y pasaron por la 
   expect_identical(texto_ordenar(crudo(iguales)), iguales)
 })
 
+test_that("se deshace el UTF-8 que se leyo en la pagina de DOS", {
+  # Medio ambiente de 2019 de cngspspe(): cinco tablas, con parte del texto sano
+  antes <- c(
+    "ADMINISTRACI\u251c\u00f4N", "A\u251c\u00e6O", "\u251c\u00fcREA", "PR\u251c\u00ebSTAMO", "R\u251c\u00ecO", "\u251c\u00dcTIL", "educaci\u251c\u2502n",
+    "ni\u251c\u2592o", "\u251c\u00edreas", "pol\u251c\u00a1ticas", "\u00d4\u00c7\u00a3Agua limpia\u00d4\u00c7\u00d8"
+  )
+  despues <- c(
+    "ADMINISTRACI\u00d3N", "A\u00d1O", "\u00c1REA", "PR\u00c9STAMO", "R\u00cdO", "\u00daTIL", "educaci\u00f3n", "ni\u00f1o", "\u00e1reas", "pol\u00edticas",
+    "\u201cAgua limpia\u201d"
+  )
+  expect_true(all(texto_danado(antes)))
+  expect_identical(texto_ordenar(crudo(c(nombres, antes))), c(nombres, despues))
+  # Una tabla completa
+  expect_identical(texto_ordenar(leido_como(crudo(nombres), "CP850")), nombres)
+  # Una linea de cuadro que no es la mitad de una letra se queda
+  lineas <- c("\u251c\u2500 uno", "\u2514\u2500 dos", "S\u251cO", "fin \u251c")
+  expect_identical(texto_ordenar(crudo(lineas)), lineas)
+})
+
+test_that("los bytes que no define la pagina de Windows, guardados como caracteres de uso privado, dicen que letra era", {
+  # Otra tabla del mismo tema
+  antes <- c("R\u00c3\uf18dO", "\u00c3\uf181REA", "ALCAL\u00c3\uf18dA", "\u00e2\u20ac\u0153Agua\u00e2\u20ac\uf19d")
+  expect_true(all(texto_danado(antes)))
+  expect_identical(texto_ordenar(crudo(c(nombres, antes))), c(nombres, "R\u00cdO", "\u00c1REA", "ALCAL\u00cdA", "\u201cAgua\u201d"))
+})
+
 test_that("no se repone una letra si el signo puede estar en lugar de otra", {
   # Despues de una minuscula no se pierden letras, y un apellido puede llevar esa y
   ajenos <- c("Mar\u00c3?a", "Mar\u00c3\ufffda", "Mo\u00ffses")
@@ -368,6 +394,15 @@ test_that("se quita el resto de una letra que ya esta completa", {
   # DENUE de 2016 y 2017: el SHP trae un signo donde el CSV trae un caracter de control
   antes <- c("L\u00c1?ZARO C\u00c1?RDENAS", "\u00c1?LVARO", "L\u00e1?zaro", "L\u00c1\u0081ZARO")
   expect_identical(texto_ordenar(crudo(antes)), c("L\u00c1ZARO C\u00c1RDENAS", "\u00c1LVARO", "L\u00e1zaro", "L\u00c1ZARO"))
+  # CNGSPSPE de 2019: el caracter de control quedo delante de la letra, en un archivo de Windows
+  delante <- "Direcci\u00f3n de \u0081\u00c1rea"
+  expect_true(texto_danado(delante))
+  esperado <- c(nombres, "Direcci\u00f3n de \u00c1rea")
+  expect_identical(texto_ordenar(crudo(c(nombres, delante))), esperado)
+  de_windows <- rawToChar(c(charToRaw("Direcci"), as.raw(0xf3), charToRaw("n de "), as.raw(c(0x81, 0xc1)), charToRaw("rea")))
+  expect_identical(texto_ordenar(c(en_pagina(nombres, "CP1252"), de_windows)), esperado)
+  # Unas comillas delante de una letra con acento no son un resto
+  expect_identical(texto_ordenar(crudo("\u0093\u00d3rgano\u0094")), "\u201c\u00d3rgano\u201d")
   preguntas <- c("\u00bfD\u00f3nde est\u00e1?", "\u00bfQU\u00c9?", "\u00bfYA?", "\u00bfPAP\u00c1? S\u00cd", "\u00bfYa est\u00e1?No")
   expect_identical(texto_ordenar(crudo(preguntas)), preguntas)
 })

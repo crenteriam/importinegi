@@ -43,6 +43,7 @@
 #' \itemize{
 #'   \item \code{\link{cngmd}}: Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México, desde 2011, por módulo y tema.
 #'   \item \code{\link{cnge}}: Censo Nacional de Gobiernos Estatales, desde 2021, por módulo y tema.
+#'   \item \code{\link{cngspspe}}: Censo Nacional de Gobierno, Seguridad Pública y Sistema Penitenciario Estatales, de 2011 a 2020, por módulo y tema.
 #'   \item \code{\link{cndhf}}: Censo Nacional de Derechos Humanos Federal, desde 2017, por módulo y tema.
 #'   \item \code{\link{cndhe}}: Censo Nacional de Derechos Humanos Estatal, desde 2017, por módulo y tema.
 #'   \item \code{\link{cntaippdpf}}: Censo Nacional de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal, de 2016 a 2023, por módulo y tema.

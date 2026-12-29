@@ -221,7 +221,7 @@ test_that("la ayuda de cada funcion dice donde se consultan los a\u00f1os dispon
   skip_on_cran()
   raiz <- raiz_fuente()
   skip_if(is.null(raiz), "El codigo fuente del paquete no esta disponible")
-  cerradas <- c("cpv_conteo", "enigh_nc", "enigh_tradicional", "etoe", "cntaippdpf")
+  cerradas <- c("cpv_conteo", "enigh_nc", "enigh_tradicional", "etoe", "cngspspe", "cntaippdpf")
   bases <- bases_importinegi()
   for (funcion in bases_proyectos()) {
     texto <- argumento_ayuda(raiz, funcion, "year")
