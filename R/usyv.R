@@ -224,7 +224,7 @@ usyv_capa <- function(capa, edicion) {
 # activo (opcion importinegi.cache) o, si no, una carpeta temporal que dura la
 # sesion de R. Asi, pedir otra vez una capa no repite la descarga.
 usyv_ruta_local <- function(nombre) {
-  carpeta <- if (isTRUE(getOption("importinegi.cache", FALSE))) {
+  carpeta <- if (inegi_cache()) {
     file.path(inegi_cache_dir(), "usyv")
   } else {
     file.path(tempdir(), "importinegi", "usyv")

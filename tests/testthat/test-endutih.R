@@ -139,8 +139,8 @@ test_that("endutih() valida la tabla sin descargar", {
     "`tabla = \"personas\"` no es una tabla de la ENDUTIH. `tabla = \"sdem\"` no es una tabla de la ENDUTIH.", opciones
   ), fixed = TRUE)
   # Sin distinguir mayusculas ni espacios, y sin repetir
-  expect_identical(endutih_validar_tabla(c("USUARIOS", " hogares", "Usuarios"), 2025L), c("usuarios", "hogares"))
-  expect_identical(endutih_validar_tabla(NULL, 2015L), tablas_endutih)
+  expect_identical(encuesta_validar_tabla(c("USUARIOS", " hogares", "Usuarios"), "endutih", 2025L), c("usuarios", "hogares"))
+  expect_identical(encuesta_validar_tabla(NULL, "endutih", 2015L), tablas_endutih)
 })
 
 # Tablas -------------------------------------------------------------------------------
@@ -470,6 +470,6 @@ test_that("bases_importinegi() lista las ediciones de la ENDUTIH", {
   # Cada fila es una llamada valida
   for (i in seq_len(nrow(bases))) {
     tablas <- strsplit(bases$tablas[i], ", ", fixed = TRUE)[[1]]
-    expect_identical(endutih_validar_tabla(tablas, bases$year[i]), tablas)
+    expect_identical(encuesta_validar_tabla(tablas, "endutih", bases$year[i]), tablas)
   }
 })

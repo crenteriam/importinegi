@@ -4,9 +4,9 @@
 #'
 #' La tabla sale del registro de bases de datos del paquete, el mismo que usan las funciones de descarga para validar sus argumentos y encontrar la dirección de cada archivo. Por eso, lo que muestra esta función es lo que esas funciones pueden descargar (\code{\link{enoe}} busca, además, los trimestres posteriores al registro).
 #'
-#' El registro se publica en el repositorio del paquete en GitHub y se actualiza por separado: una edición nueva aparece en esta tabla, y se puede descargar, en cuanto se agrega al registro. La función lo consulta en línea una vez al día como máximo; sin conexión a internet, usa la última copia consultada o la del paquete, y lo avisa. Una edición que solo lee una versión posterior del paquete no aparece en la tabla, y un mensaje lo dice. La ayuda de \code{\link{importinegi}} explica el registro.
+#' El registro se publica en el repositorio del paquete en GitHub y se actualiza por separado: una edición nueva aparece en esta tabla, y se puede descargar, en cuanto se agrega al registro. La función lo consulta en línea una vez al día como máximo; sin conexión a internet, usa la última copia consultada o la del paquete, y lo avisa. Una edición que solo lee una versión posterior del paquete no aparece en la tabla, y un mensaje lo dice.
 #'
-#' La tabla incluye todos los proyectos que descarga el paquete, que la ayuda de \code{\link{importinegi}} presenta con la función de cada uno. \code{\link{catalogo_inegi}}, en cambio, consulta todos los proyectos estadísticos que documenta el INEGI.
+#' La ayuda de \code{\link{importinegi}} explica el registro y presenta la función de cada proyecto. \code{\link{catalogo_inegi}}, en cambio, consulta todos los proyectos estadísticos que documenta el INEGI.
 #'
 #' @param proyecto Proyecto o proyectos que se quieren consultar, con el nombre de la función que los descarga (por ejemplo, \code{"cpv_censo"} o \code{c("enoe", "etoe")}). También acepta una parte del nombre: \code{"enigh"} devuelve las tres series de la ENIGH. Por omisión, todos los proyectos.
 #' @param year Año o años que se quieren consultar, en formato numérico. Por omisión, todos los años.
@@ -43,7 +43,7 @@
 #' \describe{
 #'   \item{\code{proyecto}}{Proyecto estadístico, con el nombre de la función que lo descarga.}
 #'   \item{\code{year}}{Año del levantamiento.}
-#'   \item{\code{modulo}}{Solo en los censos nacionales de gobierno (\code{"cndhe"}, \code{"cndhf"}, \code{"cngmd"}, \code{"cntaippdpe"} y \code{"cntaippdpf"}): módulo al que pertenece el tema, como se escribe en el argumento \code{modulo} de la función. En los demás proyectos, \code{NA}.}
+#'   \item{\code{modulo}}{Solo en los censos nacionales de gobierno (\code{"cndhe"}, \code{"cndhf"}, \code{"cnge"}, \code{"cngmd"}, \code{"cntaippdpe"} y \code{"cntaippdpf"}): módulo al que pertenece el tema, como se escribe en el argumento \code{modulo} de la función. En los demás proyectos, \code{NA}.}
 #'   \item{\code{base}}{Nombre de la base de datos, como se escribe en el argumento \code{base} de la función. En los censos de gobierno, nombre del archivo del tema, que se puede escribir en el argumento \code{tema}.}
 #'   \item{\code{descripcion}}{Descripción de la base de datos. En los censos de gobierno, título que el INEGI le da al tema, que también se puede escribir en el argumento \code{tema}.}
 #'   \item{\code{tablas}}{Tablas de la base de datos, separadas por comas, cuando se publica en varias tablas. La primera es la que se descarga por omisión. Se eligen con el argumento \code{tabla} de la función de descarga. En las bases de una sola tabla, \code{NA}. En los censos de gobierno, también \code{NA}: las tablas de un tema se conocen al descargarlo.}
@@ -62,11 +62,13 @@
 #'
 #' En \code{"enut"} hay una fila por edición y base de datos: \code{base} es la base, como se escribe en el argumento \code{base} de la función (\code{"general"} o \code{"indigena"}); \code{tablas} lista las tablas de la edición, que se descargan todas por omisión, y \code{tamano_mb} es el tamaño del archivo de la edición, que en 2014 y 2019 contiene las dos bases.
 #'
+#' En \code{"ca"} hay una fila por censo, y sus tablas se consultan con \code{ca(2022, tabla = "indice")}.
+#'
 #' En \code{"ce"} hay una fila por censo y edición: \code{base} es el clasificador de actividades de la edición, como se escribe en el argumento \code{scian} de la función (en cada censo, la primera es la que se descarga por omisión); \code{tablas} lista lo que se pide con el argumento \code{tabla}, y \code{tamano_mb} es el peso del archivo nacional, que trae solo los totales del país.
 #'
 #' En \code{"denue_mapas"} y \code{"denue_tablas"} hay una fila por edición: \code{base} es el mes, como se escribe en el argumento \code{mes} de las dos funciones, y \code{descripcion} indica el clasificador de actividades.
 #'
-#' En \code{"endutih"} hay una fila por edición: \code{base} vale \code{"microdatos"}; \code{tablas} lista las cuatro tablas, que se descargan todas por omisión, y \code{tamano_mb} es el tamaño que publica el INEGI, que en algunas ediciones no es el del archivo actual.
+#' En \code{"enadid"} y \code{"endutih"} hay una fila por edición: \code{base} vale \code{"microdatos"}; \code{tablas} lista las tablas de la edición, que se descargan todas por omisión, y \code{tamano_mb} es el tamaño que publica el INEGI, que en algunas ediciones de la ENDUTIH no es el del archivo actual.
 #'
 #' En \code{"sig_cem"} hay una fila por versión y resolución: \code{base} es la resolución, en metros.
 #'
@@ -75,6 +77,8 @@
 #' En \code{"sig_mg"} hay una fila por edición del Marco Geoestadístico: \code{year} es el año de edición; \code{base} es la versión de la edición, como se escribe en el argumento \code{version} de la función (solo hace falta indicarla en los años que tienen varias ediciones); \code{tablas} lista las capas de la edición, que se piden con el argumento \code{capa}, y \code{tamano_mb} es el peso de todas las capas de la edición para todo el país.
 #'
 #' En \code{"sig_rnc"} hay una fila por edición de la Red Nacional de Caminos: \code{year} es el año de edición; \code{base} vale \code{"rnc"}; \code{tablas} lista las capas de la edición, que se piden con el argumento \code{capa}; \code{formato} es \code{"shp"} hasta 2024 y \code{"gpkg"} desde 2025, y \code{tamano_mb} es el peso del archivo de la edición, con todas sus capas (la función descarga solo la capa que se pide, salvo desde 2025).
+#'
+#' En \code{"sig_suelos"} hay una fila por serie: \code{year} es el primer año de su periodo; \code{base}, su nombre (\code{"serie III"}, \code{"erosión"}), y \code{tablas} lista sus capas.
 #'
 #' En \code{"sig_usyv"} hay una fila por serie: \code{year} es su año base; \code{base}, su número (\code{"serie VII"}); \code{tablas} lista sus capas, y \code{tamano_mb} es el peso de todas ellas (la función descarga solo la que se pide).
 #' @seealso \code{\link{catalogo_inegi}} para consultar en línea el catálogo de proyectos estadísticos del INEGI y la documentación de cada uno. \code{\link{importinegi}} para las opciones de descarga de esas funciones. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
@@ -113,10 +117,11 @@ bases_importinegi <- function(proyecto = NULL, year = NULL) {
 # la funcion que lo descarga.
 bases_proyectos <- function() {
   c(
-    "cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "enut", "etoe",
-    "ce", "denue_mapas", "denue_tablas", "endutih",
-    "sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv",
-    "cndhe", "cndhf", "cngmd", "cntaippdpe", "cntaippdpf"
+    "cpv_censo", "cpv_conteo", "cpv_intercensal", "enadid", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe",
+    "enut", "etoe",
+    "ca", "ce", "denue_mapas", "denue_tablas", "endutih",
+    "sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv",
+    "cndhe", "cndhf", "cnge", "cngmd", "cntaippdpe", "cntaippdpf"
   )
 }
 
@@ -211,13 +216,14 @@ bases_tabla <- function(pedidos = NULL, years = NULL) {
       stringsAsFactors = FALSE
     )
   })
-  # Censos de gobierno, ENIGH, ocupacion, uso del tiempo, Censos Economicos,
-  # tecnologias de la informacion en los hogares e informacion georreferenciada
-  # (Continuo de Elevaciones Mexicano, Delimitacion de Colonias, Marco
-  # Geoestadistico, Red Nacional de Caminos y Uso del Suelo y Vegetacion)
+  # Censos de gobierno, ENIGH, ocupacion, uso del tiempo, Censo Agropecuario, Censos Economicos,
+  # tecnologias de la informacion en los hogares, dinamica demografica e informacion
+  # georreferenciada (Continuo de Elevaciones Mexicano, Delimitacion de Colonias, Marco
+  # Geoestadistico, Red Nacional de Caminos, Suelos y Uso del Suelo y Vegetacion)
   partes <- c(poblacion, list(
-    gobierno_bases(), enigh_bases(), enoe_bases(), encuesta_bases("enut"), etoe_bases(), ce_bases(),
-    encuesta_bases("endutih"), cem_bases(), dcah_bases(), marcogeo_bases(), rnc_bases(), usyv_bases(),
+    gobierno_bases(), enigh_bases(), enoe_bases(), encuesta_bases("enut"), etoe_bases(), ca_bases(), ce_bases(),
+    encuesta_bases("endutih"), encuesta_bases("enadid"), cem_bases(), dcah_bases(), marcogeo_bases(), rnc_bases(),
+    suelos_bases(), usyv_bases(),
     # Directorio de establecimientos
     denue_bases()
   ))

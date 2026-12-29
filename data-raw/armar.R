@@ -1,7 +1,7 @@
 # Arma el registro que consulta el paquete con las tablas de data-raw.
 #
 # Uso, desde la carpeta raiz del paquete, despues de cambiar cualquiera de los
-# CSV (a mano o con registro.R, cem.R, dcah.R, marcogeo.R, rnc.R o usyv.R):
+# CSV (a mano o con registro.R, ca.R, cem.R, dcah.R, marcogeo.R, rnc.R, suelos.R o usyv.R):
 #
 #   Rscript data-raw/armar.R
 #   Rscript data-raw/armar.R --permitir-cambios
@@ -14,7 +14,10 @@
 #                              en las versiones ya instaladas: no se mueve ni se
 #                              renombra. Lleva una fila por linea, para que se
 #                              vea que cambia de una publicacion a otra.
-#   R/sysdata.rda              La copia que trae el paquete (`registro_interno`).
+#   R/sysdata.rda              La copia que trae el paquete (`registro_interno`). Lleva
+#                              ademas `ca_interno`, que no esta en el registro: los
+#                              municipios, el diccionario y las notas de ca()
+#                              (ca_municipios.csv, ca_diccionario.csv y ca_notas.csv).
 #
 # Antes de escribir compara lo que se podria descargar con el registro nuevo y
 # con el anterior: que bases de datos se agregan, cuales cambian o desaparecen y
@@ -38,6 +41,8 @@
 # Las tablas:
 #
 #   archivos          registro_inegi.csv, que genera registro.R.
+#   ca_tablas, ca_solo_excel
+#                     ca_tablas.csv y ca_solo_excel.csv (ca.R).
 #   cem_archivos      cem_archivos.csv (cem.R).
 #   dcah_productos, dcah_archivos
 #                     dcah_productos.csv y dcah_archivos.csv (dcah.R).
@@ -45,13 +50,15 @@
 #                     marcogeo_productos.csv y marcogeo_capas.csv (marcogeo.R).
 #   rnc_productos, rnc_capas
 #                     rnc_productos.csv y rnc_capas.csv (rnc.R).
+#   suelos_capas      suelos_capas.csv (se anota a mano y la completa suelos.R).
 #   usyv_productos, usyv_capas
 #                     usyv_productos.csv y usyv_capas.csv (usyv.R).
 #   Las demas se editan a mano cuando el INEGI publica una edicion:
-#   poblacion_bases, poblacion_tablas, enigh_tablas, enut_bases, enut_tablas,
-#   endutih_bases, endutih_tablas, ce_ediciones, denue_ediciones, cem_productos,
-#   mg_ediciones (marcogeo_ediciones.csv), gobierno_modulos y patrones. Cada columna
-#   se explica junto a la funcion que lee la tabla, en R/.
+#   poblacion_bases, poblacion_tablas, enadid_bases, enadid_tablas, enigh_tablas,
+#   enut_bases, enut_tablas, endutih_bases, endutih_tablas, ce_ediciones,
+#   denue_ediciones, cem_productos, suelos_ediciones, mg_ediciones
+#   (marcogeo_ediciones.csv), gobierno_modulos y patrones. Cada columna se explica junto
+#   a la funcion que lee la tabla, en R/.
 #   versiones         Ediciones que cambiaron de forma y desde que version del
 #                     paquete se leen (ver registro_pide_version()).
 #   direcciones.csv   Lugares donde se publica el registro. El paquete usa los de
@@ -86,15 +93,18 @@ archivo_json <- "registro/v1/registro.json"
 origen <- c(
   archivos = "registro_inegi",
   poblacion_bases = "poblacion_bases", poblacion_tablas = "poblacion_tablas",
+  enadid_bases = "enadid_bases", enadid_tablas = "enadid_tablas",
   enigh_tablas = "enigh_tablas",
   enut_bases = "enut_bases", enut_tablas = "enut_tablas",
   endutih_bases = "endutih_bases", endutih_tablas = "endutih_tablas",
+  ca_tablas = "ca_tablas", ca_solo_excel = "ca_solo_excel",
   ce_ediciones = "ce_ediciones",
   denue_ediciones = "denue_ediciones",
   cem_productos = "cem_productos", cem_archivos = "cem_archivos",
   dcah_productos = "dcah_productos", dcah_archivos = "dcah_archivos",
   mg_ediciones = "marcogeo_ediciones", mg_productos = "marcogeo_productos", mg_capas = "marcogeo_capas",
   rnc_productos = "rnc_productos", rnc_capas = "rnc_capas",
+  suelos_ediciones = "suelos_ediciones", suelos_capas = "suelos_capas",
   usyv_productos = "usyv_productos", usyv_capas = "usyv_capas",
   gobierno_modulos = "gobierno_modulos",
   patrones = "patrones", versiones = "versiones"
@@ -125,10 +135,13 @@ direcciones <- leer_csv("direcciones")$direccion
 # Columnas que no se repiten en cada tabla que se edita a mano
 claves <- list(
   poblacion_bases = c("programa", "year", "base"), poblacion_tablas = c("programa", "year", "base", "tabla"),
+  enadid_bases = c("year", "base"), enadid_tablas = c("year", "base", "tabla"),
   enigh_tablas = c("programa", "year", "tabla"), enut_bases = c("year", "base"),
   enut_tablas = c("year", "base", "tabla"), endutih_bases = c("year", "base"),
-  endutih_tablas = c("year", "base", "tabla"), ce_ediciones = "edicion", denue_ediciones = c("year", "mes"),
+  endutih_tablas = c("year", "base", "tabla"), ca_tablas = c("year", "tabla", "niveles"),
+  ca_solo_excel = c("year", "tabla"), ce_ediciones = "edicion", denue_ediciones = c("year", "mes"),
   cem_productos = c("year", "resolucion"),
+  suelos_ediciones = "year", suelos_capas = c("year", "capa"),
   mg_ediciones = c("year", "version", "etiqueta"), gobierno_modulos = c("programa", "modulo"), patrones = "clave",
   versiones = c("funcion", "year", "detalle")
 )
@@ -143,7 +156,7 @@ for (nombre in names(claves)) {
 }
 
 # Un producto sin direccion es una fila que se anoto a mano y falta completar
-for (nombre in c("cem_archivos", "dcah_archivos", "mg_productos", "rnc_productos", "usyv_productos")) {
+for (nombre in c("cem_archivos", "dcah_archivos", "mg_productos", "rnc_productos", "suelos_capas", "usyv_productos")) {
   if (!all(startsWith(tablas[[nombre]]$ruta, "/"))) {
     terminar("data-raw/", origen[[nombre]], ".csv tiene un producto sin direccion: corre antes el script que lo genera.")
   }
@@ -159,6 +172,11 @@ if (any(cem_cuenta != 32)) {
     "data-raw/cem_archivos.csv no tiene los 32 archivos por entidad de ",
     paste(names(cem_cuenta)[cem_cuenta != 32], collapse = "; "), ": corre antes data-raw/cem.R."
   )
+}
+
+# Las series de Suelos tambien se anotan a mano: cada una tiene sus capas
+if (!setequal(tablas$suelos_ediciones$year, tablas$suelos_capas$year)) {
+  terminar("Las series de data-raw/suelos_ediciones.csv no son las de data-raw/suelos_capas.csv.")
 }
 
 # Registro en texto ----------------------------------------------------------------
@@ -253,7 +271,8 @@ ofrece <- function(registro) {
     bases$proyecto, " ", bases$year, " ", ifelse(is.na(bases$modulo), "", paste0(bases$modulo, " ")), bases$base
   )
   # Por omision se descarga la primera tabla o, en estas encuestas, todas
-  tablas <- ifelse(bases$proyecto %in% c("endutih", "enoe", "enut", "etoe"), bases$tablas, sub(",.*$", "", bases$tablas))
+  todas <- bases$proyecto %in% c("enadid", "endutih", "enoe", "enut", "etoe")
+  tablas <- ifelse(todas, bases$tablas, sub(",.*$", "", bases$tablas))
   # La primera edicion de cada censo economico es la que se descarga por omision
   ce <- bases[bases$proyecto == "ce", ]
   ce <- ce[!duplicated(ce$year), ]
@@ -261,9 +280,18 @@ ofrece <- function(registro) {
   mg <- interna("marcogeo_ediciones")()
   mg <- mg[mg$omision == "si", ]
   archivos <- registro$archivos
+  # De cada tabla del Censo Agropecuario, el juego de cuadros y de donde se lee
+  ca <- registro$ca_tablas
+  ca$cual <- paste(
+    "tabla", ca$tabla, "de ca", ca$year, ifelse(grepl("municipio", ca$niveles), "por municipio", "por entidad"),
+    recycle0 = TRUE
+  )
   list(
     bases = stats::setNames(
       paste(bases$descripcion, bases$tablas, bases$cobertura, bases$formato, sep = " | "), claves
+    ),
+    ca = stats::setNames(
+      paste(ca$niveles, ca$total, ca$archivo, ca$tabulado, ca$identificacion, ca$columnas, recycle0 = TRUE), ca$cual
     ),
     omision = stats::setNames(
       c(tablas, ce$base, denue$clave, mg$clave),
@@ -274,18 +302,20 @@ ofrece <- function(registro) {
     ),
     urls = stats::setNames(
       c(
-        archivos$url, registro$cem_archivos$ruta, registro$dcah_archivos$ruta, registro$mg_productos$ruta,
-        registro$rnc_productos$ruta, registro$usyv_productos$ruta
+        archivos$url, ca$tabulado, registro$cem_archivos$ruta, registro$dcah_archivos$ruta, registro$mg_productos$ruta,
+        registro$rnc_productos$ruta, registro$suelos_capas$ruta, registro$usyv_productos$ruta
       ),
       c(
         paste(archivos$proyecto, archivos$edicion, archivos$id_archivo, archivos$titulo, archivos$formato),
         # recycle0: el registro anterior puede no tener todavia estas tablas
+        paste("tabulado de la", ca$cual, recycle0 = TRUE),
         paste(
           "sig_cem", registro$cem_archivos$year, registro$cem_archivos$resolucion, registro$cem_archivos$entidad,
           registro$cem_archivos$parte, recycle0 = TRUE
         ),
         paste("sig_dcah", registro$dcah_archivos$year, registro$dcah_archivos$entidad, recycle0 = TRUE),
         paste("sig_mg", registro$mg_productos$clave), paste("sig_rnc", registro$rnc_productos$clave),
+        paste("sig_suelos", registro$suelos_capas$year, registro$suelos_capas$capa, recycle0 = TRUE),
         paste("sig_usyv", registro$usyv_productos$clave)
       )
     )
@@ -308,17 +338,19 @@ if (is.null(anterior)) {
     comunes <- intersect(names(antes[[parte]]), names(ahora[[parte]]))
     comunes[!mapply(identical, unname(antes[[parte]][comunes]), unname(ahora[[parte]][comunes]))]
   }
-  bajas <- setdiff(names(antes$bases), names(ahora$bases))
+  bajas <- c(setdiff(names(antes$bases), names(ahora$bases)), setdiff(names(antes$ca), names(ahora$ca)))
   omisiones <- distintos("omision")
   message("Comparado con el registro del ", attr(anterior, "generado"), ":")
   listar("Bases de datos que se agregan", setdiff(names(ahora$bases), names(antes$bases)))
   listar("Bases de datos que desaparecen", bajas)
   listar("Bases de datos con otra descripcion, otras tablas, otra cobertura u otro formato", distintos("bases"))
+  message("Tablas del Censo Agropecuario que se agregan: ", length(setdiff(names(ahora$ca), names(antes$ca))))
+  listar("Tablas del Censo Agropecuario que se leen de otro archivo o con otras columnas", distintos("ca"))
   listar("Lo que se descarga por omision y cambia", omisiones)
   listar("Archivos que cambian de direccion", distintos("urls"))
   if (length(bajas) + length(omisiones) > 0 && !permitir_cambios) {
     terminar(
-      "Con el registro nuevo desaparecerian ", length(bajas), " bases de datos y cambiaria lo que se descarga por ",
+      "Con el registro nuevo desaparecerian ", length(bajas), " bases de datos o tablas y cambiaria lo que se descarga por ",
       "omision en ", length(omisiones), ". Revisa los CSV; si es correcto, corre el script con --permitir-cambios."
     )
   }
@@ -329,7 +361,12 @@ if (is.null(anterior)) {
 dir.create(dirname(archivo_json), recursive = TRUE, showWarnings = FALSE)
 invisible(file.copy(nuevo_json, archivo_json, overwrite = TRUE))
 registro_interno <- nuevo
-save(registro_interno, file = "R/sysdata.rda", compress = "xz", version = 2)
+# Lo que ca() necesita y solo cambiaria con sus archivos: no se consulta en linea
+ca_interno <- lapply(
+  c(municipios = "ca_municipios", diccionario = "ca_diccionario", notas = "ca_notas"),
+  function(nombre) interna("registro_tipificar")(leer_csv(nombre))
+)
+save(registro_interno, ca_interno, file = "R/sysdata.rda", compress = "xz", version = 2)
 message(
   "Escritos ", archivo_json, " (", round(file.size(archivo_json) / 1024), " KB) y R/sysdata.rda (",
   round(file.size("R/sysdata.rda") / 1024), " KB)."

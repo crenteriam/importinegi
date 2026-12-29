@@ -11,16 +11,18 @@ test_that("bases_importinegi() lista las bases del paquete sin conexion", {
   expect_false(anyNA(bases[setdiff(names(bases), c("modulo", "tablas"))]))
   expect_identical(anyDuplicated(bases[, c("proyecto", "year", "modulo", "base")]), 0L)
   # Solo los censos de gobierno tienen modulo, y no listan sus tablas
-  gobierno <- bases$proyecto %in% c("cndhe", "cndhf", "cngmd", "cntaippdpe", "cntaippdpf")
+  gobierno <- bases$proyecto %in% c("cndhe", "cndhf", "cnge", "cngmd", "cntaippdpe", "cntaippdpf")
   expect_true(all(is.na(bases$modulo[!gobierno])) && !anyNA(bases$modulo[gobierno]))
   expect_true(all(is.na(bases$tablas[gobierno])))
   # Las bases de una sola tabla tampoco tienen tablas que elegir: NA, no "" (H-75).
   # Son 14 de los proyectos de poblacion, las seis de sig_cem(), las cuatro ediciones de
-  # sig_dcah() y las del DENUE, 25 en cada una de sus dos funciones
+  # sig_dcah() y las del DENUE, 25 en cada una de sus dos funciones. Las dos de ca()
+  # tienen mas de cien, que se consultan con `tabla = "indice"`
   denue <- bases$proyecto %in% c("denue_mapas", "denue_tablas")
   expect_identical(sum(denue), 50L)
   expect_true(all(is.na(bases$tablas[denue])))
-  expect_identical(sum(is.na(bases$tablas[!gobierno & !denue])), 24L)
+  expect_identical(sum(is.na(bases$tablas[!gobierno & !denue])), 26L)
+  expect_true(all(is.na(bases$tablas[bases$proyecto == "ca"])))
   expect_false(any(!is.na(bases$tablas) & !nzchar(bases$tablas)))
   expect_true(all(bases$tamano_mb > 0))
   expect_true(all(bases$cobertura %in% c("nacional y por entidad", "por entidad", "nacional")))
@@ -173,10 +175,9 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   expect_identical(bases_importinegi("CPV_CENSO "), bases_importinegi("cpv_censo"))
   # Por programa del INEGI y, dentro de cada uno, en orden alfabetico (H-78)
   proyectos <- c(
-    "cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "enut",
-    "etoe", "ce", "denue_mapas", "denue_tablas", "endutih", "sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv",
-    "cndhe", "cndhf", "cngmd", "cntaippdpe",
-    "cntaippdpf"
+    "cpv_censo", "cpv_conteo", "cpv_intercensal", "enadid", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe", "enut",
+    "etoe", "ca", "ce", "denue_mapas", "denue_tablas", "endutih", "sig_cem", "sig_dcah", "sig_mg", "sig_rnc",
+    "sig_suelos", "sig_usyv", "cndhe", "cndhf", "cnge", "cngmd", "cntaippdpe", "cntaippdpf"
   )
   expect_identical(unique(bases_importinegi()$proyecto), proyectos)
   expect_identical(bases_importinegi(proyectos), bases_importinegi())
@@ -210,14 +211,14 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
 
   # En 2015 y 2025 hay Encuesta Intercensal, censo de gobiernos municipales,
   # ENOE, DENUE, ENDUTIH y Red Nacional de Caminos; en 2025, tambien los dos censos de
-  # derechos humanos, Continuo de Elevaciones Mexicano, Delimitacion de Colonias y Marco
-  # Geoestadistico
+  # derechos humanos, censo de gobiernos estatales, Continuo de Elevaciones Mexicano,
+  # Delimitacion de Colonias y Marco Geoestadistico
   de_2015_y_2025 <- bases_importinegi(year = c(2015, 2025))
   expect_identical(
     unique(de_2015_y_2025$proyecto),
     c(
       "cpv_intercensal", "enoe", "denue_mapas", "denue_tablas", "endutih", "sig_cem", "sig_dcah", "sig_mg", "sig_rnc",
-      "cndhe", "cndhf", "cngmd"
+      "cndhe", "cndhf", "cnge", "cngmd"
     )
   )
   intercensales <- bases_importinegi("cpv_intercensal", year = c(2015, 2025))
@@ -226,13 +227,13 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   expect_identical(nrow(intercensales), 3L)
 
   # Un año sin bases
-  expect_message(vacia <- bases_importinegi(year = 1980), "no tiene bases de datos para esa consulta")
+  expect_message(vacia <- bases_importinegi(year = 1981), "no tiene bases de datos para esa consulta")
   expect_identical(nrow(vacia), 0L)
   expect_named(vacia, names(bases_importinegi()))
 })
 
 test_that("bases_importinegi() valida sus argumentos", {
-  expect_error(bases_importinegi("enadid"), "`proyecto = \"enadid\"` no es una opci\u00f3n v\u00e1lida. Proyectos disponibles: \"cpv_censo\", \"cpv_conteo\", \"cpv_intercensal\"")
+  expect_error(bases_importinegi("enadis"), "`proyecto = \"enadis\"` no es una opci\u00f3n v\u00e1lida. Proyectos disponibles: \"cpv_censo\", \"cpv_conteo\", \"cpv_intercensal\"")
   expect_error(bases_importinegi(2020), "`proyecto` debe ser el nombre de un proyecto")
   expect_error(bases_importinegi(NA_character_), "`proyecto` debe ser el nombre de un proyecto")
   expect_error(bases_importinegi(year = "dos mil"), "`year` debe ser uno o varios a\u00f1os")
@@ -242,7 +243,7 @@ test_that("bases_importinegi() valida sus argumentos", {
   expect_error(bases_importinegi(year = "2020.9"), "`year = \"2020.9\"` no es un a\u00f1o")
   expect_error(bases_importinegi(year = c(2020, 20)), "`year = 20` no es un a\u00f1o")
   # El error repite el valor como se escribio
-  expect_error(bases_importinegi("ENADID"), "`proyecto = \"ENADID\"` no es una opci\u00f3n v\u00e1lida. Proyectos disponibles:", fixed = TRUE)
+  expect_error(bases_importinegi("ENADIS"), "`proyecto = \"ENADIS\"` no es una opci\u00f3n v\u00e1lida. Proyectos disponibles:", fixed = TRUE)
   # Un año en el lugar del proyecto da una pista (H-76)
   expect_error(
     bases_importinegi(2020),
@@ -257,7 +258,7 @@ test_that("bases_importinegi() acepta una parte del nombre del proyecto", {
   expect_identical(unique(bases_importinegi("enigh")$proyecto), c("enigh_nc", "enigh_ns", "enigh_tradicional"))
   expect_identical(unique(bases_importinegi("cpv")$proyecto), c("cpv_censo", "cpv_conteo", "cpv_intercensal"))
   expect_identical(
-    unique(bases_importinegi("SIG")$proyecto), c("sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv")
+    unique(bases_importinegi("SIG")$proyecto), c("sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv")
   )
   expect_identical(unique(bases_importinegi("denue")$proyecto), c("denue_mapas", "denue_tablas"))
   expect_identical(bases_importinegi("censo"), bases_importinegi("cpv_censo"))
@@ -280,7 +281,7 @@ test_that("los proyectos van por programa del INEGI y, dentro de cada uno, en or
   expect_identical(unique(bases$proyecto), orden)
   # Demografica y Social; Economica; Geografica; Gobierno
   # Cada programa empieza en su primer proyecto
-  inicio <- match(c("cpv_censo", "ce", "sig_cem", "cndhe"), orden)
+  inicio <- match(c("cpv_censo", "ca", "sig_cem", "cndhe"), orden)
   expect_identical(inicio, sort(inicio))
   for (programa in split(orden, findInterval(seq_along(orden), inicio))) {
     expect_identical(programa, sort(programa, method = "radix"))
@@ -289,8 +290,8 @@ test_that("los proyectos van por programa del INEGI y, dentro de cada uno, en or
   funciones <- c(
     "denue_mapas", "denue_tablas",
     vapply(poblacion_programas(), function(programa) programa$funcion, character(1)),
-    gobierno_programas()$programa, names(enigh_programas()), "enoe", "enut", "etoe", "ce", "endutih", "sig_cem", "sig_dcah",
-    "sig_mg", "sig_rnc", "sig_usyv"
+    gobierno_programas()$programa, names(enigh_programas()), "enadid", "enoe", "enut", "etoe", "ca", "ce", "endutih",
+    "sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv"
   )
   expect_setequal(orden, funciones)
   expect_true(all(orden %in% getNamespaceExports("importinegi")))
@@ -313,7 +314,7 @@ test_that("una consulta sin resultados dice los a\u00f1os que tiene el proyecto"
     "A\u00f1os disponibles en enigh_ns(): 2016, 2018, 2020, 2022, 2024; etoe(): 2020.", fixed = TRUE
   )
   # Sin proyecto, remite a la tabla completa
-  expect_message(bases_importinegi(year = 1980), "Usa bases_importinegi() para ver todas.", fixed = TRUE)
+  expect_message(bases_importinegi(year = 1981), "Usa bases_importinegi() para ver todas.", fixed = TRUE)
 })
 
 test_that("bases_importinegi() solo muestra lo que esta en el registro", {

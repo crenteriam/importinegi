@@ -266,7 +266,9 @@ servidor_local <- function(familia, entorno) {
     dcah = dcah_local(entorno),
     mg = marcogeo_local(entorno),
     rnc = rnc_local(entorno),
+    suelos = suelos_local(entorno),
     usyv = usyv_local(entorno),
+    ca = ca_local(entorno),
     ce = ce_local(entorno),
     denue = denue_local(entorno),
     cat = {
@@ -495,6 +497,12 @@ contrato_llamadas <- function() {
     censo = quote(enut(2019, "indigena", tabla = "sdem")),
     censo = quote(enut(2024)),
     censo = quote(enut(2024, estado = "Jalisco", tabla = "modulo")),
+    # Las formas de la ENADID: factores como texto, respuestas abiertas en una pagina de
+    # codigos de DOS que el archivo no declara, mujeres en distinto orden y un CSV
+    censo = quote(enadid(1992, estado = "Jalisco")),
+    censo = quote(enadid(1997)),
+    censo = quote(enadid(2018, tabla = c("hogares", "mujeres"))),
+    censo = quote(enadid(2023, estado = "Jalisco")),
     # Las formas de los DBF de la ENDUTIH: con y sin pagina de codigos, y los de
     # Visual FoxPro, con una columna interna
     censo = quote(endutih(2015, estado = "Jalisco")),
@@ -505,6 +513,15 @@ contrato_llamadas <- function() {
     censo = quote(etoe(2020, "abril", tabla = "sdem", estado = "Jalisco")),
     censo = quote(etoe(2020, "abril", integrar = TRUE)),
     censo = quote(etoe(2020, "abril", poblacion = "CONAPO")),
+    # CSV y Excel, con las claves de los municipios que salen del nombre; los reportes de 2007
+    ca = quote(ca(2022, tabla = "04")),
+    ca = quote(ca(2022, c("Colima", "Oaxaca"), "11", "municipio")),
+    ca = quote(ca(2022, tabla = "agr01", nivel = c("municipio", "cultivo"))),
+    ca = quote(ca(2022, tabla = "mo01")),
+    ca = quote(ca(2022, tabla = "gan40")),
+    ca = quote(ca(2007, tabla = "8")),
+    ca = quote(ca(2007, tabla = "84")),
+    ca = quote(ca(2007, tabla = "80", nivel = "entidad")),
     ce = quote(ce(2024)),
     ce = quote(ce(2024, c("Colima", "Aguascalientes"), nivel = c("municipio", "sector"))),
     ce = quote(ce(2004, "Aguascalientes", scian = 2018)),
@@ -538,6 +555,13 @@ contrato_llamadas <- function() {
     rnc = quote(sig_rnc(2024, "puente")),
     rnc = quote(sig_rnc(2024, "tarifas")),
     rnc = quote(sig_rnc(2014, "puente")),
+    # Nombres de columna con acentos, sin la codificacion declarada; un espacio en el nombre
+    # del archivo, y la extension .CPG en mayusculas
+    suelos = quote(sig_suelos(1980, "perfiles")),
+    suelos = quote(sig_suelos(2002, "perfiles")),
+    suelos = quote(sig_suelos(2002, "suelos")),
+    suelos = quote(sig_suelos(2008, "erosi\u00f3n")),
+    suelos = quote(sig_suelos(2013, "perfiles")),
     usyv = quote(sig_usyv(1993, "cultivos")),
     usyv = quote(sig_usyv(2011, "vegetaci\u00f3n")),
     usyv = quote(sig_usyv(2023, "union")),
@@ -550,6 +574,9 @@ contrato_llamadas <- function() {
     censo = quote(cndhf(2021, "proteccion", "seguimiento", tabla = "indice")),
     censo = quote(cndhe(2019, "estructura", "funciones espec\u00edficas")),
     censo = quote(cndhe(2017, "estructura", "Estructura organizacional", tabla = "desccons")),
+    censo = quote(cnge(2025, "administracion", "recursos humanos", estado = "Yucat\u00e1n")),
+    censo = quote(cnge(2023, "medio_ambiente", "otros temas")),
+    censo = quote(cnge(2022, "catastro", "resguardo", tabla = "catalogos")),
     censo = quote(cntaippdpe(2016, "estructura", "recursos humanos")),
     censo = quote(cntaippdpe(2019, "estructura", "recursos humanos", tabla = "indice")),
     censo = quote(cntaippdpe(2023, "garantia", "medios de impugnaci\u00f3n", estado = "Nuevo Le\u00f3n")),
@@ -615,6 +642,7 @@ rutas_caso <- function(nombre, carpeta) {
     censo = quote(cpv_censo(2020, estado = "Colima")),
     censo = quote(enigh_ns(2024, estado = "Colima")),
     censo = quote(cngmd(2021, "ayuntamiento", "alcaldias")),
+    ca = quote(ca(2007, "Oaxaca", "84")),
     ce = quote(ce(2024, "Colima")),
     denue = quote(denue_tablas(2026, 11, "Colima")),
     # sf lee la capa dentro del zip: depende de la ruta de la copia
@@ -623,6 +651,7 @@ rutas_caso <- function(nombre, carpeta) {
     dcah = quote(sig_dcah(2026, "Colima")),
     mg = quote(sig_mg(2025, "municipios", estado = "Colima")),
     rnc = quote(sig_rnc(2024, "puente")),
+    suelos = quote(sig_suelos(2002, "perfiles")),
     usyv = quote(sig_usyv(2014, "union"))
   )
   for (i in seq_along(llamadas)) {
@@ -689,9 +718,10 @@ tarea_pruebas <- function() {
   emitidas <- 0
   for (bloque in lista) {
     for (resultado in bloque$results) {
-      if (inherits(resultado, c("expectation_failure", "expectation_error")) && emitidas < 80) {
+      tipo <- if (inherits(resultado, "expectation_warning")) "advertencia" else "falla"
+      if (inherits(resultado, c("expectation_failure", "expectation_error", "expectation_warning")) && emitidas < 80) {
         emitidas <- emitidas + 1
-        emitir("pruebas", "falla", bloque$file, bloque$test, class(resultado)[1], recortar(conditionMessage(resultado), 420))
+        emitir("pruebas", tipo, bloque$file, bloque$test, class(resultado)[1], recortar(conditionMessage(resultado), 420))
       }
     }
   }
@@ -723,10 +753,15 @@ vivo_llamadas <- function() {
     # Dos columnas con una letra que no es ASCII en el nombre
     quote(enut(2002, tabla = "hogar")),
     quote(enut(2019, "indigena", tabla = "vivienda")),
+    # Respuestas abiertas en una pagina de codigos de DOS que el archivo no declara
+    quote(enadid(1992, tabla = c("mujeres", "migrantes"))),
     quote(endutih(2025, estado = "Colima")),
     quote(etoe(2020, "abril", tabla = "viv")),
     # Las dos formas de los Censos Economicos: sin y con marca de orden de bytes,
     # tabuladores en las claves y una coma de mas en cada fila
+    quote(ca(2022, "Oaxaca", "11", "municipio")),
+    quote(ca(2022, tabla = "mo01", nivel = "entidad")),
+    quote(ca(2007, "Michoac\u00e1n", "84")),
     quote(ce(2024, "Colima", nivel = "sector")),
     quote(ce(2004, "Colima", scian = 2018)),
     quote(ce(2024, tabla = "catalogos")),
@@ -752,6 +787,9 @@ vivo_llamadas <- function() {
     quote(sig_rnc(2024, "puente")),
     quote(sig_rnc(2024, "tarifas")),
     quote(sig_rnc(2014, "puente")),
+    # Nombres de columna en Latin-1, sin la pagina de codigos en el DBF
+    quote(sig_suelos(2002, "perfiles")),
+    quote(sig_suelos(2013, "perfiles")),
     quote(sig_usyv(2014, "cultivos")),
     quote(cngmd(2021, "ayuntamiento", "alcaldias")),
     # Zip con nombres en una pagina de codigos de DOS, con "\\" como separador
@@ -764,6 +802,9 @@ vivo_llamadas <- function() {
     quote(cndhe(2019, "estructura", "funciones espec\u00edficas")),
     quote(cndhe(2020, "proteccion", "capacitaci\u00f3n")),
     quote(cndhe(2017, "estructura", "Estructura organizacional")),
+    # Una tabla separada con tabuladores y una lista de municipios
+    quote(cnge(2023, "medio_ambiente", "otros_temas")),
+    quote(cnge(2025, "catastro", "impuesto_predial", estado = "Yucat\u00e1n")),
     # Indice que sale del diccionario y carpetas separadas con "\\"
     quote(cntaippdpe(2017, "garantia", "denuncias_actos", tabla = "indice")),
     quote(cntaippdpe(2023, "garantia", "denun_acto_omisi")),

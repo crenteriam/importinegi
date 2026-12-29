@@ -1362,7 +1362,7 @@ fidelidad_poblacion_muestra2020 <- function() {
   emitir("fin", "poblacion_muestra2020")
 }
 
-# Censos nacionales de gobierno: cngmd(), cndhe(), cndhf(), cntaippdpe() y
+# Censos nacionales de gobierno: cngmd(), cnge(), cndhe(), cndhf(), cntaippdpe() y
 # cntaippdpf(). Lee todas las tablas de cada tema del registro y escribe una linea por
 # tema (bloque "gtema") y un resumen por edicion (bloque "gresumen"). Despues de dos
 # puntos se pueden indicar el censo y las ediciones: gobierno:cndhf,
@@ -1370,7 +1370,7 @@ fidelidad_poblacion_muestra2020 <- function() {
 fidelidad_gobierno <- function() {
   emitir("inicio", "gobierno", R.version.string, paste0("filtro=", filtro))
   options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_gobierno"))
-  pedidos <- if (is.na(filtro)) c("cngmd", "cndhe", "cndhf", "cntaippdpe", "cntaippdpf") else
+  pedidos <- if (is.na(filtro)) c("cngmd", "cnge", "cndhe", "cndhf", "cntaippdpe", "cntaippdpf") else
     strsplit(filtro, ",", fixed = TRUE)[[1]]
   siglas <- c("NA", "NSS", "ND", "NP", "NULL", "N/A", "N/D", "NS", "NE", "-", "*")
   contar <- function(x, sep = ":") if (length(x) == 0) "" else paste(names(x), as.vector(x), sep = sep, collapse = " ")
@@ -1382,7 +1382,7 @@ fidelidad_gobierno <- function() {
       temas <- temas[temas$year %in% as.integer(sub("^.*-", "", de_este)), ]
     }
     if (en_local) {
-      temas <- utils::head(temas[grepl("agua|comision|estruc|actividad|alcaldia|ayuntamiento|capacitacion|participacion|seguimiento|consejo|hecho|queja|funciones|humanos|impugna|sujeto|transp",
+      temas <- utils::head(temas[grepl("agua|comision|estruc|actividad|alcaldia|ayuntamiento|capacitacion|participacion|seguimiento|consejo|hecho|queja|funciones|humanos|impugna|sujeto|transp|predial|otros_temas|certificacion",
                                        tolower(temas$archivo)), ], 40)
     }
     temas <- temas[order(temas$year, temas$modulo, temas$archivo), ]
@@ -1525,7 +1525,7 @@ fidelidad_gobierno <- function() {
           } else "")
         )
         # El filtro por entidad, con Colima
-        if (programa %in% c("cngmd", "cndhe", "cntaippdpe")) {
+        if (programa %in% c("cngmd", "cnge", "cndhe", "cntaippdpe")) {
           filtradas <- llamar(funcion, c(base, list(estado = "Colima")))
           if (inherits(filtradas$valor, "error")) {
             partes <- c(partes, paste0("estado=E:", recortar(conditionMessage(filtradas$valor), 60)))
@@ -5286,7 +5286,7 @@ fidelidad_consulta <- function() {
   proyectos <- c(cpv_censo = "censo de poblacion y vivienda", cpv_conteo = "conteo de poblacion y vivienda", cpv_intercensal = "encuesta intercensal",
                  denue = "directorio estadistico nacional de unidades economicas",
                  enigh = "ingresos y gastos de los hogares", enoe = "encuesta nacional de ocupacion y empleo", etoe = "telefonica de ocupacion y empleo",
-                 cngmd = "gobiernos municipales", cndhe = "derechos humanos estatal", cndhf = "derechos humanos federal",
+                 cngmd = "gobiernos municipales", cnge = "gobiernos estatales", cndhe = "derechos humanos estatal", cndhf = "derechos humanos federal",
                  cntaippdpe = "datos personales estatal", cntaippdpf = "datos personales federal", sig_mg = "marco geoestadistico", sig_rnc = "red nacional de caminos",
                  ce = "censos economicos")
   for (nombre in names(proyectos)) {
@@ -5624,7 +5624,9 @@ texto_pedidos <- function(fila) {
     enoe = list(fila$year, fila$base),
     etoe = list(fila$year, fila$base),
     enut = list(fila$year, base = fila$base),
+    enadid = list(fila$year),
     endutih = list(fila$year),
+    ca = list(fila$year),
     ce = list(fila$year, scian = as.integer(fila$base)),
     denue = list(fila$year, fila$base),
     enigh = list(fila$year),
@@ -5636,8 +5638,12 @@ texto_pedidos <- function(fila) {
     varias <- varias$version[varias$year == fila$year & nzchar(varias$version)]
     base <- c(base, if (length(varias) > 0) list(version = fila$base))
   }
-  if (familia %in% c("cngmd", "cndhf", "cndhe", "cntaippdpe", "cntaippdpf")) {
+  if (familia %in% c("cngmd", "cnge", "cndhf", "cndhe", "cntaippdpe", "cntaippdpf")) {
     return(list(base, c(base, list(tabla = "catalogos")), c(base, list(tabla = "diccionario"))))
+  }
+  # Las tablas del Censo Agropecuario estan en su indice
+  if (familia == "ca") {
+    tablas <- interno("ca")(fila$year, tabla = "indice")$TABLA
   }
   # Una base de una sola tabla, o de una sola capa, no la nombra
   if (is.null(tablas)) {

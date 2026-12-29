@@ -44,10 +44,10 @@ test_that("usyv_api_mapas() re\u00fane todas las p\u00e1ginas del servicio", {
   }
   # Un servicio que cuenta las paginas desde la 1 repite la primera
   real <- usyv_api_pagina
-  local_mocked_bindings(usyv_api_tam = function() 5, usyv_api_pagina = function(pagina) real(max(pagina - 1, 0)))
+  local_mocked_bindings(usyv_api_tam = function() 5, usyv_api_pagina = function(pagina, ...) real(max(pagina - 1, 0)))
   expect_identical(claves(usyv_api_mapas()), claves(todos))
   # Un servicio que repite la misma pagina no deja la consulta en un ciclo
-  local_mocked_bindings(usyv_api_tam = function() 3, usyv_api_pagina = function(pagina) todos[1:3])
+  local_mocked_bindings(usyv_api_tam = function() 3, usyv_api_pagina = function(pagina, ...) todos[1:3])
   expect_identical(claves(usyv_api_mapas()), claves(todos[1:3]))
 })
 

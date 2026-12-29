@@ -128,3 +128,62 @@ bytes_dos <- function(texto) {
   iconv(enc2utf8(texto), from = "UTF-8", to = "CP437", toRaw = TRUE)[[1]]
 }
 
+
+# Escribe un Excel de los anteriores a 2007 (.xls), que ningun paquete de R escribe sin la
+# ayuda de otro programa. `celdas` es una matriz de texto: las que son un numero se guardan
+# como numero y las NA quedan vacias. El resultado es un contenedor OLE2 con un solo flujo, el
+# libro en formato BIFF8, con lo minimo que necesita readxl para leerlo.
+escribir_xls <- function(archivo, celdas) {
+  numero <- function(valor, bytes) writeBin(as.integer(valor), raw(), size = bytes, endian = "little")
+  utf16 <- function(texto) iconv(enc2utf8(texto), "UTF-8", "UTF-16LE", toRaw = TRUE)[[1]]
+  registro <- function(tipo, datos = raw()) c(numero(tipo, 2), numero(length(datos), 2), datos)
+  inicio <- function(tipo) registro(0x0809, c(numero(c(0x0600, tipo, 0x0dbb, 0x07cc), 2), numero(c(0, 6), 4)))
+  fin <- registro(0x000a)
+
+  # Hoja: su tamaño y una celda por registro
+  hoja <- c(inicio(0x0010), registro(0x0200, c(numero(c(0, nrow(celdas)), 4), numero(c(0, ncol(celdas), 0), 2))))
+  for (i in seq_len(nrow(celdas))) {
+    for (j in which(!is.na(celdas[i, ]))) {
+      lugar <- numero(c(i - 1, j - 1, 15), 2)
+      valor <- celdas[i, j]
+      hoja <- c(hoja, if (grepl("^-?[0-9]+([.][0-9]+)?$", valor)) {
+        registro(0x0203, c(lugar, writeBin(as.numeric(valor), raw(), endian = "little")))
+      } else {
+        registro(0x0204, c(lugar, numero(nchar(valor), 2), as.raw(1), utf16(valor)))
+      })
+    }
+  }
+  hoja <- c(hoja, fin)
+
+  # Libro: pagina de codigos (UTF-16), una fuente, 16 formatos de celda y el indice de hojas,
+  # con el lugar donde empieza la hoja
+  fuente <- registro(0x0031, c(numero(c(200, 0, 0x7fff, 400, 0), 2), raw(4), as.raw(c(5, 1)), utf16("Arial")))
+  formato <- registro(0x00e0, raw(20))
+  libro <- c(inicio(0x0005), registro(0x0042, numero(1200, 2)), fuente, rep(formato, 16))
+  indice <- function(lugar) registro(0x0085, c(numero(lugar, 4), raw(2), as.raw(c(5, 0)), charToRaw("Hoja1")))
+  libro <- c(libro, indice(length(libro) + length(indice(0)) + length(fin)), fin, hoja)
+
+  # Contenedor: encabezado, tabla de sectores, directorio y el libro, en sectores de 512 bytes.
+  # Un flujo de menos de 4096 bytes se guardaria de otra manera
+  largo <- max(4096, ceiling(length(libro) / 512) * 512)
+  libro <- c(libro, raw(largo - length(libro)))
+  sectores <- largo / 512
+  stopifnot(sectores <= 126)
+  tabla <- c(-3, -2, seq_len(sectores - 1) + 2, -2, rep(-1, 126 - sectores))
+  entrada <- function(nombre, tipo, hijo, sector, tamano) {
+    letras <- if (nzchar(nombre)) c(utf16(nombre), raw(2)) else raw()
+    c(
+      letras, raw(64 - length(letras)), numero(length(letras), 2), as.raw(c(tipo, 1)), numero(c(-1, -1, hijo), 4),
+      raw(36), numero(c(sector, tamano, 0), 4)
+    )
+  }
+  encabezado <- c(
+    as.raw(c(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1)), raw(16), numero(c(0x3e, 3, 0xfffe, 9, 6), 2), raw(6),
+    numero(c(0, 1, 1, 0, 4096, -2, 0, -2, 0, 0, rep(-1, 108)), 4)
+  )
+  writeBin(c(
+    encabezado, numero(tabla, 4), entrada("Root Entry", 5, 1, -2, 0), entrada("Workbook", 2, -1, 2, largo),
+    entrada("", 0, -1, 0, 0), entrada("", 0, -1, 0, 0), libro
+  ), archivo)
+  invisible(archivo)
+}

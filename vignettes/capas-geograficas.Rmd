@@ -1,8 +1,8 @@
 ---
-title: "Mapas de México en R: Marco Geoestadístico, relieve, colonias, Red Nacional de Caminos y Uso del Suelo y Vegetación del INEGI"
+title: "Mapas de México en R: Marco Geoestadístico, relieve, colonias, Red Nacional de Caminos, suelos y Uso del Suelo y Vegetación del INEGI"
 description: >-
-  Cómo descargar en R, con importinegi, las capas geográficas del INEGI para
-  hacer mapas de México: municipios, colonias, AGEB, relieve, caminos y
+  Cómo descargar en R, con importinegi, capas geográficas del INEGI para hacer
+  mapas de México: municipios, colonias, AGEB, relieve, caminos, suelos y
   vegetación.
 author: "Cesar Renteria"
 date: "`r Sys.Date()`"
@@ -11,7 +11,7 @@ output:
     fig_caption: yes
 vignette: >
   %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteIndexEntry{Mapas de México en R: Marco Geoestadístico, relieve, colonias, Red Nacional de Caminos y Uso del Suelo y Vegetación del INEGI}
+  %\VignetteIndexEntry{Mapas de México en R: Marco Geoestadístico, relieve, colonias, Red Nacional de Caminos, suelos y Uso del Suelo y Vegetación del INEGI}
   %\VignetteEncoding{UTF-8}
 ---
 
@@ -22,7 +22,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las capas geográficas del INEGI para hacer mapas de México: las del Marco Geoestadístico, con la función `sig_mg()`; la del Continuo de Elevaciones Mexicano, con la función `sig_cem()`; la de la Delimitación de Colonias y otros Asentamientos Humanos, con la función `sig_dcah()`; las de la Red Nacional de Caminos, con la función `sig_rnc()`, y las de la Carta de Uso del Suelo y Vegetación, con la función `sig_usyv()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las capas geográficas del INEGI para hacer mapas de México: las del Marco Geoestadístico, con la función `sig_mg()`; la del Continuo de Elevaciones Mexicano, con la función `sig_cem()`; la de la Delimitación de Colonias y otros Asentamientos Humanos, con la función `sig_dcah()`; las de la Red Nacional de Caminos, con la función `sig_rnc()`; las de Suelos, con la función `sig_suelos()`, y las de la Carta de Uso del Suelo y Vegetación, con la función `sig_usyv()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
 
 # Marco Geoestadístico
 
@@ -152,6 +152,61 @@ mapa.municipios = sig_mg(year = 2024, capa = "municipios")
 mapa.puentes = sf::st_transform(mapa.puentes, sf::st_crs(mapa.municipios))
 plot(sf::st_geometry(mapa.municipios))
 plot(sf::st_geometry(mapa.puentes), add = TRUE, col = "red", pch = 20)
+```
+
+# Suelos
+
+La función `sig_suelos()` descarga las capas de Suelos (SUE) a escala 1:250 000. El programa de Suelos muestra qué tipos de suelo hay en el país, cómo son y cuánto se han erosionado. El INEGI lo publica por series, sin un calendario fijo, y la erosión del suelo tiene una propia. Esta función utiliza el paquete `sf`, que se instala aparte. Las series y las capas de cada una se consultan con `bases_importinegi("sig_suelos")`.
+
+La sintaxis de la función tiene dos parámetros, ambos indispensables. Primero, se debe especificar la serie. Cada una reúne trabajos de varios años y se pide con el primer año de su periodo, en formato numérico, que no es el año de su edición. Por ejemplo, la serie III reúne trabajos de 2013 a 2020 y se publicó en 2024, pero se pide con `year = 2013`. Si se especifica otro año del periodo, la función se detiene y un mensaje explica con cuál se pide. El segundo parámetro es la capa. La siguiente tabla presenta el periodo de cada serie, sus capas y el peso de su descarga.
+
+| Serie | `year` | Periodo | Capas |
+|:--------|:-------|:------------|:----------------------------------------|
+| I | 1980 | 1980 a 1998 | `perfiles` (863 KB) |
+| II | 2002 | 2002 a 2007 | `suelos` (168 MB) y `perfiles` (1.1 MB) |
+| Erosión | 2008 | 2008 a 2012 | `erosion` (188 MB) y `sitios_erosion` (410 KB) |
+| III | 2013 | 2013 a 2020 | `suelos` (162 MB) y `perfiles` (2.4 MB) |
+
+La capa `suelos` contiene los polígonos de las unidades de suelo. Cada uno tiene hasta tres grupos de suelo, con sus calificadores, la textura y la limitante superficial. La capa `perfiles` contiene los puntos en los que se describió y se analizó el suelo. Tiene una fila por horizonte (cada estrato del perfil), por lo que el punto de un perfil se repite. La capa `erosion` contiene los polígonos con el tipo, la forma y el grado de la erosión, y la capa `sitios_erosion`, los puntos en los que se verificó en campo.
+
+Las series no miden un cambio del suelo, porque cada una lo clasifica de otra manera: la I, con la leyenda de la FAO de 1968; la II, con una adaptación de la Base Referencial Mundial del Recurso Suelo (WRB), y la III, con la versión de 2014 de esa base. Además, la serie III repite perfiles de la II: 4,345 de sus 5,318 perfiles ya estaban en ella, casi siempre con la misma fecha de muestreo, y 18 % de ellos cambió de grupo de suelo. Por lo tanto, los perfiles de dos series no se deben apilar.
+
+El resultado es un objeto espacial de la clase `sf`. La función conserva las columnas con las que el INEGI publica cada capa y devuelve sus nombres en mayúsculas; la columna con la geometría se llama `GEOMETRY`. Convierte en `NA` los valores que el INEGI marca como no aplicables (`N/A`, `No aplica` y `No aplicable`) y conserva como texto los que marca como `N/D`, `No disponible`, `Ninguno` o `N`, que también significa ninguno. Las columnas cambian entre series, y la función no las equipara: la capa `suelos` de 2002 trae el nombre de cada grupo de suelo (`LEPTOSOL`), mientras que la de 2013 trae solamente su clave (`LP`). En los perfiles de 2002 y de 2013, la columna `NA` es el sodio y se pide entre comillas (`perfiles[["NA"]]`). Ninguna capa trae la clave de la entidad ni la del municipio; para limitar una capa a una entidad, se utiliza el polígono de la entidad en el Marco Geoestadístico, como se muestra en el ejemplo.
+
+Tres particularidades de los datos pueden cambiar un resultado. La función devuelve los datos como los publica el INEGI y lo avisa con un mensaje:
+
+- **Ceros sin medición.** En los perfiles de 2002 y de 2013 y en los sitios de erosión, el INEGI escribe `0` donde no hizo la medición. En los perfiles son los horizontes que tienen el pH en `0`, la mayoría de roca, capas cementadas o agua: con ellos, el pH medio de la serie III es de 6.2 y, sin ellos, de 7.5. En los sitios son los que suman `0` de arcilla, limo y arena, que son la mitad. Conviene descartar esas filas antes de calcular un promedio.
+- **El número 999.** En los perfiles de 2002 tampoco es una medición. Está en el límite inferior del último horizonte de muchos perfiles y en la textura de algunos horizontes.
+- **Columnas vacías.** En la capa `erosion`, las columnas con el tipo, la forma y el grado vienen vacías en uno de cada cinco polígonos con erosión, entre ellos todos los de erosión en surcos y la mayoría de los de grado fuerte y extremo. Con la columna del grado se cuentan 1,602 polígonos de grado fuerte o extremo; con la clave de la unidad (`C_UNI_ERO`), que está completa, 6,833. La documentación de la función explica cómo leer esa clave.
+
+La función descarga solamente los archivos de la capa que se pide: por ejemplo, la capa `perfiles` de la serie II pesa 1.1 MB, mientras que el archivo completo, que incluye fotografías, pesa 1.2 GB. La función avisa antes de las descargas de más de 50 MB. Ya leída, una capa de polígonos ocupa cerca de 320 MB de memoria; al leerla, R usa 1.2 GB.
+
+La función no descarga los polígonos de la serie I a escala 1:250 000, que el INEGI publica solamente por carta, ni los de escala 1:1 000 000 ([clave 702825267636](https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=702825267636)), que son los únicos de esa serie para todo el país. Los dos se pueden descargar del sitio del INEGI y leer con `sf::st_read()`.
+
+Todas las capas usan la proyección cartográfica Cónica Conforme de Lambert, con datum ITRF92, salvo los perfiles de la serie I, que tienen datum NAD27: si no se transforman, sus puntos quedan corridos más de 100 metros respecto de las demás capas. Los archivos de los perfiles de la serie I y de los suelos de la serie II no declaran su proyección; la función asigna la que indican los metadatos del INEGI y lo avisa con un mensaje. Para combinar dos capas, o para sobreponerlas a las del Marco Geoestadístico, primero hay que transformar una de ellas con `sf::st_transform()`. Hace falta aunque la proyección sea la misma, porque el INEGI la escribe de varias maneras y `sf` las trata como distintas.
+
+En el siguiente bloque de código se descargan los perfiles de la serie III, se descartan los horizontes sin medición y se calcula el pH medio de cada perfil. Después, se descargan los polígonos de suelo y se conservan los que tocan el estado de Aguascalientes. Por último, se descarga la erosión y se conserva la hídrica de grado fuerte y extremo, que se elige con la clave de la unidad.
+
+```{r, eval = FALSE}
+# Obtener los perfiles de suelo de la serie III
+mapa.perfiles = sig_suelos(year = 2013, capa = "perfiles")
+
+# Descartar los horizontes sin medición y calcular el pH medio de cada perfil
+mapa.perfiles = mapa.perfiles[mapa.perfiles$PH > 0, ]
+ph.medio = tapply(mapa.perfiles$PH, mapa.perfiles$ID_SITIO, mean)
+
+# Obtener los polígonos de suelo de la serie III
+mapa.suelos = sig_suelos(year = 2013, capa = "suelos")
+
+# Conservar los polígonos que tocan el estado de Aguascalientes
+mapa.ags = sig_mg(year = 2020, capa = "entidades", estado = "Aguascalientes")
+mapa.ags = sf::st_transform(mapa.ags, sf::st_crs(mapa.suelos))
+mapa.suelos = mapa.suelos[mapa.ags, ]
+plot(mapa.suelos["GRUPO1"])
+
+# Obtener la erosión y conservar la hídrica de grado fuerte y extremo
+mapa.erosion = sig_suelos(year = 2008, capa = "erosion")
+mapa.erosion = mapa.erosion[grepl("^H[LSC][34]", mapa.erosion$C_UNI_ERO), ]
 ```
 
 # Información de la Carta de Uso del Suelo y Vegetación

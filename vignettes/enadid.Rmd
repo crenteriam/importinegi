@@ -1,0 +1,238 @@
+---
+title: "Microdatos de la ENADID en R: Encuesta Nacional de la Dinámica Demográfica"
+description: >-
+  Cómo descargar en R, con importinegi, los microdatos de la ENADID del INEGI,
+  desde 1992, unir sus tablas y calcular la migración y la fecundidad en México.
+author: "Cesar Renteria"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_vignette:
+    fig_caption: yes
+vignette: >
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteIndexEntry{Microdatos de la ENADID en R: Encuesta Nacional de la Dinámica Demográfica}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` los microdatos de la Encuesta Nacional de la Dinámica Demográfica (ENADID) del INEGI, con la función `enadid()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+
+# Encuesta Nacional de la Dinámica Demográfica
+
+La función `enadid()` descarga las tablas de la Encuesta Nacional de la Dinámica Demográfica (ENADID), que mide la fecundidad, la mortalidad y la migración, interna e internacional. La encuesta pregunta también por temas relacionados con ellas, como las preferencias reproductivas, el uso de anticonceptivos, la salud materno-infantil y las uniones conyugales. La función incluye las ediciones publicadas desde 1992. Las ediciones disponibles se consultan con `bases_importinegi("enadid")`, que se actualiza sin necesidad de instalar otra versión del paquete.
+
+Todas las ediciones son representativas del país y de cada entidad federativa, y dan resultados por tamaño de localidad. Desde 2014, los de los hogares se pueden separar en cuatro tamaños, y los de las mujeres (tablas `mujeres` y `embarazos`), solo en dos: menos de 15,000 habitantes, y 15,000 o más. La encuesta es Información de Interés Nacional desde ese mismo año, por lo que el INEGI la debe levantar cada cinco años. La función no incluye la edición de 2006, que levantó el Instituto Nacional de Salud Pública, porque el INEGI no publica sus microdatos.
+
+La sintaxis de la función tiene tres parámetros, de los cuales solo el primero es indispensable. El primer parámetro es el año del levantamiento (`year`) en formato numérico. El segundo parámetro es la entidad federativa (`estado`); la selección por omisión descarga los datos de todo el país. El tercer parámetro es la tabla (`tabla`) en formato alfanumérico; la selección por omisión devuelve todas las tablas de la edición.
+
+## Tablas de la encuesta
+
+Cada edición se publica en varias tablas, que cambian con el tiempo. La siguiente tabla muestra el contenido de cada una y las ediciones en las que existe. Esta información se puede consultar también con `bases_importinegi(proyecto = "enadid")`.
+
+| `tabla` | Contenido | Ediciones |
+|:--------|:----------|:----------|
+| `viviendas` | Características de las viviendas | Desde 2014 |
+| `hogares` | Características de los hogares y, hasta 2009, de sus viviendas | Todas |
+| `residentes` | Características sociodemográficas de los residentes del hogar, de cualquier edad | Todas |
+| `mujeres` | Fecundidad, uso de anticonceptivos, uniones y, desde 1997, preferencias reproductivas y salud materno-infantil de las mujeres de 15 a 54 años | Todas |
+| `embarazos` | Historia de embarazos de esas mujeres, con una fila por embarazo | Todas |
+| `migrantes` | Personas del hogar que se fueron a vivir a otro país en los cinco años anteriores (en 2009, solo a Estados Unidos) | Todas |
+| `defunciones` | Personas del hogar que murieron en los cinco años anteriores | 1992 y 1997 |
+| `penultimo_embarazo` | Salud materno-infantil en el penúltimo embarazo | 1997 |
+| `anticonceptivos` | Historia del uso de anticonceptivos en los cinco años anteriores, con una fila por periodo de uso | 1997 |
+| `uniones` | Uniones anteriores a la última de cada mujer, con una fila por unión | 1997 |
+
+La tabla `mujeres` contiene el cuestionario que responden las mujeres de 15 a 54 años, que es la parte central de la encuesta. El INEGI la publica dividida en dos archivos, con las mismas mujeres. La función los une, por lo que `mujeres` es una sola tabla en todas las ediciones, y lo avisa con un mensaje que dice los nombres de los archivos.
+
+La función solo acepta los nombres del paquete, que son los mismos en todas las ediciones. El INEGI, en cambio, ha cambiado los de sus archivos, que se muestran a continuación.
+
+| `tabla` | 1992 | 1997 | 2009 | 2014 | Desde 2018 |
+|:--------|:-----|:-----|:-----|:-----|:-----------|
+| `viviendas` | | | | `tvivienda` | `tvivienda` |
+| `hogares` | `viviendas_hogares` | `e97vho` | `tr_viv_hog` | `thogar` | `thogar` |
+| `residentes` | `datos_grales` | `e97dge` | `tr_sdem` | `tsdem` | `tsdem` |
+| `mujeres` | `fecundidad_1` y `anticoncepcion` | `e97cmu` y `e97smu` | `tr_cmu` y `tr_smi` | `tmmujer1` y `tmmujer2` | `tmujer1` y `tmujer2` |
+| `embarazos` | `fecundidad_2` | `e97hem` | `tr_fec_hemb` | `tfec_hemb` | `tfechisemb` |
+| `migrantes` | `migracion_internal` | `e97min` | `tr_migrante` | `tmigrante` | `tmigrante` |
+| `defunciones` | `mortalidad` | `e97mor` | | | |
+| `penultimo_embarazo` | | `e97smp` | | | |
+| `anticonceptivos` | | `e97ant` | | | |
+| `uniones` | | `e97uni` | | | |
+
+Por omisión, la función devuelve una lista de R con todas las tablas de la edición, y cada una se extrae de la lista con su nombre. Si se indica una sola tabla, la función devuelve directamente la tabla (data.frame); si se indican varias, una lista con esas tablas. En el siguiente bloque de código se presentan tres ejemplos de descarga.
+
+```{r, eval = FALSE}
+# Por omisión: todas las tablas de la ENADID 2018, en una lista
+tablas18 = enadid(year = 2018)
+
+# Revisar los nombres de las tablas y extraer la de hogares y la de mujeres
+names(tablas18)
+hogares18 = tablas18$hogares
+mujeres18 = tablas18$mujeres
+
+# Descargar solamente la tabla de residentes de la ENADID 2023
+residentes23 = enadid(year = 2023, tabla = "residentes")
+
+# Descargar dos tablas de la ENADID 1997, en una lista
+tablas97 = enadid(year = 1997, tabla = c("residentes", "defunciones"))
+```
+
+El INEGI publica cada edición en un solo archivo, que pesa de 9 a 43 MB. La función descarga el archivo completo aunque se pida una tabla, pero solo lee las tablas que se piden. Las tablas de una edición ocupan de 230 a 830 MB de memoria, y las más grandes son `residentes` y `mujeres`.
+
+## Entidades federativas
+
+El parámetro `estado` conserva los datos de una o varias entidades federativas, que se pueden escribir con su nombre, su abreviatura o su clave del INEGI. El INEGI publica la ENADID en archivos nacionales, por lo que la función descarga el archivo completo de la edición aunque se indique una entidad.
+
+```{r, eval = FALSE}
+# Descargar las tablas de Jalisco de la ENADID 2023
+tablas23.jal = enadid(year = 2023, estado = "Jalisco")
+
+# Descargar la tabla de migrantes de Michoacán y de Zacatecas de la ENADID 2023
+migrantes23.occ = enadid(year = 2023, tabla = "migrantes", estado = c("Michoacán", "Zacatecas"))
+```
+
+La entidad de cada observación es la variable `IENT` en 1992 y `ENT` en las demás ediciones, y se encuentra en todas las tablas. La edición de 1997 incluye también el municipio (`MUN`), pero su muestra no está diseñada para dar resultados por municipio.
+
+## Llaves y factores de expansión
+
+Las tablas de una misma edición se unen con las variables que identifican a la vivienda, al hogar y a la persona. Cada tabla lleva en su atributo `llave` los nombres de las columnas que identifican sus filas.
+
+| Edición | Vivienda | Hogar | Persona |
+|:--------|:---------|:------|:--------|
+| 1992 | `IENT`, `CONTROL` e `IVIV` | Las de la vivienda y `HOGAR` | Las del hogar y `P3_1` en `residentes` o `REG_MUJER` en `mujeres` y `embarazos` |
+| 1997 | `ENT`, `UPM` y `F_VIV` | Las de la vivienda y `HOGAR` | Las del hogar y `P3_1` |
+| 2009 y 2014 | `CONTROL` y `VIV_SEL` | Las de la vivienda y `HOGAR` | Las del hogar y `N_REN` |
+| Desde 2018 | `UPM` y `VIV_SEL` | Las de la vivienda y `HOGAR` | Las del hogar y `N_REN` |
+
+El siguiente bloque de código une a la tabla de mujeres la clase de su hogar (`CLS_HOG`), que solo se encuentra en la tabla `hogares`.
+
+```{r, eval = FALSE}
+# Unir la clase del hogar a la tabla de mujeres de la ENADID 2018
+llave18 = attr(hogares18, "llave")
+mujeres18 = merge(mujeres18, hogares18[, c(llave18, "CLS_HOG")], by = llave18)
+```
+
+Desde 2014, el INEGI incluye además las llaves en una sola columna: `LLAVE_VIV` (vivienda), `LLAVE_HOG` (hogar), `LLAVE_PER` (persona) y `LLAVE_MUJ` (mujer).
+
+En tres tablas, algunas personas del mismo hogar tienen el mismo número y ninguna columna las distingue: `migrantes` de 1992 y de 2009 y `defunciones` de 1992. En ellas, el atributo `llave` da las columnas que identifican al hogar.
+
+La ENADID es una encuesta por muestreo, por lo que las estimaciones deben utilizar el factor de expansión, que indica cuántas viviendas, hogares o personas representa cada fila de la muestra. Su nombre depende de la edición y de la tabla, como se muestra a continuación. Cada estimación se hace con el factor de la tabla que se utiliza: en 2023, por ejemplo, el de un hogar no siempre es el de su vivienda.
+
+| Edición | Factores, y tablas que los incluyen |
+|:--------|:------------------------------------|
+| 1992 | `FMUJ`, en `mujeres` y `embarazos`; `FVIV`, en las demás |
+| 1997 | `FAC_VIV`, en `hogares`, `residentes`, `migrantes` y `defunciones`; `FAC_MUJ`, en las demás |
+| 2009 | `FAC_MUJER`, en `mujeres` y `embarazos`; `FAC_VIV`, en las demás |
+| 2014 y 2018 | `FAC_PER`, en `mujeres` y `embarazos`; `FAC_VIV`, en las demás |
+| Desde 2023 | `FAC_MOD`, en `mujeres`; `FAC_PER`, en `embarazos`; `FAC_HOG`, en `migrantes`; `FAC_VIV`, en las demás |
+
+Las variables del diseño muestral, que sirven para calcular la precisión de las estimaciones, son el estrato (`EST_DIS`) y la unidad primaria de muestreo (`UPM_DIS`). Desde 2014 se encuentran en todas las tablas; en 2009, solo en `hogares`, donde el estrato se llama `ESTDIS`. En 1992 y 1997, el estrato se identifica con la entidad, `ZONA` y `ESTRATO`, y la unidad primaria de muestreo, con la entidad y el número de control (`CONTROL` en 1992 y `UPM` en 1997). En las ciudades de la edición de 1997, ese número distingue también las partes de una misma unidad, según el descriptor de archivos.
+
+## Población y viviendas en las primeras ediciones
+
+En 1992 y 1997, la tabla `residentes` incluye a los jefes del hogar que viven en otro lugar, y el INEGI no los cuenta en la población. La función los conserva y lo avisa con un mensaje. Para calcular la población se quitan las filas en que la condición de residencia (`P3_5` en 1992 y `P3_6` en 1997) es 1 o 2.
+
+Hasta 2009, los datos de la vivienda se encuentran en la tabla `hogares`. Cuando en una vivienda hay más de un hogar, solo los trae el primero, por lo que las viviendas se cuentan con esas filas. Los resultados del siguiente bloque de código, 93,716,332 personas en 1997 y 28,672,271 viviendas en 2009, son las cifras que publicó el INEGI.
+
+```{r, eval = FALSE}
+# Quitar a los jefes que viven en otro lugar de la tabla de residentes de la ENADID 1997
+residentes97 = tablas97$residentes
+residentes97 = residentes97[!residentes97$P3_6 %in% c("1", "2"), ]
+
+# Calcular la población, con el factor de expansión
+sum(residentes97$FAC_VIV)
+
+# Conservar el primer hogar de cada vivienda de la ENADID 2009
+hogares09 = enadid(year = 2009, tabla = "hogares")
+viviendas09 = hogares09[hogares09$HOGAR == "1", ]
+
+# Calcular el número de viviendas
+sum(viviendas09$FAC_VIV)
+```
+
+## Migrantes internacionales
+
+La tabla `migrantes` tiene una fila por cada persona que se fue a vivir a otro país en los cinco años anteriores a la encuesta y que vivía en el hogar cuando se fue. El siguiente bloque de código calcula cuántas son, según la ENADID 2023, y qué porcentaje son hombres. La pregunta `P4_6` es el sexo de la persona: 1 (hombre) y 2 (mujer). Los resultados, 1,219,710 personas y 78.5%, son las cifras que publicó el INEGI.
+
+```{r, eval = FALSE}
+# Descargar la tabla de migrantes de la ENADID 2023
+migrantes23 = enadid(year = 2023, tabla = "migrantes")
+
+# Calcular cuántas personas se fueron a vivir a otro país, con el factor de expansión
+sum(migrantes23$FAC_HOG)
+
+# Calcular el porcentaje de hombres
+100 * weighted.mean(migrantes23$P4_6 == "1", migrantes23$FAC_HOG)
+```
+
+La lista de migrantes tiene su propia numeración, por lo que `N_REN` no es el mismo renglón en `migrantes` y en `residentes`. Los migrantes que ya habían regresado al hogar se encuentran en las dos tablas, que desde 2018 se unen con `LLAVE_PER`; en los demás, esa columna está en blanco. En 2014, la tabla `migrantes` la llama `LLAVE_MIGR`.
+
+## Tasa global de fecundidad
+
+La tasa global de fecundidad es el número de hijos que una mujer tendría en promedio durante su vida si, en cada edad, tuviera los que tienen las mujeres de esa edad en el periodo que se mide. No se encuentra en ninguna tabla, pero se puede calcular con las tablas `mujeres` y `embarazos`. El siguiente bloque de código calcula la tasa de 2020 a 2022, los tres años completos anteriores a la ENADID 2023.
+
+Los nacidos vivos son los embarazos cuyo resultado (`RESEMB`) es 1 (sobreviviente) o 2 (fallecido). La tasa de cada grupo de edad es el número de hijos que nacieron cuando su madre tenía esa edad, dividido entre los años que las mujeres vivieron en ella durante el periodo. El resultado, 1.60 hijos por mujer, es la cifra que publicó el INEGI.
+
+```{r, eval = FALSE}
+# Descargar las tablas de mujeres y de embarazos de la ENADID 2023
+tablas23 = enadid(year = 2023, tabla = c("mujeres", "embarazos"))
+mujeres23 = tablas23$mujeres
+embarazos23 = tablas23$embarazos
+
+# Expresar las fechas en meses (si no se especificó el mes, código 99, se toma junio)
+meses = function(mes, year) 12 * as.numeric(year) + ifelse(mes == "99", 6, as.numeric(mes))
+mujeres23$NACIO = meses(mujeres23$P5_1_1, mujeres23$P5_1_2)
+
+# Conservar a los nacidos vivos de 2020 a 2022 y unirles la fecha de nacimiento de su madre
+nacidos23 = embarazos23[embarazos23$RESEMB %in% c("1", "2") & embarazos23$P5_17_2 %in% 2020:2022, ]
+nacidos23 = merge(nacidos23, mujeres23[, c("LLAVE_MUJ", "NACIO")], by = "LLAVE_MUJ")
+
+# Calcular la edad de la madre cuando nació cada uno
+nacidos23$EDAD_MADRE = (meses(nacidos23$P5_17_1, nacidos23$P5_17_2) - nacidos23$NACIO) %/% 12
+
+# Dividir los nacimientos de cada grupo de edad entre los años que las mujeres vivieron en él
+tasas = sapply(seq(15, 45, by = 5), function(edad) {
+  nacimientos = sum(nacidos23$FAC_PER[nacidos23$EDAD_MADRE %in% edad:(edad + 4)])
+  desde = pmax(mujeres23$NACIO + 12 * edad, meses("01", "2020"))
+  hasta = pmin(mujeres23$NACIO + 12 * (edad + 5), meses("01", "2023"))
+  nacimientos / sum(mujeres23$FAC_MOD * pmax(hasta - desde, 0) / 12)
+})
+
+# Sumar las tasas de los siete grupos, que abarcan cinco años cada uno
+5 * sum(tasas)
+```
+
+## Contenido y documentación de las tablas
+
+La función devuelve las columnas con los nombres que utiliza el INEGI, todos en mayúsculas. Casi todas se almacenan como texto, para conservar los ceros a la izquierda, y los factores de expansión se almacenan como números. Los datos que el INEGI deja en blanco se codifican como valores perdidos (`NA`). Los códigos de "no sabe" y "no especificado" se conservan.
+
+Hasta 2018, las tablas se leen de archivos en formato DBF. Las de 2023 se leen de los archivos en formato CSV, porque en los DBF de esa edición la variable `P8_1_14C` perdió el segundo dígito de sus códigos. Con los archivos de 2023, el INEGI incluye una nota sobre los cambios que ha hecho en la tabla de mujeres. La función la muestra al descargar la edición y la conserva en el atributo `nota` del objeto.
+
+El INEGI describe las tablas y las variables de cada edición en su descriptor de archivos. La dirección de ese documento queda almacenada en el objeto, junto con la dirección del archivo descargado. La documentación de la encuesta se puede buscar también, desde la edición de 2009, en el catálogo de proyectos del INEGI, como se muestra en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Consultar la dirección del descriptor de archivos de la edición
+attr(migrantes23, "descriptor")
+
+# Consultar la dirección del archivo descargado
+attr(migrantes23, "fuente")
+
+# Buscar la documentación de la encuesta en el catálogo de proyectos del INEGI
+catalogo_inegi(buscar = "enadid")
+```
+
+## Comparación entre ediciones
+
+Según el INEGI, la edición de 2018 es comparable con las anteriores en sus temas e indicadores, y la de 2023 busca mantener esa comparabilidad. Sin embargo, las preguntas, los nombres de las variables y sus códigos cambian de una edición a otra, por lo que las tablas de dos ediciones no se pueden combinar sin revisarlas. La edad de la mujer, por ejemplo, es la variable `P9_2` en 1992, `P9_2A` en 1997, `P5_2` en 2014 y `P5_2_1` en 2009 y desde 2018. Una variable con el mismo nombre puede tener otros códigos: en el tamaño de la localidad (`TAM_LOC`), el 1 corresponde a las localidades con menos de 2,500 habitantes en 1997 y 2009, y a las de 100,000 y más desde 2018.
+
+En 1992 y 1997, entre 10% y 12% de las mujeres tiene una edad distinta en la tabla `mujeres` y en la tabla `residentes`. Desde 2009, la edad es la misma en las dos.
+
+En 2013, el INEGI reemplazó los factores de expansión de la edición de 2009, para ajustarlos a una nueva proyección de la población. Por esa razón, las cifras que se publicaron antes no coinciden con las que se calculan con los archivos actuales. Los cambios posteriores, en las ediciones de 2018 y 2023, son correcciones de unas cuantas variables, y no modifican los factores.
+
+En la página de la edición de 2018, el INEGI publica también los archivos de la prueba estadística de la ENADID 2014-2018. Es otra muestra, de unas 3 mil viviendas, que se levantó con los cuestionarios de 2014 para medir el efecto de los cambios entre las dos ediciones, y la función no la descarga.

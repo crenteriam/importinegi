@@ -3,7 +3,7 @@
 # El INEGI publica cada censo nacional de gobierno por edicion, modulo y tema.
 # Cada tema es un zip con varias tablas, un catalogo por variable codificada y
 # un diccionario de datos. Este archivo reune lo que comparten las funciones de
-# esos censos: cngmd(), cndhe(), cndhf(), cntaippdpe() y cntaippdpf().
+# esos censos: cngmd(), cnge(), cndhe(), cndhf(), cntaippdpe() y cntaippdpf().
 #
 # Los temas salen del registro de archivos del INEGI: el titulo de cada archivo
 # es "Modulo|Tema". Se leen los archivos de datos abiertos (CSV); los DBF solo
@@ -27,13 +27,14 @@
 # como tablas; antes, el diccionario es un documento.
 gobierno_programas <- function() {
   data.frame(
-    programa = c("cngmd", "cndhe", "cndhf", "cntaippdpe", "cntaippdpf"),
-    proyecto = c("cngmd", "cndhe", "cndhf", "cntaippdpe", "cntaippdpf"),
-    # Los archivos del registro de datos estadisticos de 2023 llevan ademas sus
-    # propias siglas ("eds1_8_rdesotaf_cntaippdpf2023")
-    sufijo = c("_cng[a-z]+[0-9]{3,4}$", "_cndhe[0-9]{4}$", "_cndhf[0-9]{4}$", "_cntaippdpe[0-9]{4}$",
-               "(_rdesotaf)?_cntaippdpf[0-9]{4}$"),
-    documentado = c(2021L, 2020L, 2020L, 2020L, 2020L),
+    programa = c("cngmd", "cnge", "cndhe", "cndhf", "cntaippdpe", "cntaippdpf"),
+    proyecto = c("cngmd", "cnge", "cndhe", "cndhf", "cntaippdpe", "cntaippdpf"),
+    # Una tabla del censo estatal de 2023 lleva un guion bajo de mas
+    # ("prospmai_cnge_2023"). Los archivos del registro de datos estadisticos de 2023
+    # llevan ademas sus propias siglas ("eds1_8_rdesotaf_cntaippdpf2023")
+    sufijo = c("_cng[a-z]+[0-9]{3,4}$", "_cnge_?[0-9]{4}$", "_cndhe[0-9]{4}$", "_cndhf[0-9]{4}$",
+               "_cntaippdpe[0-9]{4}$", "(_rdesotaf)?_cntaippdpf[0-9]{4}$"),
+    documentado = c(2021L, 2021L, 2020L, 2020L, 2020L, 2020L),
     stringsAsFactors = FALSE
   )
 }
@@ -54,6 +55,8 @@ gobierno_dato <- function(programa, dato) {
 # cambian de redaccion entre ediciones:
 #
 #   - CNGMD: "1. Ayuntamiento", "Ayuntamientos y alcaldias".
+#   - CNGE: "Servicios periciales" (2022 y 2023) y "Servicios periciales y/o servicio
+#     medico forense" (desde 2024).
 #   - CNDHF y CNDHE, segundo modulo: "Ejercicio de la funcion en materia de
 #     proteccion de derechos humanos" (2017 a 2019), "Proteccion de derechos
 #     humanos" (2020) y "Capacitacion, difusion, defensa y proteccion de los
@@ -168,20 +171,23 @@ gobierno_bases <- function() {
 # Validacion de los argumentos ---------------------------------------------------
 
 gobierno_validar_year <- function(programa, year) {
-  propios <- sort(unique(gobierno_temas(programa)$year))
-  disponibles <- paste0("A\u00f1os disponibles en ", programa, "(): ", enumerar(propios), ".")
-  if (is.null(year) || length(year) != 1 || is.na(year)) {
-    detener("Falta indicar el a\u00f1o en `year` (un solo valor). ", disponibles)
+  nota <- function(numero) gobierno_nota_year(programa, numero)
+  validar_year(year, gobierno_temas(programa)$year, programa, nota = nota)
+}
+
+# Aclaracion del error de `year` cuando la edicion pedida es de otro censo. De 2011 a
+# 2020, el INEGI levanto uno solo sobre el gobierno, la seguridad publica y el
+# sistema penitenciario de las entidades, y despues lo dividio en tres. Tendra su
+# propia funcion, cngspspe() (decision del autor, 28-dic): cuando exista, esta nota
+# debe remitir a ella.
+gobierno_nota_year <- function(programa, year) {
+  if (identical(programa, "cnge") && year %in% 2011:2020) {
+    return(paste0(
+      "De 2011 a 2020, el INEGI levant\u00f3 en su lugar el Censo Nacional de Gobierno, Seguridad P\u00fablica y ",
+      "Sistema Penitenciario Estatales (CNGSPSPE), que el paquete todav\u00eda no descarga. "
+    ))
   }
-  numero <- suppressWarnings(as.integer(as.character(year)))
-  if (is.na(numero) || !grepl("^[0-9]{4}$", trimws(as.character(year)))) {
-    detener("`year = ", comillas(year), "` no es un a\u00f1o. ", disponibles)
-  }
-  if (!numero %in% propios) {
-    registro_exigir_version(programa, numero)
-    detener("`year = ", numero, "` no est\u00e1 disponible. ", disponibles, registro_sello())
-  }
-  numero
+  ""
 }
 
 # El modulo se acepta con mayusculas, acentos o espacios ("Proteccion civil").
@@ -479,6 +485,23 @@ gobierno_claves <- function(programa = "cngmd", modulo = NULL) {
       entidad = list(patron = "^(cve_ent|cve_entidad|entidad)$", ancho = 2),
       mun = list(patron = "^cve_mun$", ancho = 3)
     ),
+    # En el censo de gobiernos estatales informa la administracion publica de cada
+    # entidad, y muchas de sus tablas tienen una fila por institucion. La clave de la
+    # entidad se llama entidad_a (2021 a 2024, sin ceros a la izquierda), entidad_b
+    # (justicia civica de 2021) o cvegeo (2025). Es la primera columna, salvo en las
+    # listas de programas y de municipios de medio ambiente, y falta en una sola de las
+    # 3,687 tablas: certi_ambi, de 2022, que es un catalogo puesto en el lugar de una
+    # tabla. En muchas viene otra vez, con el mismo valor (enticve1, de 2022 a 2024;
+    # cve_entidad, en una de 2023; cve_ent, en 2025). La clave del municipio tiene siete
+    # nombres: ubicageo_c y ubicageo_e, de 5 digitos, e idmunici, municve1, cve_mun,
+    # ag_cve_mpi y re_cve_mpi, de 3. id_mpio no es una clave, sino el numero de la fila
+    # (revisado el 28 de diciembre de 2026).
+    cnge = list(
+      informante = list(patron = "^(entidad_[ab]|cvegeo)$", ancho = 2),
+      municipio = list(patron = "^ubicageo_[a-z]+$", ancho = 5),
+      entidad = list(patron = "^(enticve[0-9]*|cve_ent|cve_entidad)$", ancho = 2),
+      mun = list(patron = "^(municve[0-9]*|idmunici|cve_mun|(ag|re)_cve_mpi)$", ancho = 3)
+    ),
     cndhe = list(
       informante = list(patron = "^(entidad|entidad_a|cvegeo)$", ancho = 2),
       municipio = list(patron = "^ubicageo_[a-z]+$", ancho = 5),
@@ -530,20 +553,29 @@ gobierno_megabytes <- function(bytes) {
 }
 
 # Columnas que se devuelven siempre como texto, tal como las publica el INEGI
-# y sin completarlas con ceros (decisiones del autor, 27-nov y 25-dic). Las
-# coordenadas, en los dos censos de transparencia y en el de derechos humanos
-# estatal: la longitud trae un cero a la izquierda ("-099.186492"), la edicion
-# 2020 escribe los decimales con dos puntos y la edicion 2018 del ultimo
-# (latitud, longitud) mezcla decimales con grados, minutos y segundos. Y, en el
-# registro de datos estadisticos de transparencia de 2023, los identificadores
-# con que se unen sus tablas. Sin esta regla, el tipo de una columna dependeria
-# de los valores de cada tabla: el folio de las solicitudes seria numero en una
-# tabla y texto en otra.
+# y sin completarlas con ceros (decisiones del autor, 27-nov, 25-dic y 28-dic).
+#
+# Los telefonos y sus extensiones, en los seis censos: son la columna telefo1 (y
+# extenci1) y, en los residuos de 2019 del municipal, las que terminan en _tel y en
+# _lada. Un telefono no es una cantidad, y sin esta regla era numero en 26 tablas y
+# texto en las demas, que traen siglas, extensiones o dos telefonos (revisado el 28 de
+# diciembre de 2026 en las 14,278 tablas en CSV de los seis censos). No son telefonos
+# las columnas sistelef_d ni las que terminan en num_telefonico, que son cantidades.
+#
+# Las coordenadas, en todos los censos menos los dos de la version 2.0.0: la longitud
+# puede traer un cero a la izquierda ("-099.186492"), la edicion 2020 de los de
+# transparencia escribe los decimales con dos puntos y la edicion 2018 del de
+# derechos humanos estatal (latitud, longitud) mezcla decimales con grados, minutos
+# y segundos. Y, en el registro de datos estadisticos de transparencia de 2023, los
+# identificadores con que se unen sus tablas. Sin esta regla, el tipo de una columna
+# dependeria de los valores de cada tabla: el folio de las solicitudes seria numero
+# en una tabla y texto en otra.
 gobierno_texto <- function(programa = "cngmd", modulo = NULL) {
-  if (!programa %in% c("cndhe", "cntaippdpe", "cntaippdpf")) {
-    return(character())
+  telefonos <- "^(telefo|extenci)[0-9]*$|^[a-z]+_(tel|lada)$"
+  if (programa %in% c("cngmd", "cndhf")) {
+    return(telefonos)
   }
-  patrones <- "^(latitud|longitud?)[0-9]*$"
+  patrones <- c("^(latitud|longitud?)[0-9]*$", telefonos)
   if (identical(programa, "cntaippdpf") && identical(modulo, "registro")) {
     patrones <- c(
       patrones,
@@ -591,18 +623,18 @@ gobierno_solo_municipio <- function(municipio, entidad) {
 # ("NSS", "ND", "NS", "NO SE SABE") se conservan: dicen por que falta el dato.
 #
 # "No aplicable" entro en la regla general de las marcas el 20 de diciembre de
-# 2026, para la version 2.1.0. Aqui la convierten solo los tres censos de esa
-# version, los de transparencia y el de derechos humanos estatal: en los otros dos
-# no se ha comprobado si sus tablas la traen, y no cambian.
+# 2026, para la version 2.1.0. Aqui la convierten los censos de esa version. Los dos
+# de la 2.0.0, cngmd() y cndhf(), no cambian: no se ha comprobado si sus tablas la
+# traen.
 #
 # En un catalogo, "No aplica" no es un dato que falta, sino el significado de un
 # codigo (el 0, en casi todos): se conserva, y solo las celdas sin texto pasan a
 # ser NA. Lo traen 2,952 de los 7,442 catalogos en CSV de cngmd(), cndhf() y
 # cntaippdpf() (leidos el 24 de diciembre de 2026), 490 de los 1,495 de cndhe() (el
-# 25) y 544 de los 1,580 de cntaippdpe() (el 26).
+# 25), 544 de los 1,580 de cntaippdpe() (el 26) y 1,526 de los 3,354 de cnge() (el 28).
 gobierno_no_aplica <- function(datos, programa = "cngmd", catalogo = FALSE) {
   siglas <- c("", "NA")
-  palabras <- c("N/A", "NO APLICA", if (programa %in% c("cndhe", "cntaippdpe", "cntaippdpf")) "NO APLICABLE")
+  palabras <- c("N/A", "NO APLICA", if (!programa %in% c("cngmd", "cndhf")) "NO APLICABLE")
   if (catalogo) {
     siglas <- ""
     palabras <- character()
@@ -695,15 +727,26 @@ gobierno_preparar <- function(datos, programa = "cngmd", modulo = NULL, coma = F
 # publica el INEGI la tabla fallpoed del censo municipal de 2019): la
 # advertencia de R, en ingles, se sustituye por una en espanol que nombra la
 # tabla. La fila incompleta se conserva. Cualquier otra advertencia pasa igual.
+#
+# Una tabla del censo de gobiernos estatales de 2023 (prootros) viene separada con
+# tabuladores. Leida con comas queda en una sola columna, con los tabuladores dentro
+# de su nombre, y entonces se lee otra vez con su separador.
 gobierno_leer_csv <- function(archivo, tabla = NULL) {
   avisos <- list()
-  datos <- withCallingHandlers(
-    leer_csv(archivo),
-    warning = function(aviso) {
-      avisos[[length(avisos) + 1]] <<- aviso
-      invokeRestart("muffleWarning")
-    }
-  )
+  leer <- function(separador) {
+    withCallingHandlers(
+      leer_csv(archivo, separador),
+      warning = function(aviso) {
+        avisos[[length(avisos) + 1]] <<- aviso
+        invokeRestart("muffleWarning")
+      }
+    )
+  }
+  datos <- leer(",")
+  if (length(datos) == 1 && grepl("\t", names(datos), fixed = TRUE)) {
+    avisos <- list()
+    datos <- leer("\t")
+  }
   if (length(avisos) > 0) {
     if (comillas_sin_cerrar(archivo)) {
       warning(
@@ -915,6 +958,7 @@ gobierno_otro_nombre <- function(programa, year) {
       partes("spre_hu", 6, "spre_hum")
     ),
     "cngmd 2019" = stats::setNames(justicia, paste0(justicia, "_da1")),
+    "cnge 2024" = c(munclima = "muclima"),
     "cntaippdpe 2016" = c(medaprem = "med_apre"),
     character()
   )
@@ -922,10 +966,14 @@ gobierno_otro_nombre <- function(programa, year) {
 
 # Tabla a la que corresponde un archivo del diccionario de datos: el nombre de
 # la tabla forma parte del nombre del archivo.
-gobierno_tabla_diccionario <- function(archivo, tablas, programa = "cngmd") {
+gobierno_tabla_diccionario <- function(archivo, tablas, programa = "cngmd", year = NULL) {
   nombre <- sub("^(diccionario(_de)?_datos|dd|fd)_", "", gobierno_nombre_tabla(archivo, programa))
   if (nombre %in% tablas) {
     return(nombre)
+  }
+  otros <- gobierno_otro_nombre(programa, year)
+  if (nombre %in% otros) {
+    return(names(otros)[match(nombre, otros)])
   }
   contenidas <- tablas[vapply(tablas, function(tabla) {
     grepl(paste0("(^|[^a-z0-9])", tabla, "($|[^a-z0-9])"), nombre)
@@ -938,7 +986,7 @@ gobierno_tabla_diccionario <- function(archivo, tablas, programa = "cngmd") {
 # diccionario era un documento. La columna COLUMNA, con el nombre de cada
 # variable, se devuelve en mayusculas, para que coincida con los nombres de
 # las columnas de las tablas.
-gobierno_diccionario <- function(archivos, tablas, programa = "cngmd") {
+gobierno_diccionario <- function(archivos, tablas, programa = "cngmd", year = NULL) {
   partes <- lapply(archivos, function(archivo) {
     crudo <- tryCatch(leer_csv(archivo), error = function(e) NULL)
     if (is.null(crudo) || nrow(crudo) == 0) {
@@ -956,7 +1004,7 @@ gobierno_diccionario <- function(archivos, tablas, programa = "cngmd") {
       return(NULL)
     }
     crudo$COLUMNA <- toupper(crudo$COLUMNA)
-    data.frame(TABLA = gobierno_tabla_diccionario(basename(gobierno_ruta(archivo)), tablas, programa), crudo,
+    data.frame(TABLA = gobierno_tabla_diccionario(basename(gobierno_ruta(archivo)), tablas, programa, year), crudo,
                stringsAsFactors = FALSE, check.names = FALSE)
   })
   partes <- partes[!vapply(partes, is.null, logical(1))]
@@ -1323,7 +1371,7 @@ gobierno_obtener <- function(programa, year, modulo, tema, tabla, estado = NULL)
   if (identical(tabla, "diccionario")) {
     filas <- contenido[contenido$tipo == "diccionario", ]
     filas <- filas[gobierno_orden_natural(basename(filas$ruta)), ]
-    diccionario <- if (nrow(filas) > 0) gobierno_diccionario(extraer(filas), datos$tabla, programa) else NULL
+    diccionario <- if (nrow(filas) > 0) gobierno_diccionario(extraer(filas), datos$tabla, programa, year) else NULL
     if (is.null(diccionario)) {
       detener(
         "El diccionario de datos del tema ", etiqueta, " no es una tabla: el INEGI lo publica ",

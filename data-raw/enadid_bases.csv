@@ -1,0 +1,7 @@
+"year","base","titulo","archivo","formato"
+1992,"microdatos","Encuesta Nacional de la Dinámica Demográfica 1992","^base_datos_enadid[0-9]{2}_dbf[.]zip$","dbf"
+1997,"microdatos","Encuesta Nacional de la Dinámica Demográfica 1997","^base_datos_enadid[0-9]{2}_dbf[.]zip$","dbf"
+2009,"microdatos","Encuesta Nacional de la Dinámica Demográfica 2009","^base_datos_enadid[0-9]{2}_dbf[.]zip$","dbf"
+2014,"microdatos","Encuesta Nacional de la Dinámica Demográfica 2014","^base_datos_enadid[0-9]{2}_dbf[.]zip$","dbf"
+2018,"microdatos","Encuesta Nacional de la Dinámica Demográfica 2018","^base_datos_enadid[0-9]{2}_dbf[.]zip$","dbf"
+2023,"microdatos","Encuesta Nacional de la Dinámica Demográfica 2023","^base_datos_enadid[0-9]{2}_csv[.]zip$","csv"

@@ -154,7 +154,10 @@ test_that("la guia general, el README y el sitio enlazan a todas las vinetas", {
   # se publica la version (decision del autor, 24-dic-2026). El enlace a una
   # vineta nueva se exige en cuanto DESCRIPTION lleva el numero de su version.
   version <- package_version(read.dcf(file.path(raiz, "DESCRIPTION"), fields = "Version")[1, 1])
-  desde <- c("censos-economicos" = "2.1.0", denue = "2.1.0", endutih = "2.1.0", enut = "2.1.0")
+  desde <- c(
+    "censo-agropecuario" = "2.1.0", "censos-economicos" = "2.1.0", denue = "2.1.0", enadid = "2.1.0", endutih = "2.1.0",
+    enut = "2.1.0"
+  )
   familias <- setdiff(familias, names(desde)[package_version(desde) > version])
   for (nombre in familias) {
     expect_match(vinetas[["importinegi"]], paste0("](", nombre, ".html)"), fixed = TRUE, info = nombre)
@@ -189,6 +192,25 @@ test_that("la ayuda remite a vinetas que existen", {
     expect_gte(length(citadas), 1, label = basename(pagina))
     nombres <- sub('^vignette\\("([^"]+)"\\)$', "\\1", citadas)
     expect_identical(setdiff(nombres, vinetas), character(), info = basename(pagina))
+  }
+})
+
+# roxygen2 agrega la barra que protege cada signo de porcentaje. Si el codigo fuente ya
+# la trae, la pagina queda con dos, R toma como comentario lo que sigue y el texto se corta
+# sin ningun aviso.
+test_that("ninguna p\u00e1gina de ayuda se corta en un signo de porcentaje", {
+  skip_on_cran()
+  raiz <- raiz_fuente()
+  skip_if(is.null(raiz), "El codigo fuente del paquete no esta disponible")
+  sin_proteger <- "(^|[^\\\\])(\\\\\\\\)*%"
+  expect_identical(
+    grepl(sin_proteger, c("y 18 \\\\% de ellos", "y 18 % de ellos", "y 18 \\% de ellos"), perl = TRUE),
+    c(TRUE, TRUE, FALSE)
+  )
+  for (pagina in list.files(file.path(raiz, "man"), pattern = "[.]Rd$", full.names = TRUE)) {
+    lineas <- leer_utf8(pagina)
+    lineas <- lineas[!startsWith(lineas, "%")]
+    expect_identical(grep(sin_proteger, lineas, value = TRUE, perl = TRUE), character(), info = basename(pagina))
   }
 })
 

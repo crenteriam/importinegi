@@ -8,11 +8,12 @@ fecha <- function(registro) attr(registro, "generado")
 test_that("la copia del paquete trae todas las tablas, con sus tipos", {
   registro <- registro_paquete()
   expect_setequal(names(registro), c(
-    "archivos", "poblacion_bases", "poblacion_tablas", "enigh_tablas", "enut_bases", "enut_tablas", "ce_ediciones",
-    "denue_ediciones",
+    "archivos", "poblacion_bases", "poblacion_tablas", "enadid_bases", "enadid_tablas", "enigh_tablas", "enut_bases",
+    "enut_tablas", "ce_ediciones", "ca_tablas", "ca_solo_excel", "denue_ediciones",
     "endutih_bases", "endutih_tablas",
     "cem_productos", "cem_archivos", "dcah_productos", "dcah_archivos",
-    "mg_ediciones", "mg_productos", "mg_capas", "rnc_productos", "rnc_capas", "usyv_productos", "usyv_capas",
+    "mg_ediciones", "mg_productos", "mg_capas", "rnc_productos", "rnc_capas", "suelos_ediciones", "suelos_capas",
+    "usyv_productos", "usyv_capas",
     "gobierno_modulos", "patrones", "versiones"
   ))
   expect_match(fecha(registro), "^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
@@ -44,6 +45,7 @@ test_that("las tablas del registro concuerdan entre si", {
   expect_true(all(tapply(mg$omision == "si", mg$year, sum) <= 1))
   expect_true(all(mg$omision[!mg$year %in% mg$year[duplicated(mg$year)]] == "si"))
   expect_setequal(unique(registro$rnc_capas$year), registro$rnc_productos$edicion)
+  expect_setequal(unique(registro$suelos_capas$year), registro$suelos_ediciones$year)
   expect_setequal(unique(registro$usyv_capas$year), registro$usyv_productos$year)
   expect_setequal(unique(registro$dcah_archivos$year), registro$dcah_productos$year)
   # Cada version y resolucion del Continuo de Elevaciones Mexicano tiene sus 32 entidades
@@ -52,7 +54,7 @@ test_that("las tablas del registro concuerdan entre si", {
     unique(paste(cem$year, cem$resolucion)), paste(registro$cem_productos$year, registro$cem_productos$resolucion)
   )
   expect_true(all(table(paste(cem$year, cem$resolucion)) == 32))
-  for (nombre in c("cem_archivos", "dcah_archivos", "mg_productos", "rnc_productos", "usyv_productos")) {
+  for (nombre in c("cem_archivos", "dcah_archivos", "mg_productos", "rnc_productos", "suelos_capas", "usyv_productos")) {
     expect_true(all(startsWith(registro[[nombre]]$ruta, "/")), info = nombre)
   }
   # Cada censo economico tiene una sola edicion por omision
@@ -74,8 +76,8 @@ test_that("las tablas del registro concuerdan entre si", {
   clave <- function(tabla) paste(tabla$programa, tabla$year, tabla$base)
   expect_true(all(clave(registro$poblacion_tablas) %in% clave(registro$poblacion_bases)))
   expect_setequal(unique(registro$enigh_tablas$programa), names(enigh_programas()))
-  # Cada base de la ENUT y de la ENDUTIH tiene su zip y sus tablas, y todas se ofrecen
-  viviendas <- list(enut = c("2019 CVE_ENT"), endutih = c("2015 ENT", "2016 ENT"))
+  # Cada base de la ENADID, de la ENUT y de la ENDUTIH tiene su zip y sus tablas, y todas se ofrecen
+  viviendas <- list(enadid = character(), enut = c("2019 CVE_ENT"), endutih = c("2015 ENT", "2016 ENT"))
   for (encuesta in names(viviendas)) {
     bases <- registro[[paste0(encuesta, "_bases")]]
     tablas <- registro[[paste0(encuesta, "_tablas")]]
@@ -102,7 +104,7 @@ test_that("las tablas del registro concuerdan entre si", {
   patrones <- c(
     registro$poblacion_bases$reconoce, registro$poblacion_bases$ruta, registro$poblacion_tablas$patron,
     registro$enigh_tablas$archivo, registro$enigh_tablas$patron, registro$enut_bases$archivo,
-    registro$endutih_bases$archivo, registro$gobierno_modulos$patron
+    registro$endutih_bases$archivo, registro$enadid_bases$archivo, registro$gobierno_modulos$patron
   )
   for (patron in unique(patrones[nzchar(patrones)])) expect_no_error(grepl(patron, "texto"))
   expect_named(registro_partes("ce2019_ags", registro$ce_ediciones$archivo[2]), c("year", "entidad"))

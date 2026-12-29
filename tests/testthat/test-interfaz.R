@@ -126,6 +126,14 @@ test_that("ce() tiene los argumentos de las funciones cpv_*() y agrega `scian`",
   expect_null(argumentos$scian)
 })
 
+test_that("ca() tiene los argumentos de ce(), y `tabla` es obligatoria", {
+  expect_true("ca" %in% getNamespaceExports("importinegi"))
+  # Son mas de cien tablas independientes: ninguna es la principal (decision del autor,
+  # 28-dic-2026)
+  expect_identical(formals(ca), as.pairlist(alist(year = , estado = NULL, tabla = , nivel = NULL)))
+  expect_identical(names(formals(ca)), setdiff(names(formals(ce)), "scian"))
+})
+
 test_that("enigh_tradicional() se exporta con sus tres argumentos", {
   expect_true("enigh_tradicional" %in% getNamespaceExports("importinegi"))
   argumentos <- formals(enigh_tradicional)
@@ -156,10 +164,13 @@ test_that("sig_caminos_descarga() y sig_caminos_extrae() ya no se exportan y sig
   expect_true(all(vapply(argumentos, function(valor) identical(valor, quote(expr = )), logical(1))))
 })
 
-test_that("las funciones de informacion georreferenciada se llaman sig_ y las siglas del proyecto", {
+# Regla I-1: el prefijo de la familia y las siglas del proyecto o, en Suelos, su nombre
+# (decision del autor, 28-dic-2026).
+test_that("las funciones de informacion georreferenciada se llaman sig_ y las siglas o el nombre del proyecto", {
   exportadas <- getNamespaceExports("importinegi")
   expect_identical(
-    sort(grep("^sig_", exportadas, value = TRUE)), c("sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_usyv")
+    sort(grep("^sig_", exportadas, value = TRUE)),
+    c("sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv")
   )
 })
 
@@ -175,8 +186,9 @@ test_that("sig_dcah() no tiene `capa`, y `estado` es opcional", {
   expect_identical(formals(sig_dcah), as.pairlist(alist(year = , estado = NULL)))
 })
 
-test_that("sig_usyv() tiene los argumentos de sig_rnc(), los dos obligatorios", {
+test_that("sig_suelos() y sig_usyv() tienen los argumentos de sig_rnc(), los dos obligatorios", {
   # Sin `estado`: ninguna capa trae la clave de la entidad federativa
+  expect_identical(formals(sig_suelos), formals(sig_rnc))
   expect_identical(formals(sig_usyv), formals(sig_rnc))
   expect_identical(names(formals(sig_usyv)), c("year", "capa"))
 })
@@ -195,8 +207,8 @@ test_that("`estado` va antes de `tabla` en todas las funciones que tienen los do
   }
   expect_setequal(
     con_los_dos,
-    c("cpv_censo", "cpv_conteo", "cpv_intercensal", "enigh_tradicional", "enigh_nc", "enigh_ns", "enoe", "enut", "etoe", "ce",
-      "endutih", "cndhe", "cngmd", "cntaippdpe")
+    c("cpv_censo", "cpv_conteo", "cpv_intercensal", "enadid", "enigh_tradicional", "enigh_nc", "enigh_ns", "enoe", "enut",
+      "etoe", "ca", "ce", "endutih", "cndhe", "cnge", "cngmd", "cntaippdpe")
   )
 })
 

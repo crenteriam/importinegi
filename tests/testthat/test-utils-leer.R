@@ -111,6 +111,29 @@ test_that("leer_dbf() omite los registros marcados como borrados", {
   expect_identical(rownames(leidos), c("1", "2"))
 })
 
+test_that("las capas se leen sin los registros borrados y sin escribir en la consola", {
+  testthat::skip_if_not_installed("sf")
+  shp <- file.path(withr::local_tempdir(), "capa.shp")
+  dbf <- sub("shp$", "dbf", shp)
+  puntos <- lapply(1:5, function(i) sf::st_point(c(-100 - i, 20)))
+  capa <- sf::st_sf(CLAVE = sprintf("A%03d", 1:5), VALOR = 1:5, geometry = sf::st_sfc(puntos, crs = 4326))
+  suppressWarnings(sf::st_write(capa, shp, quiet = TRUE))
+  bytes <- readBin(dbf, "raw", n = file.size(dbf))
+  entero <- function(b) sum(as.numeric(b) * 256^(seq_along(b) - 1))
+  bytes[entero(bytes[9:10]) + 1 + c(1, 4) * entero(bytes[11:12])] <- as.raw(0x2a)
+  writeBin(bytes, dbf)
+  expect_identical(dbf_borrados(dbf), c(FALSE, TRUE, FALSE, FALSE, TRUE))
+  # sf 1.0-15 y las posteriores lo dicen en la consola, en ingles; las anteriores dejan
+  # una fila vacia por cada registro borrado
+  for (leer in list(marcogeo_leer, denue_leer_shp)) {
+    expect_silent(leida <- leer(shp))
+    expect_identical(leida$CLAVE, c("A001", "A003", "A004"))
+    expect_equal(leida$VALOR, c(1, 3, 4))
+    expect_identical(unname(sf::st_coordinates(leida)[, "X"]), c(-101, -103, -104))
+    expect_identical(attr(leida, "row.names"), 1:3)
+  }
+})
+
 test_that("leer_dbf() deja la numeracion automatica de las filas", {
   archivo <- tempfile(fileext = ".dbf")
   on.exit(unlink(archivo))

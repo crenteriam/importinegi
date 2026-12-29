@@ -78,6 +78,24 @@ leer_dbf <- function(archivo, mezclado = FALSE) {
   nulos_a_na(datos)
 }
 
+# Capa que lee `lectura` (una llamada a sf::st_read()), sin los registros que su DBF
+# marca como borrados, como en leer_dbf(), y sin lo que sf escribe entonces en la
+# consola. Si hay alguno, sf lee la capa dos veces y lo dice en ingles, aunque se le
+# pida quiet = TRUE ("Re-reading with feature count reset from 27391 to 27389"): es
+# texto y no un mensaje de R, asi que suppressMessages() no lo calla. Las versiones de
+# sf anteriores a la 1.0-15 no avisan ni los quitan: por cada uno dejan una fila vacia
+# al final de la capa.
+capa_sin_borrados <- function(lectura, dbf) {
+  utils::capture.output(datos <- lectura)
+  if (utils::packageVersion("sf") < "1.0.15" && file.exists(dbf)) {
+    borrados <- dbf_borrados(dbf)
+    if (any(borrados) && nrow(datos) == length(borrados)) {
+      datos <- datos[seq_len(sum(!borrados)), ]
+    }
+  }
+  datos
+}
+
 # Registros de un DBF marcados como borrados: un valor logico por registro. El
 # primer byte de cada registro es un espacio si el registro esta vigente y un
 # asterisco si se borro. El INEGI publica algunos archivos con registros
@@ -302,10 +320,14 @@ dbf_codificacion <- function(archivo) {
 # 2019). read.csv() los lee completos, pero avisa ("incomplete final line found
 # by readTableHeader"); ese aviso se omite porque no hay nada que corregir. Se
 # reconoce por el nombre de la funcion, que no cambia con el idioma de R.
-leer_csv <- function(archivo) {
+#
+# `separador` es el de las columnas: alguna tabla con extension .csv viene separada
+# con tabuladores (ver gobierno_leer_csv()).
+leer_csv <- function(archivo, separador = ",") {
   datos <- withCallingHandlers(
     utils::read.csv(
       archivo,
+      sep = separador,
       colClasses = "character",
       encoding = "UTF-8",
       check.names = FALSE,

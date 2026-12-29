@@ -1,7 +1,7 @@
 # Utilidades internas: proyeccion cartografica de una capa ----------------------
 #
-# sig_cem(), sig_dcah(), sig_mg(), sig_rnc() y sig_usyv() devuelven cada capa con las
-# coordenadas que declara su archivo, sin transformarlas, y al terminar las
+# sig_cem(), sig_dcah(), sig_mg(), sig_rnc(), sig_suelos() y sig_usyv() devuelven cada
+# capa con las coordenadas que declara su archivo, sin transformarlas, y al terminar las
 # describen en un mensaje: la proyeccion cartografica o, si la capa no tiene, que
 # sus coordenadas son geograficas; el datum, y el codigo EPSG equivalente.
 #
@@ -20,8 +20,8 @@
 # parametros solos no bastan, porque los sistemas con datum ITRF92 y con datum
 # ITRF2008 tienen los mismos.
 
-# Datum de un sistema de coordenadas. Devuelve "ITRF2008", "ITRF92" o "WGS 84"
-# cuando el archivo declara uno de los tres que usa el INEGI, escrito de
+# Datum de un sistema de coordenadas. Devuelve "ITRF2008", "ITRF92", "NAD27" o
+# "WGS 84" cuando el archivo declara uno de los que usa el INEGI, escrito de
 # cualquier manera ("D_ITRF_2008", "Mexico ITRF2008", "International
 # Terrestrial Reference Frame 2008"...); si declara otro, su nombre tal cual, y
 # NA si no declara ninguno. Un datum desconocido ("D_unknown", en la serie VII
@@ -49,6 +49,9 @@ crs_datum <- function(crs) {
   }
   if (grepl("wgs ?(19)?84|world geodetic system 1984", clave)) {
     return("WGS 84")
+  }
+  if (grepl("north american (datum )?1927|nad ?(19)?27", clave)) {
+    return("NAD27")
   }
   if (grepl("^(d )?(unknown|unnamed|not specified)( |$)", clave)) {
     return(NA_character_)
@@ -176,27 +179,34 @@ crs_texto_proj <- function(prj) {
 
 # Nombres de las columnas --------------------------------------------------------------
 
-# Deja en mayusculas los nombres de las columnas de una capa (regla C-2). Las
-# capas del Marco Geoestadistico y de la Red Nacional de Caminos ya vienen asi;
-# las de Uso del Suelo y Vegetacion, en mayusculas, en minusculas o mezclados
-# segun la serie. La columna de geometria no cambia: la nombra
-# nombrar_geometria(). Como en esa funcion, se cambian los atributos del
-# objeto, sin pasar por los metodos de sf, que cambian con su version; `agr`
-# lleva los nombres de las columnas y tiene que coincidir con ellos.
-nombres_en_mayusculas <- function(datos) {
-  atributos <- attributes(datos)
-  propias <- !atributos$names %in% attr(datos, "sf_column")
-  nuevos <- atributos$names
-  nuevos[propias] <- make.unique(toupper(nuevos[propias]))
-  if (identical(nuevos, atributos$names)) {
+# Cambia los nombres de las columnas de una tabla o de una capa; `nuevos` trae uno por
+# columna. En una capa, `agr` lleva tambien los nombres y tiene que coincidir con ellos: se
+# cambian los atributos del objeto, sin pasar por los metodos de sf, que cambian con su
+# version.
+poner_nombres <- function(datos, nuevos) {
+  if (!inherits(datos, "sf")) {
+    names(datos) <- nuevos
     return(datos)
   }
+  atributos <- attributes(datos)
   if (length(atributos$agr) > 0) {
     names(atributos$agr) <- nuevos[match(names(atributos$agr), atributos$names)]
   }
   atributos$names <- nuevos
   attributes(datos) <- atributos
   datos
+}
+
+# Deja en mayusculas los nombres de las columnas de una capa (regla C-2). Las
+# capas del Marco Geoestadistico y de la Red Nacional de Caminos ya vienen asi;
+# las de Uso del Suelo y Vegetacion y las de Suelos, en mayusculas, en minusculas o
+# mezclados segun la serie. La columna de geometria no cambia: la nombra
+# nombrar_geometria().
+nombres_en_mayusculas <- function(datos) {
+  propias <- !names(datos) %in% attr(datos, "sf_column")
+  nuevos <- names(datos)
+  nuevos[propias] <- make.unique(toupper(nuevos[propias]))
+  if (identical(nuevos, names(datos))) datos else poner_nombres(datos, nuevos)
 }
 
 # Nombre de la columna de geometria ---------------------------------------------------

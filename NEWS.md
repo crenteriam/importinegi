@@ -6,7 +6,7 @@ Bases de datos disponibles:
 
 * Las ediciones de cada proyecto y la direccion de sus archivos ya no dependen de la version instalada del paquete. Estan en un registro que se publica en el repositorio del paquete en GitHub y que se actualiza por separado: cuando el INEGI publica una edicion nueva o cambia la direccion de un archivo, se puede descargar sin instalar otra version. Otra version solo es necesaria para un proyecto nuevo o para una edicion cuyos archivos cambian de forma.
 * `bases_importinegi()` muestra lo que contiene el registro, que es lo que se puede descargar. Su atributo `"registro"` es la fecha del registro que se uso.
-* El paquete consulta el registro en linea una vez al dia como maximo. Si no lo puede consultar, lo avisa y usa la ultima copia consultada, un archivo de unos 190 KB que se guarda en la carpeta que R asigna al paquete, o la copia que trae el paquete. Con `options(importinegi.registro = "paquete")` usa solo la copia que trae el paquete.
+* El paquete consulta el registro en linea una vez al dia como maximo. Si no lo puede consultar, lo avisa y usa la ultima copia consultada, un archivo de unos 220 KB que se guarda en la carpeta que R asigna al paquete, o la copia que trae el paquete. Con `options(importinegi.registro = "paquete")` usa solo la copia que trae el paquete.
 * El error de un año que no esta disponible dice la fecha del registro consultado. Si una edicion necesita una version posterior del paquete, el error dice cual.
 * En `sig_mg()`, cuando el INEGI publica otra edicion en un año que tenia una sola, la llamada sin `version` sigue descargando la primera y avisa que existe la otra.
 * `vignette("importinegi")` explica el registro en una seccion nueva. La ayuda y las viñetas dicen desde que año hay datos de cada proyecto y remiten a `bases_importinegi()` para los años disponibles.
@@ -21,6 +21,11 @@ Acentos y simbolos:
 
 Informacion Demografica y Social:
 
+* `enadid()`, nueva, descarga los microdatos de la Encuesta Nacional de la Dinamica Demografica (ENADID) de 1992, 1997, 2009, 2014, 2018 y 2023: `enadid(year, estado, tabla)`. Sin `tabla` devuelve todas las tablas de la edicion, en una lista.
+* `enadid()` une en una sola tabla, `"mujeres"`, los dos archivos en que el INEGI la publica, y lo avisa.
+* En 1992 y 1997, la tabla `"residentes"` de `enadid()` incluye a los jefes del hogar que viven en otro lugar, que el INEGI no cuenta en la poblacion. Un mensaje dice cuantos son y como quitarlos.
+* `bases_importinegi("enadid")` lista las ediciones y sus tablas.
+* `vignette("enadid")`, nueva, explica la funcion con ejemplos.
 * `enut()`, nueva, descarga los microdatos de la Encuesta Nacional sobre Uso del Tiempo (ENUT) de 2002, 2009, 2014, 2019 y 2024, y la base de poblacion indigena de 2014 y 2019: `enut(year, base, estado, tabla)`. Sin `tabla` devuelve todas las tablas de la edicion, en una lista.
 * `enut()` une en una sola tabla, `"modulo"`, los archivos en que el INEGI divide el cuestionario de 2009 y el de 2014, y lo avisa.
 * `bases_importinegi("enut")` lista las ediciones, sus bases y sus tablas.
@@ -29,6 +34,11 @@ Informacion Demografica y Social:
 
 Informacion Economica:
 
+* `ca()`, nueva, descarga los resultados del Censo Agropecuario (CA) de 2022 y del Censo Agricola, Ganadero y Forestal de 2007: `ca(year, estado, tabla, nivel)`. Son tablas por entidad y municipio, que se piden con la clave del INEGI: 118 de 2022 y 135 de 2007.
+* En `ca()`, `tabla = "indice"` lista las tablas de un censo y `tabla = "diccionario"` describe las columnas de 2022, sin descargar nada; `nivel` elige las filas (pais, entidad, municipio, cultivo y otros desgloses).
+* `ca()` avisa con un mensaje cuando una tabla no sale como la publica el INEGI: agrega la clave de la entidad y la del municipio donde faltan; toma del tabulado en Excel las cifras de 13 tablas de 2022 y de tres cuadros de 2007, porque los datos abiertos traen las que el INEGI ya corrigio o estan mal, y pone nombre a 24 columnas que no lo tienen.
+* `bases_importinegi("ca")` lista los dos censos.
+* `vignette("censo-agropecuario")`, nueva, explica la funcion con ejemplos.
 * `ce()`, nueva, descarga los resultados de los Censos Economicos (CE) de 2004, 2009, 2014, 2019 y 2024: `ce(year, estado, tabla, nivel, scian)`. Sin `estado` devuelve los totales del pais; con una o varias entidades, sus resultados y los de sus municipios.
 * En `ce()`, `nivel` elige el desglose por area, actividad economica y estrato de personal ocupado; `scian`, la edicion de los datos (la de 2024, con el SCIAN 2023, o la de 2019, con el SCIAN 2018), y `tabla`, los datos, los catalogos o el diccionario.
 * `bases_importinegi("ce")` lista los censos y sus ediciones.
@@ -57,6 +67,12 @@ Informacion Geografica, Medio Ambiente, Ordenamiento Territorial y Urbano:
     * Descarga solo los archivos de la capa y la devuelve como un objeto de clase `sf`, con los nombres de las columnas en mayusculas. Conserva el codigo postal `"00000"`, que el INEGI escribe en los asentamientos de los que no tiene el dato.
     * La delimitacion no cubre todos los municipios del pais: al terminar, un mensaje dice cuantos trae la capa. Otro mensaje avisa si la capa trae claves `CVEGEO` que no coinciden con las demas columnas (nueve asentamientos en la edicion de 2026), que se devuelven sin corregir.
     * `bases_importinegi("sig_dcah")` lista las ediciones. `vignette("capas-geograficas")` explica la funcion con ejemplos.
+* `sig_suelos()`, nueva, descarga las capas de Suelos (SUE) a escala 1:250 000: los poligonos de suelo, los perfiles y la erosion, de la serie I (1980 a 1998) a la serie III (2013 a 2020).
+    * `sig_suelos(year, capa)`: los dos argumentos son obligatorios. `year` es el primer año del periodo de la serie (1980, 2002, 2008 o 2013), que no es el de su edicion; con otro año del periodo, el error dice con cual se pide. `capa` puede ser `"suelos"`, `"perfiles"`, `"erosion"` o `"sitios_erosion"`.
+    * Descarga solo los archivos de la capa que se pide y la devuelve como un objeto de clase `sf`, con los nombres de las columnas en mayusculas. Convierte en `NA` las marcas `"No aplicable"`, `"No aplica"` y `"N/A"`.
+    * Conserva los ceros y los 999 que el INEGI escribe donde no hay una medicion, y las columnas de la erosion que vienen vacias. Un mensaje dice cuantos son.
+    * Los archivos de los perfiles de 1980 y de los suelos de 2002 no declaran su proyeccion cartografica: la funcion asigna la que indican los metadatos del INEGI y lo avisa.
+    * `bases_importinegi("sig_suelos")` lista las series y las capas de cada una. `vignette("capas-geograficas")` explica la funcion con ejemplos.
 * `sig_usyv()`, nueva, descarga las capas de la Informacion de la Carta de Uso del Suelo y Vegetacion a escala 1:250 000 (USYV): las ocho series publicadas, de la serie I (1985) a la serie VIII (2023), con 62 capas.
     * `sig_usyv(year, capa)`: los dos argumentos son obligatorios. `year` es el año base de la serie, que no es el de su publicacion. Los nombres de `capa` son iguales en todas las series.
     * Descarga solo los archivos de la capa que se pide y la devuelve como un objeto de clase `sf`, con los nombres de las columnas en mayusculas. Convierte en `NA` las marcas `"No aplicable"`, `"No aplica"` y `"N/A"`.
@@ -71,6 +87,10 @@ Informacion de Gobierno, Seguridad Publica e Imparticion de Justicia:
 * `cndhe()` (en 2020 y 2021) y `cndhf()` (en 2021) unen en una sola tabla las listas de municipios que el INEGI publica en varias, y lo avisan. La fila "Resto de los municipios" se sustituye por los municipios que suma.
 * Cambio incompatible: por esa union, `cndhf()` devuelve en 2021 las listas completas de municipios en `"m2s1p7"`, `"m2s9p1"` y `"m2s9p3"` (cerca de 2,470 filas; en la 2.0.0, 28 o menos), y las tablas en que el INEGI las divide ya no se piden por su nombre. `cndhf(2021, "proteccion", "hechos violatorios", tabla = "m2s9p1a")` pasa a ser `cndhf(2021, "proteccion", "hechos violatorios", tabla = "m2s9p1")`, y las tablas `"m2s9p2a"` a `"m2s9p2d"` pasan a ser una sola, `"m2s9p2"`.
 * `bases_importinegi("cndhe")` lista los temas del censo, por edicion y modulo.
+* `cnge()`, nueva, descarga el Censo Nacional de Gobiernos Estatales (CNGE) de 2021 a 2025, por modulo y tema: `cnge(year, modulo, tema, estado, tabla)`. Los modulos son `"administracion"`, `"proteccion_civil"`, `"periciales"`, `"defensoria"`, `"justicia"`, `"medio_ambiente"`, `"catastro"`, `"registro_publico"` y `"territorio"`, y `estado` elige las instituciones de una o varias entidades. La clave de la entidad se devuelve siempre como texto de 2 digitos, y las coordenadas, como texto.
+* `bases_importinegi("cnge")` lista los temas del censo, por edicion y modulo.
+* `vignette("censos-gobierno")` explica en una seccion nueva las preguntas de opcion multiple de los seis censos: desde 2021, hay tablas que traen una fila por cada opcion posible, y la columna `SIAPLICA` dice cuales aplican.
+* Cambio incompatible: en los censos de gobierno, los telefonos (`TELEFO1` y su extension, `EXTENCI1`) se devuelven siempre como texto. En la 2.0.0, `cngmd()` y `cndhf()` los devolvian como numero en las tablas en que todos eran numeros.
 * `cntaippdpf()`, nueva, descarga el Censo Nacional de Transparencia, Acceso a la Informacion Publica y Proteccion de Datos Personales Federal (CNTAIPPDPF) de 2016 a 2023, por modulo y tema. Se usa como `cndhf()`, sin `estado`: `cntaippdpf(year, modulo, tema, tabla)`. Los modulos son `"estructura"`, `"garantia"`, `"sujetos"` y, solo en 2023, `"registro"`: el registro de datos estadisticos de los sujetos obligados, que se pide sin `tema`.
 * En `cntaippdpf()`, las coordenadas (`LATITUD1` y `LONGITU1`) y, en el modulo `"registro"`, los identificadores (`ID_SUJETO_OBLIGADO`, `RAMO`, `UNIDAD_RESPONSABLE`, `FOLIO_SOLICITUD` y `FOLIO_SOLICITUD_IMPUGNADA`) se devuelven siempre como texto.
 * `bases_importinegi("cntaippdpf")` lista los temas del censo, por edicion y modulo.

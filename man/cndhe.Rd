@@ -60,7 +60,7 @@ En 2020 y 2021, el INEGI publica las listas de municipios en varias tablas: una 
 
 Los nombres de las columnas son los del INEGI, en mayúsculas. La mayoría de las variables de clasificación están codificadas: la función devuelve los códigos, no su descripción. Cada archivo incluye un catálogo por variable codificada, con el nombre de su columna, en minúsculas; \code{tabla = "catalogos"} los devuelve. De 2017 a 2019, algunas tablas traen, entre las categorías, una fila con su total (en \code{expeconc}, \code{EXPCONCL} igual a \code{3}).
 
-El INEGI escribe siglas en lugar de un dato: \code{"NA"} (no aplica), \code{"NSS"} (el informante no cuenta con elementos para responder), \code{"ND"} (información no disponible) y, en 2017, \code{"NS"}. La función convierte en \code{NA} las marcas que significan "no aplica" (\code{"NA"}, \code{"N/A"}, \code{"NO APLICA"} y \code{"No aplicable"}) y el texto \code{"NULL"}, y conserva las demás. Por eso, las columnas de cantidades que contienen \code{"NSS"} o \code{"ND"} se devuelven como texto; las que solo contienen números, como número. Las coordenadas se devuelven como texto.
+El INEGI escribe siglas en lugar de un dato: \code{"NA"} (no aplica), \code{"NSS"} (el informante no cuenta con elementos para responder), \code{"ND"} (información no disponible) y, en 2017, \code{"NS"}. La función convierte en \code{NA} las marcas que significan "no aplica" (\code{"NA"}, \code{"N/A"}, \code{"NO APLICA"} y \code{"No aplicable"}) y el texto \code{"NULL"}, y conserva las demás. Por eso, las columnas de cantidades que contienen \code{"NSS"} o \code{"ND"} se devuelven como texto; las que solo contienen números, como número. Las coordenadas y teléfonos son texto.
 
 La función corrige las letras con acento dañadas de 2018 y 2019, y la clave del municipio de la tabla \code{m2s9p3} de 2023, que en nueve entidades trae pegada la de la entidad.
 }
@@ -98,5 +98,5 @@ attr(quejas, "fuente")
 
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cndhf}}, \code{\link{cngmd}}, \code{\link{cntaippdpe}} y \code{\link{cntaippdpf}} para los otros censos nacionales de gobierno, que se usan igual. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-gobierno")} explica la función con ejemplos.
+\code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cndhf}}, \code{\link{cnge}}, \code{\link{cngmd}}, \code{\link{cntaippdpe}} y \code{\link{cntaippdpf}} para los otros censos de gobierno, que se usan igual. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-gobierno")} explica la función con ejemplos.
 }

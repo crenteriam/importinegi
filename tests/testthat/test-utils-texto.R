@@ -794,8 +794,10 @@ test_that("avisa una vez si la sesion no puede escribir acentos", {
   memoria_borrar("aviso_acentos")
   aviso <- tryCatch(texto_ordenar(crudo("Le\u00f3n")), message = conditionMessage)
   expect_false(grepl("[^ -~\n]", aviso))
-  # Una sola vez, y nunca si los textos no llevan acentos
-  expect_silent(texto_ordenar(crudo("Le\u00f3n")))
+  # Una sola vez, y nunca si los textos no llevan acentos. Se usa capture_messages()
+  # porque expect_silent() escribe un archivo temporal, y una sesion C de Windows no
+  # puede si la carpeta tiene acentos
+  expect_identical(capture_messages(texto_ordenar(crudo("Le\u00f3n"))), character())
   memoria_borrar("aviso_acentos")
-  expect_silent(texto_ordenar(c("Colima", " Durango ")))
+  expect_identical(capture_messages(texto_ordenar(c("Colima", " Durango "))), character())
 })

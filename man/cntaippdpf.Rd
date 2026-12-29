@@ -44,7 +44,7 @@ El censo tiene un solo informante, el INAI. Por eso las tablas de los tres prime
 
 El módulo \code{"registro"} tiene nueve tablas con datos desagregados. Siete tienen una fila por sujeto obligado; entre ellas, \code{"eds1_so"} lista los 854 que reportaron información durante el año, con su nombre y su tipo. \code{"eds1_3"} tiene una fila por recurso de revisión (24,925), y \code{"eds1_8"}, una fila por solicitud de acceso a la información o de protección de datos personales (305,550). Las nueve se unen por la columna \code{ID_SUJETO_OBLIGADO}; los recursos de revisión se unen además con las solicitudes por el folio (\code{FOLIO_SOLICITUD_IMPUGNADA} con \code{FOLIO_SOLICITUD}), aunque no todos impugnan una solicitud de ese año. Esas columnas, \code{RAMO} y \code{UNIDAD_RESPONSABLE} se devuelven siempre como texto, con sus ceros a la izquierda (\code{"00004"}).
 
-Tres tablas de la edición 2023 dan la ubicación del Instituto y de sus archivos: la clave de la entidad viene en la columna \code{ENTICVE1}, que se devuelve como texto de 2 dígitos (\code{"09"}), y la del municipio, en \code{MUNICVE1}, como texto de 3 dígitos (\code{"003"}). Las coordenadas (\code{LATITUD1} y \code{LONGITU1}; ediciones 2020, 2021 y 2023) se devuelven como texto, tal como las publica el INEGI.
+Tres tablas de la edición 2023 dan la ubicación del Instituto y de sus archivos: la clave de la entidad viene en la columna \code{ENTICVE1}, que se devuelve como texto de 2 dígitos (\code{"09"}), y la del municipio, en \code{MUNICVE1}, como texto de 3 dígitos (\code{"003"}). Las coordenadas (\code{LATITUD1} y \code{LONGITU1}; ediciones 2020, 2021 y 2023) y los teléfonos se devuelven como texto, tal como los publica el INEGI.
 }
 
 \section{Contenido de las tablas}{
@@ -91,5 +91,5 @@ attr(consejo, "fuente")
 
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cndhe}}, \code{\link{cndhf}}, \code{\link{cngmd}} y \code{\link{cntaippdpe}} para los otros censos nacionales de gobierno, que se usan igual. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-gobierno")} explica la función con ejemplos.
+\code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cndhe}}, \code{\link{cndhf}}, \code{\link{cnge}}, \code{\link{cngmd}} y \code{\link{cntaippdpe}} para los otros censos nacionales de gobierno, que se usan igual. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-gobierno")} explica la función con ejemplos.
 }

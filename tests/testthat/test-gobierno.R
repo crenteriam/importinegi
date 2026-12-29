@@ -1,6 +1,6 @@
 # Pruebas de lo que comparten los censos de gobierno (R/gobierno.R) y que no depende
 # de los archivos de uno solo. La lectura completa se prueba en test-cngmd.R,
-# test-cndhe.R, test-cndhf.R y test-cntaippdpf.R.
+# test-cnge.R, test-cndhe.R, test-cndhf.R, test-cntaippdpe.R y test-cntaippdpf.R.
 
 # Archivo de texto con las lineas indicadas, en UTF-8 y con BOM, como los del INEGI.
 # Con `pagina`, en esa pagina de codigos y sin BOM
@@ -101,6 +101,35 @@ test_that("si el diccionario no se puede extraer, las tablas se devuelven sin de
   expect_identical(attr(tablas, "indice")$CONTENIDO, c(NA_character_, NA_character_))
 })
 
+# Tablas y diccionarios con otra forma ----------------------------------------------------
+
+test_that("una tabla separada con tabuladores se lee con su separador", {
+  con_tabuladores <- documento("id\tnombre\ttotal", "1\tUNO, DOS\t10", "2\t\"TRES\"\t20")
+  datos <- gobierno_leer_csv(con_tabuladores)
+  expect_named(datos, c("id", "nombre", "total"))
+  expect_identical(datos$nombre, c("UNO, DOS", "TRES"))
+  # Una tabla de una sola columna no se vuelve a leer, aunque sus celdas traigan tabuladores
+  expect_named(gobierno_leer_csv(documento("nombre", "UNO\t", "DOS")), "nombre")
+  # Ni una separada con comas que trae un tabulador en el nombre de una columna
+  expect_identical(length(gobierno_leer_csv(documento("id,\"nombre\t\"", "1,UNO"))), 2L)
+  # Si el archivo esta cortado, se avisa una sola vez
+  cortado <- documento("id\tnombre", paste0(1:9, "\tUNO"), "10\t\"DOS")
+  expect_warning(
+    expect_identical(names(gobierno_leer_csv(cortado, "prootros")), c("id", "nombre")),
+    "El archivo de la tabla \"prootros\" termina con un registro incompleto"
+  )
+})
+
+test_that("el diccionario se asigna a la tabla que nombra de otra forma", {
+  de <- function(archivo, tablas, ...) gobierno_tabla_diccionario(archivo, tablas, ...)
+  tablas <- c("climatic", "munclima")
+  expect_identical(de("diccionario_de_datos_muclima_cnge2024.csv", tablas, "cnge", 2024), "munclima")
+  expect_identical(de("diccionario_de_datos_climatic_cnge2024.csv", tablas, "cnge", 2024), "climatic")
+  # El otro nombre solo vale en su censo y su edicion
+  expect_identical(de("diccionario_de_datos_muclima_cnge2025.csv", tablas, "cnge", 2025), "muclima")
+  expect_identical(de("diccionario_de_datos_muclima_cndhe2024.csv", tablas, "cndhe", 2024), "muclima")
+})
+
 # Tablas que reunen varias preguntas ----------------------------------------------------
 
 test_that("una tabla reune varias preguntas si su columna ESTRUCTU tiene mas de un valor", {
@@ -121,4 +150,24 @@ test_that("el aviso nombra el catalogo que describe las preguntas, si el tema lo
   expect_match(aviso(c("estruct", "sexo")), "cada fila, y el cat\u00e1logo \"estruct\" la describe[.] Elige")
   expect_match(aviso(c("sexo", "estructura")), "a qu\u00e9 pregunta pertenece cada fila[.] Elige una pregunta antes de sumar[.]")
   expect_length(avisos(gobierno_avisar_preguntas(character(), 2015, "estructu")), 0)
+})
+
+# Telefonos ------------------------------------------------------------------------------
+
+test_that("los telefonos se devuelven como texto en los seis censos", {
+  datos <- data.frame(
+    telefo1 = c("5500000001", "5500000002"), extenci1 = c("12", "3456"), ad_tel = c("5500001", NA),
+    ad_lada = c("55", "55"), sistelef_d = c("1", "0"), accinfo_num_telefonico = c("3", "4"), total = c("7", "8"),
+    stringsAsFactors = FALSE
+  )
+  for (programa in c("cngmd", "cndhf", "cndhe", "cnge", "cntaippdpe", "cntaippdpf")) {
+    listo <- gobierno_preparar(datos, programa)
+    for (columna in c("telefo1", "extenci1", "ad_tel", "ad_lada")) {
+      expect_identical(listo[[columna]], datos[[columna]], info = paste(programa, columna))
+    }
+    # Las cantidades de telefonos y de solicitudes siguen siendo numeros
+    for (columna in c("sistelef_d", "accinfo_num_telefonico", "total")) {
+      expect_type(listo[[columna]], "integer")
+    }
+  }
 })

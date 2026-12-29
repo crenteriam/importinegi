@@ -1,12 +1,13 @@
 # Genera la lista de archivos del INEGI (data-raw/registro.R), los datos del
 # Marco Geoestadistico (data-raw/marcogeo.R), los del Continuo de Elevaciones
 # Mexicano (data-raw/cem.R), los de la Delimitacion de Colonias (data-raw/dcah.R),
-# los de la Red Nacional de Caminos (data-raw/rnc.R) y los de Uso del Suelo y
-# Vegetacion (data-raw/usyv.R); arma con ellos el registro que consulta el paquete
-# (data-raw/armar.R), y deja todo como artefacto de la ejecucion. El segundo script
-# sondea mas de cinco mil direcciones y tarda varios minutos; los otros cuatro leen,
-# sin descargarlos, el indice de unos 200, de 132, de 13 y de 8 zip (33 por
-# resolucion, 33 por edicion, uno por edicion y uno por serie).
+# los de la Red Nacional de Caminos (data-raw/rnc.R), los de Suelos
+# (data-raw/suelos.R) y los de Uso del Suelo y Vegetacion (data-raw/usyv.R); arma con
+# ellos el registro que consulta el paquete (data-raw/armar.R), y deja todo como
+# artefacto de la ejecucion. El segundo script sondea mas de cinco mil direcciones y
+# tarda varios minutos; los otros cinco leen, sin descargarlos, el indice de unos 200,
+# de 132, de 13, de 5 y de 8 zip (33 por resolucion, 33 por edicion, uno por edicion,
+# uno por producto y uno por serie).
 #
 # No publica nada: el registro se publica cuando su cambio llega a master
 # (publicar-registro.yaml).
@@ -54,6 +55,7 @@ on:
       - 'R/dcah-registro.R'
       - 'R/marcogeo-registro.R'
       - 'R/rnc-registro.R'
+      - 'R/suelos-registro.R'
       - 'R/usyv-registro.R'
       - 'R/utils-descarga.R'
       - 'R/utils-zip-remoto.R'
@@ -101,6 +103,10 @@ jobs:
       - name: Generar los datos de la Red Nacional de Caminos
         if: always()
         run: Rscript data-raw/rnc.R
+
+      - name: Generar los datos de Suelos
+        if: always()
+        run: Rscript data-raw/suelos.R
 
       - name: Generar los datos de Uso del Suelo y Vegetacion
         if: always()
@@ -160,6 +166,12 @@ jobs:
         if: always()
         run: git diff --unified=0 -- data-raw/rnc_productos.csv data-raw/rnc_capas.csv | head -n 1000
 
+      # Capas de Suelos que el INEGI cambio. Una capa nueva detiene el script, que dice
+      # cual es y como agregarla.
+      - name: Cambios en los datos de Suelos
+        if: always()
+        run: git diff --unified=0 -- data-raw/suelos_capas.csv | head -n 1000
+
       # Series y capas de Uso del Suelo y Vegetacion que el INEGI agrego, quito o
       # cambio.
       - name: Cambios en los datos de Uso del Suelo y Vegetacion
@@ -212,7 +224,8 @@ jobs:
   censo-zip:
     if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.censo_zip) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # Con 7,890 zip tardo 47 minutos
+    timeout-minutes: 90
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}

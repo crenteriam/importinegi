@@ -1,8 +1,8 @@
 ---
-title: "Censos Nacionales de Gobierno del INEGI en R: CNGMD, CNDHF, CNDHE, CNTAIPPDPF y CNTAIPPDPE"
+title: "Censos Nacionales de Gobierno del INEGI en R: CNGMD, CNGE, CNDHF, CNDHE, CNTAIPPDPF y CNTAIPPDPE"
 description: >-
-  Cómo descargar en R, con importinegi, las tablas de cinco Censos Nacionales
-  de Gobierno del INEGI: CNGMD, CNDHF, CNDHE, CNTAIPPDPF y CNTAIPPDPE.
+  Cómo descargar en R, con importinegi, las tablas de seis Censos Nacionales
+  de Gobierno del INEGI: CNGMD, CNGE, CNDHF, CNDHE, CNTAIPPDPF y CNTAIPPDPE.
 author: "Cesar Renteria"
 date: "`r Sys.Date()`"
 output:
@@ -10,7 +10,7 @@ output:
     fig_caption: yes
 vignette: >
   %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteIndexEntry{Censos Nacionales de Gobierno del INEGI en R: CNGMD, CNDHF, CNDHE, CNTAIPPDPF y CNTAIPPDPE}
+  %\VignetteIndexEntry{Censos Nacionales de Gobierno del INEGI en R: CNGMD, CNGE, CNDHF, CNDHE, CNTAIPPDPF y CNTAIPPDPE}
   %\VignetteEncoding{UTF-8}
 ---
 
@@ -21,7 +21,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las tablas del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD), del Censo Nacional de Derechos Humanos Federal (CNDHF), del Censo Nacional de Derechos Humanos Estatal (CNDHE) y de los Censos Nacionales de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal (CNTAIPPDPF) y Estatal (CNTAIPPDPE) del INEGI, con las funciones `cngmd()`, `cndhf()`, `cndhe()`, `cntaippdpf()` y `cntaippdpe()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las tablas del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD), del Censo Nacional de Gobiernos Estatales (CNGE), del Censo Nacional de Derechos Humanos Federal (CNDHF), del Censo Nacional de Derechos Humanos Estatal (CNDHE) y de los Censos Nacionales de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal (CNTAIPPDPF) y Estatal (CNTAIPPDPE) del INEGI, con las funciones `cngmd()`, `cnge()`, `cndhf()`, `cndhe()`, `cntaippdpf()` y `cntaippdpe()`. La última sección explica cómo leer las preguntas de opción múltiple, que están en los seis censos. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
 
 # Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México
 
@@ -78,7 +78,7 @@ También se puede descargar una sola tabla con el parámetro `tabla`; en ese cas
 
 La mayoría de las variables del CNGMD están codificadas. La función devuelve los códigos y no los sustituye por su descripción. La descripción de cada código está en los catálogos del tema, que se obtienen con `tabla = "catalogos"`; uno de ellos contiene los nombres de los municipios. Los nombres de las columnas son los del INEGI, en mayúsculas. La clave del municipio también conserva su nombre, que cambia con la edición y con la tabla (por ejemplo, `UBIC_GEO` en 2011 y `CVEGEO` en 2025), y se devuelve siempre como texto de cinco dígitos.
 
-El INEGI escribe siglas en lugar de un dato: `NA` (no aplica), `NS`, `ND` (información no disponible) y, desde el CNGMD de 2017, `NSS` (el informante no cuenta con elementos para responder). Algunas tablas las escriben con palabras (`NO APLICA`, `NO SE SABE`). La función convierte en el valor perdido de R (`NA`) las que significan «no aplica» (`NA`, `N/A` y `NO APLICA`) y conserva las demás como las publica el INEGI. Por lo tanto, las columnas de cantidades que contienen `NSS`, `ND` o `NS` se devuelven como texto: para hacer cálculos con ellas, primero hay que decidir cómo tratar esas siglas y convertir la columna a número. El texto `NULL`, que algunos archivos traen en lugar de un dato, también se convierte en `NA`.
+El INEGI escribe siglas en lugar de un dato: `NA` (no aplica), `NS`, `ND` (información no disponible) y, desde el CNGMD de 2017, `NSS` (el informante no cuenta con elementos para responder). Algunas tablas las escriben con palabras (`NO APLICA`, `NO SE SABE`). La función convierte en el valor perdido de R (`NA`) las que significan «no aplica» (`NA`, `N/A` y `NO APLICA`) y conserva las demás como las publica el INEGI. Por lo tanto, las columnas de cantidades que contienen `NSS`, `ND` o `NS` se devuelven como texto: para hacer cálculos con ellas, primero hay que decidir cómo tratar esas siglas y convertir la columna a número. El texto `NULL`, que algunos archivos traen en lugar de un dato, también se convierte en `NA`. Los teléfonos de las oficinas, que traen algunas tablas de los seis censos (columna `TELEFO1`), se devuelven siempre como texto.
 
 ```{r, eval = FALSE}
 # Índice de las tablas del tema "Ayuntamientos" del CNGMD 2025
@@ -110,6 +110,116 @@ sum(datos.edad$TT_PERSO, na.rm = TRUE)
 ```
 
 En 2011, algunas tablas también reúnen varias preguntas, pero ninguna columna las distingue: se reconocen porque cada pregunta llena columnas distintas. De 2017 a 2023, cada pregunta tiene su propia tabla, pero algunas incluyen, entre las categorías, una fila con su total. Por ejemplo, en la tabla `persinst` de 2017, el código `3` de la columna `ADM_CEPM` es el total de las otras categorías. El catálogo de la columna lo indica.
+
+# Censo Nacional de Gobiernos Estatales
+
+La función `cnge()` descarga las tablas del Censo Nacional de Gobiernos Estatales (CNGE), un proyecto estadístico sobre la gestión y el desempeño de las instituciones de la administración pública de las 32 entidades federativas. El censo se levanta cada año y pregunta por el año anterior; por ejemplo, el CNGE de 2025 informa de 2024. La función se utiliza de la misma manera que `cngmd()` y tiene los mismos tres parámetros indispensables: `year`, `modulo` y `tema`. Hay una edición por año desde 2021, y las disponibles se consultan con `bases_importinegi("cnge")`. De 2011 a 2020, el INEGI levantó en su lugar el Censo Nacional de Gobierno, Seguridad Pública y Sistema Penitenciario Estatales (CNGSPSPE), que el paquete todavía no descarga.
+
+El CNGE tiene nueve módulos. No todos los módulos están disponibles para todos los años de levantamiento, como se muestra en la siguiente tabla.
+
+| `modulo` | Módulo | Años disponibles |
+|:---------|:-------|:-----------------|
+| `administracion` | Administración pública de la entidad federativa | Desde 2021 |
+| `proteccion_civil` | Protección civil (en 2021 es un tema del módulo `administracion`) | Desde 2022 |
+| `periciales` | Servicios periciales y servicio médico forense (en 2021 son temas del módulo `administracion`) | Desde 2022 |
+| `defensoria` | Defensoría pública (en 2021 y 2022 son temas del módulo `administracion`) | Desde 2023 |
+| `justicia` | Justicia cívica, solo de la Ciudad de México | Desde 2021, cada dos años |
+| `medio_ambiente` | Medio ambiente | Desde 2021 |
+| `catastro` | Catastro estatal | Desde 2021 |
+| `registro_publico` | Registro público de la propiedad | Desde 2021 |
+| `territorio` | Planeación y gestión territorial | Desde 2021 |
+
+El CNGE pasó de 66 temas en 2021 a 95 en 2025, y sus nombres cambian de una edición a otra. Se recomienda consultar los temas de cada módulo y año de levantamiento con la función `bases_importinegi()`, como se muestra en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Temas del CNGE 2025, con su módulo y el tamaño de cada descarga
+temas.2025 = bases_importinegi(proyecto = "cnge", year = 2025)
+
+# Temas del módulo de medio ambiente en todas las ediciones
+temas = bases_importinegi(proyecto = "cnge")
+temas.ambiente = temas[temas$modulo == "medio_ambiente", ]
+```
+
+La función descarga una lista de R con las tablas del tema; con el parámetro `tabla` se descarga una sola tabla, o una lista con las tablas indicadas. Hay una tabla por cada pregunta del cuestionario, y su nombre indica el módulo, la sección y la pregunta. El contenido de cada tabla se consulta con `tabla = "indice"`. En el siguiente bloque de código, se descarga el tema "Recursos humanos" del módulo `administracion` y se extrae la tabla del personal de cada institución según su sexo; después, se descargan dos tablas del mismo tema.
+
+```{r, eval = FALSE}
+# Índice de las tablas del tema "Recursos humanos" del CNGE 2025
+indice = cnge(2025, modulo = "administracion", tema = "recursos humanos", tabla = "indice")
+
+# Descargar el tema y extraer la tabla del personal según su sexo con su nombre
+datos.recursos = cnge(year = 2025, modulo = "administracion", tema = "recursos humanos")
+datos.personal = datos.recursos$m1s1p8
+
+# Descargar dos tablas del tema, en una lista: personal que ingresó y personal adscrito
+tablas.personal = cnge(2025, modulo = "administracion", tema = "recursos humanos", tabla = c("m1s1p7", "m1s1p8"))
+```
+
+El nombre de una tabla puede corresponder a otra pregunta en la edición siguiente, porque la numeración del cuestionario cambia: `m1s1p8` es el personal según su edad en el CNGE de 2024 y según su sexo en el de 2025. Por lo tanto, para comparar dos ediciones hay que buscar la pregunta en el índice de cada una, como se muestra en el siguiente bloque de código. La excepción es el módulo `medio_ambiente`, cuyas tablas tienen nombres cortos que se conservan de una edición a otra (por ejemplo, `climatic`).
+
+```{r, eval = FALSE}
+# Buscar el personal según su sexo en el índice del CNGE 2024
+indice.2024 = cnge(2024, modulo = "administracion", tema = "recursos humanos", tabla = "indice")
+indice.2024[grepl("según sexo", indice.2024$CONTENIDO), ]
+
+# Descargar la tabla con el nombre que tiene en esa edición
+personal.2024 = cnge(2024, modulo = "administracion", tema = "recursos humanos", tabla = "m1s1p5")
+```
+
+En el módulo `administracion`, muchas tablas tienen una fila por cada institución de la administración pública: 2,253 en el CNGE de 2025. La clave de la entidad federativa y el número de la institución (`NUMERAL`) identifican a cada una, y con esas dos columnas se unen las tablas de una misma edición. El número de una institución puede cambiar de una edición a otra; para seguirla en el tiempo hay que comparar su nombre, que no siempre se escribe igual. En otros temas y módulos, las listas son de oficinas, juzgados, inmuebles o alojamientos, y sus tablas se unen de la misma manera. En el siguiente bloque de código, se agrega a la tabla del personal la clasificación administrativa de cada institución y se suma el personal de las instituciones centralizadas y paraestatales. En 187 instituciones, el personal viene con la sigla `NSS`, y por eso primero hay que convertir la columna a número.
+
+```{r, eval = FALSE}
+# Clasificación administrativa de cada institución: 1, centralizada; 2, paraestatal
+instituciones = cnge(2025, modulo = "administracion", tema = "estructura organizacional", tabla = "m1s1p1a")
+
+# Unir las dos tablas por la entidad y el número de la institución
+instituciones = instituciones[, c("CVEGEO", "NUMERAL", "CLASADMI_A")]
+datos.personal = merge(datos.personal, instituciones, by = c("CVEGEO", "NUMERAL"))
+
+# Personal según la clasificación de la institución: la sigla NSS pasa a ser NA
+datos.personal$TOTAL = suppressWarnings(as.numeric(datos.personal$SEXOSTT))
+aggregate(TOTAL ~ CLASADMI_A, data = datos.personal, FUN = sum)
+```
+
+La clave de la entidad federativa que informa se llama `ENTIDAD_A` de 2021 a 2024 y `CVEGEO` desde 2025 (`ENTIDAD_B`, en las tablas de justicia cívica de 2021), y la función la devuelve siempre como texto de dos dígitos (`01`). Con el parámetro `estado`, la función conserva las filas de una o varias entidades; por omisión, devuelve las de todo el país. Los nombres de las entidades están en uno de los catálogos del tema, como se ilustra en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Personal de las instituciones de Jalisco y Yucatán
+personal.dos = cnge(2025, modulo = "administracion", tema = "recursos humanos", tabla = "m1s1p8", estado = c("Jalisco", "Yucatán"))
+
+# Personal de cada entidad, con su nombre
+personal.entidad = aggregate(TOTAL ~ CVEGEO, data = datos.personal, FUN = sum)
+catalogos = cnge(2025, modulo = "administracion", tema = "recursos humanos", tabla = "catalogos")
+personal.entidad = merge(personal.entidad, catalogos$cve_ent, by = "CVEGEO")
+personal.entidad[order(personal.entidad$TOTAL, decreasing = TRUE), c("NOM_ENT", "TOTAL")]
+```
+
+Algunas tablas son listas de municipios, o de lugares con su municipio: por ejemplo, los municipios donde se aplicaron los programas de medio ambiente, los alojamientos de asistencia social o los inmuebles de las instituciones. La clave del municipio tiene cinco dígitos en las columnas que empiezan con `UBICAGEO` (2021 y 2022) y tres en las demás (`MUNICVE1`, `AG_CVE_MPI`, `RE_CVE_MPI`, `IDMUNICI` y `CVE_MUN`); la función completa los ceros a la izquierda que le faltan. Las claves que terminan en `000`, `997`, `998` y `999` no son de un municipio. En las listas de municipios de catastro y del registro público, una entidad que no tiene ninguno trae una fila sin municipio, con la clave `000` en 2022 y 2024 y con `NA` en 2023 y 2025. El siguiente bloque de código obtiene los municipios donde el gobierno estatal cobra el impuesto predial, con su clave de cinco dígitos.
+
+```{r, eval = FALSE}
+# Municipios donde el gobierno estatal cobró el impuesto predial en 2024
+datos.municipios = cnge(2025, modulo = "catastro", tema = "impuesto predial", tabla = "m7s1p91cp10")
+
+# Quitar las entidades donde no lo cobra, que tienen una fila sin municipio
+datos.municipios = datos.municipios[!is.na(datos.municipios$MUNICVE1), ]
+datos.municipios$CLAVE = paste0(datos.municipios$CVE_ENT, datos.municipios$MUNICVE1)
+```
+
+El contenido de las tablas sigue las mismas reglas que en el CNGMD. La función devuelve los códigos de las variables de clasificación, y su descripción está en los catálogos del tema. De las siglas que el INEGI escribe en lugar de un dato, convierte en el valor perdido de R (`NA`) las que significan «no aplica», y conserva `NSS` (el informante no cuenta con elementos para responder), `ND` (información no disponible) y `NS`. En el CNGE, entre 20 % y 33 % de las columnas de cada edición se devuelven como texto por esa razón. Las coordenadas (`LATITUD1` y `LONGITU1`) se devuelven siempre como texto.
+
+La tabla más grande es la lista de inmuebles del CNGE de 2025 (`m1s1p2cp1`). Repite cada inmueble por cada institución de su entidad, lo ocupe o no: tiene 736,887 filas para 10,311 inmuebles, y ocupa unos 75 MB de memoria. La columna `SIAPLICA`, que explica la última sección, indica qué instituciones ocupan cada inmueble. El siguiente bloque de código obtiene una fila por inmueble y, después, una fila por cada institución que lo ocupa.
+
+```{r, eval = FALSE}
+# Lista de inmuebles del CNGE 2025
+inmuebles = cnge(2025, modulo = "administracion", tema = "estructura organizacional", tabla = "m1s1p2cp1")
+
+# Una fila por inmueble
+inmuebles.unicos = inmuebles[!duplicated(inmuebles[, c("CVEGEO", "REFERE_A")]), ]
+
+# Una fila por cada institución que ocupa un inmueble
+inmuebles.ocupados = inmuebles[inmuebles$SIAPLICA %in% 1, ]
+```
+
+Finalmente, los archivos del CNGE tienen algunas particularidades, que la función no corrige. En el tema "Certificación ambiental" de 2022 falta la tabla `certambi`: en su lugar, el INEGI publicó un catálogo (`certi_ambi`). En 2021, dos municipios de la tabla `munatmos` y uno de la tabla `munjusam` no traen la clave de su entidad, que es Yucatán, y el parámetro `estado` no los devuelve. En 2023, las tablas de justicia cívica traen, además de los datos de la Ciudad de México, filas sin datos de las otras 31 entidades, que se quitan con `estado = "Ciudad de México"`. En 2025, la clave del municipio de Mayapán, Yucatán, es `ERR` en la tabla `m7s1p54cp5`.
 
 # Censo Nacional de Derechos Humanos Federal
 
@@ -416,3 +526,24 @@ sum(personal.2017$TOTALCA1, na.rm = TRUE)
 ```
 
 Finalmente, una tabla puede llamarse igual en el CNTAIPPDPE y en el CNTAIPPDPF y corresponder a otra pregunta; antes de combinar los dos censos, conviene comparar los índices de sus temas.
+
+# Preguntas de opción múltiple
+
+Desde 2021, los seis censos tienen tablas de preguntas que admiten varias respuestas y que traen una fila por cada opción posible, aplique o no. La columna `SIAPLICA` indica cuáles aplican: las filas en las que su valor es un número distinto de `0`, que casi siempre es `1`. En las demás filas, el valor es `NA`, `0` o, cuando el informante no dio el dato, una sigla (`NSS` o `ND`). Por lo tanto, antes de contar las filas o de sumar otra columna, hay que conservar solo las opciones que aplican. Por ejemplo, en el CNGMD de 2023, aplican 162,949 de las 1,497,747 filas de las tablas que tienen esta columna.
+
+Estas tablas son frecuentes en el CNGE (360 de las 3,687 tablas de 2021 a 2025) y en el CNGMD (143 de las 2,382 tablas de 2021 a 2025); en los otros cuatro censos hay entre 2 y 16 en cada edición. En el siguiente bloque de código, se descarga la tabla de las autoridades que cobran el impuesto predial, que tiene una fila por entidad y por opción, y se conservan las opciones que aplican. En esta tabla bastaría con `SIAPLICA %in% 1`, pero la condición del ejemplo sirve para todas: en unas pocas, la columna trae el código de la opción en lugar de `1`.
+
+```{r, eval = FALSE}
+# Autoridades que cobran el impuesto predial, con tres opciones por entidad
+datos.predial = cnge(2025, modulo = "catastro", tema = "impuesto predial", tabla = "m7s1p89")
+nrow(datos.predial)
+
+# Conservar solo las opciones que aplican
+aplica = suppressWarnings(as.numeric(datos.predial$SIAPLICA))
+datos.predial = datos.predial[!is.na(aplica) & aplica != 0, ]
+
+# Entidades según la autoridad que cobra: 1, el gobierno estatal; 2, el gobierno municipal
+table(datos.predial$COBROIMP_B)
+```
+
+En el CNGE de 2021, casi todas las preguntas de opción múltiple traen solo las opciones que aplican, y su tabla no tiene la columna `SIAPLICA`. Al comparar esa edición con las siguientes sin elegir las opciones que aplican, parecería que aumentaron. Por ejemplo, la tabla de las características del sistema de gestión catastral (`m1s5p31`) tiene 298 filas en 2021 y 576 en 2022, de las que aplican 324.

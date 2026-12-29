@@ -32,6 +32,7 @@ reference:
   - cpv_censo
   - cpv_conteo
   - cpv_intercensal
+  - enadid
   - enigh_tradicional
   - enigh_nc
   - enigh_ns
@@ -40,6 +41,7 @@ reference:
   - enut
 - title: Información Económica
   contents:
+  - ca
   - ce
   - denue_tablas
   - denue_mapas
@@ -50,10 +52,12 @@ reference:
   - sig_dcah
   - sig_mg
   - sig_rnc
+  - sig_suelos
   - sig_usyv
 - title: Información de Gobierno, Seguridad Pública e Impartición de Justicia
   contents:
   - cngmd
+  - cnge
   - cndhf
   - cndhe
   - cntaippdpf
@@ -67,12 +71,14 @@ articles:
   navbar: ~
   contents:
   - censo-poblacion-vivienda
+  - enadid
   - enigh
   - enoe-etoe
   - enut
 - title: Información Económica
   navbar: ~
   contents:
+  - censo-agropecuario
   - censos-economicos
   - denue
   - endutih
