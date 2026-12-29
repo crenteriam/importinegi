@@ -46,6 +46,7 @@ reference:
   - ce
   - denue_tablas
   - denue_mapas
+  - ena
   - endutih
 - title: Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano
   contents:
@@ -84,6 +85,7 @@ articles:
   - censo-agropecuario
   - censos-economicos
   - denue
+  - encuesta-agropecuaria
   - endutih
 - title: Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano
   navbar: ~

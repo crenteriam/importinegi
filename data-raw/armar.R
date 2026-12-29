@@ -1,7 +1,7 @@
 # Arma el registro que consulta el paquete con las tablas de data-raw.
 #
 # Uso, desde la carpeta raiz del paquete, despues de cambiar cualquiera de los
-# CSV (a mano o con registro.R, ca.R, cem.R, dcah.R, marcogeo.R, rnc.R, suelos.R o usyv.R):
+# CSV (a mano o con registro.R, ca.R, cem.R, dcah.R, ena.R, marcogeo.R, rnc.R, suelos.R o usyv.R):
 #
 #   Rscript data-raw/armar.R
 #   Rscript data-raw/armar.R --permitir-cambios
@@ -15,9 +15,10 @@
 #                              renombra. Lleva una fila por linea, para que se
 #                              vea que cambia de una publicacion a otra.
 #   R/sysdata.rda              La copia que trae el paquete (`registro_interno`). Lleva
-#                              ademas `ca_interno`, que no esta en el registro: los
-#                              municipios, el diccionario y las notas de ca()
-#                              (ca_municipios.csv, ca_diccionario.csv y ca_notas.csv).
+#                              ademas lo que no esta en el registro: `ca_interno`, con
+#                              los municipios, el diccionario y las notas de ca()
+#                              (ca_municipios.csv, ca_diccionario.csv y ca_notas.csv), y
+#                              `ena_interno`, con las notas de ena() (ena_notas.csv).
 #
 # Antes de escribir compara lo que se podria descargar con el registro nuevo y
 # con el anterior: que bases de datos se agregan, cuales cambian o desaparecen y
@@ -46,6 +47,8 @@
 #   cem_archivos      cem_archivos.csv (cem.R).
 #   dcah_productos, dcah_archivos
 #                     dcah_productos.csv y dcah_archivos.csv (dcah.R).
+#   ena_tablas, ena_correcciones, ena_solo_excel
+#                     ena_tablas.csv, ena_correcciones.csv y ena_solo_excel.csv (ena.R).
 #   mg_productos, mg_capas
 #                     marcogeo_productos.csv y marcogeo_capas.csv (marcogeo.R).
 #   rnc_productos, rnc_capas
@@ -99,6 +102,7 @@ origen <- c(
   enut_bases = "enut_bases", enut_tablas = "enut_tablas",
   endutih_bases = "endutih_bases", endutih_tablas = "endutih_tablas",
   ca_tablas = "ca_tablas", ca_solo_excel = "ca_solo_excel",
+  ena_tablas = "ena_tablas", ena_correcciones = "ena_correcciones", ena_solo_excel = "ena_solo_excel",
   ce_ediciones = "ce_ediciones",
   denue_ediciones = "denue_ediciones",
   cem_productos = "cem_productos", cem_archivos = "cem_archivos",
@@ -141,7 +145,9 @@ claves <- list(
   enigh_tablas = c("programa", "year", "tabla"), enut_bases = c("year", "base"),
   enut_tablas = c("year", "base", "tabla"), endutih_bases = c("year", "base"),
   endutih_tablas = c("year", "base", "tabla"), ca_tablas = c("year", "tabla", "niveles"),
-  ca_solo_excel = c("year", "tabla"), ce_ediciones = "edicion", denue_ediciones = c("year", "mes"),
+  ca_solo_excel = c("year", "tabla"), ena_tablas = c("year", "tabla"),
+  ena_correcciones = c("year", "tabla", "fila", "columna"), ena_solo_excel = c("year", "tabla"),
+  ce_ediciones = "edicion", denue_ediciones = c("year", "mes"),
   cem_productos = c("year", "resolucion"),
   suelos_ediciones = "year", suelos_capas = c("year", "capa"),
   mg_ediciones = c("year", "version", "etiqueta"), gobierno_modulos = c("programa", "modulo"), patrones = "clave",
@@ -288,12 +294,24 @@ ofrece <- function(registro) {
     "tabla", ca$tabla, "de ca", ca$year, ifelse(grepl("municipio", ca$niveles), "por municipio", "por entidad"),
     recycle0 = TRUE
   )
+  # De cada tabla de la ENA, sus filas, de donde se lee y lo que se le corrige
+  ena <- registro$ena_tablas
+  ena$cual <- paste("tabla", ena$tabla, "de ena", ena$year, recycle0 = TRUE)
+  celdas <- registro$ena_correcciones
+  celdas <- split(
+    paste(celdas$fila, celdas$columna, celdas$publicado, celdas$correcto, recycle0 = TRUE),
+    paste("tabla", celdas$tabla, "de ena", celdas$year, recycle0 = TRUE)
+  )
+  corrige <- vapply(ena$cual, function(cual) paste(celdas[[cual]], collapse = "; "), character(1))
   list(
     bases = stats::setNames(
       paste(bases$descripcion, bases$tablas, bases$cobertura, bases$formato, sep = " | "), claves
     ),
     ca = stats::setNames(
       paste(ca$niveles, ca$total, ca$archivo, ca$tabulado, ca$identificacion, ca$columnas, recycle0 = TRUE), ca$cual
+    ),
+    ena = stats::setNames(
+      paste(ena$archivo, ena$filtro, ena$entidad, ena$tabulado, ena$celdas, corrige, recycle0 = TRUE), ena$cual
     ),
     omision = stats::setNames(
       c(tablas, ce$base, denue$clave, mg$clave),
@@ -304,13 +322,13 @@ ofrece <- function(registro) {
     ),
     urls = stats::setNames(
       c(
-        archivos$url, ca$tabulado, registro$cem_archivos$ruta, registro$dcah_archivos$ruta, registro$mg_productos$ruta,
-        registro$rnc_productos$ruta, registro$suelos_capas$ruta, registro$usyv_productos$ruta
+        archivos$url, ca$tabulado, ena$tabulado, registro$cem_archivos$ruta, registro$dcah_archivos$ruta,
+        registro$mg_productos$ruta, registro$rnc_productos$ruta, registro$suelos_capas$ruta, registro$usyv_productos$ruta
       ),
       c(
         paste(archivos$proyecto, archivos$edicion, archivos$id_archivo, archivos$titulo, archivos$formato),
         # recycle0: el registro anterior puede no tener todavia estas tablas
-        paste("tabulado de la", ca$cual, recycle0 = TRUE),
+        paste("tabulado de la", c(ca$cual, ena$cual), recycle0 = TRUE),
         paste(
           "sig_cem", registro$cem_archivos$year, registro$cem_archivos$resolucion, registro$cem_archivos$entidad,
           registro$cem_archivos$parte, recycle0 = TRUE
@@ -340,7 +358,8 @@ if (is.null(anterior)) {
     comunes <- intersect(names(antes[[parte]]), names(ahora[[parte]]))
     comunes[!mapply(identical, unname(antes[[parte]][comunes]), unname(ahora[[parte]][comunes]))]
   }
-  bajas <- c(setdiff(names(antes$bases), names(ahora$bases)), setdiff(names(antes$ca), names(ahora$ca)))
+  de_menos <- function(parte) setdiff(names(antes[[parte]]), names(ahora[[parte]]))
+  bajas <- c(de_menos("bases"), de_menos("ca"), de_menos("ena"))
   omisiones <- distintos("omision")
   message("Comparado con el registro del ", attr(anterior, "generado"), ":")
   listar("Bases de datos que se agregan", setdiff(names(ahora$bases), names(antes$bases)))
@@ -348,6 +367,8 @@ if (is.null(anterior)) {
   listar("Bases de datos con otra descripcion, otras tablas, otra cobertura u otro formato", distintos("bases"))
   message("Tablas del Censo Agropecuario que se agregan: ", length(setdiff(names(ahora$ca), names(antes$ca))))
   listar("Tablas del Censo Agropecuario que se leen de otro archivo o con otras columnas", distintos("ca"))
+  message("Tablas de la ENA que se agregan: ", length(setdiff(names(ahora$ena), names(antes$ena))))
+  listar("Tablas de la ENA que se leen de otras filas o de otro archivo, o que se corrigen distinto", distintos("ena"))
   listar("Lo que se descarga por omision y cambia", omisiones)
   listar("Archivos que cambian de direccion", distintos("urls"))
   if (length(bajas) + length(omisiones) > 0 && !permitir_cambios) {
@@ -368,7 +389,9 @@ ca_interno <- lapply(
   c(municipios = "ca_municipios", diccionario = "ca_diccionario", notas = "ca_notas"),
   function(nombre) interna("registro_tipificar")(leer_csv(nombre))
 )
-save(registro_interno, ca_interno, file = "R/sysdata.rda", compress = "xz", version = 2)
+# Las notas al pie de los tabulados de la ENA, que los datos abiertos no traen
+ena_interno <- list(notas = interna("registro_tipificar")(leer_csv("ena_notas")))
+save(registro_interno, ca_interno, ena_interno, file = "R/sysdata.rda", compress = "xz", version = 2)
 message(
   "Escritos ", archivo_json, " (", round(file.size(archivo_json) / 1024), " KB) y R/sysdata.rda (",
   round(file.size("R/sysdata.rda") / 1024), " KB)."

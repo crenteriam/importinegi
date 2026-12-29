@@ -155,8 +155,8 @@ test_that("la guia general, el README y el sitio enlazan a todas las vinetas", {
   # vineta nueva se exige en cuanto DESCRIPTION lleva el numero de su version.
   version <- package_version(read.dcf(file.path(raiz, "DESCRIPTION"), fields = "Version")[1, 1])
   desde <- c(
-    "censo-agropecuario" = "2.1.0", "censos-economicos" = "2.1.0", denue = "2.1.0", enadid = "2.1.0", endutih = "2.1.0",
-    enif = "2.1.0", enut = "2.1.0"
+    "censo-agropecuario" = "2.1.0", "censos-economicos" = "2.1.0", denue = "2.1.0", enadid = "2.1.0",
+    "encuesta-agropecuaria" = "2.1.0", endutih = "2.1.0", enif = "2.1.0", enut = "2.1.0"
   )
   familias <- setdiff(familias, names(desde)[package_version(desde) > version])
   for (nombre in familias) {

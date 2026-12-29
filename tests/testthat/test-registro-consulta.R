@@ -10,7 +10,7 @@ test_that("la copia del paquete trae todas las tablas, con sus tipos", {
   expect_setequal(names(registro), c(
     "archivos", "poblacion_bases", "poblacion_tablas", "enadid_bases", "enadid_tablas", "enif_bases", "enif_tablas",
     "enigh_tablas", "enut_bases", "enut_tablas", "ce_ediciones", "ca_tablas", "ca_solo_excel", "denue_ediciones",
-    "endutih_bases", "endutih_tablas",
+    "ena_tablas", "ena_correcciones", "ena_solo_excel", "endutih_bases", "endutih_tablas",
     "cem_productos", "cem_archivos", "dcah_productos", "dcah_archivos",
     "mg_ediciones", "mg_productos", "mg_capas", "rnc_productos", "rnc_capas", "suelos_ediciones", "suelos_capas",
     "usyv_productos", "usyv_capas",

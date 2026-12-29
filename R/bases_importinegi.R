@@ -62,7 +62,7 @@
 #'
 #' En \code{"enut"} hay una fila por edición y base de datos: \code{base} es la base, como se escribe en el argumento \code{base} de la función (\code{"general"} o \code{"indigena"}); \code{tablas} lista las tablas de la edición, que se descargan todas por omisión, y \code{tamano_mb} es el tamaño del archivo de la edición, que en 2014 y 2019 contiene las dos bases.
 #'
-#' En \code{"ca"} hay una fila por censo, y sus tablas se consultan con \code{ca(2022, tabla = "indice")}.
+#' En \code{"ca"} y \code{"ena"} hay una fila por edición, y sus tablas se consultan con \code{tabla = "indice"}.
 #'
 #' En \code{"ce"} hay una fila por censo y edición: \code{base} es el clasificador de actividades de la edición, como se escribe en el argumento \code{scian} de la función (en cada censo, la primera es la que se descarga por omisión); \code{tablas} lista lo que se pide con el argumento \code{tabla}, y \code{tamano_mb} es el peso del archivo nacional, que trae solo los totales del país.
 #'
@@ -119,7 +119,7 @@ bases_proyectos <- function() {
   c(
     "cpv_censo", "cpv_conteo", "cpv_intercensal", "enadid", "enif", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe",
     "enut", "etoe",
-    "ca", "ce", "denue_mapas", "denue_tablas", "endutih",
+    "ca", "ce", "denue_mapas", "denue_tablas", "ena", "endutih",
     "sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv",
     "cndhe", "cndhf", "cnge", "cngmd", "cngspspe", "cntaippdpe", "cntaippdpf"
   )
@@ -217,13 +217,13 @@ bases_tabla <- function(pedidos = NULL, years = NULL) {
     )
   })
   # Censos de gobierno, ENIGH, ocupacion, uso del tiempo, Censo Agropecuario, Censos Economicos,
-  # tecnologias de la informacion en los hogares, dinamica demografica, inclusion financiera
-  # e informacion georreferenciada (Continuo de Elevaciones Mexicano, Delimitacion de
-  # Colonias, Marco Geoestadistico, Red Nacional de Caminos, Suelos y Uso del Suelo y
-  # Vegetacion)
+  # Encuesta Nacional Agropecuaria, tecnologias de la informacion en los hogares, dinamica
+  # demografica, inclusion financiera e informacion georreferenciada (Continuo de Elevaciones
+  # Mexicano, Delimitacion de Colonias, Marco Geoestadistico, Red Nacional de Caminos, Suelos
+  # y Uso del Suelo y Vegetacion)
   partes <- c(poblacion, list(
     gobierno_bases(), enigh_bases(), enoe_bases(), encuesta_bases("enut"), etoe_bases(), ca_bases(), ce_bases(),
-    encuesta_bases("endutih"), encuesta_bases("enadid"), encuesta_bases("enif"), cem_bases(), dcah_bases(),
+    ena_bases(), encuesta_bases("endutih"), encuesta_bases("enadid"), encuesta_bases("enif"), cem_bases(), dcah_bases(),
     marcogeo_bases(), rnc_bases(), suelos_bases(), usyv_bases(),
     # Directorio de establecimientos
     denue_bases()

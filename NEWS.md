@@ -55,6 +55,12 @@ Informacion Economica:
 * Las dos reponen las letras con acento y las ñ que faltan en los archivos del INEGI (`JUÃ?REZ` se devuelve como `JUÁREZ`), sobre todo en trece SHP de marzo de 2017 y de 2018 y en las ediciones de noviembre de 2023 y de 2024. La letra se deduce de las que la rodean o de la misma palabra, completa en otro renglon.
 * `bases_importinegi("denue")` lista las ediciones, con su mes y su clasificador.
 * `vignette("denue")`, nueva, explica las dos funciones con ejemplos.
+* `ena()`, nueva, descarga los resultados de la Encuesta Nacional Agropecuaria (ENA) de 2012, 2014, 2017, 2019 y 2025: `ena(year, estado, tabla)`. Son 265 tablas, que se piden con la clave del INEGI; 66 traen a las entidades.
+* En `ena()`, `tabla = "indice"` lista las tablas de una edicion, sin descargar nada, y `tabla = "diccionario"` describe las columnas de 2012 y 2014.
+* `ena()` agrega a las cifras de 2017, 2019 y 2025 sus limites de confianza y su coeficiente de variacion, que el INEGI solo publica en Excel, y dice cuantas tienen precision baja. En 301 cifras de 2017, los que publica el INEGI no les corresponden, y quedan en `NA`.
+* `ena()` corrige con los tabulados en Excel los datos abiertos de 16 tablas, agrega la clave de la entidad donde falta y lee de Excel cuatro tablas de 2025 que el INEGI no publica en datos abiertos. Un mensaje dice cada cambio.
+* `bases_importinegi("ena")` lista las ediciones.
+* `vignette("encuesta-agropecuaria")`, nueva, explica la funcion con ejemplos.
 * `endutih()`, nueva, descarga los microdatos de la Encuesta Nacional sobre Disponibilidad y Uso de Tecnologias de la Informacion en los Hogares (ENDUTIH) de 2015 a 2025: `endutih(year, estado, tabla)`. Sin `tabla` devuelve las cuatro tablas de la edicion (`"viviendas"`, `"hogares"`, `"residentes"` y `"usuarios"`), en una lista.
 * `endutih()` une en una sola tabla, `"usuarios"`, los dos archivos en que el INEGI la publica desde 2020, y lo avisa.
 * `bases_importinegi("endutih")` lista las ediciones y sus tablas.

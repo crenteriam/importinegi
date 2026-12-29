@@ -16,13 +16,13 @@ test_that("bases_importinegi() lista las bases del paquete sin conexion", {
   expect_true(all(is.na(bases$tablas[gobierno])))
   # Las bases de una sola tabla tampoco tienen tablas que elegir: NA, no "" (H-75).
   # Son 14 de los proyectos de poblacion, las seis de sig_cem(), las cuatro ediciones de
-  # sig_dcah() y las del DENUE, 25 en cada una de sus dos funciones. Las dos de ca()
-  # tienen mas de cien, que se consultan con `tabla = "indice"`
+  # sig_dcah() y las del DENUE, 25 en cada una de sus dos funciones. Las tablas de ca() y
+  # de ena() son muchas y se consultan con `tabla = "indice"`
   denue <- bases$proyecto %in% c("denue_mapas", "denue_tablas")
   expect_identical(sum(denue), 50L)
   expect_true(all(is.na(bases$tablas[denue])))
-  expect_identical(sum(is.na(bases$tablas[!gobierno & !denue])), 26L)
-  expect_true(all(is.na(bases$tablas[bases$proyecto == "ca"])))
+  expect_identical(sum(is.na(bases$tablas[!gobierno & !denue])), 31L)
+  expect_true(all(is.na(bases$tablas[bases$proyecto %in% c("ca", "ena")])))
   expect_false(any(!is.na(bases$tablas) & !nzchar(bases$tablas)))
   expect_true(all(bases$tamano_mb > 0))
   expect_true(all(bases$cobertura %in% c("nacional y por entidad", "por entidad", "nacional")))
@@ -176,8 +176,7 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   # Por programa del INEGI y, dentro de cada uno, en orden alfabetico (H-78)
   proyectos <- c(
     "cpv_censo", "cpv_conteo", "cpv_intercensal", "enadid", "enif", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe",
-    "enut",
-    "etoe", "ca", "ce", "denue_mapas", "denue_tablas", "endutih", "sig_cem", "sig_dcah", "sig_mg", "sig_rnc",
+    "enut", "etoe", "ca", "ce", "denue_mapas", "denue_tablas", "ena", "endutih", "sig_cem", "sig_dcah", "sig_mg", "sig_rnc",
     "sig_suelos", "sig_usyv", "cndhe", "cndhf", "cnge", "cngmd", "cngspspe", "cntaippdpe", "cntaippdpf"
   )
   expect_identical(unique(bases_importinegi()$proyecto), proyectos)
@@ -213,13 +212,13 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   # En 2015 y 2025 hay Encuesta Intercensal, censo de gobiernos municipales,
   # ENIF, ENOE, DENUE, ENDUTIH y Red Nacional de Caminos; en 2015, tambien el censo de
   # gobierno, seguridad publica y sistema penitenciario estatales, y en 2025, los dos censos de
-  # derechos humanos, censo de gobiernos estatales, Continuo de Elevaciones Mexicano,
-  # Delimitacion de Colonias y Marco Geoestadistico
+  # derechos humanos, censo de gobiernos estatales, Encuesta Nacional Agropecuaria,
+  # Continuo de Elevaciones Mexicano, Delimitacion de Colonias y Marco Geoestadistico
   de_2015_y_2025 <- bases_importinegi(year = c(2015, 2025))
   expect_identical(
     unique(de_2015_y_2025$proyecto),
     c(
-      "cpv_intercensal", "enif", "enoe", "denue_mapas", "denue_tablas", "endutih", "sig_cem", "sig_dcah", "sig_mg",
+      "cpv_intercensal", "enif", "enoe", "denue_mapas", "denue_tablas", "ena", "endutih", "sig_cem", "sig_dcah", "sig_mg",
       "sig_rnc", "cndhe", "cndhf", "cnge", "cngmd", "cngspspe"
     )
   )
@@ -292,8 +291,8 @@ test_that("los proyectos van por programa del INEGI y, dentro de cada uno, en or
   funciones <- c(
     "denue_mapas", "denue_tablas",
     vapply(poblacion_programas(), function(programa) programa$funcion, character(1)),
-    gobierno_programas()$programa, names(enigh_programas()), "enadid", "enif", "enoe", "enut", "etoe", "ca", "ce", "endutih",
-    "sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv"
+    gobierno_programas()$programa, names(enigh_programas()), "enadid", "enif", "enoe", "enut", "etoe", "ca", "ce", "ena",
+    "endutih", "sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv"
   )
   expect_setequal(orden, funciones)
   expect_true(all(orden %in% getNamespaceExports("importinegi")))

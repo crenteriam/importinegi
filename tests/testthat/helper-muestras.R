@@ -697,6 +697,11 @@ servidor_prueba <- function(entorno = parent.frame()) {
   app$get(webfakes::new_regexp("^/contenidos/programas/(ca/2022|cagf/2007)/"), function(req, res) {
     req$app$locals$enviar_sig(req, res, basename(req$path), "ca")
   })
+  # Datos abiertos y tabulados de la Encuesta Nacional Agropecuaria, con las muestras
+  # de fixtures/ena, que se llaman como los archivos del INEGI
+  app$get(webfakes::new_regexp("^/contenidos/programas/ena/[0-9]{4}/"), function(req, res) {
+    req$app$locals$enviar_sig(req, res, basename(req$path), "ena")
+  })
   # Archivos del DENUE, con las muestras de fixtures/denue, que se llaman como los
   # del INEGI. La edicion mas reciente (noviembre de 2026) esta en una direccion
   # sin fecha. "/denue/publicar?otra=" imita lo que pasa cuando el INEGI publica la
@@ -1026,6 +1031,25 @@ ca_local <- function(entorno = parent.frame(), cola = 1500) {
     .local_envir = entorno
   )
   testthat::local_mocked_bindings(zip_tamano_cola = function() cola, .package = "importinegi", .env = entorno)
+  servidor
+}
+
+# Servidor local con las muestras de la Encuesta Nacional Agropecuaria. Empieza y termina sin
+# las descargas que ena() conserva durante la sesion y sin lo que guarda en la memoria.
+ena_local <- function(entorno = parent.frame()) {
+  limpiar <- function() {
+    unlink(file.path(tempdir(), "importinegi", "ena"), recursive = TRUE)
+    memoria_borrar()
+  }
+  limpiar()
+  withr::defer(limpiar(), envir = entorno)
+  servidor <- servidor_prueba(entorno)
+  withr::local_options(
+    importinegi.base = sub("/$", "", servidor$url("/")),
+    importinegi.espera = 0,
+    importinegi.cache = FALSE,
+    .local_envir = entorno
+  )
   servidor
 }
 

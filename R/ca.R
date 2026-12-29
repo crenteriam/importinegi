@@ -267,6 +267,8 @@ ca_validar_year <- function(year, tablas) {
   validar_year(year, tablas$year, "ca", nota = function(numero) {
     if (numero == 1991L) {
       "El INEGI no publica datos descargables del censo de 1991, solo publicaciones. "
+    } else if (numero %in% ena_tablas()$year) {
+      paste0("En ", numero, " se levant\u00f3 la Encuesta Nacional Agropecuaria: ena(", numero, "). ")
     } else {
       ""
     }
