@@ -338,7 +338,7 @@ resumir_censo <- function(censo) {
 # (poblacion_zip_ilegibles()).
 #
 # Hallazgo H-32: los motores de extraccion de cpv_*(), enoe(), enut(), etoe(),
-# enadid(), endutih(), enif(), sig_dcah(), sig_geol(), sig_mg(), sig_rnc(),
+# enadid(), enasem(), endutih(), enif(), sig_dcah(), sig_geol(), sig_mg(), sig_rnc(),
 # sig_suelos() y sig_usyv() usan el nombre que trae el zip (los de mapas, salvo
 # sig_mg(), solo para encontrar los archivos). Hoy ningun zip suyo los pone en
 # aprietos. Se avisa, sin fallar, si alguno empieza a traer nombres que no son
@@ -359,7 +359,7 @@ censo_formatos_leidos <- list(
   cngmd = c("csv", "dbf"), cnge = "csv", cngspspe = c("csv", "dbf"), cndhe = c("csv", "dbf"), cndhf = c("csv", "dbf"),
   cntaippdpe = "csv", cntaippdpf = "csv",
   enigh_trad = c("csv", "dbf"), enigh_nc = c("csv", "dbf"), enigh_ns = c("csv", "dbf"),
-  enadid = c("csv", "dbf"), enif = c("csv", "dbf"), enoe = "dbf", enut = c("csv", "dbf", "zip"), etoe = "dbf",
+  enadid = c("csv", "dbf"), enasem = "csv", enif = c("csv", "dbf"), enoe = "dbf", enut = c("csv", "dbf", "zip"), etoe = "dbf",
   ca = "csv", ce = "csv", denue = c("csv", "shp"), ena = "csv", endutih = "dbf",
   "continuo de elevaciones" = c("tif", "bil")
 )
@@ -367,7 +367,7 @@ censo_mapas <- c(
   "marco geoestadistico", "delimitacion de colonias", "geologia y fisiografia", "red de caminos", "suelos",
   "uso del suelo y vegetacion"
 )
-censo_por_nombre <- c("ccpv", "eic", "enadid", "enoe", "enut", "etoe", "endutih", "enif", censo_mapas)
+censo_por_nombre <- c("ccpv", "eic", "enadid", "enasem", "enoe", "enut", "etoe", "endutih", "enif", censo_mapas)
 censo_largo_limite <- 256
 
 # Casos revisados, que no se avisan: zip con nombres que no son ASCII en

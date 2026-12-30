@@ -1,6 +1,6 @@
 # Motor de las encuestas que el INEGI publica en un zip nacional por edicion ----
 #
-# Lo usan enadid(), endutih(), enif() y enut(). Que ediciones, bases y tablas hay, y
+# Lo usan enadid(), enasem(), endutih(), enif() y enut(). Que ediciones, bases y tablas hay, y
 # en que archivos vienen, lo dice el registro (reglas D-1 y D-11), en dos tablas por
 # proyecto que tienen las mismas columnas (enadid_bases y enadid_tablas, enut_bases y
 # enut_tablas, y las demas) y se editan en data-raw:
@@ -123,7 +123,7 @@ encuesta_es_tabla <- function(texto, proyecto, year = NULL) {
   }
   archivos <- lapply(tablas$archivos, encuesta_partes)
   sin_prefijo <- lapply(archivos, function(nombres) {
-    sub("^s(t.+)_e2$", "\\1", sub("^(tic_[0-9]{4}|tr_[a-z]+)_", "", nombres))
+    sub("^s(t.+)_e2$", "\\1", sub("^(tic_[0-9]{4}|tr_[a-z]+|tr_enasem[0-9]{2})_", "", nombres))
   })
   nombres <- c(tablas$tabla, unlist(archivos), unlist(sin_prefijo))
   posicion <- match(encuesta_compacto(texto), encuesta_compacto(nombres))
@@ -280,8 +280,9 @@ encuesta_factores <- function(datos, factores) {
 }
 
 # Une los archivos en que el INEGI divide una tabla: el modulo de la ENUT de 2009
-# y 2014, los usuarios de la ENDUTIH desde 2020, las mujeres de la ENADID y la
-# persona elegida de la ENIF hasta 2018 (regla R-6). Tienen las mismas personas, pero
+# y 2014, los usuarios de la ENDUTIH desde 2020, las mujeres de la ENADID, la persona
+# elegida de la ENIF hasta 2018 y las personas fallecidas de la ENASEM hasta 2021 (regla
+# R-6). Tienen las mismas personas, pero
 # pueden venir en distinto orden: se unen por la llave. Las columnas que se repiten (la
 # llave, las geograficas, las del diseno muestral y el factor) tienen los mismos valores
 # en todos y quedan una sola vez.
@@ -433,7 +434,7 @@ encuesta_leer <- function(proyecto, edicion, pedidas, entidades, ajustar = ident
 
 # Flujo de las encuestas con una base por edicion ------------------------------
 
-# Lo que hacen enadid(), endutih() y enif() con sus argumentos: los validan sin descargar
+# Lo que hacen enadid(), enasem(), endutih() y enif() con sus argumentos: los validan sin descargar
 # nada y leen las tablas pedidas. Lo propio de cada encuesta:
 #   ajustar     Lo que hace a una tabla ya leida: ver encuesta_leer().
 #   tema        De que trata la tabla que une, y lo que es cada una de sus filas: ver

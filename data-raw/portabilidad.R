@@ -517,6 +517,9 @@ contrato_llamadas <- function() {
     censo = quote(enif(2015, tabla = "modulo")),
     censo = quote(enif(2018, estado = "Jalisco")),
     censo = quote(enif(2024, estado = "Jalisco")),
+    # Las de la ENASEM: llaves sin ceros, dos archivos en distinto orden y texto en UTF-8
+    censo = quote(enasem(2021)),
+    censo = quote(enasem(2024)),
     censo = quote(etoe(2020, "abril")),
     censo = quote(etoe(2020, "abril", tabla = "sdem", estado = "Jalisco")),
     censo = quote(etoe(2020, "abril", integrar = TRUE)),
@@ -791,6 +794,8 @@ vivo_llamadas <- function() {
     quote(enut(2019, "indigena", tabla = "vivienda")),
     # Respuestas abiertas en una pagina de codigos de DOS que el archivo no declara
     quote(enadid(1992, tabla = c("mujeres", "migrantes"))),
+    # Dos archivos con las mismas personas en distinto orden, y llaves sin sus ceros
+    quote(enasem(2021, tabla = c("fallecidas", "variables_creadas"))),
     quote(endutih(2025, estado = "Colima")),
     # Respuestas abiertas en la pagina de codigos 1252
     quote(enif(2015, tabla = "modulo")),

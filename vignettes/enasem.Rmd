@@ -1,0 +1,219 @@
+---
+title: "Microdatos de la ENASEM en R: Encuesta Nacional sobre Salud y Envejecimiento en México"
+description: >-
+  Cómo descargar en R, con importinegi, los microdatos de la ENASEM del INEGI,
+  desde 2018, unir sus tablas y seguir a las mismas personas entre ediciones.
+author: "Cesar Renteria"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_vignette:
+    fig_caption: yes
+vignette: >
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteIndexEntry{Microdatos de la ENASEM en R: Encuesta Nacional sobre Salud y Envejecimiento en México}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` los microdatos de la Encuesta Nacional sobre Salud y Envejecimiento en México (ENASEM) del INEGI, con la función `enasem()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+
+# Encuesta Nacional sobre Salud y Envejecimiento en México
+
+La función `enasem()` descarga las tablas de la Encuesta Nacional sobre Salud y Envejecimiento en México (ENASEM), que estudia el envejecimiento de la población de 50 años o más. La encuesta pregunta por la salud, los servicios médicos, la memoria, las limitaciones en la vida diaria, el trabajo, los ingresos y la ayuda entre padres e hijos. El INEGI la levanta con la Universidad de Texas, y en inglés se conoce como *Mexican Health and Aging Study* (MHAS). Las ediciones disponibles se consultan con `bases_importinegi("enasem")`, que se actualiza sin necesidad de instalar otra versión del paquete.
+
+La ENASEM es un estudio longitudinal, que entrevista a las mismas personas desde 2001. Las rondas se levantaron en 2001, 2003 y 2012 y, desde entonces, cada tres años. El INEGI publica los microdatos desde la de 2018. En algunas rondas se agregan personas nuevas, como en 2018 y en 2024. En la de 2021 no se agregaron, y por esa razón sus resultados son de las personas de 53 años o más, en lugar de 50.
+
+Todas las ediciones son representativas del país y de dos tamaños de localidad: menos de 100,000 habitantes, y 100,000 o más. Ninguna es representativa de cada entidad federativa, y el INEGI no publica la entidad de cada persona. Por esa razón, la función no tiene el parámetro `estado`.
+
+La sintaxis de la función tiene dos parámetros, de los cuales solo el primero es indispensable. El primer parámetro es el año del levantamiento (`year`) en formato numérico. El segundo parámetro es la tabla (`tabla`) en formato alfanumérico; la selección por omisión devuelve todas las tablas de la edición.
+
+## Tablas de la encuesta
+
+Las ediciones que agregan personas nuevas tienen diez tablas, y la de 2021 tiene siete. La siguiente tabla muestra el contenido de cada una. Esta información se puede consultar también con `bases_importinegi(proyecto = "enasem")`.
+
+| `tabla` | Contenido | Una fila por | Ediciones |
+|:--------------------------|:------------------------------------------|:--------------------|:----------------|
+| `personas` | Cuestionario sobre salud, servicios médicos, memoria, vida diaria y trabajo | Persona entrevistada | Todas |
+| `hogares` | Vivienda, ingresos, pensiones, bienes y ayuda entre padres e hijos | Hogar | Todas |
+| `residentes` | Las demás personas del hogar, en los hogares de seguimiento | Persona | Todas |
+| `residentes_nueva_muestra` | Las demás personas del hogar, en los hogares nuevos | Persona | 2018 y 2024 |
+| `hijos` | Hijas e hijos que no viven en el hogar, en los hogares de seguimiento | Hija o hijo | Todas |
+| `hijos_nueva_muestra` | Hijas e hijos que no viven en el hogar, en los hogares nuevos | Hija o hijo | 2018 y 2024 |
+| `hijos_fallecidos` | Hijas e hijos que murieron, en los hogares nuevos | Hija o hijo | 2018 y 2024 |
+| `fallecidas` | Salud, servicios médicos y bienes de las personas del estudio que murieron desde la ronda anterior | Persona fallecida | Todas |
+| `variables_creadas` | Variables que el proyecto calcula con las respuestas, como los grupos de edad, las limitaciones y las enfermedades diagnosticadas | Las mismas personas de `personas` | Todas |
+| `maestro` | Qué pasó en cada ronda, desde 2001, con las personas que han estado en el estudio | Persona | Todas |
+
+La tabla `personas` es la parte central de la encuesta. En cada hogar se entrevista a la persona del estudio y a su pareja, de cualquier edad. Cuando la persona no puede responder, por su salud, por el idioma o porque está ausente, otra responde en su lugar: la variable `TIPENT_24` vale 1 o 2 en las entrevistas directas y 3 o 4 en las demás. La tabla `variables_creadas` contiene a las mismas personas, con más de cien variables ya calculadas, y es suficiente para muchos análisis.
+
+Los hogares de seguimiento son los que ya estaban en el estudio, y los nuevos, los que entran en esa edición. Sus residentes y sus hijos se encuentran en tablas distintas, porque las preguntas no son las mismas. En los hogares de seguimiento, las listas parten de la ronda anterior, por lo que incluyen también a personas que ya no están. La situación de cada una se indica en la variable `TRH5_24` de la tabla `residentes` y en `B7_24` de la tabla `hijos`, con los siguientes códigos.
+
+| Código | `TRH5_24`, en `residentes` | `B7_24`, en `hijos` |
+|:-------|:---------------------------|:--------------------|
+| 1 | Todavía vive en el hogar o está ausente por un tiempo | Sigue viviendo en otro lugar |
+| 2 | Está ausente de forma permanente | No estaba en la lista anterior |
+| 3 | Murió | Murió |
+| 4 | Estaba en la lista por error | Vive ahora en el hogar |
+| 5 | Es un residente nuevo | Estaba en la lista por error |
+
+En 2018 y en 2021, el INEGI publica la tabla de personas fallecidas dividida en dos archivos, con las mismas personas. La función los une, por lo que `fallecidas` es una sola tabla en todas las ediciones, y lo avisa con un mensaje que dice los nombres de los archivos.
+
+La función solo acepta los nombres del paquete, que son los mismos en todas las ediciones. El INEGI, en cambio, ha cambiado los de sus archivos, que se muestran a continuación. Casi todos los de 2018 y 2021 terminan, además, con el año (`_2018`), y los de 2024 empiezan con `tr_enasem24_`.
+
+| `tabla` | Archivos del INEGI |
+|:-------------------------|:------------------------------------------------------------------------|
+| `personas` | `sect_a_c_d_f_e_pc_h_i` en 2018 y `sect_a_c_d_e_pc_f_h_i` desde 2021 |
+| `hogares` | `sect_g_j_k_sa` en 2018 y 2021 y `sect_g_j_k` en 2024 |
+| `residentes` | `sect_trh_seguimiento` en 2018 y `sect_trh_follow_up` desde 2021 |
+| `residentes_nueva_muestra` | `sect_trh_nueva_muestra` en 2018 y `sect_trh_new_sample` en 2024 |
+| `hijos` | `sect_b_no_residentes_seguimiento` en 2018 y `sect_b_non_resident_follow_up` desde 2021 |
+| `hijos_nueva_muestra` | `sect_b_no_residentes_nueva_muestra` en 2018 y `sect_b_non_resident_new_sample` en 2024 |
+| `hijos_fallecidos` | `sect_b_fallecidos_nueva_muestra` en 2018 y `sect_b_deceased_new_sample` en 2024 |
+| `fallecidas` | `sect_sa_sb_sc_sd_se_sh_si` en todas y, además, `sect_sg_sj` en 2018 y 2021 |
+| `variables_creadas` | `mhas_enasem_2018_variables_creadas`, `mhas_enasem_2021_constructed_va` y `mhas_enasem_2024_constructed_variables_creadas` |
+| `maestro` | `archivo_maestro_seguimiento` en 2018 y `master_follow_up_file` desde 2021 |
+
+Por omisión, la función devuelve una lista de R con todas las tablas de la edición, y cada una se extrae de la lista con su nombre. Si se indica una sola tabla, la función devuelve directamente la tabla (data.frame); si se indican varias, una lista con esas tablas. En el siguiente bloque de código se presentan tres ejemplos de descarga.
+
+```{r, eval = FALSE}
+# Por omisión: todas las tablas de la ENASEM 2024, en una lista
+tablas24 = enasem(year = 2024)
+
+# Revisar los nombres de las tablas y extraer la de personas y la de hogares
+names(tablas24)
+personas24 = tablas24$personas
+hogares24 = tablas24$hogares
+
+# Descargar solamente la tabla de personas de la ENASEM 2018
+personas18 = enasem(year = 2018, tabla = "personas")
+
+# Descargar dos tablas de la ENASEM 2021, en una lista
+tablas21 = enasem(year = 2021, tabla = c("personas", "variables_creadas"))
+```
+
+El INEGI publica cada edición en un solo archivo, que pesa de 7 a 11 MB. La función descarga el archivo completo aunque se pida una tabla, pero solo lee las tablas que se piden. Las tablas de una edición ocupan de 250 a 350 MB de memoria, y cerca de la mitad corresponde a `personas`, que tiene alrededor de mil columnas.
+
+## Llaves y factores de expansión
+
+Casi todos los nombres de las variables terminan con la edición: `_18`, `_21` o `_24`. Esta viñeta usa los de 2024.
+
+Las tablas de una misma edición se unen con las variables que identifican a la persona o al hogar. Cada tabla lleva en su atributo `llave` los nombres de las columnas que identifican sus filas.
+
+| Tablas | Llave |
+|:-------|:------|
+| `personas`, `fallecidas`, `variables_creadas` y `maestro` | `CUNICAH` y `NP`, que identifican a la persona |
+| `hogares` | `CUNICAH` y `SUBHOG_24`, que identifican al hogar |
+| `residentes` y `residentes_nueva_muestra` | Las del hogar y `TRH3_24` o `NTRH3_24` |
+| `hijos`, `hijos_nueva_muestra` e `hijos_fallecidos` | Las del hogar y `B3_24`, `NB3_24` o `NB25_24` |
+
+Las tablas de personas incluyen también `SUBHOG_24`, de modo que a cada persona se le pueden unir los datos de su hogar. Cuando un hogar del estudio se divide, por ejemplo porque la persona y su pareja se separan, los hogares que resultan conservan `CUNICAH` y se distinguen con `SUBHOG_24`.
+
+En 2021, el INEGI publicó las tablas `variables_creadas` y `maestro` sin los ceros a la izquierda de sus llaves, y así no se pueden unir con las demás. La función repone esos ceros en `CUNICAH`, en `NP` y en las variables `SUBHOG_`.
+
+La ENASEM es una encuesta por muestreo, por lo que las estimaciones deben utilizar el factor de expansión, que indica cuántas personas o cuántos hogares representa cada fila de la muestra. Las tablas `personas`, `fallecidas` y `variables_creadas` tienen dos: el de la persona (`FACTORI_24`) y el del hogar (`FACTORH_24`). Las de hogares, residentes e hijos solo tienen el del hogar, y `maestro` tiene los de todas las rondas. En la tabla `fallecidas` de 2024, el factor del hogar vale 0 en todas las filas, por lo que se utiliza el de la persona.
+
+Las variables del diseño muestral, que sirven para calcular la precisión de las estimaciones, son el estrato (`EST_DIS_24`) y la unidad primaria de muestreo (`UPM_DIS_24`). En 2018 se llaman `EST_DIS` y `UPM_DIS` y se encuentran en todas las tablas, salvo en `maestro`. Desde 2021 se encuentran en todas, salvo en `hogares`.
+
+El tamaño de la localidad es la variable `TAM_LOC_24`, en la que el código 1 corresponde a las localidades de 100,000 habitantes o más, y los códigos 2, 3 y 4, a las de menos. En `variables_creadas` es la variable `URBANO_24`, que vale 1 en las primeras y 0 en las demás.
+
+## Personas de 50 años o más con diabetes
+
+Los resultados que publica el INEGI son de las personas de 50 años o más y, en 2021, de 53 o más. Las tablas incluyen también a las parejas más jóvenes, por lo que hay que quitarlas para obtener las mismas cifras. La edad es la variable `EDAD_24` en `variables_creadas` y `AGE_24` en `personas` y en `maestro`, donde los códigos 888 (no responde) y 999 (no sabe) no son edades.
+
+El siguiente bloque de código calcula cuántas personas de 50 años o más había en 2024 y qué porcentaje de los hombres (1) y de las mujeres (2) tenía diabetes diagnosticada. Las personas sin ese dato no cuentan en el porcentaje. Los resultados, 31,953,135 personas, 21.8% de los hombres y 28.8% de las mujeres, son las cifras que publicó el INEGI.
+
+```{r, eval = FALSE}
+# Descargar las variables creadas de la ENASEM 2024
+creadas24 = enasem(year = 2024, tabla = "variables_creadas")
+
+# Conservar a las personas de 50 años o más
+mayores24 = subset(creadas24, as.numeric(EDAD_24) >= 50)
+sum(mayores24$FACTORI_24)
+
+# Calcular el porcentaje con diabetes diagnosticada, con el factor de la persona
+sexo24 = xtabs(FACTORI_24 ~ GENERO + DIABETES_24, data = mayores24)
+100 * prop.table(sexo24, margin = 1)[, "1"]
+```
+
+## Las mismas personas en dos ediciones
+
+La llave de la persona no cambia de una edición a otra, por lo que `CUNICAH` y `NP` sirven también para unir sus datos de dos ediciones. El siguiente bloque de código une las variables creadas de 2018 y de 2024, y compara en un cuadro el diagnóstico de diabetes (1, sí; 0, no) de las 12,902 personas que se entrevistaron en las dos. El cuadro cuenta personas de la muestra, sin factor de expansión.
+
+```{r, eval = FALSE}
+# Descargar la misma tabla de la ENASEM 2018
+creadas18 = enasem(year = 2018, tabla = "variables_creadas")
+
+# Unir a cada persona sus datos de las dos ediciones, con la llave
+seguidas = merge(creadas18, creadas24, by = c("CUNICAH", "NP"))
+nrow(seguidas)
+
+# Comparar el diagnóstico de diabetes en 2018 y en 2024
+table(seguidas$DIABETES_18, seguidas$DIABETES_24)
+```
+
+Las variables que se llaman igual en las dos ediciones, como `GENERO`, aparecen dos veces en el resultado: la de 2018 termina con `.x`, y la de 2024, con `.y`.
+
+Para estimar cuánto cambió la población hay que elegir con qué factor de expansión se pondera a esas personas. El INEGI ha utilizado dos criterios: en los resultados de 2018 ponderó con el factor de 2012 (`FACTORI_12`, que se encuentra en `maestro`) y en los de 2024, con el de 2024.
+
+La tabla `maestro` sirve para saber qué pasó en cada ronda con las personas que no aparecen en las demás tablas. Por ejemplo, `ELEGIBLE_24` indica si se debía entrevistar a la persona; `TIPNE_24`, por qué no se le entrevistó, y `FALLECIDO_24`, si murió. En la tabla de 2024, dos personas aparecen dos veces, con datos distintos, y conviene revisarlas antes de unirla con otra.
+
+## Personas que murieron
+
+Cuando una persona del estudio muere, otra responde un cuestionario sobre ella en la ronda siguiente, que se encuentra en la tabla `fallecidas`. El siguiente bloque de código calcula cuántas personas de 50 años o más murieron entre la ronda de 2021 y la de 2024. La edad se toma de la tabla `maestro`, porque `fallecidas` solo incluye la que tenía la persona al morir, según quien responde (`SA2_24`). El resultado, 1,765,814 personas, es la cifra que publicó el INEGI.
+
+```{r, eval = FALSE}
+# Descargar las personas fallecidas y el archivo maestro
+tablas24 = enasem(year = 2024, tabla = c("fallecidas", "maestro"))
+
+# Agregar a cada persona su edad
+fallecidas24 = merge(
+  tablas24$fallecidas, tablas24$maestro[, c("CUNICAH", "NP", "AGE_24")],
+  by = c("CUNICAH", "NP")
+)
+
+# Conservar a las de 50 años o más y sumar su factor de expansión
+fallecidas24 = subset(fallecidas24, as.numeric(AGE_24) >= 50 & !AGE_24 %in% c("888", "999"))
+sum(fallecidas24$FACTORI_24)
+```
+
+En los hogares nuevos, la encuesta pregunta también por las hijas y los hijos que murieron. La tabla `hijos_fallecidos` de 2024 tiene 7,988 filas, pero solo 554 son de una hija o un hijo, que son las que tienen número de registro (`NB25_24`). Casi todas las demás son de hogares que no tienen ninguno. La función las conserva y lo avisa con un mensaje. El siguiente bloque de código las quita.
+
+```{r, eval = FALSE}
+# Descargar los hijos fallecidos y conservar las filas con número de registro
+hijos24 = enasem(year = 2024, tabla = "hijos_fallecidos")
+hijos24 = subset(hijos24, !is.na(NB25_24))
+nrow(hijos24)
+```
+
+Desde 2021 hay filas como esas, aunque son menos, en las demás tablas de residentes y de hijos. Para contar personas se quitan de la misma forma, con el número de registro de cada tabla.
+
+## Contenido y documentación de las tablas
+
+La función devuelve las columnas con los nombres que utiliza el INEGI, todos en mayúsculas. Todas se almacenan como texto, para conservar los ceros a la izquierda, salvo los factores de expansión, que se almacenan como números. Los datos que el INEGI deja en blanco se codifican como valores perdidos (`NA`). Los códigos de "no sabe" y "no responde" se conservan.
+
+El INEGI describe las tablas y las variables de cada edición en su descriptor de archivos. La dirección de ese documento queda almacenada en el objeto, junto con la dirección del archivo descargado. La documentación de la encuesta se puede buscar también en el catálogo de proyectos del INEGI, que no siempre incluye la edición más reciente, como se muestra en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Consultar la dirección del descriptor de archivos de la edición
+attr(creadas24, "descriptor")
+
+# Consultar la dirección del archivo descargado
+attr(creadas24, "fuente")
+
+# Buscar la documentación de la encuesta en el catálogo de proyectos del INEGI
+catalogo_inegi(buscar = "enasem")
+```
+
+La misma pregunta tiene un nombre distinto en cada edición, porque termina con su año: el diagnóstico de diabetes, por ejemplo, es `DIABETES_18`, `DIABETES_21` y `DIABETES_24`. Además, algunas preguntas se agregan o se quitan de una edición a otra, por lo que conviene revisar los descriptores antes de comparar. El de 2021 indica el nombre que cada variable tenía en 2018.
+
+## Rondas anteriores y Evaluación Cognitiva
+
+El INEGI no publica los microdatos de las rondas de 2001, 2003, 2012 y 2015. Se encuentran en el [sitio del proyecto](https://enasem.org), que pide una cuenta y tiene sus propios términos de uso.
+
+La función no descarga la Encuesta de Evaluación Cognitiva para la ENASEM 2021. Aunque entrevista a personas de la ENASEM y usa la misma llave, el INEGI la publica como otro programa: tiene sus propios cuestionarios, solo cubre a una submuestra de personas de 58 años o más y tiene su propio factor de expansión. Cada función del paquete descarga un solo proyecto. Sus archivos están en la [página del INEGI](https://www.inegi.org.mx/programas/ecenasem/2021/).

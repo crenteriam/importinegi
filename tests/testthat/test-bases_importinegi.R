@@ -177,7 +177,7 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   expect_identical(bases_importinegi("CPV_CENSO "), bases_importinegi("cpv_censo"))
   # Por programa del INEGI y, dentro de cada uno, en orden alfabetico (H-78)
   proyectos <- c(
-    "cpv_censo", "cpv_conteo", "cpv_intercensal", "enadid", "enif", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe",
+    "cpv_censo", "cpv_conteo", "cpv_intercensal", "enadid", "enasem", "enif", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe",
     "enut", "etoe", "ca", "ce", "denue_mapas", "denue_tablas", "ena", "endutih", "sig_cem", "sig_dcah", "sig_geol", "sig_mg",
     "sig_rnc", "sig_suelos", "sig_usyv", "cndhe", "cndhf", "cnge", "cngmd", "cngspspe", "cntaippdpe", "cntaippdpf"
   )
@@ -294,7 +294,7 @@ test_that("los proyectos van por programa del INEGI y, dentro de cada uno, en or
   funciones <- c(
     "denue_mapas", "denue_tablas",
     vapply(poblacion_programas(), function(programa) programa$funcion, character(1)),
-    gobierno_programas()$programa, names(enigh_programas()), "enadid", "enif", "enoe", "enut", "etoe", "ca", "ce", "ena",
+    gobierno_programas()$programa, names(enigh_programas()), "enadid", "enasem", "enif", "enoe", "enut", "etoe", "ca", "ce", "ena",
     "endutih", "sig_cem", "sig_dcah", "sig_geol", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv"
   )
   expect_setequal(orden, funciones)

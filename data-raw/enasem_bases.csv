@@ -1,0 +1,4 @@
+"year","base","titulo","archivo","formato"
+2018,"microdatos","Encuesta Nacional sobre Salud y Envejecimiento en México 2018","^enasem_[0-9]{4}_bd_csv[.]zip$","csv"
+2021,"microdatos","Encuesta Nacional sobre Salud y Envejecimiento en México 2021","^enasem_[0-9]{4}_bd_csv[.]zip$","csv"
+2024,"microdatos","Encuesta Nacional sobre Salud y Envejecimiento en México 2024","^enasem_[0-9]{4}_bd_csv[.]zip$","csv"

@@ -33,6 +33,7 @@ reference:
   - cpv_conteo
   - cpv_intercensal
   - enadid
+  - enasem
   - enif
   - enigh_tradicional
   - enigh_nc
@@ -76,6 +77,7 @@ articles:
   contents:
   - censo-poblacion-vivienda
   - enadid
+  - enasem
   - enif
   - enigh
   - enoe-etoe

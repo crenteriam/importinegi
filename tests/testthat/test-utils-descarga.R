@@ -390,6 +390,7 @@ test_that("todas las funciones revisan importinegi.cache antes de descargar", {
     enadid = quote(enadid(2023)),
     ena = quote(ena(2025, tabla = "gan19")),
     endutih = quote(endutih(2025)),
+    enasem = quote(enasem(2024)),
     enif = quote(enif(2024)),
     enigh_nc = quote(enigh_nc(2014)),
     enigh_ns = quote(enigh_ns(2024)),

@@ -225,6 +225,11 @@ test_that("`estado` va antes de `tabla` en todas las funciones que tienen los do
   )
 })
 
+test_that("enasem() no tiene `estado`: ninguna edicion publica la entidad", {
+  # Regla E-7 (decision del autor, 29-dic-2026)
+  expect_identical(formals(enasem), as.pairlist(alist(year = , tabla = NULL)))
+})
+
 test_that("denue_tablas() y denue_mapas() tienen los mismos argumentos", {
   expect_true(all(c("denue_tablas", "denue_mapas") %in% getNamespaceExports("importinegi")))
   argumentos <- formals(denue_tablas)

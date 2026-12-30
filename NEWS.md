@@ -26,6 +26,12 @@ Informacion Demografica y Social:
 * En 1992 y 1997, la tabla `"residentes"` de `enadid()` incluye a los jefes del hogar que viven en otro lugar, que el INEGI no cuenta en la poblacion. Un mensaje dice cuantos son y como quitarlos.
 * `bases_importinegi("enadid")` lista las ediciones y sus tablas.
 * `vignette("enadid")`, nueva, explica la funcion con ejemplos.
+* `enasem()`, nueva, descarga los microdatos de la Encuesta Nacional sobre Salud y Envejecimiento en Mexico (ENASEM) de 2018, 2021 y 2024: `enasem(year, tabla)`. Sin `tabla` devuelve todas las tablas de la edicion, en una lista. No tiene `estado`, porque el INEGI no publica la entidad.
+* `enasem()` une en una sola tabla, `"fallecidas"`, los dos archivos en que el INEGI la publica en 2018 y 2021, y lo avisa.
+* En 2021, `enasem()` repone los ceros a la izquierda que perdieron las llaves de las tablas `"variables_creadas"` y `"maestro"`, para que se unan con las demas.
+* En 2024, casi todas las filas de la tabla `"hijos_fallecidos"` de `enasem()` son de hogares sin ninguno. Un mensaje dice cuantas son de una hija o un hijo que murio y como quedarse con ellas.
+* `bases_importinegi("enasem")` lista las ediciones y sus tablas.
+* `vignette("enasem")`, nueva, explica la funcion con ejemplos.
 * `enif()`, nueva, descarga los microdatos de la Encuesta Nacional de Inclusion Financiera (ENIF) de 2012, 2015, 2018, 2021 y 2024: `enif(year, estado, tabla)`. Sin `tabla` devuelve todas las tablas de la edicion, en una lista.
 * `enif()` une en una sola tabla, `"modulo"`, los archivos en que el INEGI divide el cuestionario hasta 2018, y lo avisa.
 * En `enif()`, `estado` elige las filas de una entidad desde 2024, la primera edicion en que el INEGI la publica. En las anteriores devuelve todo el pais y lo avisa.

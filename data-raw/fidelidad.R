@@ -5620,7 +5620,10 @@ fidelidad_poblacion_forma <- function() {
 #   Rscript data-raw/fidelidad.R texto:cngmd-2025,sig_rnc
 #
 # Se corre con las ediciones que se agregan al registro, antes de publicarlo. Una
-# base por entidad se lee con la que la funcion descarga por omision.
+# base por entidad se lee con la que la funcion descarga por omision. De la ENASEM solo
+# dice cuantos textos siguen dañados, y no cuales: sus datos no se escriben en un registro
+# publico (ver tests/testthat/test-en-vivo-enasem.R).
+texto_sin_ejemplos <- "enasem"
 
 # Llamadas que leen una fila de bases_importinegi(), como listas de argumentos.
 texto_pedidos <- function(fila) {
@@ -5634,6 +5637,7 @@ texto_pedidos <- function(fila) {
     enut = list(fila$year, base = fila$base),
     enadid = list(fila$year),
     endutih = list(fila$year),
+    enasem = list(fila$year),
     enif = list(fila$year),
     ca = list(fila$year),
     ena = list(fila$year),
@@ -5688,7 +5692,7 @@ fidelidad_texto <- function() {
       con_acento <- sum(grepl("[^ -~]", textos))
       total <- total + c(1, 0, length(textos), con_acento, length(danados))
       emitir("tx", llamada, paste0("textos=", length(textos)), paste0("con_acento=", con_acento), paste0("danados=", length(danados)),
-             recortar(paste(utils::head(danados, 8), collapse = " ; "), 700))
+             if (fila$proyecto %in% texto_sin_ejemplos) "" else recortar(paste(utils::head(danados, 8), collapse = " ; "), 700))
       rm(resultado)
       invisible(gc())
     }
