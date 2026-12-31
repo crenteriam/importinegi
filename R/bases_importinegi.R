@@ -43,7 +43,7 @@
 #' \describe{
 #'   \item{\code{proyecto}}{Proyecto estadístico, con el nombre de la función que lo descarga.}
 #'   \item{\code{year}}{Año del levantamiento o de la edición.}
-#'   \item{\code{modulo}}{Solo en los censos nacionales de gobierno (\code{"cndhe"}, \code{"cndhf"}, \code{"cnge"}, \code{"cngmd"}, \code{"cngspspe"}, \code{"cntaippdpe"} y \code{"cntaippdpf"}): módulo al que pertenece el tema, como se escribe en el argumento \code{modulo} de la función. En los demás proyectos, \code{NA}.}
+#'   \item{\code{modulo}}{Solo en los censos nacionales de gobierno, cuyo nombre empieza con \code{cn}: módulo al que pertenece el tema, como se escribe en el argumento \code{modulo} de la función. En los demás proyectos, \code{NA}.}
 #'   \item{\code{base}}{Nombre de la base de datos, como se escribe en el argumento \code{base} de la función. En los censos de gobierno, nombre del archivo del tema, que se puede escribir en el argumento \code{tema}.}
 #'   \item{\code{descripcion}}{Descripción de la base de datos. En los censos de gobierno, título que el INEGI le da al tema, que también se puede escribir en el argumento \code{tema}.}
 #'   \item{\code{tablas}}{Tablas de la base de datos, separadas por comas, cuando se publica en varias tablas. La primera es la que se descarga por omisión. Se eligen con el argumento \code{tabla} de la función de descarga. En las funciones \code{sig_}, lista las capas, que se piden con el argumento \code{capa}. En las bases de una sola tabla, \code{NA}. En los censos de gobierno, también \code{NA}: las tablas de un tema se conocen al descargarlo.}
@@ -123,7 +123,7 @@ bases_proyectos <- function() {
     "enut", "etoe",
     "ca", "ce", "denue_mapas", "denue_tablas", "ena", "endutih",
     "sig_cem", "sig_dcah", "sig_geol", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv",
-    "cndhe", "cndhf", "cnge", "cngmd", "cngspspe", "cntaippdpe", "cntaippdpf"
+    "cndhe", "cndhf", "cnge", "cngf", "cngmd", "cngspspe", "cntaippdpe", "cntaippdpf"
   )
 }
 

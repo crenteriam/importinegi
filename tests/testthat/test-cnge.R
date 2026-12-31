@@ -416,5 +416,5 @@ test_that("bases_importinegi() lista los temas del censo antes que los del munic
   expect_identical(unique(y2025$modulo), gobierno_modulos("cnge")$modulo)
   expect_identical(y2025$descripcion[y2025$base == "impuesto_predial"], "Impuesto predial")
   expect_identical(unique(bases_importinegi(c("cngmd", "cnge", "cndhf"))$proyecto), c("cndhf", "cnge", "cngmd"))
-  expect_error(bases_importinegi("cng"), "Proyectos disponibles: .*\"cndhf\", \"cnge\", \"cngmd\"")
+  expect_error(bases_importinegi("cng"), "Proyectos disponibles: .*\"cndhf\", \"cnge\", \"cngf\", \"cngmd\"")
 })

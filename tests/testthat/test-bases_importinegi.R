@@ -11,7 +11,9 @@ test_that("bases_importinegi() lista las bases del paquete sin conexion", {
   expect_false(anyNA(bases[setdiff(names(bases), c("modulo", "tablas"))]))
   expect_identical(anyDuplicated(bases[, c("proyecto", "year", "modulo", "base")]), 0L)
   # Solo los censos de gobierno tienen modulo, y no listan sus tablas
-  gobierno <- bases$proyecto %in% c("cndhe", "cndhf", "cnge", "cngmd", "cngspspe", "cntaippdpe", "cntaippdpf")
+  gobierno <- bases$proyecto %in% c("cndhe", "cndhf", "cnge", "cngf", "cngmd", "cngspspe", "cntaippdpe", "cntaippdpf")
+  # Son los que empiezan con "cn", como dice la ayuda
+  expect_identical(gobierno, startsWith(bases$proyecto, "cn"))
   expect_true(all(is.na(bases$modulo[!gobierno])) && !anyNA(bases$modulo[gobierno]))
   expect_true(all(is.na(bases$tablas[gobierno])))
   # Las bases de una sola tabla tampoco tienen tablas que elegir: NA, no "" (H-75).
@@ -179,23 +181,24 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   proyectos <- c(
     "cpv_censo", "cpv_conteo", "cpv_intercensal", "enadid", "enasem", "enif", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe",
     "enut", "etoe", "ca", "ce", "denue_mapas", "denue_tablas", "ena", "endutih", "sig_cem", "sig_dcah", "sig_geol", "sig_mg",
-    "sig_rnc", "sig_suelos", "sig_usyv", "cndhe", "cndhf", "cnge", "cngmd", "cngspspe", "cntaippdpe", "cntaippdpf"
+    "sig_rnc", "sig_suelos", "sig_usyv", "cndhe", "cndhf", "cnge", "cngf", "cngmd", "cngspspe", "cntaippdpe", "cntaippdpf"
   )
   expect_identical(unique(bases_importinegi()$proyecto), proyectos)
   expect_identical(bases_importinegi(proyectos), bases_importinegi())
   de_2020 <- bases_importinegi(year = 2020)
   expect_identical(unique(de_2020$year), 2020L)
-  # Cinco bases del censo, los 18 temas de cada censo de derechos humanos, los 107 del
-  # de gobierno, seguridad publica y sistema penitenciario estatales, los 28 y 29 de los
-  # de transparencia, la Nueva serie de la ENIGH, tres trimestres de la ENOE, los tres
-  # meses de la ETOE, dos ediciones del DENUE en cada una de sus dos funciones, la
-  # ENDUTIH, una edicion del Marco Geoestadistico y una de la Red Nacional de Caminos
+  # Cinco bases del censo, los 18 temas de cada censo de derechos humanos, los 14 del de
+  # gobierno federal, los 107 del de gobierno, seguridad publica y sistema penitenciario
+  # estatales, los 28 y 29 de los de transparencia, la Nueva serie de la ENIGH, tres
+  # trimestres de la ENOE, los tres meses de la ETOE, dos ediciones del DENUE en cada una de
+  # sus dos funciones, la ENDUTIH, una edicion del Marco Geoestadistico y una de la Red
+  # Nacional de Caminos
   expect_identical(
     unique(de_2020$proyecto),
     c("cpv_censo", "enigh_ns", "enoe", "etoe", "denue_mapas", "denue_tablas", "endutih", "sig_mg", "sig_rnc", "cndhe",
-      "cndhf", "cngspspe", "cntaippdpe", "cntaippdpf")
+      "cndhf", "cngf", "cngspspe", "cntaippdpe", "cntaippdpf")
   )
-  expect_identical(nrow(de_2020), 219L)
+  expect_identical(nrow(de_2020), 233L)
   expect_identical(bases_importinegi("cpv_censo", "2020"),
                    structure(de_2020[de_2020$proyecto == "cpv_censo", ], registro = registro_generado()))
   varios <- bases_importinegi(year = c(1990, 2000))
@@ -214,14 +217,14 @@ test_that("bases_importinegi() filtra por proyecto y por a\u00f1o", {
   # En 2015 y 2025 hay Encuesta Intercensal, censo de gobiernos municipales,
   # ENIF, ENOE, DENUE, ENDUTIH y Red Nacional de Caminos; en 2015, tambien el censo de
   # gobierno, seguridad publica y sistema penitenciario estatales, y en 2025, los dos censos de
-  # derechos humanos, censo de gobiernos estatales, Encuesta Nacional Agropecuaria,
+  # derechos humanos, censos de gobiernos estatales y federal, Encuesta Nacional Agropecuaria,
   # Continuo de Elevaciones Mexicano, Delimitacion de Colonias y Marco Geoestadistico
   de_2015_y_2025 <- bases_importinegi(year = c(2015, 2025))
   expect_identical(
     unique(de_2015_y_2025$proyecto),
     c(
       "cpv_intercensal", "enif", "enoe", "denue_mapas", "denue_tablas", "ena", "endutih", "sig_cem", "sig_dcah", "sig_mg",
-      "sig_rnc", "cndhe", "cndhf", "cnge", "cngmd", "cngspspe"
+      "sig_rnc", "cndhe", "cndhf", "cnge", "cngf", "cngmd", "cngspspe"
     )
   )
   intercensales <- bases_importinegi("cpv_intercensal", year = c(2015, 2025))

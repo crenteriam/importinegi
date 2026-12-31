@@ -362,6 +362,33 @@ servidor_prueba <- function(entorno = parent.frame()) {
       res$send("<!DOCTYPE html><html><head><title>Pagina no encontrada</title></head></html>")
     }
   })
+  # Archivos del Censo Nacional de Gobierno Federal, en las rutas del registro del paquete.
+  # Responde con las muestras de fixtures/cngf (tres temas de 2025, dos de 2024, de 2023 y de
+  # 2019, y uno de 2017); para el resto, como el INEGI cuando un archivo no existe.
+  app$get(webfakes::new_regexp("^/contenidos/programas/cngf/"), function(req, res) {
+    locales <- req$app$locals
+    locales$descargas_censo <- locales$descargas_censo + 1
+    reglas <- c(
+      cngf2025_personal = "/2025/datosabiertos/m1/conjunto_de_datos_rec_huma_cngf2025_csv[.]zip$",
+      cngf2025_pemex = "/2025/datosabiertos/conjunto_de_datos_rec_huma_petromex_cngf2025_csv[.]zip$",
+      cngf2025_inmuebles = "/2025/datosabiertos/m1/conjunto_de_datos_bien_inmueble_cngf2025_csv[.]zip$",
+      cngf2024_programas = "/2024/datosabiertos/rdeps/reg_datos_est_prog_sociales_rdeps_cngf2024_csv[.]zip$",
+      cngf2024_contratos = "/2024/datosabiertos/rdecp/reg_datos_est_contratacion_pub_rdecp_cngf2024_csv[.]zip$",
+      cngf2023_contratos = "/2023/datosabiertos/rdecp/reg_datos_est_contratacion_pub_rdecp_cngf2023_csv[.]zip$",
+      cngf2023_inmuebles = "/2023/datosabiertos/m2/recur_material_cngf2023_csv[.]zip$",
+      cngf2019_personal = "/2019/datosabiertos/m1/recursos_humanos_cngf2019_csv[.]zip$",
+      cngf2019_estructura = "/2019/datosabiertos/m1/estruc_organizacional_cngf2019_csv[.]zip$",
+      cngf2017_personal = "/2017/datosabiertos/m1/Recursos_humanos_cngf2017_csv[.]zip$"
+    )
+    archivo <- names(reglas)[vapply(reglas, function(regla) grepl(regla, req$path), logical(1))]
+    if (length(archivo) == 1) {
+      res$send_file(paste0(archivo, ".zip"), root = file.path(locales$carpeta, "cngf"))
+    } else {
+      res$set_status(200L)
+      res$set_type("text/html")
+      res$send("<!DOCTYPE html><html><head><title>Pagina no encontrada</title></head></html>")
+    }
+  })
   # Archivos del Censo Nacional de Derechos Humanos Estatal, en las rutas del
   # registro del paquete. Responde con las muestras de fixtures/cndhe (un tema de
   # cada edicion de 2018 a 2021 y de 2023, dos de 2025 y uno de 2017, en CSV y en

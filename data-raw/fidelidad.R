@@ -1362,15 +1362,15 @@ fidelidad_poblacion_muestra2020 <- function() {
   emitir("fin", "poblacion_muestra2020")
 }
 
-# Censos nacionales de gobierno: cngmd(), cnge(), cngspspe(), cndhe(), cndhf(), cntaippdpe() y
-# cntaippdpf(). Lee todas las tablas de cada tema del registro y escribe una linea por
-# tema (bloque "gtema") y un resumen por edicion (bloque "gresumen"). Despues de dos
-# puntos se pueden indicar el censo y las ediciones: gobierno:cndhf,
+# Censos nacionales de gobierno: cngmd(), cnge(), cngspspe(), cngf(), cndhe(), cndhf(),
+# cntaippdpe() y cntaippdpf(). Lee todas las tablas de cada tema del registro y escribe una
+# linea por tema (bloque "gtema") y un resumen por edicion (bloque "gresumen"). Despues de
+# dos puntos se pueden indicar el censo y las ediciones: gobierno:cndhf,
 # gobierno:cngmd-2023,cngmd-2025.
 fidelidad_gobierno <- function() {
   emitir("inicio", "gobierno", R.version.string, paste0("filtro=", filtro))
   options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_gobierno"))
-  pedidos <- if (is.na(filtro)) c("cngmd", "cnge", "cngspspe", "cndhe", "cndhf", "cntaippdpe", "cntaippdpf") else
+  pedidos <- if (is.na(filtro)) c("cngmd", "cnge", "cngspspe", "cngf", "cndhe", "cndhf", "cntaippdpe", "cntaippdpf") else
     strsplit(filtro, ",", fixed = TRUE)[[1]]
   siglas <- c("NA", "NSS", "ND", "NP", "NULL", "N/A", "N/D", "NS", "NE", "-", "*")
   contar <- function(x, sep = ":") if (length(x) == 0) "" else paste(names(x), as.vector(x), sep = sep, collapse = " ")
@@ -5294,7 +5294,7 @@ fidelidad_consulta <- function() {
                  denue = "directorio estadistico nacional de unidades economicas",
                  enigh = "ingresos y gastos de los hogares", enoe = "encuesta nacional de ocupacion y empleo", etoe = "telefonica de ocupacion y empleo",
                  cngmd = "gobiernos municipales", cnge = "gobiernos estatales", cngspspe = "sistema penitenciario estatales",
-                 cndhe = "derechos humanos estatal", cndhf = "derechos humanos federal",
+                 cngf = "nacional de gobierno federal", cndhe = "derechos humanos estatal", cndhf = "derechos humanos federal",
                  cntaippdpe = "datos personales estatal", cntaippdpf = "datos personales federal", sig_mg = "marco geoestadistico", sig_rnc = "red nacional de caminos",
                  ce = "censos economicos")
   for (nombre in names(proyectos)) {
@@ -5652,7 +5652,7 @@ texto_pedidos <- function(fila) {
     varias <- varias$version[varias$year == fila$year & nzchar(varias$version)]
     base <- c(base, if (length(varias) > 0) list(version = fila$base))
   }
-  if (familia %in% c("cngmd", "cnge", "cngspspe", "cndhf", "cndhe", "cntaippdpe", "cntaippdpf")) {
+  if (familia %in% c("cngmd", "cnge", "cngspspe", "cngf", "cndhf", "cndhe", "cntaippdpe", "cntaippdpf")) {
     return(list(base, c(base, list(tabla = "catalogos")), c(base, list(tabla = "diccionario"))))
   }
   # Las tablas del Censo Agropecuario y de la ENA estan en su indice

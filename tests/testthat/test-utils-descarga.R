@@ -378,6 +378,7 @@ test_that("todas las funciones revisan importinegi.cache antes de descargar", {
     cndhe = quote(cndhe(2025, "estructura", "recursos humanos")),
     cndhf = quote(cndhf(2025, "proteccion", "hechos violatorios")),
     cnge = quote(cnge(2025, "administracion", "recursos humanos")),
+    cngf = quote(cngf(2025, "administracion", "recursos humanos")),
     cngmd = quote(cngmd(2021, "ayuntamiento", "alcaldias")),
     cngspspe = quote(cngspspe(2020, "catastro", "recursos_humanos")),
     cntaippdpe = quote(cntaippdpe(2023, "estructura", "estruc_orga_rec")),

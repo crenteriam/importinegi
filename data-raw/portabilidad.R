@@ -614,6 +614,10 @@ contrato_llamadas <- function() {
     censo = quote(cngspspe(2019, "medio_ambiente")),
     censo = quote(cngspspe(2018, "administracion", "estructura organizacional")),
     censo = quote(cngspspe(2012, "seguridad", "ejercicio", tabla = "catalogos")),
+    censo = quote(cngf(2017, "administracion", "recursos humanos")),
+    censo = quote(cngf(2023, "administracion", "recursos materiales")),
+    censo = quote(cngf(2024, "programas_sociales")),
+    censo = quote(cngf(2025, "empresas", "recursos humanos de petr\u00f3leos")),
     censo = quote(cntaippdpe(2016, "estructura", "recursos humanos")),
     censo = quote(cntaippdpe(2019, "estructura", "recursos humanos", tabla = "indice")),
     censo = quote(cntaippdpe(2023, "garantia", "medios de impugnaci\u00f3n", estado = "Nuevo Le\u00f3n")),
@@ -863,6 +867,12 @@ vivo_llamadas <- function() {
     quote(cngspspe(2019, "medio_ambiente")),
     quote(cngspspe(2018, "administracion", "estructura_rechuma")),
     quote(cngspspe(2012, "seguridad", "sp_ejercicio", tabla = "catalogos")),
+    # Una bitacora entre las tablas y un diccionario entre los catalogos
+    quote(cngf(2019, "administracion", "recursos_humanos")),
+    quote(cngf(2019, "administracion", "estruc_organizacional", tabla = "catalogos")),
+    # Colonias que perdieron la enie y cantidades con comas
+    quote(cngf(2020, "administracion", "recursos_materiales")),
+    quote(cngf(2024, "programas_sociales")),
     # Indice que sale del diccionario y carpetas separadas con "\\"
     quote(cntaippdpe(2017, "garantia", "denuncias_actos", tabla = "indice")),
     quote(cntaippdpe(2023, "garantia", "denun_acto_omisi")),

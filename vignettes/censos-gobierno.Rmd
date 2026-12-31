@@ -1,8 +1,8 @@
 ---
-title: "Censos Nacionales de Gobierno del INEGI en R: CNGMD, CNGE, CNGSPSPE, CNDHF, CNDHE, CNTAIPPDPF y CNTAIPPDPE"
+title: "Censos Nacionales de Gobierno del INEGI en R: CNGMD, CNGE, CNGSPSPE, CNGF, CNDHF, CNDHE, CNTAIPPDPF y CNTAIPPDPE"
 description: >-
-  Cómo descargar en R, con importinegi, las tablas de siete Censos Nacionales de
-  Gobierno del INEGI: CNGMD, CNGE, CNGSPSPE, CNDHF, CNDHE, CNTAIPPDPF y CNTAIPPDPE.
+  Cómo descargar en R, con importinegi, las tablas de ocho Censos Nacionales de
+  Gobierno: CNGMD, CNGE, CNGSPSPE, CNGF, CNDHF, CNDHE, CNTAIPPDPF y CNTAIPPDPE.
 author: "Cesar Renteria"
 date: "`r Sys.Date()`"
 output:
@@ -10,7 +10,7 @@ output:
     fig_caption: yes
 vignette: >
   %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteIndexEntry{Censos Nacionales de Gobierno del INEGI en R: CNGMD, CNGE, CNGSPSPE, CNDHF, CNDHE, CNTAIPPDPF y CNTAIPPDPE}
+  %\VignetteIndexEntry{Censos Nacionales de Gobierno del INEGI en R: CNGMD, CNGE, CNGSPSPE, CNGF, CNDHF, CNDHE, CNTAIPPDPF y CNTAIPPDPE}
   %\VignetteEncoding{UTF-8}
 ---
 
@@ -21,7 +21,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las tablas del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD), del Censo Nacional de Gobiernos Estatales (CNGE), del Censo Nacional de Gobierno, Seguridad Pública y Sistema Penitenciario Estatales (CNGSPSPE), del Censo Nacional de Derechos Humanos Federal (CNDHF), del Censo Nacional de Derechos Humanos Estatal (CNDHE) y de los Censos Nacionales de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal (CNTAIPPDPF) y Estatal (CNTAIPPDPE) del INEGI, con las funciones `cngmd()`, `cnge()`, `cngspspe()`, `cndhf()`, `cndhe()`, `cntaippdpf()` y `cntaippdpe()`. Las dos últimas secciones explican cómo leer dos clases de tablas que están en varios censos: las de delitos y faltas cívicas, que traen algunos totales junto con su desglose, y las de preguntas de opción múltiple. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las tablas del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD), del Censo Nacional de Gobiernos Estatales (CNGE), del Censo Nacional de Gobierno, Seguridad Pública y Sistema Penitenciario Estatales (CNGSPSPE), del Censo Nacional de Gobierno Federal (CNGF), del Censo Nacional de Derechos Humanos Federal (CNDHF), del Censo Nacional de Derechos Humanos Estatal (CNDHE) y de los Censos Nacionales de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal (CNTAIPPDPF) y Estatal (CNTAIPPDPE) del INEGI, con las funciones `cngmd()`, `cnge()`, `cngspspe()`, `cngf()`, `cndhf()`, `cndhe()`, `cntaippdpf()` y `cntaippdpe()`. Las dos últimas secciones explican cómo leer dos clases de tablas que están en varios censos: las de delitos y faltas cívicas, que traen algunos totales junto con su desglose, y las de preguntas de opción múltiple. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
 
 # Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México
 
@@ -331,6 +331,121 @@ En algunos archivos, los datos abiertos del INEGI tienen errores que no están e
 El contenido de las tablas sigue las mismas reglas que en el CNGE. La función devuelve los códigos de las variables de clasificación, y su descripción está en los catálogos del tema. De las siglas que el INEGI escribe en lugar de un dato, convierte en el valor perdido de R (`NA`) las que significan «no aplica», y conserva `NSS`, `ND` y `NS`. En buena parte por esa razón, cerca de la mitad de las columnas de las ediciones de 2017 a 2020 se devuelve como texto. Las coordenadas, que solo están en 2018, se devuelven como texto: unas vienen en grados decimales y otras, en grados, minutos y segundos.
 
 Finalmente, el módulo `medio_ambiente` tiene otra forma hasta 2019. En 2016, el nombre de sus 35 tablas es el de una sección del cuestionario (`secc_iii_2_05` es de la sección III), y el índice dice el título de esa sección. En 2017, el índice usa las descripciones del diccionario de 2018, porque el de ese año no es una tabla. En 2020, sus tablas son las mismas que en el CNGE de 2021.
+
+# Censo Nacional de Gobierno Federal
+
+La función `cngf()` descarga las tablas del Censo Nacional de Gobierno Federal (CNGF), un proyecto estadístico sobre la gestión y el desempeño de las instituciones de la Administración Pública Federal, incluidos Petróleos Mexicanos y la Comisión Federal de Electricidad. El censo se levanta cada año y pregunta por el año anterior; por ejemplo, el CNGF de 2025 informa de 2024. De las secretarías de la Defensa Nacional y de Marina, solo cuenta al personal con funciones administrativas. La función se utiliza de la misma manera que `cnge()` y tiene los mismos tres parámetros indispensables: `year`, `modulo` y `tema`. Hay una edición por año desde 2017, y las disponibles se consultan con `bases_importinegi("cngf")`. No tiene el parámetro `estado`, porque informan las instituciones federales.
+
+La función organiza el CNGF en cuatro módulos. Los dos últimos son registros que el INEGI agrega al censo y que no salen de su cuestionario: el de contratos viene de CompraNet y el de programas sociales, del Inventario CONEVAL. No todos los módulos están disponibles para todos los años de levantamiento, como se muestra en la siguiente tabla.
+
+| `modulo` | Módulo | Años disponibles |
+|:---------|:-------|:-----------------|
+| `administracion` | Administración Pública Federal | Desde 2017 |
+| `empresas` | Empresas públicas del Estado y sus subsidiarias: Petróleos Mexicanos y la Comisión Federal de Electricidad (de 2017 a 2019 están en las tablas del módulo `administracion`) | Desde 2020 |
+| `programas_sociales` | Registro de los programas sociales de las instituciones | Desde 2023; en 2025 no se publicó |
+| `contrataciones` | Registro de las contrataciones públicas de las instituciones | Desde 2023 |
+
+Hasta 2024, el INEGI divide en tres o cuatro módulos lo que aquí es `administracion`: en uno están la estructura organizacional, los recursos humanos y el control interno; en otro, los recursos presupuestales y la evaluación; en otro, los trámites y servicios, y, en 2021 y 2023, en uno más, la administración de archivos. En 2025 los reunió en uno solo. La función los reúne en todas las ediciones, para que un mismo tema se pida siempre igual.
+
+El CNGF pasó de 10 temas en 2017 a 28 en 2025. Cinco temas del módulo `administracion` están en todas las ediciones: "Estructura organizacional", "Recursos humanos", "Control interno y anticorrupción", "Recursos presupuestales" y "Trámites y servicios". El módulo `empresas` tiene un tema de cada asunto para Petróleos Mexicanos y otro para la Comisión Federal de Electricidad, por lo que hay que nombrar a la empresa en el parámetro `tema`. Los dos registros tienen un solo tema, y el parámetro se puede omitir. Se recomienda consultar los temas de cada módulo y año de levantamiento con la función `bases_importinegi()`, como se muestra en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Temas del CNGF 2025, con su módulo y el tamaño de cada descarga
+temas.2025 = bases_importinegi(proyecto = "cngf", year = 2025)
+
+# Temas de Petróleos Mexicanos y de la Comisión Federal de Electricidad en todas las ediciones
+temas = bases_importinegi(proyecto = "cngf")
+temas.empresas = temas[temas$modulo == "empresas", ]
+```
+
+La función descarga una lista de R con las tablas del tema; con el parámetro `tabla` se descarga una sola tabla, o una lista con las tablas indicadas. El contenido de cada tabla se consulta con `tabla = "indice"`. En el siguiente bloque de código, se descarga el tema "Recursos humanos" del módulo `administracion` y se extrae la tabla del personal de cada institución según su sexo; después, se descarga una sola tabla del módulo `empresas`.
+
+```{r, eval = FALSE}
+# Índice de las tablas del tema "Recursos humanos" del CNGF 2025
+indice = cngf(2025, modulo = "administracion", tema = "recursos humanos", tabla = "indice")
+
+# Descargar el tema y extraer la tabla del personal según su sexo con su nombre
+datos.recursos = cngf(year = 2025, modulo = "administracion", tema = "recursos humanos")
+personal.apf = datos.recursos$m1s2p3
+
+# Descargar una sola tabla: tomas clandestinas que detectó Petróleos Mexicanos en cada municipio
+datos.tomas = cngf(2025, modulo = "empresas", tema = "incidentes en petróleos", tabla = "m2s1p66")
+```
+
+Muchas tablas tienen una fila por institución. La columna con la clave de la institución tiene varios nombres (`INST_APF` en 2017 y 2018, `AFP_INST` en 2019, `INSTITUC_C` en 2020 o `INSTADMI_J` en 2025), y se interpreta con el catálogo que se llama como ella. La clave solo sirve para esa columna: en 2023, `290` es "No identificado" en `INSTADMI_D` y el consolidado de Petróleos Mexicanos en `INSPEMEX_C`. También cambia de una edición a otra, igual que los nombres de las tablas: `m1s2p2` es el personal según su sexo en 2023 y el que ingresó durante el año en 2024. Por lo tanto, para comparar dos ediciones hay que buscar la pregunta en el índice de cada una y unir las tablas por el nombre de la institución, como se muestra en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Personal de cada institución al cierre de 2023 y de 2024
+personal.2023 = cngf(2024, modulo = "administracion", tema = "recursos humanos", tabla = "m1s2p3")
+personal.2024 = cngf(2025, modulo = "administracion", tema = "recursos humanos", tabla = "m1s2p3")
+
+# Agregar el nombre de cada institución (DESCRIP) con el catálogo de su edición
+catalogos.2023 = cngf(2024, modulo = "administracion", tema = "recursos humanos", tabla = "catalogos")
+catalogos.2024 = cngf(2025, modulo = "administracion", tema = "recursos humanos", tabla = "catalogos")
+personal.2023 = merge(personal.2023, catalogos.2023$instadmi_h, by = "INSTADMI_H")
+personal.2024 = merge(personal.2024, catalogos.2024$instadmi_j, by = "INSTADMI_J")
+
+# Unir las dos ediciones por el nombre: 270 instituciones se llaman igual
+datos.personal = merge(personal.2023, personal.2024, by = "DESCRIP", suffixes = c(".2023", ".2024"))
+```
+
+Petróleos Mexicanos y la Comisión Federal de Electricidad informan por cada una de sus empresas, y las tablas que las separan tienen además una clave con la suma de todas, a la que el catálogo llama "consolidado". Como las empresas y su suma están en la misma columna, quien suma la columna completa las cuenta dos veces. La función lo avisa con un mensaje, que dice qué clave hay que quitar; su número no es el mismo en todas las ediciones. En las tablas en las que no hay nada que sumar, como las de respuestas de sí o no, no hay mensaje. En el siguiente bloque de código, se obtiene el personal de toda la Administración Pública Federal al cierre de 2024, que desde el CNGF de 2020 está repartido en tres tablas.
+
+```{r, eval = FALSE}
+# Personal de Petróleos Mexicanos y de la Comisión Federal de Electricidad al cierre de 2024
+personal.pemex = cngf(2025, modulo = "empresas", tema = "recursos humanos de petróleos", tabla = "m2s1p7")
+personal.cfe = cngf(2025, modulo = "empresas", tema = "recursos humanos de la comisión", tabla = "m2s2p7")
+
+# Quitar las claves consolidadas que dicen los mensajes
+personal.pemex = personal.pemex[personal.pemex$INSPEMEX_D != 278, ]
+personal.cfe = personal.cfe[personal.cfe$INSTICFE_D != 283, ]
+
+# Personal de toda la Administración Pública Federal
+sum(personal.apf$SEXOSTT, personal.pemex$SEXOSTT, personal.cfe$SEXOSTT, na.rm = TRUE)
+```
+
+El resultado es de 1,691,138 personas. Con las 268 personas titulares de las instituciones, que están en otras tres tablas, se obtienen las 1,691,406 que publica el INEGI. De 2017 a 2019, las dos empresas están en las mismas tablas que las demás instituciones, y hay que quitar dos claves: en la tabla `persinst` de 2017, la columna completa suma 1,823,548 personas y, sin las claves `7000` y `23700`, 1,567,381. En esas tres ediciones, algunas tablas incluyen también, entre las categorías, una fila con su total: en `pers_apf`, el código `4` de la columna `INST_EMP` es el total de las otras categorías.
+
+Al comparar las ediciones del CNGF, conviene tomar en cuenta otras tres diferencias:
+
+- El personal de la Comisión Federal de Electricidad baja de 90,308 personas en la edición de 2018 a 8,477 en la de 2019, porque sus empresas subsidiarias no dieron el dato (`NSS`).
+- El presupuesto de cada institución, en la tabla `egre_ins`, es un porcentaje del total en 2017 y 2018. Desde 2019, el INEGI lo publica en pesos.
+- Las listas de bienes inmuebles no cubren lo mismo: en 2020 y 2023 tienen solo los inmuebles propios (36,882 y 39,006), y en 2021 y 2025, también los arrendados y los de otro tipo (42,046 y 36,636). En 2020 y 2021, además, la entidad y el municipio vienen con su nombre, sin su clave.
+
+El registro de programas sociales tiene dos tablas. `prog_sociales` tiene una fila por programa, con su presupuesto y la población que atendió, y `poblacion_atend_mpio`, una fila por cada programa y cada municipio; se unen por la columna `ID_PROGRAMA_SOCIAL`. Pocos programas tienen su población por municipio: 31 de 121 en el CNGF de 2023 y 21 de 123 en el de 2024. La de casi todos los demás está en las claves que terminan en `999` (no identificado), por entidad o para todo el país. Los municipios de esos programas vienen vacíos en 2023 y con `0` en 2024, sin que eso quiera decir que el programa no atendió a nadie. La función conserva el `0`, como lo publica el INEGI, y lo avisa con un mensaje. En el siguiente bloque de código, se conservan los programas y los municipios que tienen el dato.
+
+```{r, eval = FALSE}
+# Registro de programas sociales del CNGF 2024, que informa de 2023
+datos.registro = cngf(2024, modulo = "programas_sociales")
+
+# Conservar los municipios con población atendida
+datos.poblacion = datos.registro$poblacion_atend_mpio
+es.municipio = !grepl("999$", datos.poblacion$ID_MUNICIPIO)
+datos.municipios = datos.poblacion[es.municipio & datos.poblacion$TOTAL_POBLACION > 0, ]
+
+# Agregar el nombre de cada programa
+programas = datos.registro$prog_sociales[, c("ID_PROGRAMA_SOCIAL", "NOMBRE_PROGRAMA_SOCIAL")]
+datos.municipios = merge(datos.municipios, programas, by = "ID_PROGRAMA_SOCIAL")
+```
+
+El registro de contratos tiene una sola tabla, `contrataciones_publicas`, con una fila por contrato: 183,941 en el CNGF de 2023, 179,592 en el de 2024 y 131,252 en el de 2025. El monto (`MONTO_CONTRATO`) está en la moneda que indica la columna `MONEDA_CONTRATO`. Casi todos los contratos están en pesos (`1`), pero en cada edición hay entre 760 y 1,077 en dólares (`3`) y menos de cien en otras monedas; las cifras que publica el INEGI son las de los contratos en pesos. En el siguiente bloque de código, se suma el monto de los contratos de 2024 según el procedimiento de contratación.
+
+```{r, eval = FALSE}
+# Contratos del CNGF 2025, que informa de 2024
+datos.contratos = cngf(2025, modulo = "contrataciones", tabla = "contrataciones_publicas")
+
+# Conservar los contratos en pesos
+contratos.pesos = datos.contratos[datos.contratos$MONEDA_CONTRATO == 1, ]
+
+# Monto por procedimiento: 1, adjudicación directa; 2, invitación; 3, licitación pública; 4, otro
+aggregate(MONTO_CONTRATO ~ PROCEDIMIENTO_CONTRATACION, contratos.pesos, sum)
+```
+
+En los dos registros, el INEGI escribe algunas cantidades con signo de pesos o con comas: en 2024, el monto de 24,948 contratos (`$36,570.00`). La función las devuelve como número. En 2023, el monto se devuelve como texto, porque en 166 contratos dice `No identificado`; `as.numeric()` lo convierte en `NA`. Las fechas también son texto, con el día, el mes y el año (`31/12/2024`); en muchos contratos, la del fallo y la de la firma dicen `NO IDENTIFICADA` o, en 2025, `NSS/NSS/NSS`. En los nombres de algunos proveedores, el INEGI escribe `&` en lugar de la Ñ (`COMPA&IA`), y la función no los corrige, porque casi siempre ese signo es parte del nombre.
+
+El contenido de las demás tablas sigue las mismas reglas que en el CNGE. La función devuelve los códigos de las variables de clasificación, y su descripción está en los catálogos del tema. De las siglas que el INEGI escribe en lugar de un dato, convierte en el valor perdido de R (`NA`) las que significan «no aplica», y conserva `NSS` y `ND`; por esa razón, algunas columnas de cantidades se devuelven como texto. En las listas de bienes inmuebles y de archivos, el INEGI escribe la frase completa (`NO CUENTA CON ELEMENTOS PARA RESPONDER`): es lo que dicen las coordenadas de cerca de la cuarta parte de los inmuebles. La clave de la entidad federativa (`ENTICVE1` y `ENTIDAD_FEDERATIVA`) se devuelve como texto de dos dígitos, y la del municipio, como texto de tres (`MUNICVE1`) o de cinco (`ID_MUNICIPIO`). Las coordenadas, los teléfonos y los identificadores de los contratos también son texto. En las listas de bienes inmuebles de 2020, 2021 y 2023, el INEGI dejó un signo de interrogación en lugar de la Ñ de algunas colonias (`PE?ASCO`), y la función pone la letra.
+
+Finalmente, los archivos del CNGF tienen algunas particularidades, que la función no corrige. En 2024, la tabla del tema "Equipo informático" no tiene ningún dato: todas sus cantidades son `ND`. En 2025, las columnas `TRAMITSE_Q` y `TRAMITSE_N`, del tema "Trámites y servicios", traen el nombre del trámite y no su código. En las tablas `m2s1p31cp4` y `m2s2p31cp4` de esa edición, la clave de la entidad está en `ENTIFED1` y su nombre, en `ENTICVE1`, al revés que en las demás.
 
 # Censo Nacional de Derechos Humanos Federal
 
@@ -670,7 +785,7 @@ Otras tres tablas tienen claves con un nivel más, y la regla para sumarlas es o
 
 Desde 2021, todos los censos de esta viñeta, menos el CNGSPSPE, que terminó en 2020, tienen tablas de preguntas que admiten varias respuestas y que traen una fila por cada opción posible, aplique o no. La columna `SIAPLICA` indica cuáles aplican: las filas en las que su valor es un número distinto de `0`, que casi siempre es `1`. En las demás filas, el valor es `NA`, `0` o, cuando el informante no dio el dato, una sigla (`NSS` o `ND`). Por lo tanto, antes de contar las filas o de sumar otra columna, hay que conservar solo las opciones que aplican. Por ejemplo, en el CNGMD de 2023, aplican 162,949 de las 1,497,747 filas de las tablas que tienen esta columna.
 
-Estas tablas son frecuentes en el CNGE (360 de las 3,687 tablas de 2021 a 2025) y en el CNGMD (143 de las 2,382 tablas de 2021 a 2025); en los otros cuatro censos hay entre 2 y 16 en cada edición. En el siguiente bloque de código, se descarga la tabla de las autoridades que cobran el impuesto predial, que tiene una fila por entidad y por opción, y se conservan las opciones que aplican. En esta tabla bastaría con `SIAPLICA %in% 1`, pero la condición del ejemplo sirve para todas: en unas pocas, la columna trae el código de la opción en lugar de `1`.
+Estas tablas son frecuentes en el CNGE (360 de las 3,687 tablas de 2021 a 2025) y en el CNGMD (143 de las 2,382 tablas de 2021 a 2025); en los otros cinco censos hay 16 o menos en cada edición. En el siguiente bloque de código, se descarga la tabla de las autoridades que cobran el impuesto predial, que tiene una fila por entidad y por opción, y se conservan las opciones que aplican. En esta tabla bastaría con `SIAPLICA %in% 1`, pero la condición del ejemplo sirve para todas: en unas pocas, la columna trae el código de la opción en lugar de `1`.
 
 ```{r, eval = FALSE}
 # Autoridades que cobran el impuesto predial, con tres opciones por entidad
