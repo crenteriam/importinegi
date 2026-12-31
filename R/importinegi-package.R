@@ -28,6 +28,7 @@
 #'   \item \code{\link{ce}}: Censos Económicos, desde 2004, por entidad, municipio, actividad económica y estrato de personal ocupado.
 #'   \item \code{\link{denue_tablas}} y \code{\link{denue_mapas}}: Directorio Estadístico Nacional de Unidades Económicas, desde 2010, por edición, entidad y actividad económica, como tabla y como capa de puntos.
 #'   \item \code{\link{ena}}: Encuesta Nacional Agropecuaria, desde 2012, por tabla y entidad.
+#'   \item \code{\link{enaproce}}: Encuesta Nacional sobre Productividad y Competitividad de las Micro, Pequeñas y Medianas Empresas, desde 2015, por tabla, tamaño, sector y entidad.
 #'   \item \code{\link{endutih}}: Encuesta Nacional sobre Disponibilidad y Uso de Tecnologías de la Información en los Hogares, desde 2015, por tabla.
 #' }
 #'
@@ -74,11 +75,11 @@
 #'
 #' @section Paquetes opcionales:
 #'
-#' Las funciones \code{\link{denue_mapas}}, \code{\link{sig_dcah}}, \code{\link{sig_geol}}, \code{\link{sig_mg}}, \code{\link{sig_rnc}}, \code{\link{sig_suelos}} y \code{\link{sig_usyv}} requieren el paquete \code{sf}, que no se instala junto con \code{importinegi}. Se instala con \code{install.packages("sf")}. La función \code{\link{sig_cem}} requiere el paquete \code{terra}, que se instala con \code{install.packages("terra")}. La base \code{"resultados"} de \code{\link{cpv_intercensal}} y varias tablas de \code{\link{ca}} y \code{\link{ena}} requieren el paquete \code{readxl}, que se instala con \code{install.packages("readxl")}.
+#' Las funciones \code{\link{denue_mapas}}, \code{\link{sig_dcah}}, \code{\link{sig_geol}}, \code{\link{sig_mg}}, \code{\link{sig_rnc}}, \code{\link{sig_suelos}} y \code{\link{sig_usyv}} requieren el paquete \code{sf}, que no se instala junto con \code{importinegi}. Se instala con \code{install.packages("sf")}. La función \code{\link{sig_cem}} requiere el paquete \code{terra}, que se instala con \code{install.packages("terra")}. La función \code{\link{enaproce}}, la base \code{"resultados"} de \code{\link{cpv_intercensal}} y varias tablas de \code{\link{ca}} y \code{\link{ena}} requieren el paquete \code{readxl}, que se instala con \code{install.packages("readxl")}.
 #'
 #' @section Guía de uso:
 #'
-#' La guía general del paquete, \code{vignette("importinegi")}, explica la configuración de la sesión, la sintaxis de las funciones y el registro de bases de datos. Cada familia de proyectos tiene su propia viñeta, con ejemplos: \code{vignette("censo-poblacion-vivienda")}, \code{vignette("enadid")}, \code{vignette("enasem")}, \code{vignette("enif")}, \code{vignette("enigh")}, \code{vignette("enoe-etoe")}, \code{vignette("enut")}, \code{vignette("censo-agropecuario")}, \code{vignette("censos-economicos")}, \code{vignette("denue")}, \code{vignette("encuesta-agropecuaria")}, \code{vignette("endutih")}, \code{vignette("capas-geograficas")} y \code{vignette("censos-gobierno")}.
+#' La guía general del paquete, \code{vignette("importinegi")}, explica la configuración de la sesión, la sintaxis de las funciones y el registro de bases de datos. Cada familia de proyectos tiene su propia viñeta, con ejemplos: \code{vignette("censo-poblacion-vivienda")}, \code{vignette("enadid")}, \code{vignette("enasem")}, \code{vignette("enif")}, \code{vignette("enigh")}, \code{vignette("enoe-etoe")}, \code{vignette("enut")}, \code{vignette("censo-agropecuario")}, \code{vignette("censos-economicos")}, \code{vignette("denue")}, \code{vignette("encuesta-agropecuaria")}, \code{vignette("enaproce")}, \code{vignette("endutih")}, \code{vignette("capas-geograficas")} y \code{vignette("censos-gobierno")}.
 #'
 #' @keywords internal
 "_PACKAGE"

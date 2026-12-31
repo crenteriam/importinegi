@@ -48,6 +48,7 @@ reference:
   - denue_tablas
   - denue_mapas
   - ena
+  - enaproce
   - endutih
 - title: Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano
   contents:
@@ -90,6 +91,7 @@ articles:
   - censos-economicos
   - denue
   - encuesta-agropecuaria
+  - enaproce
   - endutih
 - title: Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano
   navbar: ~

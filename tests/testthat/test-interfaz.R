@@ -141,6 +141,12 @@ test_that("ena() tiene los argumentos de ca(), sin `nivel`", {
   expect_identical(formals(ena), as.pairlist(alist(year = , estado = NULL, tabla = )))
 })
 
+test_that("enaproce() tiene `base` en segundo lugar, y tres argumentos obligatorios", {
+  expect_true("enaproce" %in% getNamespaceExports("importinegi"))
+  # Ninguna base ni ninguna tabla es la principal (decision del autor, 30-dic-2026)
+  expect_identical(formals(enaproce), as.pairlist(alist(year = , base = , estado = NULL, tabla = )))
+})
+
 test_that("enigh_tradicional() se exporta con sus tres argumentos", {
   expect_true("enigh_tradicional" %in% getNamespaceExports("importinegi"))
   argumentos <- formals(enigh_tradicional)
@@ -221,7 +227,7 @@ test_that("`estado` va antes de `tabla` en todas las funciones que tienen los do
   expect_setequal(
     con_los_dos,
     c("cpv_censo", "cpv_conteo", "cpv_intercensal", "enadid", "enif", "enigh_tradicional", "enigh_nc", "enigh_ns", "enoe", "enut",
-      "etoe", "ca", "ce", "ena", "endutih", "cndhe", "cnge", "cngmd", "cngspspe", "cntaippdpe")
+      "etoe", "ca", "ce", "ena", "enaproce", "endutih", "cndhe", "cnge", "cngmd", "cngspspe", "cntaippdpe")
   )
 })
 

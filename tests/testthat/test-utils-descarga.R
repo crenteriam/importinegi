@@ -390,6 +390,7 @@ test_that("todas las funciones revisan importinegi.cache antes de descargar", {
     denue_tablas = quote(denue_tablas(2025, estado = "Colima")),
     enadid = quote(enadid(2023)),
     ena = quote(ena(2025, tabla = "gan19")),
+    enaproce = quote(enaproce(2018, "micro", tabla = "1")),
     endutih = quote(endutih(2025)),
     enasem = quote(enasem(2024)),
     enif = quote(enif(2024)),
@@ -414,7 +415,7 @@ test_that("todas las funciones revisan importinegi.cache antes de descargar", {
   )
   # Una funcion nueva se agrega aqui
   expect_setequal(names(llamadas), unique(bases_importinegi()$proyecto))
-  opcionales <- list(sf = "^sig_(?!cem)|^denue_mapas$", terra = "^sig_cem$")
+  opcionales <- list(sf = "^sig_(?!cem)|^denue_mapas$", terra = "^sig_cem$", readxl = "^enaproce$")
   for (paquete in names(opcionales)) {
     if (!requireNamespace(paquete, quietly = TRUE)) {
       llamadas <- llamadas[!grepl(opcionales[[paquete]], names(llamadas), perl = TRUE)]

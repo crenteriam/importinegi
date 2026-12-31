@@ -10,8 +10,8 @@
 # El servicio no esta documentado por el INEGI y puede cambiar sin aviso.
 
 # Direccion del listado de archivos de un proyecto. El servicio separa los
-# archivos por tipo de documento: 4 = microdatos, 12 = datos abiertos y 6 =
-# directorio de establecimientos. `area` es el area geografica: 0 son los
+# archivos por tipo de documento: 4 = microdatos, 5 = tabulados, 12 = datos
+# abiertos y 6 = directorio de establecimientos. `area` es el area geografica: 0 son los
 # archivos de todo el pais y, en casi todos los proyectos, tambien los de las
 # entidades. En el directorio, 0 son solo los archivos por actividad; los de cada
 # entidad se piden con su clave (1 a 32).

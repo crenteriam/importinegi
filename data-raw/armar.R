@@ -1,8 +1,8 @@
 # Arma el registro que consulta el paquete con las tablas de data-raw.
 #
 # Uso, desde la carpeta raiz del paquete, despues de cambiar cualquiera de los
-# CSV (a mano o con registro.R, ca.R, cem.R, dcah.R, ena.R, geol.R, marcogeo.R, rnc.R, suelos.R
-# o usyv.R):
+# CSV (a mano o con registro.R, ca.R, cem.R, dcah.R, ena.R, enaproce.R, geol.R, marcogeo.R, rnc.R,
+# suelos.R o usyv.R):
 #
 #   Rscript data-raw/armar.R
 #   Rscript data-raw/armar.R --permitir-cambios
@@ -52,6 +52,8 @@
 #                     dcah_productos.csv y dcah_archivos.csv (dcah.R).
 #   ena_tablas, ena_correcciones, ena_solo_excel
 #                     ena_tablas.csv, ena_correcciones.csv y ena_solo_excel.csv (ena.R).
+#   enaproce_bases, enaproce_cuadros, enaproce_sectores, enaproce_correcciones
+#                     Los CSV con el mismo nombre (enaproce.R).
 #   geol_capas, geol_cartas
 #                     geol_capas.csv y geol_cartas.csv (geol.R).
 #   mg_productos, mg_capas
@@ -109,6 +111,8 @@ origen <- c(
   endutih_bases = "endutih_bases", endutih_tablas = "endutih_tablas",
   ca_tablas = "ca_tablas", ca_solo_excel = "ca_solo_excel",
   ena_tablas = "ena_tablas", ena_correcciones = "ena_correcciones", ena_solo_excel = "ena_solo_excel",
+  enaproce_bases = "enaproce_bases", enaproce_cuadros = "enaproce_cuadros",
+  enaproce_sectores = "enaproce_sectores", enaproce_correcciones = "enaproce_correcciones",
   ce_ediciones = "ce_ediciones",
   denue_ediciones = "denue_ediciones",
   cem_productos = "cem_productos", cem_archivos = "cem_archivos",
@@ -155,6 +159,8 @@ claves <- list(
   endutih_tablas = c("year", "base", "tabla"), ca_tablas = c("year", "tabla", "niveles"),
   ca_solo_excel = c("year", "tabla"), ena_tablas = c("year", "tabla"),
   ena_correcciones = c("year", "tabla", "fila", "columna"), ena_solo_excel = c("year", "tabla"),
+  enaproce_bases = c("year", "base"), enaproce_cuadros = c("year", "grupo", "tabla"), enaproce_sectores = "clave",
+  enaproce_correcciones = c("year", "entidad", "tabla", "variable", "sector"),
   ce_ediciones = "edicion", denue_ediciones = c("year", "mes"),
   cem_productos = c("year", "resolucion"),
   geol_capas = c("capa", "edicion"), geol_cartas = "carta",
@@ -199,6 +205,20 @@ if (any(cem_cuenta != 32)) {
 # Las series de Suelos tambien se anotan a mano: cada una tiene sus capas
 if (!setequal(tablas$suelos_ediciones$year, tablas$suelos_capas$year)) {
   terminar("Las series de data-raw/suelos_ediciones.csv no son las de data-raw/suelos_capas.csv.")
+}
+
+# Cada base de la ENAPROCE tiene su archivo en el listado del INEGI y sus cuadros
+enaproce_archivos <- tablas$archivos[tablas$archivos$proyecto == "enaproce", ]
+enaproce_sin <- !paste(tablas$enaproce_bases$year, tablas$enaproce_bases$archivo) %in%
+  paste(enaproce_archivos$edicion, basename(enaproce_archivos$url)) |
+  !paste(tablas$enaproce_bases$year, tablas$enaproce_bases$grupo) %in%
+    paste(tablas$enaproce_cuadros$year, tablas$enaproce_cuadros$grupo)
+if (any(enaproce_sin)) {
+  terminar(
+    "A data-raw/enaproce_bases.csv le falta el archivo o los cuadros de ",
+    paste(tablas$enaproce_bases$base[enaproce_sin], tablas$enaproce_bases$year[enaproce_sin], collapse = ", "),
+    ": corre antes data-raw/registro.R y data-raw/enaproce.R."
+  )
 }
 
 # Registro en texto ----------------------------------------------------------------
@@ -319,6 +339,15 @@ ofrece <- function(registro) {
     paste("tabla", celdas$tabla, "de ena", celdas$year, recycle0 = TRUE)
   )
   corrige <- vapply(ena$cual, function(cual) paste(celdas[[cual]], collapse = "; "), character(1))
+  # De cada tabla de la ENAPROCE, lo que pone en `DESCRIPCION` y en `ANIO`, y las cifras que corrige
+  enaproce <- registro$enaproce_cuadros
+  enaproce$cual <- paste("tabla", enaproce$tabla, "de enaproce", enaproce$year, enaproce$grupo, recycle0 = TRUE)
+  cifras <- registro$enaproce_correcciones
+  cifras <- split(
+    paste(cifras$entidad, cifras$variable, cifras$sector, cifras$publicado, cifras$correcto, recycle0 = TRUE),
+    paste("tabla", cifras$tabla, "de enaproce", cifras$year, "mipymes", recycle0 = TRUE)
+  )
+  corrige_enaproce <- vapply(enaproce$cual, function(cual) paste(cifras[[cual]], collapse = "; "), character(1))
   list(
     bases = stats::setNames(
       paste(bases$descripcion, bases$tablas, bases$cobertura, bases$formato, sep = " | "), claves
@@ -328,6 +357,9 @@ ofrece <- function(registro) {
     ),
     ena = stats::setNames(
       paste(ena$archivo, ena$filtro, ena$entidad, ena$tabulado, ena$celdas, corrige, recycle0 = TRUE), ena$cual
+    ),
+    enaproce = stats::setNames(
+      paste(enaproce$titulo, enaproce$anios, corrige_enaproce, recycle0 = TRUE), enaproce$cual
     ),
     omision = stats::setNames(
       c(tablas, ce$base, denue$clave, geol$clave[!duplicated(geol$capa)], mg$clave),
@@ -379,7 +411,7 @@ if (is.null(anterior)) {
     comunes[!mapply(identical, unname(antes[[parte]][comunes]), unname(ahora[[parte]][comunes]))]
   }
   de_menos <- function(parte) setdiff(names(antes[[parte]]), names(ahora[[parte]]))
-  bajas <- c(de_menos("bases"), de_menos("ca"), de_menos("ena"))
+  bajas <- c(de_menos("bases"), de_menos("ca"), de_menos("ena"), de_menos("enaproce"))
   omisiones <- distintos("omision")
   message("Comparado con el registro del ", attr(anterior, "generado"), ":")
   listar("Bases de datos que se agregan", setdiff(names(ahora$bases), names(antes$bases)))
@@ -389,6 +421,8 @@ if (is.null(anterior)) {
   listar("Tablas del Censo Agropecuario que se leen de otro archivo o con otras columnas", distintos("ca"))
   message("Tablas de la ENA que se agregan: ", length(setdiff(names(ahora$ena), names(antes$ena))))
   listar("Tablas de la ENA que se leen de otras filas o de otro archivo, o que se corrigen distinto", distintos("ena"))
+  message("Tablas de la ENAPROCE que se agregan: ", length(setdiff(names(ahora$enaproce), names(antes$enaproce))))
+  listar("Tablas de la ENAPROCE con otro titulo u otros años, o que se corrigen distinto", distintos("enaproce"))
   listar("Lo que se descarga por omision y cambia", omisiones)
   listar("Archivos que cambian de direccion", distintos("urls"))
   if (length(bajas) + length(omisiones) > 0 && !permitir_cambios) {

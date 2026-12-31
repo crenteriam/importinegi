@@ -1,0 +1,213 @@
+---
+title: "Resultados de la ENAPROCE en R: Encuesta Nacional sobre Productividad y Competitividad de las Micro, Pequeñas y Medianas Empresas"
+description: >-
+  Cómo descargar en R, con importinegi, los resultados de la ENAPROCE del INEGI
+  (microempresas, PyMES y empresas grandes), con la precisión de cada cifra.
+author: "Cesar Renteria"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_vignette:
+    fig_caption: yes
+vignette: >
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteIndexEntry{Resultados de la ENAPROCE en R: Encuesta Nacional sobre Productividad y Competitividad de las Micro, Pequeñas y Medianas Empresas}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` los resultados de la Encuesta Nacional sobre Productividad y Competitividad de las Micro, Pequeñas y Medianas Empresas (ENAPROCE) del INEGI, con la función `enaproce()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+
+# Encuesta Nacional sobre Productividad y Competitividad de las Micro, Pequeñas y Medianas Empresas
+
+La función `enaproce()` descarga los resultados de la ENAPROCE, desde la edición de 2015. La encuesta estima, con una muestra de empresas de manufacturas, comercio y servicios privados no financieros, cuántas capacitan a su personal, cómo se administran, de dónde obtienen financiamiento, qué apoyos del gobierno conocen y qué tecnología usan, entre otros temas. Las ediciones disponibles se consultan con `bases_importinegi("enaproce")`, que se actualiza sin necesidad de instalar otra versión del paquete. El INEGI no publica los microdatos de la encuesta, porque son confidenciales. Publica tablas de resultados en Excel, que son las que descarga la función.
+
+La sintaxis de la función tiene cuatro parámetros, de los cuales tres son indispensables: el año de la edición (`year`), en formato numérico; la base de datos (`base`), que elige de qué empresas son las cifras, y la tabla (`tabla`). El tercer parámetro es la entidad federativa (`estado`), que solo se usa con la base `"entidad"`. Como la tabla es el cuarto parámetro, conviene escribir su nombre, como en el siguiente bloque de código. La función requiere el paquete `readxl`, que se instala con `install.packages("readxl")`.
+
+```{r, eval = FALSE}
+# Descargar las empresas que capacitaron a su personal, por tamaño
+capacitacion18 = enaproce(year = 2018, base = "tamano", tabla = "17")
+```
+
+Cada edición contiene datos del año en que se levantó y de los dos anteriores.
+
+| Edición | Levantamiento | Años de los datos | Muestra de micro, pequeñas y medianas empresas |
+|:--------|:--------------|:------------------|-----------------------------------------------:|
+| 2015 | 2 de junio a 8 de agosto | 2013 a 2015 | 26,997 |
+| 2018 | 1 de octubre a 30 de noviembre | 2016 a 2018 | 22,188 |
+
+La unidad de la encuesta es la empresa, que puede tener varios establecimientos y se ubica en la entidad de su matriz.
+
+## Bases de datos
+
+El parámetro `base` elige de qué empresas son las cifras y cómo se clasifican.
+
+| `base` | Empresas | Clasificación | Tablas en 2015 | Tablas en 2018 |
+|:-------|:---------|:--------------|-----:|-----:|
+| `micro` | Microempresas | En 2015, región; en 2018, ninguna | 64 | 72 |
+| `tamano` | Micro, pequeñas y medianas | Tamaño | 81 | 96 |
+| `sector` | Micro, pequeñas y medianas | Sector: manufacturas, comercio y servicios | 81 | 96 |
+| `grandes` | Grandes | Ninguna | 81 | 96 |
+| `entidad` | Pequeñas y medianas | Entidad federativa y sector estratégico | 81 | 96 |
+
+En 2015, la base `tamano` separa las pequeñas y las medianas empresas. En 2018, el INEGI las reúne con el nombre de PyMES.
+
+Las empresas grandes no están incluidas en las demás bases. Sus cifras no representan a todas las empresas grandes del país: el INEGI advierte que la muestra es solo indicativa en 2015 y que no es representativa en 2018. La función lo recuerda con un mensaje.
+
+## Tablas de resultados
+
+Los resultados están en tablas independientes, que se identifican con el número que tienen en los archivos del INEGI, como `17` o `54.1`. Con `tabla = "indice"`, la función devuelve la lista de las tablas de una base, sin descargar nada. La lista contiene el número de cada tabla (`TABLA`), su contenido (`CONTENIDO`), el tema (`TEMA`) y los años de sus datos (`ANIO`).
+
+```{r, eval = FALSE}
+# Consultar las tablas de la base por tamaño
+indice18 = enaproce(year = 2018, base = "tamano", tabla = "indice")
+
+# Consultar los temas
+unique(indice18$TEMA)
+
+# Buscar las tablas sobre financiamiento
+indice18[grepl("financiamiento", tolower(indice18$CONTENIDO)), c("TABLA", "CONTENIDO")]
+```
+
+Los números cambian de una edición a otra. Además, la base `micro` tiene su propia numeración, mientras que las otras cuatro comparten la misma. Por esa razón, conviene buscar cada tabla en la lista de su edición y de su base.
+
+Se pueden pedir varias tablas a la vez. En ese caso, la función devuelve una lista de R, y cada tabla se extrae con su número.
+
+```{r, eval = FALSE}
+# Descargar el número de empresas y las que capacitaron a su personal, en una lista
+tablas18 = enaproce(year = 2018, base = "tamano", tabla = c("1", "17"))
+
+# Extraer cada tabla
+empresas18 = tablas18[["1"]]
+capacitacion18 = tablas18[["17"]]
+```
+
+## Forma de las tablas
+
+En los archivos del INEGI, cada variable ocupa varias columnas. La función devuelve, en cambio, una fila por cifra, con las siguientes columnas.
+
+| Columna | Contenido |
+|:--------|:----------|
+| `REGION`, `TAMANO` o `SECTOR` | De qué empresas es la cifra |
+| `VARIABLE` | Clave de la variable, como `D_17` |
+| `DESCRIPCION` | Título de la tabla, unidad de medida y encabezados de la variable |
+| `ANIO` | Año de la cifra |
+| `VALOR` | La cifra |
+| `LIMITE_DE_CONFIANZA_INFERIOR`, `LIMITE_DE_CONFIANZA_SUPERIOR` y `COEFICIENTE_DE_VARIACION` | Precisión de la cifra |
+
+Una tabla puede contener varias variables, que se distinguen por su clave, su descripción o su año. El siguiente bloque de código calcula el porcentaje de empresas que capacitaron a su personal en 2017.
+
+```{r, eval = FALSE}
+# Consultar las variables de la tabla
+unique(capacitacion18[, c("VARIABLE", "DESCRIPCION", "ANIO")])
+
+# Conservar las empresas que capacitaron a su personal en 2017
+capacitacion17 = subset(capacitacion18, ANIO == "2017")
+
+# Unir el número de empresas y calcular el porcentaje
+capacitacion17 = merge(capacitacion17, empresas18, by = "TAMANO", suffixes = c("", "_EMPRESAS"))
+capacitacion17$PORCENTAJE = 100 * capacitacion17$VALOR / capacitacion17$VALOR_EMPRESAS
+```
+
+El resultado coincide con el que publicó el INEGI: 15.3 % de las micro, pequeñas y medianas empresas, y 55.1 % de las PyMES.
+
+Las cifras también se pueden ver como en la tabla del INEGI, con una columna por variable.
+
+```{r, eval = FALSE}
+# Mostrar una fila por tamaño y una columna por variable
+tapply(capacitacion18$VALOR, capacitacion18[, c("TAMANO", "VARIABLE")], identity)
+```
+
+Los años, las claves y los nombres se almacenan como texto, y las cifras, como números. El valor perdido (`NA`) indica un dato que el INEGI reserva, porque es de una a tres empresas o permite deducirlas, o una pregunta que no aplica a las microempresas.
+
+## Entidades federativas
+
+Solo la base `entidad` contiene datos por entidad federativa, y son de las pequeñas y medianas empresas. El parámetro `estado` elige una o varias entidades; la selección por omisión son las 32. La función descarga solo los archivos de las entidades elegidas, de menos de 1 MB cada uno.
+
+```{r, eval = FALSE}
+# Descargar el número de pequeñas y medianas empresas de Chihuahua
+chihuahua18 = enaproce(year = 2018, base = "entidad", estado = "Chihuahua", tabla = "1")
+
+# Descargar la misma tabla de Jalisco y Nuevo León
+dos18 = enaproce(year = 2018, base = "entidad", estado = c("Jalisco", "Nuevo León"), tabla = "1")
+```
+
+Cada cifra corresponde a un sector estratégico de una entidad. La entidad se identifica con las columnas `ID_ENTIDAD` y `NOMBRE_ENTIDAD`, y el sector, con `ID_SECTOR` y `NOMBRE_SECTOR`. El INEGI usa 16 sectores estratégicos, además de "Otros", y publica solo los de cada entidad: de tres, en Guerrero, a diez, en Chihuahua y Tamaulipas. Los de cada una son los mismos en las dos ediciones, excepto en Nayarit, donde la de 2018 agrega los productos farmacéuticos.
+
+Los sectores no se deben sumar para obtener el total de una entidad, porque una misma empresa puede estar en varios. En 2018, por ejemplo, los sectores de todas las entidades suman 189,210 empresas, y en el país hay 111,958 PyMES. El INEGI no publica el total de cada entidad ni las cifras de las microempresas por entidad.
+
+En las demás bases, el parámetro `estado` no elige nada. La tabla se devuelve completa, y la función lo avisa con un mensaje.
+
+## Precisión de las cifras
+
+Las cifras son estimaciones, y algunas son más precisas que otras. Cada una lleva sus límites de confianza, de 95 %, y su coeficiente de variación, en porcentaje. Con este último, el INEGI clasifica la precisión de la cifra.
+
+| Coeficiente de variación | Precisión |
+|:-------------------------|:----------|
+| Menos de 20 % | Alta |
+| De 20 % a menos de 30 % | Moderada |
+| 30 % o más | Baja. El INEGI pide usar la estimación con cautela |
+
+La función avisa con un mensaje cuántas cifras de la tabla tienen precisión baja. Son más frecuentes por entidad federativa, sobre todo en 2018.
+
+| `base` | Cifras con precisión baja en 2015 | Cifras con precisión baja en 2018 |
+|:-------|-----:|-----:|
+| `micro` | 12 % | 17 % |
+| `tamano` | 4 % | 9 % |
+| `sector` | 8 % | 16 % |
+| `grandes` | 7 % | 12 % |
+| `entidad` | 14 % | 39 % |
+
+El siguiente bloque de código conserva las demás. También quita las cifras en 0, porque el INEGI no publica su precisión.
+
+```{r, eval = FALSE}
+# Descargar las empresas con financiamiento, por sector
+credito18 = enaproce(year = 2018, base = "sector", tabla = "53")
+
+# Conservar las cifras con precisión alta o moderada
+precisas18 = subset(credito18, COEFICIENTE_DE_VARIACION < 30)
+```
+
+## Diferencias con los archivos del INEGI
+
+La función devuelve las cifras que publica el INEGI y no calcula ninguna. Los archivos, sin embargo, tienen otra forma y algunos errores. Cuando una tabla tiene alguna de las siguientes diferencias, la función lo avisa con un mensaje.
+
+**Una fila por cifra.** De cada variable, los archivos contienen la cifra, su coeficiente de variación y sus dos límites de confianza, en columnas contiguas. En 2018 contienen también el error estándar, que la función no incluye. Es el producto de la cifra por su coeficiente de variación, entre 100.
+
+**Claves de 2015.** La clave de una variable es la columna y el número de la tabla en los archivos del INEGI, como `D_17`. El INEGI las publica solamente para 2018. La función arma las de 2015 con la misma regla.
+
+**Errores en la precisión de 2015.** El INEGI publica mal los indicadores de precisión de 100 cifras. La función los reconoce y hace lo siguiente.
+
+| Base y tabla | Cifras | Error del archivo | Qué hace la función |
+|:-------------|-----:|:------------------|:--------------------|
+| `entidad`, tabla 12 de Chihuahua | 30 | En lugar del personal, contiene las remuneraciones de la tabla 14, con su precisión | Pone la cifra correcta, que está en otro archivo del INEGI, y deja su precisión en `NA` |
+| `micro`, tabla 15 | 10 | Los límites de confianza de `G_15` y `J_15` están en otra unidad | Los convierte a la unidad de la cifra |
+| `micro`, tabla 16 | 60 | Los tres indicadores son de otra cifra | Los deja en `NA` |
+
+El INEGI publica la edición de 2018 también en datos abiertos. La función no los usa, porque no contienen la precisión de las cifras ni el total de las micro, pequeñas y medianas empresas, y su catálogo describe mal 15 variables de las empresas grandes.
+
+## Comparar las ediciones
+
+Las tablas de 2015 que no son de microempresas tienen un equivalente en 2018, casi siempre con otro número, pero algunas no miden lo mismo. Las remuneraciones, por ejemplo, son un promedio mensual por persona en 2015 y un total anual en 2018. La función no equipara las ediciones, y el INEGI no indica si se pueden comparar. Tampoco indica que los montos estén ajustados por inflación.
+
+La misma clave puede ser otra variable. `C_15`, por ejemplo, es la falta de disciplina del personal en 2015 y las remuneraciones de 2016 en la edición de 2018. Lo mismo ocurre dentro de la edición de 2018 en las tablas 15, 19 y 75, que en las bases `grandes` y `entidad` tienen más variables que en `tamano` y `sector`. Antes de juntar dos tablas, conviene comparar sus descripciones.
+
+## Notas y documentación
+
+Las notas que el INEGI pone al pie de algunas tablas y la dirección del archivo descargado quedan almacenadas en el objeto. La documentación de la encuesta se puede buscar en el catálogo de proyectos del INEGI, como se muestra en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Consultar las notas del INEGI sobre la tabla
+attr(credito18, "nota")
+
+# Consultar la dirección del archivo descargado
+attr(credito18, "fuente")
+
+# Buscar la documentación de la encuesta en el catálogo de proyectos del INEGI
+catalogo_inegi(buscar = "productividad y competitividad")
+```

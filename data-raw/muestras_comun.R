@@ -129,6 +129,24 @@ bytes_dos <- function(texto) {
 }
 
 
+# Escribe un Excel. `hojas` es una lista con nombre de matrices de textos: las cifras se guardan
+# como numeros y las NA quedan vacias.
+libro_de <- function(nombre, hojas, carpeta = destino) {
+  libro <- openxlsx::createWorkbook()
+  for (hoja in names(hojas)) {
+    openxlsx::addWorksheet(libro, hoja)
+    celdas <- hojas[[hoja]]
+    for (i in seq_len(nrow(celdas))) {
+      for (j in which(!is.na(celdas[i, ]) & nzchar(celdas[i, ]))) {
+        valor <- celdas[i, j]
+        if (grepl("^-?[0-9]+([.][0-9]+)?$", valor)) valor <- as.numeric(valor)
+        openxlsx::writeData(libro, hoja, valor, startCol = j, startRow = i, colNames = FALSE)
+      }
+    }
+  }
+  openxlsx::saveWorkbook(libro, file.path(carpeta, nombre), overwrite = TRUE)
+}
+
 # Escribe un Excel de los anteriores a 2007 (.xls), que ningun paquete de R escribe sin la
 # ayuda de otro programa. `celdas` es una matriz de texto: las que son un numero se guardan
 # como numero y las NA quedan vacias. El resultado es un contenedor OLE2 con un solo flujo, el

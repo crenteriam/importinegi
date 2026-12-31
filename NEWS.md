@@ -67,6 +67,11 @@ Informacion Economica:
 * `ena()` corrige con los tabulados en Excel los datos abiertos de 16 tablas, agrega la clave de la entidad donde falta y lee de Excel cuatro tablas de 2025 que el INEGI no publica en datos abiertos. Un mensaje dice cada cambio.
 * `bases_importinegi("ena")` lista las ediciones.
 * `vignette("encuesta-agropecuaria")`, nueva, explica la funcion con ejemplos.
+* `enaproce()`, nueva, descarga los resultados de la Encuesta Nacional sobre Productividad y Competitividad de las Micro, Pequeñas y Medianas Empresas (ENAPROCE) de 2015 y 2018: `enaproce(year, base, estado, tabla)`. `base` elige de que empresas son las cifras: las microempresas, las micro, pequeñas y medianas por tamaño o por sector, las grandes, o las pequeñas y medianas por entidad.
+* En `enaproce()`, cada fila es una cifra, con sus limites de confianza y su coeficiente de variacion, y un mensaje dice cuantas tienen precision baja. `tabla = "indice"` lista las tablas de una base, sin descargar nada.
+* En 100 cifras de 2015, la precision que publica el INEGI esta mal. `enaproce()` pasa los limites de 10 a la unidad correcta y deja en `NA` los indicadores de las otras 90; en 30 de ellas, de Chihuahua, pone ademas la cifra correcta. Un mensaje dice cada cambio.
+* `bases_importinegi("enaproce")` lista las ediciones y sus bases.
+* `vignette("enaproce")`, nueva, explica la funcion con ejemplos.
 * `endutih()`, nueva, descarga los microdatos de la Encuesta Nacional sobre Disponibilidad y Uso de Tecnologias de la Informacion en los Hogares (ENDUTIH) de 2015 a 2025: `endutih(year, estado, tabla)`. Sin `tabla` devuelve las cuatro tablas de la edicion (`"viviendas"`, `"hogares"`, `"residentes"` y `"usuarios"`), en una lista.
 * `endutih()` une en una sola tabla, `"usuarios"`, los dos archivos en que el INEGI la publica desde 2020, y lo avisa.
 * `bases_importinegi("endutih")` lista las ediciones y sus tablas.

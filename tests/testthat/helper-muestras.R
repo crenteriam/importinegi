@@ -733,6 +733,11 @@ servidor_prueba <- function(entorno = parent.frame()) {
   app$get(webfakes::new_regexp("^/contenidos/programas/ena/[0-9]{4}/"), function(req, res) {
     req$app$locals$enviar_sig(req, res, basename(req$path), "ena")
   })
+  # Libros de Excel de la ENAPROCE, con las muestras de fixtures/enaproce, que se llaman como los
+  # archivos del INEGI
+  app$get(webfakes::new_regexp("^/contenidos/programas/enaproce/[0-9]{4}/"), function(req, res) {
+    req$app$locals$enviar_sig(req, res, basename(req$path), "enaproce")
+  })
   # Archivos del DENUE, con las muestras de fixtures/denue, que se llaman como los
   # del INEGI. La edicion mas reciente (noviembre de 2026) esta en una direccion
   # sin fecha. "/denue/publicar?otra=" imita lo que pasa cuando el INEGI publica la
@@ -1109,6 +1114,27 @@ ena_local <- function(entorno = parent.frame()) {
   servidor
 }
 
+# Servidor local con las muestras de la ENAPROCE. Empieza y termina sin las descargas que
+# enaproce() conserva durante la sesion y sin lo que guarda en la memoria. `cola` es la de
+# ce_local().
+enaproce_local <- function(entorno = parent.frame(), cola = 1500) {
+  limpiar <- function() {
+    unlink(file.path(tempdir(), "importinegi", "enaproce"), recursive = TRUE)
+    memoria_borrar()
+  }
+  limpiar()
+  withr::defer(limpiar(), envir = entorno)
+  servidor <- servidor_prueba(entorno)
+  withr::local_options(
+    importinegi.base = sub("/$", "", servidor$url("/")),
+    importinegi.espera = 0,
+    importinegi.cache = FALSE,
+    .local_envir = entorno
+  )
+  testthat::local_mocked_bindings(zip_tamano_cola = function() cola, .package = "importinegi", .env = entorno)
+  servidor
+}
+
 # Servidor local con las muestras del DENUE. Empieza y termina sin las descargas
 # que se conservan durante la sesion para reintentar una llamada ni lo que se
 # guarda en la memoria.
@@ -1155,7 +1181,7 @@ atender_rango <- function(servidor, atender = TRUE) {
 # Solicitudes atendidas y bytes enviados por el servidor local en los archivos
 # del Marco Geoestadistico, de la Red Nacional de Caminos, de Uso del Suelo y
 # Vegetacion, del Continuo de Elevaciones Mexicano, de los Censos Economicos, del Censo
-# Agropecuario y del DENUE.
+# Agropecuario, de la ENAPROCE y del DENUE.
 descargas_sig <- function(servidor) {
   texto <- httr2::resp_body_string(httr2::req_perform(httr2::request(servidor$url("/sig/descargas"))))
   valores <- as.numeric(strsplit(texto, " ", fixed = TRUE)[[1]])
