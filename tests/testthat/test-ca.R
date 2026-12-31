@@ -572,6 +572,9 @@ test_that("`estado` conserva las filas de las entidades", {
   expect_identical(unique(ausente$datos$CVE_ENT), "05")
   vacia <- con_mensajes(ca(2007, c("Colima", "Jalisco"), "8a"))
   expect_true("La tabla \"8a\" no trae datos de Colima y Jalisco." %in% vacia$mensajes)
+  # Antes del sonido i se escribe "e"
+  vacia <- con_mensajes(ca(2007, c("Colima", "Hidalgo"), "8a"))
+  expect_true("La tabla \"8a\" no trae datos de Colima e Hidalgo." %in% vacia$mensajes)
   expect_identical(nrow(vacia$datos), 0L)
 })
 
