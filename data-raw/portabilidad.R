@@ -271,6 +271,7 @@ servidor_local <- function(familia, entorno) {
     usyv = usyv_local(entorno),
     ca = ca_local(entorno),
     ena = ena_local(entorno),
+    enaproce = enaproce_local(entorno),
     ce = ce_local(entorno),
     denue = denue_local(entorno),
     cat = {
@@ -543,6 +544,16 @@ contrato_llamadas <- function() {
     ena = quote(ena(2017, "Coahuila", "mun_agri13")),
     ena = quote(ena(2019, c("M\u00e9xico", "Veracruz"), c("nac_soci01", "ent_cria01"))),
     ena = quote(ena(2025, tabla = c("agr01", "gan02b", "gan19b", "soc01"))),
+    # Los libros de Excel de la ENAPROCE: las dos ediciones, los indicadores que no son de su cifra, los
+    # encabezados con las letras de las notas y los libros por entidad, que se descargan por partes
+    enaproce = quote(enaproce(2015, "micro", tabla = c("1", "15", "16", "38"))),
+    enaproce = quote(enaproce(2015, "tamano", tabla = "14")),
+    enaproce = quote(enaproce(2015, "entidad", c("Ciudad de M\u00e9xico", "Chihuahua"), "1")),
+    enaproce = quote(enaproce(2015, "entidad", "Chihuahua", "12")),
+    enaproce = quote(enaproce(2018, "micro", tabla = "26")),
+    enaproce = quote(enaproce(2018, "tamano", tabla = c("13", "17", "53", "54.1"))),
+    enaproce = quote(enaproce(2018, "grandes", tabla = "15")),
+    enaproce = quote(enaproce(2018, "entidad", "Hidalgo", c("17", "53"))),
     ce = quote(ce(2024)),
     ce = quote(ce(2024, c("Colima", "Aguascalientes"), nivel = c("municipio", "sector"))),
     ce = quote(ce(2004, "Aguascalientes", scian = 2018)),
@@ -685,6 +696,7 @@ rutas_caso <- function(nombre, carpeta) {
     censo = quote(cngmd(2021, "ayuntamiento", "alcaldias")),
     ca = quote(ca(2007, "Oaxaca", "84")),
     ena = quote(ena(2025, "Sonora", "agr01")),
+    enaproce = quote(enaproce(2018, "entidad", "Hidalgo", "17")),
     ce = quote(ce(2024, "Colima")),
     denue = quote(denue_tablas(2026, 11, "Colima")),
     # sf lee la capa dentro del zip: depende de la ruta de la copia
@@ -815,6 +827,11 @@ vivo_llamadas <- function() {
     quote(ena(2017, "Veracruz", "ent_agri03")),
     quote(ena(2019, tabla = "nac_soci01")),
     quote(ena(2025, tabla = c("agr01", "gan02b"))),
+    # Los libros de Excel de la ENAPROCE y los de una entidad, que se descargan por partes
+    quote(enaproce(2015, "micro", tabla = c("15", "16"))),
+    quote(enaproce(2015, "entidad", "Chihuahua", "12")),
+    quote(enaproce(2018, "sector", tabla = c("1", "53"))),
+    quote(enaproce(2018, "entidad", "Ciudad de M\u00e9xico", "17")),
     quote(ce(2024, "Colima", nivel = "sector")),
     quote(ce(2004, "Colima", scian = 2018)),
     quote(ce(2024, tabla = "catalogos")),

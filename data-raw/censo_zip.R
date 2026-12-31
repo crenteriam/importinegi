@@ -353,14 +353,15 @@ resumir_censo <- function(censo) {
 # Geoestadistico, de la Delimitacion de Colonias, de la Red Nacional de Caminos y
 # de Uso del Suelo y Vegetacion lee todos los productos; del Continuo de Elevaciones
 # Mexicano, de Geologia y Fisiografia y de Suelos, todos los que estan en el registro).
-# El INEGI anota la ENUT de 2019, que es un CSV, con el formato "zip".
+# El INEGI anota la ENUT de 2019, que es un CSV, con el formato "zip", y tambien los libros de Excel
+# por entidad de la ENAPROCE de 2018.
 censo_formatos_leidos <- list(
   ccpv = c("csv", "dbf", "xlsx"), eic = c("csv", "dbf", "xlsx"),
   cngmd = c("csv", "dbf"), cnge = "csv", cngspspe = c("csv", "dbf"), cngf = "csv",
   cndhe = c("csv", "dbf"), cndhf = c("csv", "dbf"), cntaippdpe = "csv", cntaippdpf = "csv",
   enigh_trad = c("csv", "dbf"), enigh_nc = c("csv", "dbf"), enigh_ns = c("csv", "dbf"),
   enadid = c("csv", "dbf"), enasem = "csv", enif = c("csv", "dbf"), enoe = "dbf", enut = c("csv", "dbf", "zip"), etoe = "dbf",
-  ca = "csv", ce = "csv", denue = c("csv", "shp"), ena = "csv", endutih = "dbf",
+  ca = "csv", ce = "csv", denue = c("csv", "shp"), ena = "csv", enaproce = c("xlsx", "zip"), endutih = "dbf",
   "continuo de elevaciones" = c("tif", "bil")
 )
 censo_mapas <- c(
