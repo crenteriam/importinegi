@@ -30,7 +30,7 @@ suelos_vocabulario <- function() {
 # Una fila por serie, de la mas antigua a la mas reciente.
 suelos_ediciones <- function() {
   ediciones <- registro_tabla("suelos_ediciones")
-  ediciones <- ediciones[registro_se_lee("sig_suelos", ediciones$year), , drop = FALSE]
+  ediciones <- ediciones[registro_se_lee("sig_sue", ediciones$year), , drop = FALSE]
   ediciones <- ediciones[order(ediciones$year), ]
   rownames(ediciones) <- NULL
   ediciones
@@ -113,12 +113,12 @@ suelos_reconocer_capa <- function(texto) {
 suelos_edicion <- function(year) {
   ediciones <- suelos_ediciones()
   cierre <- " Son el primer a\u00f1o del periodo de cada serie."
-  disponibles <- paste0("A\u00f1os disponibles en sig_suelos(): ", enumerar(ediciones$year), ".", cierre)
+  disponibles <- paste0("A\u00f1os disponibles en sig_sue(): ", enumerar(ediciones$year), ".", cierre)
   capa <- suelos_reconocer_capa(year)
   if (!is.na(capa)) {
     propios <- suelos_capas()
     detener(
-      "`year = ", comillas(year), "` no es un a\u00f1o. Si es la capa, va en `capa`: sig_suelos(",
+      "`year = ", comillas(year), "` no es un a\u00f1o. Si es la capa, va en `capa`: sig_sue(",
       max(propios$year[propios$capa == capa]), ", \"", capa, "\"). ", disponibles
     )
   }
@@ -129,7 +129,7 @@ suelos_edicion <- function(year) {
       " se pide con el primer a\u00f1o de su periodo: `year = ", de_serie, "`. ", disponibles
     )
   }
-  numero <- validar_year(year, ediciones$year, "sig_suelos", nota = suelos_nota_year, cierre = cierre)
+  numero <- validar_year(year, ediciones$year, "sig_sue", nota = suelos_nota_year, cierre = cierre)
   ediciones[ediciones$year == numero, ]
 }
 
@@ -292,7 +292,7 @@ suelos_mensaje_ceros <- function(datos) {
   paste0(
     "El INEGI escribe 0 donde no hizo la medici\u00f3n: ", suelos_numero(sin_medir), " de los ",
     suelos_numero(nrow(datos)), " ", partes[1], if (uno) " trae " else " traen ", partes[2], ". ",
-    if (uno) "Qu\u00edtalo" else "Qu\u00edtalos", " antes de calcular promedios: ver ?sig_suelos."
+    if (uno) "Qu\u00edtalo" else "Qu\u00edtalos", " antes de calcular promedios: ver ?sig_sue."
   )
 }
 
@@ -338,7 +338,7 @@ suelos_mensaje_erosion <- function(datos) {
   paste0(
     "En ", suelos_numero(vacias), " de los ", suelos_numero(sum(con_erosion)),
     " pol\u00edgonos con erosi\u00f3n, el INEGI dej\u00f3 vac\u00edas las columnas con el tipo, la forma y el grado. Usa ",
-    "la clave `C_UNI_ERO`, que est\u00e1 completa: ver ?sig_suelos."
+    "la clave `C_UNI_ERO`, que est\u00e1 completa: ver ?sig_sue."
   )
 }
 
@@ -355,7 +355,7 @@ suelos_mensaje_proyeccion <- function(datos, asignada) {
   mensaje
 }
 
-# Motor de sig_suelos(). Devuelve siempre una sola capa, un objeto de clase sf, con los
+# Motor de sig_sue(). Devuelve siempre una sola capa, un objeto de clase sf, con los
 # nombres de las columnas en mayusculas y la de geometria llamada GEOMETRY.
 suelos_obtener <- function(year, capa) {
   edicion <- suelos_edicion(year)
@@ -386,7 +386,7 @@ suelos_bases <- function() {
     edicion <- ediciones[i, ]
     propias <- capas[capas$year == edicion$year, ]
     data.frame(
-      proyecto = "sig_suelos",
+      proyecto = "sig_sue",
       year = edicion$year,
       modulo = NA_character_,
       base = edicion$base,

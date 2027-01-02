@@ -8,12 +8,13 @@ fecha <- function(registro) attr(registro, "generado")
 test_that("la copia del paquete trae todas las tablas, con sus tipos", {
   registro <- registro_paquete()
   expect_setequal(names(registro), c(
-    "archivos", "poblacion_bases", "poblacion_tablas", "enadid_bases", "enadid_tablas", "enif_bases", "enif_tablas",
+    "archivos", "poblacion_bases", "poblacion_tablas", "enadid_bases", "enadid_tablas", "enasem_bases", "enasem_tablas", "enif_bases", "enif_tablas",
     "enigh_tablas", "enut_bases", "enut_tablas", "ce_ediciones", "ca_tablas", "ca_solo_excel", "denue_ediciones",
-    "ena_tablas", "ena_correcciones", "ena_solo_excel", "endutih_bases", "endutih_tablas",
+    "ena_tablas", "ena_correcciones", "ena_solo_excel", "enaproce_bases", "enaproce_cuadros", "enaproce_sectores",
+    "enaproce_correcciones", "endutih_bases", "endutih_tablas",
     "cem_productos", "cem_archivos", "dcah_productos", "dcah_archivos", "geol_capas", "geol_cartas",
     "mg_ediciones", "mg_productos", "mg_capas", "rnc_productos", "rnc_capas", "suelos_ediciones", "suelos_capas",
-    "usyv_productos", "usyv_capas",
+    "topo_productos", "topo_capas", "topo_entidades", "topo_nombres", "usyv_productos", "usyv_capas",
     "gobierno_modulos", "patrones", "versiones"
   ))
   expect_match(fecha(registro), "^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
@@ -55,10 +56,18 @@ test_that("las tablas del registro concuerdan entre si", {
   )
   expect_true(all(table(paste(cem$year, cem$resolucion)) == 32))
   for (nombre in c(
-    "cem_archivos", "dcah_archivos", "geol_cartas", "mg_productos", "rnc_productos", "suelos_capas", "usyv_productos"
+    "cem_archivos", "dcah_archivos", "geol_cartas", "mg_productos", "rnc_productos", "suelos_capas", "topo_productos",
+    "usyv_productos"
   )) {
     expect_true(all(startsWith(registro[[nombre]]$ruta, "/")), info = nombre)
   }
+  # Cada edicion de Topografia tiene sus capas, y cada capa, su nombre. Los archivos por entidad estan en otro
+  # servidor del INEGI
+  topo <- function(tabla) unique(paste(registro[[tabla]]$year, registro[[tabla]]$escala))
+  expect_setequal(topo("topo_capas"), topo("topo_productos"))
+  expect_true(all(topo("topo_entidades") %in% topo("topo_productos")))
+  expect_setequal(registro$topo_nombres$capa, registro$topo_capas$capa)
+  expect_true(all(startsWith(registro$topo_entidades$ruta, "https://gaia.inegi.org.mx/")))
   # Las capas de la carta geologica no tienen un producto: su direccion es la de cada carta
   geol <- registro$geol_capas
   expect_identical(startsWith(geol$ruta, "/"), geol$cobertura == "nacional")
@@ -83,7 +92,7 @@ test_that("las tablas del registro concuerdan entre si", {
   expect_setequal(unique(registro$enigh_tablas$programa), names(enigh_programas()))
   # Cada base de estas encuestas tiene su zip y sus tablas, y todas se ofrecen
   viviendas <- list(
-    enadid = character(), endutih = c("2015 ENT", "2016 ENT"), enif = c("2024 ENT"), enut = c("2019 CVE_ENT")
+    enadid = character(), enasem = character(), endutih = c("2015 ENT", "2016 ENT"), enif = c("2024 ENT"), enut = c("2019 CVE_ENT")
   )
   for (encuesta in names(viviendas)) {
     bases <- registro[[paste0(encuesta, "_bases")]]
@@ -111,7 +120,7 @@ test_that("las tablas del registro concuerdan entre si", {
   patrones <- c(
     registro$poblacion_bases$reconoce, registro$poblacion_bases$ruta, registro$poblacion_tablas$patron,
     registro$enigh_tablas$archivo, registro$enigh_tablas$patron, registro$enut_bases$archivo,
-    registro$endutih_bases$archivo, registro$enadid_bases$archivo, registro$enif_bases$archivo,
+    registro$endutih_bases$archivo, registro$enadid_bases$archivo, registro$enasem_bases$archivo, registro$enif_bases$archivo,
     registro$gobierno_modulos$patron
   )
   for (patron in unique(patrones[nzchar(patrones)])) expect_no_error(grepl(patron, "texto"))

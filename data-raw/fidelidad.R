@@ -1362,16 +1362,19 @@ fidelidad_poblacion_muestra2020 <- function() {
   emitir("fin", "poblacion_muestra2020")
 }
 
-# Censos nacionales de gobierno: cngmd(), cnge(), cngspspe(), cndhe(), cndhf(), cntaippdpe() y
-# cntaippdpf(). Lee todas las tablas de cada tema del registro y escribe una linea por
-# tema (bloque "gtema") y un resumen por edicion (bloque "gresumen"). Despues de dos
-# puntos se pueden indicar el censo y las ediciones: gobierno:cndhf,
+# Censos nacionales de gobierno: cngmd(), cnge(), cngspspe(), cngf(), cnije(), cndhe(),
+# cndhf(), cntaippdpe() y cntaippdpf(). Lee todas las tablas de cada tema del registro y
+# escribe una linea por tema (bloque "gtema") y un resumen por edicion (bloque "gresumen"). Despues de
+# dos puntos se pueden indicar el censo y las ediciones: gobierno:cndhf,
 # gobierno:cngmd-2023,cngmd-2025.
 fidelidad_gobierno <- function() {
   emitir("inicio", "gobierno", R.version.string, paste0("filtro=", filtro))
   options(importinegi.cache = TRUE, importinegi.cache_dir = file.path(tempdir(), "cache_gobierno"))
-  pedidos <- if (is.na(filtro)) c("cngmd", "cnge", "cngspspe", "cndhe", "cndhf", "cntaippdpe", "cntaippdpf") else
+  pedidos <- if (is.na(filtro)) {
+    c("cngmd", "cnge", "cngspspe", "cngf", "cnije", "cndhe", "cndhf", "cntaippdpe", "cntaippdpf")
+  } else {
     strsplit(filtro, ",", fixed = TRUE)[[1]]
+  }
   siglas <- c("NA", "NSS", "ND", "NP", "NULL", "N/A", "N/D", "NS", "NE", "-", "*")
   contar <- function(x, sep = ":") if (length(x) == 0) "" else paste(names(x), as.vector(x), sep = sep, collapse = " ")
   resumenes <- list()
@@ -1480,11 +1483,12 @@ fidelidad_gobierno <- function() {
         diccionario <- llamar(funcion, c(base, list(tabla = "diccionario")))$valor
         # Tablas que reunen varias preguntas: las que lo hacen y las que nombra el aviso
         reunen <- names(tablas)[vapply(names(tablas), function(nombre) {
-          columna <- interno("gobierno_columna_pregunta")(programa, tema$year, nombre)
-          length(unique(stats::na.omit(tablas[[nombre]][[columna]]))) > 1
+          columnas <- interno("gobierno_columna_pregunta")(programa, tema$year, nombre)
+          interno("gobierno_varias_preguntas")(tablas[[nombre]], columnas)
         }, logical(1))]
         aviso <- grep("varias preguntas del cuestionario", todas$mensajes, value = TRUE)
-        nombradas <- setdiff(gsub("\"", "", unlist(regmatches(aviso, gregexpr("\"[a-z0-9_]+\"", aviso)))), c("estructu", "estruct"))
+        # El aviso nombra tambien los catalogos que describen esas columnas
+        nombradas <- intersect(gsub("\"", "", unlist(regmatches(aviso, gregexpr("\"[a-z0-9_]+\"", aviso)))), names(tablas))
         # Tablas con claves que vienen con su total y con su desglose
         desglose <- grep("con su total y con su desglose", todas$mensajes, value = TRUE)
         desglose <- unlist(regmatches(desglose, gregexpr("\"[a-z0-9_]+\"", desglose)))
@@ -1532,7 +1536,7 @@ fidelidad_gobierno <- function() {
           } else "")
         )
         # El filtro por entidad, con Colima
-        if (programa %in% c("cngmd", "cnge", "cngspspe", "cndhe", "cntaippdpe")) {
+        if (programa %in% c("cngmd", "cnge", "cngspspe", "cnije", "cndhe", "cntaippdpe")) {
           filtradas <- llamar(funcion, c(base, list(estado = "Colima")))
           if (inherits(filtradas$valor, "error")) {
             partes <- c(partes, paste0("estado=E:", recortar(conditionMessage(filtradas$valor), 60)))
@@ -5294,6 +5298,7 @@ fidelidad_consulta <- function() {
                  denue = "directorio estadistico nacional de unidades economicas",
                  enigh = "ingresos y gastos de los hogares", enoe = "encuesta nacional de ocupacion y empleo", etoe = "telefonica de ocupacion y empleo",
                  cngmd = "gobiernos municipales", cnge = "gobiernos estatales", cngspspe = "sistema penitenciario estatales",
+                 cngf = "nacional de gobierno federal", cnije = "imparticion de justicia estatal",
                  cndhe = "derechos humanos estatal", cndhf = "derechos humanos federal",
                  cntaippdpe = "datos personales estatal", cntaippdpf = "datos personales federal", sig_mg = "marco geoestadistico", sig_rnc = "red nacional de caminos",
                  ce = "censos economicos")
@@ -5620,7 +5625,10 @@ fidelidad_poblacion_forma <- function() {
 #   Rscript data-raw/fidelidad.R texto:cngmd-2025,sig_rnc
 #
 # Se corre con las ediciones que se agregan al registro, antes de publicarlo. Una
-# base por entidad se lee con la que la funcion descarga por omision.
+# base por entidad se lee con la que la funcion descarga por omision. De la ENASEM solo
+# dice cuantos textos siguen dañados, y no cuales: sus datos no se escriben en un registro
+# publico (ver tests/testthat/test-en-vivo-enasem.R).
+texto_sin_ejemplos <- "enasem"
 
 # Llamadas que leen una fila de bases_importinegi(), como listas de argumentos.
 texto_pedidos <- function(fila) {
@@ -5634,9 +5642,11 @@ texto_pedidos <- function(fila) {
     enut = list(fila$year, base = fila$base),
     enadid = list(fila$year),
     endutih = list(fila$year),
+    enasem = list(fila$year),
     enif = list(fila$year),
     ca = list(fila$year),
     ena = list(fila$year),
+    enaproce = list(fila$year, fila$base),
     ce = list(fila$year, scian = as.integer(fila$base)),
     denue = list(fila$year, fila$base),
     enigh = list(fila$year),
@@ -5648,12 +5658,12 @@ texto_pedidos <- function(fila) {
     varias <- varias$version[varias$year == fila$year & nzchar(varias$version)]
     base <- c(base, if (length(varias) > 0) list(version = fila$base))
   }
-  if (familia %in% c("cngmd", "cnge", "cngspspe", "cndhf", "cndhe", "cntaippdpe", "cntaippdpf")) {
+  if (familia %in% c("cngmd", "cnge", "cngspspe", "cngf", "cnije", "cndhf", "cndhe", "cntaippdpe", "cntaippdpf")) {
     return(list(base, c(base, list(tabla = "catalogos")), c(base, list(tabla = "diccionario"))))
   }
-  # Las tablas del Censo Agropecuario y de la ENA estan en su indice
-  if (familia %in% c("ca", "ena")) {
-    tablas <- interno(familia)(fila$year, tabla = "indice")$TABLA
+  # Las tablas del Censo Agropecuario, de la ENA y de la ENAPROCE estan en su indice
+  if (familia %in% c("ca", "ena", "enaproce")) {
+    tablas <- do.call(interno(familia), c(base, list(tabla = "indice")))$TABLA
   }
   # Una base de una sola tabla, o de una sola capa, no la nombra
   if (is.null(tablas)) {
@@ -5688,7 +5698,7 @@ fidelidad_texto <- function() {
       con_acento <- sum(grepl("[^ -~]", textos))
       total <- total + c(1, 0, length(textos), con_acento, length(danados))
       emitir("tx", llamada, paste0("textos=", length(textos)), paste0("con_acento=", con_acento), paste0("danados=", length(danados)),
-             recortar(paste(utils::head(danados, 8), collapse = " ; "), 700))
+             if (fila$proyecto %in% texto_sin_ejemplos) "" else recortar(paste(utils::head(danados, 8), collapse = " ; "), 700))
       rm(resultado)
       invisible(gc())
     }

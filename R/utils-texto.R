@@ -817,6 +817,8 @@ texto_completar_signos <- function(datos) {
 #                            ya los publica con su letra
 #   Fenomenos geologicos     PUERTO PE?ASCO, en 14 referencias de los sismos (29 de
 #                            diciembre de 2026)
+#   Bienes inmuebles del     PE?ASCO, CA?ADA, MONTA?A: 187 colonias, en las listas de
+#   gobierno federal         2020, 2021 y 2023 (30 de diciembre de 2026)
 #
 # En el DENUE, el signo esta en lugar de cualquier letra con acento: ver
 # texto_completar_signos().
@@ -832,6 +834,7 @@ texto_signo_sustituto <- function(programa, base, year) {
     "rnc localidad" = if (year %in% 2015:2019) "\u00e3[?]",
     "rnc puente" = "[=&]",
     "geol sismos" = "[?]",
+    "cngf inmuebles" = if (year %in% c(2020, 2021, 2023)) "[?]",
     "mg servicios_punto" = if (year %in% 2017:2021) "(?:\u00e3?[?]|#|(?<=[Gg])\u0161)"
   )
 }

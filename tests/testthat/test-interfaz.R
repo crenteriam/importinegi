@@ -141,6 +141,12 @@ test_that("ena() tiene los argumentos de ca(), sin `nivel`", {
   expect_identical(formals(ena), as.pairlist(alist(year = , estado = NULL, tabla = )))
 })
 
+test_that("enaproce() tiene `base` en segundo lugar, y tres argumentos obligatorios", {
+  expect_true("enaproce" %in% getNamespaceExports("importinegi"))
+  # Ninguna base ni ninguna tabla es la principal (decision del autor, 30-dic-2026)
+  expect_identical(formals(enaproce), as.pairlist(alist(year = , base = , estado = NULL, tabla = )))
+})
+
 test_that("enigh_tradicional() se exporta con sus tres argumentos", {
   expect_true("enigh_tradicional" %in% getNamespaceExports("importinegi"))
   argumentos <- formals(enigh_tradicional)
@@ -177,7 +183,7 @@ test_that("las funciones de informacion georreferenciada se llaman sig_ y las si
   exportadas <- getNamespaceExports("importinegi")
   expect_identical(
     sort(grep("^sig_", exportadas, value = TRUE)),
-    c("sig_cem", "sig_dcah", "sig_geol", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv")
+    c("sig_cem", "sig_dcah", "sig_geol", "sig_mg", "sig_rnc", "sig_sue", "sig_topo", "sig_usyv")
   )
 })
 
@@ -199,9 +205,14 @@ test_that("sig_geol() no tiene `year` ni `estado`, y `carta` es opcional", {
   expect_identical(formals(sig_geol), as.pairlist(alist(capa = , carta = NULL)))
 })
 
-test_that("sig_suelos() y sig_usyv() tienen los argumentos de sig_rnc(), los dos obligatorios", {
+test_that("sig_topo() agrega `estado` y `escala` a los argumentos de sig_rnc()", {
+  # `capa` no tiene un valor por omision: son 111, y ninguna es la principal (decision del autor, 1-ene-2027)
+  expect_identical(formals(sig_topo), as.pairlist(alist(year = , capa = , estado = NULL, escala = 50000)))
+})
+
+test_that("sig_sue() y sig_usyv() tienen los argumentos de sig_rnc(), los dos obligatorios", {
   # Sin `estado`: ninguna capa trae la clave de la entidad federativa
-  expect_identical(formals(sig_suelos), formals(sig_rnc))
+  expect_identical(formals(sig_sue), formals(sig_rnc))
   expect_identical(formals(sig_usyv), formals(sig_rnc))
   expect_identical(names(formals(sig_usyv)), c("year", "capa"))
 })
@@ -221,8 +232,13 @@ test_that("`estado` va antes de `tabla` en todas las funciones que tienen los do
   expect_setequal(
     con_los_dos,
     c("cpv_censo", "cpv_conteo", "cpv_intercensal", "enadid", "enif", "enigh_tradicional", "enigh_nc", "enigh_ns", "enoe", "enut",
-      "etoe", "ca", "ce", "ena", "endutih", "cndhe", "cnge", "cngmd", "cngspspe", "cntaippdpe")
+      "etoe", "ca", "ce", "ena", "enaproce", "endutih", "cndhe", "cnge", "cngmd", "cngspspe", "cnije", "cntaippdpe")
   )
+})
+
+test_that("enasem() no tiene `estado`: ninguna edicion publica la entidad", {
+  # Regla E-7 (decision del autor, 29-dic-2026)
+  expect_identical(formals(enasem), as.pairlist(alist(year = , tabla = NULL)))
 })
 
 test_that("denue_tablas() y denue_mapas() tienen los mismos argumentos", {

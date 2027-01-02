@@ -234,9 +234,10 @@ nombre_inegi <- function(archivo) {
 
 # Nombre del archivo que esta en una direccion, para los mensajes. Casi siempre es lo
 # ultimo de la ruta; en la aplicacion del Continuo de Elevaciones Mexicano va en un
-# parametro ("DownloadFile.do?res=15&file=e01_cem_r15_v4_tif.zip").
+# parametro ("DownloadFile.do?res=15&file=e01_cem_r15_v4_tif.zip"), y en la de
+# Topografia, en otro ("archivo?ruta=cnit50k_01&nombre=cnit50k_01_shp.zip").
 nombre_url <- function(url) {
-  sub("^.*[?&]file=", "", basename(url))
+  sub("^.*[?&](file|nombre)=", "", basename(url))
 }
 
 # Archivo donde se recibe una descarga antes de darle su nombre final. Es

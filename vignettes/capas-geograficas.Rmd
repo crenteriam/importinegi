@@ -1,8 +1,8 @@
 ---
-title: "Mapas de México en R: Marco Geoestadístico, relieve, colonias, geología, Red Nacional de Caminos, suelos y Uso del Suelo y Vegetación del INEGI"
+title: "Mapas de México en R: Marco Geoestadístico, relieve, colonias, geología, Red Nacional de Caminos, suelos, topografía y Uso del Suelo y Vegetación del INEGI"
 description: >-
-  Cómo descargar en R, con importinegi, capas del INEGI para hacer mapas de
-  México: municipios, colonias, AGEB, relieve, geología, caminos, suelos y
+  Cómo descargar en R, con importinegi, capas del INEGI para mapas de México:
+  municipios, colonias, AGEB, relieve, geología, ríos, caminos, suelos y
   vegetación.
 author: "Cesar Renteria"
 date: "`r Sys.Date()`"
@@ -11,7 +11,7 @@ output:
     fig_caption: yes
 vignette: >
   %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteIndexEntry{Mapas de México en R: Marco Geoestadístico, relieve, colonias, geología, Red Nacional de Caminos, suelos y Uso del Suelo y Vegetación del INEGI}
+  %\VignetteIndexEntry{Mapas de México en R: Marco Geoestadístico, relieve, colonias, geología, Red Nacional de Caminos, suelos, topografía y Uso del Suelo y Vegetación del INEGI}
   %\VignetteEncoding{UTF-8}
 ---
 
@@ -22,7 +22,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las capas geográficas del INEGI para hacer mapas de México: las del Marco Geoestadístico, con la función `sig_mg()`; la del Continuo de Elevaciones Mexicano, con la función `sig_cem()`; la de la Delimitación de Colonias y otros Asentamientos Humanos, con la función `sig_dcah()`; las de Geología y Fisiografía, con la función `sig_geol()`; las de la Red Nacional de Caminos, con la función `sig_rnc()`; las de Suelos, con la función `sig_suelos()`, y las de la Carta de Uso del Suelo y Vegetación, con la función `sig_usyv()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las capas geográficas del INEGI para hacer mapas de México: las del Marco Geoestadístico, con la función `sig_mg()`; la del Continuo de Elevaciones Mexicano, con la función `sig_cem()`; la de la Delimitación de Colonias y otros Asentamientos Humanos, con la función `sig_dcah()`; las de Geología y Fisiografía, con la función `sig_geol()`; las de la Red Nacional de Caminos, con la función `sig_rnc()`; las de Suelos, con la función `sig_sue()`; las de Topografía Base, con la función `sig_topo()`, y las de la Carta de Uso del Suelo y Vegetación, con la función `sig_usyv()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
 
 # Marco Geoestadístico
 
@@ -139,7 +139,7 @@ La sintaxis de la función tiene dos parámetros, de los cuales uno es indispens
 | Tema | Edición | Capas |
 |:------------------------|:------------|:------------------------------------------|
 | Fisiografía, escala 1:1 000 000 | 2001 | `provincias` (4.6 MB), `subprovincias` (6.9 MB) y `topoformas` (23 MB) |
-| Geología, escala 1:1 000 000 | 2002 | `fallas` (2.4 MB) y `minas` (269 KB) |
+| Geología, escala 1:1 000 000 | 2002 | `fallas` (2.4 MB), `minas` (269 KB) y `rocas_nacional` (28 MB) |
 | Inventario Nacional de Fenómenos Geológicos | 2024 | `sismos` (6.8 MB), `volcanes` (147 KB), `movimientos` (1.1 MB), `inundaciones` (24 KB), `erosion_costera` (87 KB), `subsidencia` (415 KB) y `sitios_subsidencia` (109 KB) |
 | Inventario Nacional de Fenómenos Geológicos | 2011 | `colapsos` (6 KB) y `zonas_inundacion` (28 KB) |
 | Erosión costera, de 2012 a 2022 | 2024 | `playas` (15 MB), `tipo_costa` (15 MB), `infraestructura_costera` (754 KB) y `transectos` (185 KB) |
@@ -147,7 +147,7 @@ La sintaxis de la función tiene dos parámetros, de los cuales uno es indispens
 | Carta geológica, escala 1:250 000 | 1977 a 1989 | `rocas` (129 MB), `estructuras` (19 MB) y `sitios_geologicos` (1 MB) |
 
 - **Fisiografía.** Son tres capas de polígonos: las 15 provincias fisiográficas, sus subprovincias y las formas del terreno (sierras, llanuras, lomeríos y valles, entre otras). Incluyen el mar y parte de los países vecinos, que conviene descartar antes de calcular una superficie o un porcentaje. La capa `subprovincias` no indica a qué provincia pertenece cada una; el dato se obtiene al cruzar las dos capas.
-- **Geología.** La capa `fallas` contiene las líneas de las fallas, las fracturas y los ejes estructurales. La capa `minas` contiene los puntos de las minas, con hasta tres minerales cada una, y también los de los aparatos volcánicos y las zonas geotérmicas.
+- **Geología.** La capa `fallas` contiene las líneas de las fallas, las fracturas y los ejes estructurales. La capa `minas` contiene los puntos de las minas, con hasta tres minerales cada una, y también los de los aparatos volcánicos y las zonas geotérmicas. La capa `rocas_nacional` contiene los polígonos de las rocas de todo el país, con su clase, su tipo y su edad, como los de la carta geológica, pero con menos detalle: son 11,591, y los de las 142 cartas, 78,394. Incluye el mar y parte de los países vecinos, que se distinguen en la columna `ENTIDAD`, y no tiene información de la isla Guadalupe ni de las islas Revillagigedo. El INEGI la publica en el programa de Topografía ([clave 702825267827](https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=702825267827)).
 - **Fenómenos geológicos.** El inventario reúne los sismos, de 1696 a enero de 2020; los volcanes; los movimientos en masa, como deslizamientos y caídos; las inundaciones; los sitios con erosión costera, y la subsidencia: las fallas y grietas por hundimiento del terreno (`subsidencia`) y los sitios donde se observó (`sitios_subsidencia`). La mayoría de los movimientos en masa y de los registros de subsidencia no tiene fecha. Los colapsos y las zonas de inundación son de la primera edición, porque no están en las siguientes.
 - **Costa.** La capa `playas` contiene las líneas de playa, con su avance o su retroceso. Las otras tres contienen el tipo de costa, la infraestructura costera y los transectos de playa.
 - **Petrografía.** Son los puntos donde se tomaron las muestras de roca y de fósiles que el INEGI analizó en laboratorio.
@@ -231,7 +231,7 @@ plot(sf::st_geometry(mapa.puentes), add = TRUE, col = "red", pch = 20)
 
 # Suelos
 
-La función `sig_suelos()` descarga las capas de Suelos (SUE) a escala 1:250 000. El programa de Suelos muestra qué tipos de suelo hay en el país, cómo son y cuánto se han erosionado. El INEGI lo publica por series, sin un calendario fijo, y la erosión del suelo tiene una propia. Esta función utiliza el paquete `sf`, que se instala aparte. Las series y las capas de cada una se consultan con `bases_importinegi("sig_suelos")`.
+La función `sig_sue()` descarga las capas de Suelos (SUE) a escala 1:250 000. El programa de Suelos muestra qué tipos de suelo hay en el país, cómo son y cuánto se han erosionado. El INEGI lo publica por series, sin un calendario fijo, y la erosión del suelo tiene una propia. Esta función utiliza el paquete `sf`, que se instala aparte. Las series y las capas de cada una se consultan con `bases_importinegi("sig_sue")`.
 
 La sintaxis de la función tiene dos parámetros, ambos indispensables. Primero, se debe especificar la serie. Cada una reúne trabajos de varios años y se pide con el primer año de su periodo, en formato numérico, que no es el año de su edición. Por ejemplo, la serie III reúne trabajos de 2013 a 2020 y se publicó en 2024, pero se pide con `year = 2013`. Si se especifica otro año del periodo, la función se detiene y un mensaje explica con cuál se pide. El segundo parámetro es la capa. La siguiente tabla presenta el periodo de cada serie, sus capas y el peso de su descarga.
 
@@ -264,14 +264,14 @@ En el siguiente bloque de código se descargan los perfiles de la serie III, se 
 
 ```{r, eval = FALSE}
 # Obtener los perfiles de suelo de la serie III
-mapa.perfiles = sig_suelos(year = 2013, capa = "perfiles")
+mapa.perfiles = sig_sue(year = 2013, capa = "perfiles")
 
 # Descartar los horizontes sin medición y calcular el pH medio de cada perfil
 mapa.perfiles = mapa.perfiles[mapa.perfiles$PH > 0, ]
 ph.medio = tapply(mapa.perfiles$PH, mapa.perfiles$ID_SITIO, mean)
 
 # Obtener los polígonos de suelo de la serie III
-mapa.suelos = sig_suelos(year = 2013, capa = "suelos")
+mapa.suelos = sig_sue(year = 2013, capa = "suelos")
 
 # Conservar los polígonos que tocan el estado de Aguascalientes
 mapa.ags = sig_mg(year = 2020, capa = "entidades", estado = "Aguascalientes")
@@ -280,8 +280,65 @@ mapa.suelos = mapa.suelos[mapa.ags, ]
 plot(mapa.suelos["GRUPO1"])
 
 # Obtener la erosión y conservar la hídrica de grado fuerte y extremo
-mapa.erosion = sig_suelos(year = 2008, capa = "erosion")
+mapa.erosion = sig_sue(year = 2008, capa = "erosion")
 mapa.erosion = mapa.erosion[grepl("^H[LSC][34]", mapa.erosion$C_UNI_ERO), ]
+```
+
+# Topografía Base
+
+La función `sig_topo()` descarga las capas de Topografía Base (TOPO), el mapa del INEGI que representa el relieve, el agua, las vías, las localidades, los servicios y los nombres geográficos, entre otros rasgos del territorio. Desde 2023, el INEGI publica cada año un conjunto de todo el país a escala 1:50 000, con 95 capas. También tiene uno a escala 1:250 000, de 2023, con 66 capas y menos detalle. Esta función utiliza el paquete `sf`, que se instala aparte. Las ediciones y las capas de cada una se consultan con `bases_importinegi("sig_topo")`.
+
+La sintaxis de la función tiene cuatro parámetros, de los cuales dos son indispensables. Primero, se debe especificar el año de la edición en formato numérico. El segundo parámetro indispensable es la capa, que se llama como en el INEGI. La terminación del nombre indica su geometría: `_p`, puntos; `_l`, líneas, y `_a`, polígonos. Un mismo tipo de objeto puede estar en dos capas, según su tamaño: la capa `escuela_a` contiene los polígonos de las escuelas, y la capa `escuela_p`, los puntos de las más pequeñas, por lo que para contarlas hacen falta las dos. Si solo hay una capa con ese nombre, la terminación se puede omitir (`"presa"`). Si se escribe otra palabra, por ejemplo `"hospitales"`, la función se detiene y un mensaje sugiere las capas que la describen. La tabla del final de esta viñeta describe las 111 capas de las dos escalas. El tercer parámetro, `estado`, limita la capa a una o varias entidades federativas, solamente en la edición que tiene archivos por entidad. El cuarto parámetro, `escala`, es el denominador de la escala: `50000`, si no se especifica, o `250000`.
+
+Casi todas las capas pesan menos de 60 MB, y la de los caminos, cerca de 600. Dos son mucho más grandes, y a escala 1:50 000 se piden de otra manera:
+
+- **Corrientes de agua.** La capa `corriente_ag_l`, con los ríos y arroyos de todo el país, pesa 2.7 GB. Solo se descarga con `estado = "nacional"`.
+- **Curvas de nivel.** La capa `curva_nivel_l` de todo el país pesa más de 8 GB y no se descarga. Se pide por entidad.
+
+A escala 1:250 000, las dos se descargan de todo el país (390 y 814 MB). De la edición de 2023 a escala 1:50 000 no se descarga ninguna, porque el INEGI las publica en otra forma.
+
+El INEGI publica archivos por entidad de una sola edición: la que tiene `nacional y por entidad` en la columna `cobertura` de `bases_importinegi("sig_topo")`. Cuando publica los de otra, los anteriores dejan de estar disponibles. Si se especifica una entidad en las demás ediciones, la función se detiene y un mensaje explica cómo pedir la capa. Cuando no se especifica `estado`, la función descarga la capa de todo el país. En las dos capas más grandes descarga la de Aguascalientes, y lo avisa con un mensaje, si la edición tiene archivos por entidad; si no los tiene, se detiene y explica las opciones. Cuando se especifican varias entidades, la función las une en una sola capa y lo avisa con un mensaje. En los archivos por entidad, lo que cruza un límite estatal viene cortado: cada parte es una fila, con el mismo identificador. También incluyen algunos objetos de las entidades vecinas. Si una entidad no tiene ningún objeto de un tipo, su archivo no incluye la capa, como ocurre con las presas de Yucatán; la función lo indica con un mensaje.
+
+El resultado es un objeto espacial de la clase `sf`. La función conserva las columnas con las que el INEGI publica cada capa y devuelve sus nombres en mayúsculas; la columna con la geometría se llama `GEOMETRY`. Convierte en `NA` los valores que el INEGI marca como no aplicables (`N/A`, `No aplica` y `No aplicable`) y conserva como texto los que marca como no disponibles (`N/D`) y como `Ninguno`. La columna `ID` identifica cada objeto, y la columna `NOM_GEO` contiene su nombre, que falta en la mayoría de los arroyos y de los cuerpos de agua. A escala 1:250 000 se llaman `IDENTIFICA` y `NOMBRE`. La clave de la entidad solamente está en las localidades y en las manzanas, en la columna `CVE_ENT` o `CVE_EDO`, según la edición. Para limitar las demás capas a una entidad, se utiliza el polígono de la entidad en el Marco Geoestadístico, como se muestra en el ejemplo.
+
+Tres particularidades de los datos pueden cambiar un resultado:
+
+- **La población de las localidades.** En las capas de localidades, la columna `NUM_HAB` es la población del Censo de Población y Vivienda 2020, pero cada polígono repite la de toda su localidad: la suma de la edición de 2026 da 293 millones de habitantes. Conviene conservar un solo valor por localidad, como se muestra en el ejemplo. Además, un `0` no siempre significa que no viva nadie: Monterrey lo tiene desde la edición de 2024. La función lo avisa con un mensaje.
+- **La diferencia entre dos ediciones.** No es un cambio en el terreno, sino un avance del mapa: de 2023 a 2026, los pozos pasan de 19,030 a 56,405. Ningún objeto indica de qué fecha es.
+- **La diferencia entre las dos escalas.** Una misma palabra puede significar otra cosa: a escala 1:50 000, las terracerías son caminos (`camino_l`), y a escala 1:250 000, carreteras (`carretera_l`).
+
+La función descarga solamente los archivos de la capa que se pide: por ejemplo, la capa `presa_l` de 2026 pesa 516 KB, mientras que el conjunto completo pesa 13 GB. La función avisa antes de las descargas de más de 50 MB. Ya leídas, las capas más grandes ocupan de 1 a 1.5 GB de memoria, y las corrientes de agua de todo el país, cerca de 4.5 GB.
+
+Otras funciones pueden ser más convenientes para algunos rasgos: `sig_rnc()`, para las carreteras y las calles, porque sirve para calcular rutas; `sig_mg()`, para las localidades y las manzanas, porque es la fuente oficial, y `sig_cem()`, para la altitud. La función no descarga las cartas sueltas, el conjunto de 1968 a 2018 ([clave 889463858553](https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463858553)) ni la escala 1:1 000 000, de la que solamente las rocas se obtienen con `sig_geol()`. Si se necesitan, se pueden descargar del sitio del INEGI y leer con `sf::st_read()`.
+
+Como las de la Red Nacional de Caminos, las capas de Topografía Base no tienen proyección cartográfica: sus coordenadas son geográficas (longitud y latitud, en grados), con datum ITRF2008. Al terminar la descarga, la función lo indica en un mensaje. Para medir superficies, o para sobreponer una capa a las del Marco Geoestadístico, primero hay que transformar sus coordenadas con `sf::st_transform()`.
+
+En el siguiente bloque de código se descargan las presas de todo el país y se conservan las de Jalisco, que se dibujan sobre el límite del estado. Después, se descargan las curvas de nivel de Aguascalientes, los ríos y arroyos de todo el país a escala 1:250 000 y las dos capas de escuelas. Por último, se obtiene la población de cada localidad una sola vez.
+
+```{r, eval = FALSE}
+# Obtener las presas de todo el país de la edición de 2026
+mapa.presas = sig_topo(year = 2026, capa = "presa_l")
+
+# Conservar las presas de Jalisco y dibujarlas
+mapa.jalisco = sig_mg(year = 2025, capa = "entidades", estado = "Jalisco")
+mapa.jalisco = sf::st_transform(mapa.jalisco, sf::st_crs(mapa.presas))
+mapa.presas = mapa.presas[mapa.jalisco, ]
+plot(sf::st_geometry(mapa.jalisco))
+plot(sf::st_geometry(mapa.presas), add = TRUE, col = "blue")
+
+# Obtener las curvas de nivel de Aguascalientes, de la edición con archivos por entidad
+mapa.curvas = sig_topo(year = 2025, capa = "curva_nivel_l", estado = "Aguascalientes")
+plot(mapa.curvas["ELEVACION"])
+
+# Obtener los ríos y arroyos de todo el país a escala 1:250 000
+mapa.rios = sig_topo(year = 2023, capa = "corriente_ag_l", escala = 250000)
+
+# Contar las escuelas, que están en dos capas
+nrow(sig_topo(year = 2026, capa = "escuela_a")) + nrow(sig_topo(year = 2026, capa = "escuela_p"))
+
+# Obtener la población de cada localidad una sola vez
+mapa.localidades = sig_topo(year = 2026, capa = "localidad_a")
+poblacion = aggregate(NUM_HAB ~ CVEGEO, data = mapa.localidades, FUN = max)
 ```
 
 # Información de la Carta de Uso del Suelo y Vegetación
@@ -482,3 +539,121 @@ La siguiente tabla presenta las cartas geológicas a escala 1:250 000, que se pi
 | I11-11 | Tijuana | Baja California |
 | I11-12 | Mexicali | Baja California, Sonora |
 | I12-10 | Los Vidrios | Sonora |
+
+# Capas de Topografía Base
+
+La siguiente tabla presenta las capas de Topografía Base, que se piden con el parámetro `capa` de `sig_topo()`, y las escalas en las que está cada una.
+
+| Tema | Capa | Descripción | Escala |
+|:------------------|:-------------------|:------------------------------------------|:----------|
+| Relieve y terreno | `curva_nivel_l` | Curvas de nivel | Las dos |
+|   | `punto_acotad_p` | Puntos acotados, con su altitud | Las dos |
+|   | `zona_a` | Zonas arenosas: arenales y dunas | 1:50 000 |
+|   | `zona_arenosa_a` | Zonas arenosas: arena y dunas | 1:250 000 |
+|   | `malpais_a` | Malpaís | Las dos |
+|   | `nieve_perpet_a` | Nieve perpetua | 1:250 000 |
+|   | `vegetacion_a` | Vegetación densa | 1:250 000 |
+|   | `entrada_cavi_p` | Entradas a cuevas, grutas y otras cavidades subterráneas | Las dos |
+| Agua | `corriente_ag_l` | Corrientes de agua: ríos y arroyos | Las dos |
+|   | `corriente_ag_a` | Corrientes de agua anchas: el cauce de ríos y arroyos | 1:50 000 |
+|   | `corriente_de_p` | Puntos donde desaparece una corriente de agua | Las dos |
+|   | `cuerpo_agua_a` | Cuerpos de agua: lagos, lagunas, pozas y vasos de presas y de bordos | Las dos |
+|   | `manantial_p` | Manantiales | Las dos |
+|   | `salto_agua_l` | Saltos de agua y cascadas | Las dos |
+|   | `salto_agua_p` | Saltos de agua y cascadas | Las dos |
+|   | `terreno_suje_a` | Terrenos sujetos a inundación | Las dos |
+|   | `pantano_a` | Pantanos | Las dos |
+|   | `fango_a` | Fango | Las dos |
+| Obras hidráulicas | `presa_l` | Presas | Las dos |
+|   | `presa_p` | Presas | 1:250 000 |
+|   | `bordo_l` | Bordos | Las dos |
+|   | `bordo_p` | Bordos | 1:250 000 |
+|   | `canal_l` | Canales | Las dos |
+|   | `canal_a` | Canales anchos | Las dos |
+|   | `acueducto_l` | Acueductos | Las dos |
+|   | `pozo_p` | Pozos de agua, petróleo y gas | Las dos |
+|   | `estanque_a` | Estanques reguladores, acuícolas y de sedimentación | Las dos |
+|   | `tanque_a` | Tanques de agua y de combustible | 1:50 000 |
+|   | `tanque_p` | Tanques de agua y de combustible | 1:50 000 |
+|   | `planta_agua_a` | Plantas de tratamiento, potabilizadoras y desalinizadoras | 1:50 000 |
+|   | `ins_bombeo_a` | Instalaciones de bombeo | 1:50 000 |
+|   | `ins_bombeo_p` | Instalaciones de bombeo | 1:50 000 |
+|   | `muro_contenc_l` | Muros de contención | 1:50 000 |
+| Costa e islas | `linea_costa_l` | Línea de costa | Las dos |
+|   | `elemento_ins_a` | Islas, cayos e islotes | Las dos |
+|   | `elemento_ins_p` | Rocas que sobresalen en el mar | 1:50 000 |
+|   | `roca_p` | Rocas | 1:250 000 |
+|   | `form_rel_su_a` | Formas del relieve submarino: arrecifes y bajos | 1:50 000 |
+|   | `form_rel_su_p` | Formas del relieve submarino: arrecifes y bajos | 1:50 000 |
+|   | `arrecife_bajo_a` | Arrecifes y bajos | 1:250 000 |
+|   | `arrecife_bajo_l` | Arrecifes y bajos | 1:250 000 |
+|   | `arrecife_bajo_p` | Arrecifes y bajos | 1:250 000 |
+| Vías | `carretera_l` | Carreteras | Las dos |
+|   | `camino_l` | Caminos sin pavimentar | Las dos |
+|   | `vialidad_l` | Calles, avenidas y otras vialidades | Las dos |
+|   | `puente_l` | Puentes vehiculares y peatonales | Las dos |
+|   | `tunel_l` | Túneles | Las dos |
+|   | `vado_p` | Vados | 1:50 000 |
+|   | `plaza_cobro_p` | Plazas de cobro (casetas) | Las dos |
+|   | `via_ferrea_l` | Vías férreas | Las dos |
+|   | `est_ferrocarril_a` | Estaciones de ferrocarril | 1:50 000 |
+|   | `est_ferrocarril_p` | Estaciones de ferrocarril | 1:50 000 |
+|   | `funicular_l` | Teleféricos y funiculares | 1:50 000 |
+|   | `enlace_fluvi_l` | Enlaces fluviales: pangas, chalanas y transbordadores | Las dos |
+|   | `enlace_fluvi_p` | Enlaces fluviales: pangas y chalanas | 1:250 000 |
+| Aeropuertos, puertos y aduanas | `aerodromo_a` | Aeropuertos y otros aeródromos civiles | Las dos |
+|   | `aerodromo_p` | Aeropuertos y otros aeródromos civiles | 1:250 000 |
+|   | `pista_aviaci_a` | Pistas de aviación | 1:50 000 |
+|   | `pista_aviaci_l` | Pistas de aviación | Las dos |
+|   | `ins_portuar_a` | Instalaciones portuarias | 1:50 000 |
+|   | `ins_portuar_l` | Instalaciones portuarias: muelles, escolleras y malecones | 1:50 000 |
+|   | `emisor_senal_p` | Señales para la navegación: faros y radiofaros | Las dos |
+|   | `ins_aduanal_a` | Aduanas | 1:50 000 |
+|   | `ins_aduanal_p` | Aduanas | 1:50 000 |
+| Energía y comunicaciones | `linea_transm_l` | Líneas de transmisión eléctrica | Las dos |
+|   | `conducto_l` | Conductos (ductos) | Las dos |
+|   | `planta_gener_a` | Plantas generadoras de electricidad | Las dos |
+|   | `planta_gener_p` | Plantas generadoras de electricidad | Las dos |
+|   | `subesta_elec_a` | Subestaciones eléctricas | Las dos |
+|   | `subesta_elec_p` | Subestaciones eléctricas | Las dos |
+|   | `estacion_abast_p` | Gasolineras y estaciones de carburación | 1:50 000 |
+|   | `estacion_tel_p` | Antenas y repetidoras de telecomunicación | 1:50 000 |
+|   | `ins_telecom_p` | Torres, antenas y estaciones de telecomunicación | 1:250 000 |
+| Localidades y edificios | `localidad_a` | Localidades, con su población | Las dos |
+|   | `localidad_p` | Localidades, con su población | Las dos |
+|   | `manzana_a` | Manzanas | 1:50 000 |
+|   | `edificacion_a` | Edificaciones | 1:50 000 |
+|   | `edificacion_p` | Edificaciones | 1:50 000 |
+|   | `areaverdeurb_a` | Áreas verdes urbanas | 1:250 000 |
+| Servicios | `escuela_a` | Escuelas, de preescolar a superior | 1:50 000 |
+|   | `escuela_p` | Escuelas, de preescolar a superior | 1:50 000 |
+|   | `servicio_med_a` | Servicios médicos: hospitales, clínicas y centros de salud | 1:50 000 |
+|   | `servicio_med_p` | Servicios médicos: hospitales, clínicas y centros de salud | 1:50 000 |
+|   | `edifica_cult_a` | Templos y monumentos | 1:50 000 |
+|   | `edifica_cult_p` | Templos y monumentos | 1:50 000 |
+|   | `cementerio_a` | Cementerios | Las dos |
+|   | `cementerio_p` | Cementerios | Las dos |
+|   | `area_publica_a` | Áreas públicas: parques, plazas y jardines | 1:50 000 |
+|   | `ins_deportiv_a` | Instalaciones deportivas y recreativas | 1:50 000 |
+|   | `ins_deportiv_p` | Instalaciones deportivas y recreativas | 1:50 000 |
+|   | `pista_carrer_l` | Pistas de carreras | 1:50 000 |
+|   | `ins_diversa_a` | Centrales de autobuses, reclusorios, centros de investigación y otras instalaciones | Las dos |
+|   | `ins_diversa_p` | Centrales de autobuses, reclusorios, centros de investigación y otras instalaciones | Las dos |
+| Producción y desechos | `granja_a` | Granjas | 1:50 000 |
+|   | `ins_industr_a` | Zonas industriales, aserraderos, refinerías y otras plantas | Las dos |
+|   | `ins_industr_p` | Zonas industriales, aserraderos, refinerías y otras plantas | 1:250 000 |
+|   | `salina_a` | Salinas | Las dos |
+|   | `mina_p` | Minas | 1:50 000 |
+|   | `banco_mater_p` | Bancos de material | 1:50 000 |
+|   | `estruc_eleva_p` | Estructuras elevadas: silos y casetas forestales | 1:50 000 |
+|   | `deposito_des_p` | Depósitos de desechos: tiraderos, rellenos sanitarios y jales | 1:50 000 |
+| Referencias | `referencia_g_p` | Nombres de cerros, barrancas, cañadas, mesas y otros lugares | Las dos |
+|   | `rasgo_arqueo_a` | Zonas arqueológicas y pirámides | Las dos |
+|   | `rasgo_arqueo_p` | Pinturas rupestres | Las dos |
+|   | `est_geo_hor_p` | Estaciones geodésicas horizontales | 1:50 000 |
+|   | `est_geo_grav_p` | Estaciones geodésicas gravimétricas | 1:50 000 |
+|   | `banco_nivel_p` | Bancos de nivel: estaciones geodésicas verticales | 1:50 000 |
+|   | `limite_intna_l` | Límites internacionales | 1:50 000 |
+|   | `limite_l` | Límites estatales e internacionales | 1:250 000 |
+|   | `lindero_l` | Linderos | 1:250 000 |
+|   | `mojonera_p` | Mojoneras | 1:50 000 |

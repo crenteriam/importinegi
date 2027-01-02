@@ -251,7 +251,9 @@ preparar <- function() {
   suppressMessages(pkgload::load_all(".", quiet = TRUE, helpers = FALSE))
   # Usa la copia del registro que trae el paquete, no la publicada
   options(importinegi.registro = "paquete")
-  sys.source(file.path("tests", "testthat", "helper-muestras.R"), envir = globalenv())
+  for (ayudante in c("helper-registro.R", "helper-muestras.R")) {
+    sys.source(file.path("tests", "testthat", ayudante), envir = globalenv())
+  }
   invisible(pedida)
 }
 interno <- function(nombre) {
@@ -268,9 +270,11 @@ servidor_local <- function(familia, entorno) {
     mg = marcogeo_local(entorno),
     rnc = rnc_local(entorno),
     suelos = suelos_local(entorno),
+    topo = topo_local(entorno),
     usyv = usyv_local(entorno),
     ca = ca_local(entorno),
     ena = ena_local(entorno),
+    enaproce = enaproce_local(entorno),
     ce = ce_local(entorno),
     denue = denue_local(entorno),
     cat = {
@@ -517,6 +521,9 @@ contrato_llamadas <- function() {
     censo = quote(enif(2015, tabla = "modulo")),
     censo = quote(enif(2018, estado = "Jalisco")),
     censo = quote(enif(2024, estado = "Jalisco")),
+    # Las de la ENASEM: llaves sin ceros, dos archivos en distinto orden y texto en UTF-8
+    censo = quote(enasem(2021)),
+    censo = quote(enasem(2024)),
     censo = quote(etoe(2020, "abril")),
     censo = quote(etoe(2020, "abril", tabla = "sdem", estado = "Jalisco")),
     censo = quote(etoe(2020, "abril", integrar = TRUE)),
@@ -540,6 +547,16 @@ contrato_llamadas <- function() {
     ena = quote(ena(2017, "Coahuila", "mun_agri13")),
     ena = quote(ena(2019, c("M\u00e9xico", "Veracruz"), c("nac_soci01", "ent_cria01"))),
     ena = quote(ena(2025, tabla = c("agr01", "gan02b", "gan19b", "soc01"))),
+    # Los libros de Excel de la ENAPROCE: las dos ediciones, los indicadores que no son de su cifra, los
+    # encabezados con las letras de las notas y los libros por entidad, que se descargan por partes
+    enaproce = quote(enaproce(2015, "micro", tabla = c("1", "15", "16", "38"))),
+    enaproce = quote(enaproce(2015, "tamano", tabla = "14")),
+    enaproce = quote(enaproce(2015, "entidad", c("Ciudad de M\u00e9xico", "Chihuahua"), "1")),
+    enaproce = quote(enaproce(2015, "entidad", "Chihuahua", "12")),
+    enaproce = quote(enaproce(2018, "micro", tabla = "26")),
+    enaproce = quote(enaproce(2018, "tamano", tabla = c("13", "17", "53", "54.1"))),
+    enaproce = quote(enaproce(2018, "grandes", tabla = "15")),
+    enaproce = quote(enaproce(2018, "entidad", "Hidalgo", c("17", "53"))),
     ce = quote(ce(2024)),
     ce = quote(ce(2024, c("Colima", "Aguascalientes"), nivel = c("municipio", "sector"))),
     ce = quote(ce(2004, "Aguascalientes", scian = 2018)),
@@ -587,11 +604,18 @@ contrato_llamadas <- function() {
     rnc = quote(sig_rnc(2014, "puente")),
     # Nombres de columna con acentos, sin la codificacion declarada; un espacio en el nombre
     # del archivo, y la extension .CPG en mayusculas
-    suelos = quote(sig_suelos(1980, "perfiles")),
-    suelos = quote(sig_suelos(2002, "perfiles")),
-    suelos = quote(sig_suelos(2002, "suelos")),
-    suelos = quote(sig_suelos(2008, "erosi\u00f3n")),
-    suelos = quote(sig_suelos(2013, "perfiles")),
+    suelos = quote(sig_sue(1980, "perfiles")),
+    suelos = quote(sig_sue(2002, "perfiles")),
+    suelos = quote(sig_sue(2002, "suelos")),
+    suelos = quote(sig_sue(2008, "erosi\u00f3n")),
+    suelos = quote(sig_sue(2013, "perfiles")),
+    # Una capa en tres partes, y una de ellas con otra codificacion; dos entidades que se unen,
+    # y los nombres de la escala 1:250 000
+    topo = quote(sig_topo(2026, "corriente_ag_l", "nacional")),
+    topo = quote(sig_topo(2025, "corriente_ag_l", "nacional")),
+    topo = quote(sig_topo(2024, "presa")),
+    topo = quote(sig_topo(2025, "presa_l", c("Aguascalientes", "Zacatecas"))),
+    topo = quote(sig_topo(2023, "localidad_a", escala = 250000)),
     usyv = quote(sig_usyv(1993, "cultivos")),
     usyv = quote(sig_usyv(2011, "vegetaci\u00f3n")),
     usyv = quote(sig_usyv(2023, "union")),
@@ -611,6 +635,15 @@ contrato_llamadas <- function() {
     censo = quote(cngspspe(2019, "medio_ambiente")),
     censo = quote(cngspspe(2018, "administracion", "estructura organizacional")),
     censo = quote(cngspspe(2012, "seguridad", "ejercicio", tabla = "catalogos")),
+    censo = quote(cngf(2017, "administracion", "recursos humanos")),
+    censo = quote(cngf(2023, "administracion", "recursos materiales")),
+    censo = quote(cngf(2024, "programas_sociales")),
+    censo = quote(cngf(2025, "empresas", "recursos humanos de petr\u00f3leos")),
+    censo = quote(cnije(2021, "penal", "caracter\u00edsticas geogr\u00e1ficas", estado = "Coahuila")),
+    censo = quote(cnije(2017, "estructura", "recursos presupuestales")),
+    censo = quote(cnije(2014, "alternativa", "recursos humanos")),
+    censo = quote(cnije(2012, "estructura", "jurisdiccionales")),
+    censo = quote(cnije(2011, "estructura", "ejercicio de funciones")),
     censo = quote(cntaippdpe(2016, "estructura", "recursos humanos")),
     censo = quote(cntaippdpe(2019, "estructura", "recursos humanos", tabla = "indice")),
     censo = quote(cntaippdpe(2023, "garantia", "medios de impugnaci\u00f3n", estado = "Nuevo Le\u00f3n")),
@@ -678,6 +711,7 @@ rutas_caso <- function(nombre, carpeta) {
     censo = quote(cngmd(2021, "ayuntamiento", "alcaldias")),
     ca = quote(ca(2007, "Oaxaca", "84")),
     ena = quote(ena(2025, "Sonora", "agr01")),
+    enaproce = quote(enaproce(2018, "entidad", "Hidalgo", "17")),
     ce = quote(ce(2024, "Colima")),
     denue = quote(denue_tablas(2026, 11, "Colima")),
     # sf lee la capa dentro del zip: depende de la ruta de la copia
@@ -687,7 +721,8 @@ rutas_caso <- function(nombre, carpeta) {
     geol = quote(sig_geol("estructuras", c("E14-2", "E14-5"))),
     mg = quote(sig_mg(2025, "municipios", estado = "Colima")),
     rnc = quote(sig_rnc(2024, "puente")),
-    suelos = quote(sig_suelos(2002, "perfiles")),
+    suelos = quote(sig_sue(2002, "perfiles")),
+    topo = quote(sig_topo(2025, "presa_l", c("Aguascalientes", "Zacatecas"))),
     usyv = quote(sig_usyv(2014, "union"))
   )
   for (i in seq_along(llamadas)) {
@@ -791,6 +826,8 @@ vivo_llamadas <- function() {
     quote(enut(2019, "indigena", tabla = "vivienda")),
     # Respuestas abiertas en una pagina de codigos de DOS que el archivo no declara
     quote(enadid(1992, tabla = c("mujeres", "migrantes"))),
+    # Dos archivos con las mismas personas en distinto orden, y llaves sin sus ceros
+    quote(enasem(2021, tabla = c("fallecidas", "variables_creadas"))),
     quote(endutih(2025, estado = "Colima")),
     # Respuestas abiertas en la pagina de codigos 1252
     quote(enif(2015, tabla = "modulo")),
@@ -806,6 +843,11 @@ vivo_llamadas <- function() {
     quote(ena(2017, "Veracruz", "ent_agri03")),
     quote(ena(2019, tabla = "nac_soci01")),
     quote(ena(2025, tabla = c("agr01", "gan02b"))),
+    # Los libros de Excel de la ENAPROCE y los de una entidad, que se descargan por partes
+    quote(enaproce(2015, "micro", tabla = c("15", "16"))),
+    quote(enaproce(2015, "entidad", "Chihuahua", "12")),
+    quote(enaproce(2018, "sector", tabla = c("1", "53"))),
+    quote(enaproce(2018, "entidad", "Ciudad de M\u00e9xico", "17")),
     quote(ce(2024, "Colima", nivel = "sector")),
     quote(ce(2004, "Colima", scian = 2018)),
     quote(ce(2024, tabla = "catalogos")),
@@ -836,8 +878,13 @@ vivo_llamadas <- function() {
     quote(sig_rnc(2024, "tarifas")),
     quote(sig_rnc(2014, "puente")),
     # Nombres de columna en Latin-1, sin la pagina de codigos en el DBF
-    quote(sig_suelos(2002, "perfiles")),
-    quote(sig_suelos(2013, "perfiles")),
+    quote(sig_sue(2002, "perfiles")),
+    quote(sig_sue(2013, "perfiles")),
+    # Una capa de un zip de 13 GB, una de la escala 1:250 000 y una de un archivo por entidad, que esta
+    # en otro servidor
+    quote(sig_topo(2026, "presa_l")),
+    quote(sig_topo(2023, "cementerio_a", escala = 250000)),
+    quote(sig_topo(2025, "presa_l", estado = "Aguascalientes")),
     quote(sig_usyv(2014, "cultivos")),
     quote(cngmd(2021, "ayuntamiento", "alcaldias")),
     # Zip con nombres en una pagina de codigos de DOS, con "\\" como separador
@@ -858,6 +905,17 @@ vivo_llamadas <- function() {
     quote(cngspspe(2019, "medio_ambiente")),
     quote(cngspspe(2018, "administracion", "estructura_rechuma")),
     quote(cngspspe(2012, "seguridad", "sp_ejercicio", tabla = "catalogos")),
+    # Una bitacora entre las tablas y un diccionario entre los catalogos
+    quote(cngf(2019, "administracion", "recursos_humanos")),
+    quote(cngf(2019, "administracion", "estruc_organizacional", tabla = "catalogos")),
+    # Colonias que perdieron la enie y cantidades con comas
+    quote(cngf(2020, "administracion", "recursos_materiales")),
+    quote(cngf(2024, "programas_sociales")),
+    # Una carpeta con su nombre en la pagina de codigos de DOS, tablas de los microdatos y un
+    # zip listado como CSV que trae DBF
+    quote(cnije(2011, "estructura", "ejercicio_de_funciones_especificas")),
+    quote(cnije(2012, "estructura", "organos_jurisdiccionales")),
+    quote(cnije(2014, "alternativa", "estructura_org_rec_hum_alternativa")),
     # Indice que sale del diccionario y carpetas separadas con "\\"
     quote(cntaippdpe(2017, "garantia", "denuncias_actos", tabla = "indice")),
     quote(cntaippdpe(2023, "garantia", "denun_acto_omisi")),

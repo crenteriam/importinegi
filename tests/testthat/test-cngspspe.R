@@ -325,9 +325,10 @@ test_that("las listas se devuelven como las publica el INEGI si cambian de forma
   }
   expect_true(con_resto("9"))
   expect_false(con_resto("0") || con_resto("NSS") || con_resto("NA"))
-  # Otra columna, otro orden o una entidad sin su fila Resto
+  # Las columnas en otro orden no cambian el resultado (le pasa a cuatro listas del CNIJE)
+  expect_identical(gobierno_unir_delitos(principal, desglose[c(1, 2, 4, 3)], "999"), unida)
+  # Otra columna o una entidad sin su fila Resto
   expect_null(gobierno_unir_delitos(principal, cbind(desglose, auto_com = "1"), "999"))
-  expect_null(gobierno_unir_delitos(principal, desglose[c(1, 2, 4, 3)], "999"))
   expect_null(gobierno_unir_delitos(principal, transform(desglose, entidad = "06"), "999"))
   expect_null(gobierno_unir_delitos(principal[1, ], desglose, "999"))
   expect_null(gobierno_unir_delitos(principal[c("entidad", "totalca1")], desglose[c("entidad", "totalca1")], "999"))

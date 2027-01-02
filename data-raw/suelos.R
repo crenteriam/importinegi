@@ -1,4 +1,4 @@
-# Completa los datos de Suelos (SUE) que usa sig_suelos().
+# Completa los datos de Suelos (SUE) que usa sig_sue().
 #
 # Uso, desde la carpeta raiz del paquete:
 #

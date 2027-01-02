@@ -378,8 +378,10 @@ test_that("todas las funciones revisan importinegi.cache antes de descargar", {
     cndhe = quote(cndhe(2025, "estructura", "recursos humanos")),
     cndhf = quote(cndhf(2025, "proteccion", "hechos violatorios")),
     cnge = quote(cnge(2025, "administracion", "recursos humanos")),
+    cngf = quote(cngf(2025, "administracion", "recursos humanos")),
     cngmd = quote(cngmd(2021, "ayuntamiento", "alcaldias")),
     cngspspe = quote(cngspspe(2020, "catastro", "recursos_humanos")),
+    cnije = quote(cnije(2025, "estructura", "recursos humanos")),
     cntaippdpe = quote(cntaippdpe(2023, "estructura", "estruc_orga_rec")),
     cntaippdpf = quote(cntaippdpf(2023, "registro")),
     cpv_censo = quote(cpv_censo(2020, estado = "Colima")),
@@ -389,7 +391,9 @@ test_that("todas las funciones revisan importinegi.cache antes de descargar", {
     denue_tablas = quote(denue_tablas(2025, estado = "Colima")),
     enadid = quote(enadid(2023)),
     ena = quote(ena(2025, tabla = "gan19")),
+    enaproce = quote(enaproce(2018, "micro", tabla = "1")),
     endutih = quote(endutih(2025)),
+    enasem = quote(enasem(2024)),
     enif = quote(enif(2024)),
     enigh_nc = quote(enigh_nc(2014)),
     enigh_ns = quote(enigh_ns(2024)),
@@ -402,7 +406,8 @@ test_that("todas las funciones revisan importinegi.cache antes de descargar", {
     sig_geol = quote(sig_geol("minas")),
     sig_mg = quote(sig_mg(2025, "municipios", estado = "Colima")),
     sig_rnc = quote(sig_rnc(2024, "puente")),
-    sig_suelos = quote(sig_suelos(2013, "perfiles")),
+    sig_sue = quote(sig_sue(2013, "perfiles")),
+    sig_topo = quote(sig_topo(2026, "presa_l")),
     sig_usyv = quote(sig_usyv(2023, "union"))
   )
   withr::local_options(
@@ -412,7 +417,7 @@ test_that("todas las funciones revisan importinegi.cache antes de descargar", {
   )
   # Una funcion nueva se agrega aqui
   expect_setequal(names(llamadas), unique(bases_importinegi()$proyecto))
-  opcionales <- list(sf = "^sig_(?!cem)|^denue_mapas$", terra = "^sig_cem$")
+  opcionales <- list(sf = "^sig_(?!cem)|^denue_mapas$", terra = "^sig_cem$", readxl = "^enaproce$")
   for (paquete in names(opcionales)) {
     if (!requireNamespace(paquete, quietly = TRUE)) {
       llamadas <- llamadas[!grepl(opcionales[[paquete]], names(llamadas), perl = TRUE)]

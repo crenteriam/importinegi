@@ -525,22 +525,10 @@ ena_municipio <- function(datos, hoja) {
 
 # Precision -----------------------------------------------------------------------------------------
 
-ena_indicadores <- function() {
-  c("LIMITE_DE_CONFIANZA_INFERIOR", "LIMITE_DE_CONFIANZA_SUPERIOR", "COEFICIENTE_DE_VARIACION")
-}
-
-# Hoja de un Excel, como una matriz de textos donde el renglon y la columna son los de Excel. Si no
-# se dice cual, es la de la precision, que lleva "ip" en el nombre ("ena2025_ipagr01"), o la primera.
+# Hoja de un tabulado (ver leer_hoja_xlsx()). Si no se dice cual, es la de la precision, que lleva "ip" en
+# el nombre ("ena2025_ipagr01"), o la primera.
 ena_hoja <- function(archivo, cual = NULL) {
-  cual <- cual %||% c(grep("_ip", readxl::excel_sheets(archivo), ignore.case = TRUE), 1L)[1]
-  hoja <- as.data.frame(suppressMessages(readxl::read_excel(
-    archivo, sheet = cual, range = readxl::cell_limits(c(1, 1), c(NA, NA)), col_names = FALSE, col_types = "text",
-    .name_repair = "minimal"
-  )), stringsAsFactors = FALSE)
-  names(hoja) <- paste0("V", seq_along(hoja))
-  hoja <- as.matrix(texto_ordenar(hoja))
-  dimnames(hoja) <- NULL
-  hoja
+  leer_hoja_xlsx(archivo, cual %||% c(grep("_ip", readxl::excel_sheets(archivo), ignore.case = TRUE), 1L)[1])
 }
 
 # Cifras de una hoja de precision, con sus indicadores: las columnas del encabezado que dicen
@@ -573,7 +561,7 @@ ena_estimaciones <- function(hoja) {
     }
     stats::setNames(
       data.frame(tomar(0, TRUE), tomar(con_error + 1), tomar(con_error + 2), tomar(con_error + 3)),
-      c("ESTIMACION", ena_indicadores())
+      c("ESTIMACION", precision_columnas())
     )
   }
   list(columnas = columnas, renglones = renglones, leer = leer)
@@ -623,7 +611,7 @@ ena_celdas <- function(regla, hoja) {
 # hoy no la tienen 3 de 18,964.
 ena_casar <- function(datos, regla, hoja) {
   estimaciones <- ena_estimaciones(hoja)
-  limites <- ena_indicadores()[1:2]
+  limites <- precision_columnas()[1:2]
   if (!regla %in% c("valor", "limites")) {
     celdas <- ena_celdas(regla, estimaciones)
     if (nrow(celdas) != nrow(datos)) {
@@ -646,40 +634,10 @@ ena_casar <- function(datos, regla, hoja) {
   }
   cifra <- if (regla == "limites") datos[[limites[2]]] else datos$VALOR
   pareja <- if (regla == "limites") parejas[[limites[2]]] else parejas$ESTIMACION
-  if (mean(!ena_es_la_misma(cifra, pareja)[!is.na(cifra)]) > 0.1) {
+  if (mean(!precision_es_la_misma(cifra, pareja)[!is.na(cifra)]) > 0.1) {
     detener("sus cifras no son las del tabulado")
   }
   parejas
-}
-
-# TRUE si una cifra de la tabla es la del tabulado, salvo el redondeo del CSV.
-ena_es_la_misma <- function(valor, estimacion) {
-  (abs(valor - estimacion) <= pmax(0.5, 1e-3 * abs(estimacion))) %in% TRUE
-}
-
-# Que indicadores del tabulado son de la cifra de la tabla: `limites` y `coeficiente`. La
-# estimacion a la que acompañan tiene que ser la misma, salvo el redondeo del CSV, y ellos,
-# concordar con ella: el intervalo de 95 % esta centrado en la estimacion y su ancho es el que da
-# el coeficiente de variacion. Los limites vienen redondeados hasta a un decimal, y el inferior
-# se corta en 0.
-#
-# No concuerdan en 301 cifras de 19 tabulados de 2017; en 2019 y 2025, en ninguna. En 150 el
-# intervalo es correcto y el coeficiente es una copia de la cifra. En las demas son los de otra
-# cifra o estan mal calculados.
-ena_concuerda <- function(valor, parejas) {
-  estimacion <- parejas$ESTIMACION
-  inferior <- parejas[[ena_indicadores()[1]]]
-  superior <- parejas[[ena_indicadores()[2]]]
-  coeficiente <- parejas[[ena_indicadores()[3]]]
-  misma <- ena_es_la_misma(valor, estimacion)
-  ancho <- 1.96 * coeficiente * abs(estimacion) / 100
-  margen <- ifelse(abs(estimacion) <= 1000, 0.06, 1) + 0.03 * ancho + 2e-4 * abs(estimacion)
-  abajo <- abs(estimacion - inferior - ancho) <= margen | (inferior <= margen & estimacion - ancho <= margen)
-  todos <- misma & abajo & abs(superior - estimacion - ancho) <= margen
-  centrado <- abs(inferior + superior - 2 * estimacion) <= 0.01 * abs(estimacion) |
-    (inferior == 0 & superior >= 2 * estimacion)
-  copia <- misma & centrado & abs(coeficiente - estimacion) <= 1e-3 * abs(estimacion)
-  data.frame(limites = (todos | copia) %in% TRUE, coeficiente = todos %in% TRUE)
 }
 
 # Lo que hay que avisar de cada fila: si se corrigio, si sus indicadores de precision son de otra
@@ -693,9 +651,9 @@ ena_marcas <- function(datos) {
 # cifra quedan en NA. Devuelve la tabla y sus marcas.
 ena_agregar_precision <- function(datos, parejas) {
   marcas <- ena_marcas(datos)
-  indicadores <- parejas[ena_indicadores()]
+  indicadores <- parejas[precision_columnas()]
   tiene <- !is.na(datos$VALOR) & !is.na(indicadores[[3]])
-  suyos <- ena_concuerda(datos$VALOR, parejas)
+  suyos <- precision_concuerda(datos$VALOR, parejas)
   marcas$ajenos <- tiene & !suyos$limites
   marcas$copia <- tiene & suyos$limites & !suyos$coeficiente
   indicadores[!tiene | marcas$ajenos, ] <- NA_real_
@@ -821,7 +779,7 @@ ena_avisar_agregados <- function(filas, leidas) {
     if (cuantas > 6) {
       tablas <- c(paste(tablas[1:5], collapse = ", "), paste(cuantas - 5, "m\u00e1s"))
     }
-    message("ena() agrega a ", if (cuantas == 1) "la tabla " else "las tablas ", ca_lista(tablas), " ", texto, ".")
+    message("ena() agrega a ", if (cuantas == 1) "la tabla " else "las tablas ", unir_y(tablas), " ", texto, ".")
   }
   invisible(NULL)
 }
@@ -841,17 +799,16 @@ ena_avisar_forma <- function(fila, leido) {
   invisible(NULL)
 }
 
-# Cifras de una tabla, y cuantas tienen un coeficiente de variacion de 30 % o mas.
-ena_contar_bajas <- function(datos) {
+# Coeficientes de variacion de una tabla, uno por cifra. Si no los trae, ninguno.
+ena_coeficientes <- function(datos) {
   if ("COEFICIENTE_DE_VARIACION" %in% names(datos)) {
-    coeficientes <- datos$COEFICIENTE_DE_VARIACION
+    datos$COEFICIENTE_DE_VARIACION
   } else if ("TIPO_DATO" %in% names(datos)) {
     filas <- startsWith(normalizar_texto(datos$TIPO_DATO), "coeficiente")
-    coeficientes <- unlist(datos[filas, setdiff(names(datos), ena_textos())], use.names = FALSE)
+    unlist(datos[filas, setdiff(names(datos), ena_textos())], use.names = FALSE)
   } else {
-    coeficientes <- numeric()
+    numeric()
   }
-  c(total = sum(!is.na(coeficientes)), bajas = sum(coeficientes >= 30, na.rm = TRUE))
 }
 
 # Lo que puede cambiar un resultado (regla A-9). `leido` tiene solo las filas que se devuelven, y
@@ -862,37 +819,19 @@ ena_avisar_datos <- function(fila, leido, claves) {
   ausentes <- if (!is.null(claves) && nzchar(fila$entidad)) setdiff(claves, datos$CVE_ENT)
   if (length(ausentes) > 0) {
     estados <- inegi_estados()
-    message("La tabla ", tabla, " no trae datos de ", ca_lista(estados$nombre[match(ausentes, estados$clave)]), ".")
+    message("La tabla ", tabla, " no trae datos de ", unir_y(estados$nombre[match(ausentes, estados$clave)]), ".")
   }
   if (nrow(datos) == 0) {
     return(invisible(NULL))
   }
-  en_filas <- function(marca) {
-    cuantas <- sum(marca)
-    paste0("En ", cuantas, if (cuantas == 1) " fila" else " filas", " de la tabla ", tabla, ", ")
-  }
-  if (any(leido$marcas$ajenos)) {
-    message(
-      en_filas(leido$marcas$ajenos), "los indicadores de precisi\u00f3n que publica el INEGI no corresponden a la ",
-      "cifra: quedan en NA."
-    )
-  }
+  precision_avisar_ajenos(fila$tabla, sum(leido$marcas$ajenos))
   if (any(leido$marcas$copia)) {
     message(
-      en_filas(leido$marcas$copia), "el coeficiente de variaci\u00f3n que publica el INEGI es una copia de la cifra: ",
-      "queda en NA."
+      precision_en_filas(fila$tabla, sum(leido$marcas$copia)), "el coeficiente de variaci\u00f3n que publica el INEGI ",
+      "es una copia de la cifra: queda en NA."
     )
   }
-  cuenta <- ena_contar_bajas(datos)
-  if (cuenta[["bajas"]] > 0) {
-    texto <- format(cuenta, big.mark = ",", trim = TRUE)
-    message(
-      "Precisi\u00f3n baja en ", texto[["bajas"]], " de ", texto[["total"]],
-      if (cuenta[["total"]] == 1) " cifra" else " cifras", " de la tabla ", tabla,
-      " (coeficiente de variaci\u00f3n de 30 % o m\u00e1s): el INEGI pide ",
-      if (cuenta[["bajas"]] == 1) "usarla" else "usarlas", " con cautela."
-    )
-  }
+  precision_avisar_bajas(fila$tabla, ena_coeficientes(datos))
   if (nzchar(fila$aviso) && any(ena_cumplen(datos, fila$aviso_en))) {
     message(fila$aviso, ".")
   }

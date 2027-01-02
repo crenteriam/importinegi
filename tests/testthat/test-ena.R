@@ -266,7 +266,7 @@ test_that("ena() lee una tabla de 2012, le pone la clave y la corrige", {
   datos <- leida$datos
   expect_identical(class(datos), "data.frame")
   expect_identical(names(datos), c(
-    "CVE_ENT", "ENTIDAD", "CULTIVO", "ESTIMACION", ena_indicadores(), "ESTATUS"
+    "CVE_ENT", "ENTIDAD", "CULTIVO", "ESTIMACION", precision_columnas(), "ESTATUS"
   ))
   expect_true(all(vapply(datos[4:7], is.double, logical(1))))
   expect_true(all(vapply(datos[c(1:3, 8)], is.character, logical(1))))
@@ -276,7 +276,7 @@ test_that("ena() lee una tabla de 2012, le pone la clave y la corrige", {
   expect_identical(datos$ENTIDAD[c(13, 20)], c("Veracruz de Ignacio de la Llave", "M\u00e9xico"))
   expect_identical(datos$CVE_ENT[20], "15")
   expect_identical(which(is.na(datos$ESTIMACION)), c(16L, 21L))
-  expect_true(all(is.na(datos[c(16, 21), ena_indicadores()])))
+  expect_true(all(is.na(datos[c(16, 21), precision_columnas()])))
   expect_match(attr(datos, "fuente"), "/contenidos/programas/ena/2012/datosabiertos/ena_bienal_2012_csv[.]zip$")
   expect_match(attr(datos, "nota"), "estad\u00edsticamente es insuficiente")
 })
@@ -331,7 +331,7 @@ test_that("ena() toma del tabulado la estimaci\u00f3n que le falta a 2014", {
   expect_identical(datos$LIMITE_DE_CONFIANZA_INFERIOR[1], 902.1)
   expect_identical(datos$CVE_ENT[c(1, 5, 10)], c("06", "15", "15"))
   # Lo que no hay en el tabulado tampoco lleva limites
-  expect_true(all(is.na(datos[9, ena_indicadores()])))
+  expect_true(all(is.na(datos[9, precision_columnas()])))
   expect_match(attr(datos, "fuente"), "ena_bienal_2014_csv[.]zip$|/2014/tabulados/precisiones/ena14_ipagri02[.]xlsx$")
   # El aviso de la caña sale solo con esas entidades, y el de lo corregido, si se corrigió algo
   colima <- con_mensajes(ena(2014, "Colima", "agricola_entidad"))
@@ -365,7 +365,7 @@ test_that("ena() agrega la precisi\u00f3n que el INEGI publica en Excel", {
   ))
   datos <- leida$datos
   expect_identical(names(datos), c(
-    paste0("AGRUPACION", 1:5), "DESCRIPCION", "VALOR", ena_indicadores(), "TABULADO", "ESTATUS"
+    paste0("AGRUPACION", 1:5), "DESCRIPCION", "VALOR", precision_columnas(), "TABULADO", "ESTATUS"
   ))
   expect_identical(datos$VALOR, c(9000, 2500.5, 3000.25, 3499.25))
   expect_equal(datos$LIMITE_DE_CONFIANZA_SUPERIOR[1], 9264.6)
@@ -396,7 +396,7 @@ test_that("los indicadores que no son de la cifra quedan en NA", {
   expect_identical(datos$CVE_ENT, rep(c("20", "30"), c(6, 4)))
   # El café llevaba los del maguey
   expect_identical(datos$VALOR[1], 15000)
-  expect_true(all(is.na(datos[1, ena_indicadores()])))
+  expect_true(all(is.na(datos[1, precision_columnas()])))
   # Del frijol se conservan los límites
   expect_equal(datos$LIMITE_DE_CONFIANZA_INFERIOR[8], 45.5 * (1 - 1.96 * 0.18))
   expect_identical(datos$COEFICIENTE_DE_VARIACION[7:8], c(25, NA))
@@ -411,24 +411,6 @@ test_that("los indicadores que no son de la cifra quedan en NA", {
   )
 })
 
-test_that("ena_concuerda() distingue los indicadores de una cifra de los de otra", {
-  juntar <- function(estimacion, inferior, superior, coeficiente) {
-    stats::setNames(data.frame(estimacion, inferior, superior, coeficiente), c("ESTIMACION", ena_indicadores()))
-  }
-  suyos <- function(valor, ...) unlist(ena_concuerda(valor, juntar(...)), use.names = FALSE)
-  expect_identical(suyos(1000, 1000, 902, 1098, 5), c(TRUE, TRUE))
-  # Con los limites redondeados a un decimal, y el inferior cortado en 0
-  expect_identical(suyos(12.345, 12.3451, 11.1, 13.6, 5), c(TRUE, TRUE))
-  expect_identical(suyos(10, 10, 0, 29.6, 100), c(TRUE, TRUE))
-  # Una copia de la cifra en el lugar del coeficiente
-  expect_identical(suyos(1000, 1000, 902, 1098, 1000), c(TRUE, FALSE))
-  # Los indicadores de otra cifra, el intervalo mal centrado o la estimacion de otro renglon
-  expect_identical(suyos(1000, 1000, 4000, 6000, 10), c(FALSE, FALSE))
-  expect_identical(suyos(1000, 1000, 902, 1500, 5), c(FALSE, FALSE))
-  expect_identical(suyos(1000, 5000, 4510, 5490, 5), c(FALSE, FALSE))
-  expect_identical(suyos(NA_real_, 1000, 902, 1098, 5), c(FALSE, FALSE))
-})
-
 test_that("un rengl\u00f3n sin clave o sin dato se conserva", {
   testthat::skip_if_not_installed("readxl")
   ena_local()
@@ -437,7 +419,7 @@ test_that("un rengl\u00f3n sin clave o sin dato se conserva", {
   expect_identical(datos$AGRUPACION2[7], "Resto de entidades")
   # El tabulado no trae los indicadores de una cifra
   expect_identical(datos$VALOR[6], 0)
-  expect_true(all(is.na(datos[6, ena_indicadores()])))
+  expect_true(all(is.na(datos[6, precision_columnas()])))
   # Por entidad, sin el resto
   expect_identical(callada(2017, c("Jalisco", "Colima"), "ent_cria02")$CVE_ENT, c("06", "06", "14", "14"))
   expect_identical(
@@ -452,7 +434,7 @@ test_that("ena() dice por qu\u00e9 no agrega la precisi\u00f3n de los residentes
     "ena() agrega a la tabla \"soci01\" la clave `CVE_ENT`.",
     "ena() no agrega la precisi\u00f3n de la tabla \"soci01\": el INEGI la publica para otros porcentajes."
   ))
-  expect_false(any(ena_indicadores() %in% names(leida$datos)))
+  expect_false(any(precision_columnas() %in% names(leida$datos)))
   # Las forestales van en otro CSV
   expect_identical(callada(2017, "Michoac\u00e1n", "for01")$VALOR, c(250, 200))
 })
@@ -489,7 +471,7 @@ test_that("ena() corrige las cifras de otro rengl\u00f3n y las celdas vac\u00eda
   datos <- leida$datos
   # El INEGI escribe dos nombres de columna con un espacio al final
   expect_identical(names(datos), c(
-    "AREA_GEOGRAFICA", "TEMA", "SUBTEMA", "VARIABLE", "DENOMINACION", "VALOR", ena_indicadores(), "UNIDAD_MEDIDA"
+    "AREA_GEOGRAFICA", "TEMA", "SUBTEMA", "VARIABLE", "DENOMINACION", "VALOR", precision_columnas(), "UNIDAD_MEDIDA"
   ))
   expect_equal(datos$VALOR[7:9], c(87.6545542119911, 12.3454457880088, 0), tolerance = 1e-14)
   expect_false(anyNA(datos$VALOR))
@@ -538,7 +520,7 @@ test_that("ena() lee una tabla de 2025 y encuentra la precisi\u00f3n por la cifr
   ))
   datos <- leida$datos
   expect_identical(names(datos), c(
-    "CVEGEO", "CVE_ENT", "NOM_ENT", "NEM_VAR", "VARIABLE", "UNID_MED", "NOM_CULT", "VALOR", ena_indicadores(), "TEMATICA"
+    "CVEGEO", "CVE_ENT", "NOM_ENT", "NEM_VAR", "VARIABLE", "UNID_MED", "NOM_CULT", "VALOR", precision_columnas(), "TEMATICA"
   ))
   expect_identical(unique(datos$CVE_ENT), "25")
   expect_identical(attr(datos, "row.names"), 1:6)
@@ -731,6 +713,9 @@ test_that("ena() devuelve varias tablas en una lista", {
   expect_identical(varias$datos$gan02, callada(2025, tabla = "gan02"), ignore_attr = "fuente")
   # "nacional" es lo mismo que no indicar entidad
   expect_identical(callada(2025, "nacional", "agr01"), callada(2025, tabla = "agr01"))
+  # Antes del sonido i se escribe "e"
+  ausentes <- con_mensajes(ena(2025, c("Colima", "Hidalgo"), "agr01"))
+  expect_true("La tabla \"agr01\" no trae datos de Colima e Hidalgo." %in% ausentes$mensajes)
 })
 
 test_that("con muchas tablas, el mensaje de lo que se agrega no las nombra a todas", {

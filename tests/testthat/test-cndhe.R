@@ -488,7 +488,8 @@ test_that("bases_importinegi() lista los temas del censo antes que los del feder
   expect_identical(y2025$descripcion[y2025$base == "solicitud_queja"], "Solicitudes de queja")
   expect_identical(unique(bases_importinegi(c("cntaippdpf", "cndhf", "cndhe"))$proyecto), c("cndhe", "cndhf", "cntaippdpf"))
   expect_identical(
-    utils::tail(bases_proyectos(), 7), c("cndhe", "cndhf", "cnge", "cngmd", "cngspspe", "cntaippdpe", "cntaippdpf")
+    utils::tail(bases_proyectos(), 9),
+    c("cndhe", "cndhf", "cnge", "cngf", "cngmd", "cngspspe", "cnije", "cntaippdpe", "cntaippdpf")
   )
   expect_error(bases_importinegi("cndh"), "Proyectos disponibles: .*\"cndhe\", \"cndhf\", \"cnge\"")
 })

@@ -1,6 +1,6 @@
 # Registro de Suelos (SUE) --------------------------------------------------------------
 #
-# sig_suelos() usa dos tablas del registro:
+# sig_sue() usa dos tablas del registro:
 #
 #   suelos_ediciones  Una fila por serie: `year` y `hasta`, el primer y el ultimo año de
 #                     su periodo; `base`, como se nombra ("serie III", "erosión"); su
@@ -17,7 +17,7 @@
 #                     `bytes_sin_comprimir`, los de los archivos de la capa, que son los que
 #                     se descargan, del indice de cada zip, que se lee sin descargarlo.
 #
-# Se completan con el script data-raw/suelos.R; sig_suelos() no consulta el servicio.
+# Se completan con el script data-raw/suelos.R; sig_sue() no consulta el servicio.
 
 # Convierte la lista de productos del servicio en una tabla con los que tienen capas de
 # todo el pais a escala 1:250 000, en shapefile. Quedan fuera las cartas, que cubren una

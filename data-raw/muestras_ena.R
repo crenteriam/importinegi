@@ -101,23 +101,6 @@ zip_de <- function(nombre, archivos, bom = TRUE) {
   }))
 }
 
-# Escribe un Excel. Cada hoja es una matriz de textos; las cifras se guardan como numeros.
-libro_de <- function(nombre, hojas) {
-  libro <- openxlsx::createWorkbook()
-  for (hoja in names(hojas)) {
-    openxlsx::addWorksheet(libro, hoja)
-    celdas <- hojas[[hoja]]
-    for (i in seq_len(nrow(celdas))) {
-      for (j in which(!is.na(celdas[i, ]) & nzchar(celdas[i, ]))) {
-        valor <- celdas[i, j]
-        if (grepl("^-?[0-9]+([.][0-9]+)?$", valor)) valor <- as.numeric(valor)
-        openxlsx::writeData(libro, hoja, valor, startCol = j, startRow = i, colNames = FALSE)
-      }
-    }
-  }
-  openxlsx::saveWorkbook(libro, file.path(destino, nombre), overwrite = TRUE)
-}
-
 # Indicadores de unas estimaciones: error estandar, limites de 95 % y coeficiente de variacion
 indicadores <- function(estimacion, coeficiente) {
   mitad <- 1.96 * coeficiente * abs(estimacion) / 100

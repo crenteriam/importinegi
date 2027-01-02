@@ -1,8 +1,8 @@
 # Las muestras de fixtures/suelos las genera data-raw/muestras_suelos.R.
 
-# Mensajes de una llamada a sig_suelos(), sin el salto de linea final.
+# Mensajes de una llamada a sig_sue(), sin el salto de linea final.
 mensajes_suelos <- function(...) {
-  sub("\n$", "", testthat::capture_messages(sig_suelos(...)))
+  sub("\n$", "", testthat::capture_messages(sig_sue(...)))
 }
 
 # Las siete capas del registro.
@@ -23,7 +23,7 @@ aviso_suelos_asignada <- paste0(
 
 # Cierre de los errores de `year`.
 disponibles_suelos <- paste(
-  "A\u00f1os disponibles en sig_suelos(): 1980, 2002, 2008, 2013.", "Son el primer a\u00f1o del periodo de cada serie."
+  "A\u00f1os disponibles en sig_sue(): 1980, 2002, 2008, 2013.", "Son el primer a\u00f1o del periodo de cada serie."
 )
 
 # Series y capas ------------------------------------------------------------------------
@@ -41,19 +41,19 @@ test_that("el registro tiene las cuatro series con su periodo y sus capas", {
   expect_identical(which(nzchar(capas$proyeccion)), 1:2)
 })
 
-test_that("sig_suelos() exige el a\u00f1o y lista los disponibles", {
+test_that("sig_sue() exige el a\u00f1o y lista los disponibles", {
   # La forma comun de los errores de `year`
-  expect_error(sig_suelos(), paste("Falta indicar el a\u00f1o en `year` (un solo valor).", disponibles_suelos), fixed = TRUE)
-  expect_error(sig_suelos(capa = "suelos"), "Falta indicar el a\u00f1o en `year`")
-  expect_error(sig_suelos(NULL, "suelos"), "Falta indicar el a\u00f1o en `year`")
-  expect_error(sig_suelos(NA, "suelos"), "Falta indicar el a\u00f1o en `year`")
-  expect_error(sig_suelos(c(2002, 2013), "suelos"), "Falta indicar el a\u00f1o en `year` \\(un solo valor\\)")
-  expect_error(sig_suelos(2000, "suelos"), paste("`year = 2000` no est\u00e1 disponible.", disponibles_suelos), fixed = TRUE)
-  expect_error(sig_suelos("abc", "suelos"), paste("`year = \"abc\"` no es un a\u00f1o.", disponibles_suelos), fixed = TRUE)
-  expect_error(sig_suelos(2013.5, "suelos"), "`year = 2013.5` no es un a\u00f1o.", fixed = TRUE)
-  expect_error(sig_suelos(TRUE, "suelos"), "`year = TRUE` no es un a\u00f1o")
+  expect_error(sig_sue(), paste("Falta indicar el a\u00f1o en `year` (un solo valor).", disponibles_suelos), fixed = TRUE)
+  expect_error(sig_sue(capa = "suelos"), "Falta indicar el a\u00f1o en `year`")
+  expect_error(sig_sue(NULL, "suelos"), "Falta indicar el a\u00f1o en `year`")
+  expect_error(sig_sue(NA, "suelos"), "Falta indicar el a\u00f1o en `year`")
+  expect_error(sig_sue(c(2002, 2013), "suelos"), "Falta indicar el a\u00f1o en `year` \\(un solo valor\\)")
+  expect_error(sig_sue(2000, "suelos"), paste("`year = 2000` no est\u00e1 disponible.", disponibles_suelos), fixed = TRUE)
+  expect_error(sig_sue("abc", "suelos"), paste("`year = \"abc\"` no es un a\u00f1o.", disponibles_suelos), fixed = TRUE)
+  expect_error(sig_sue(2013.5, "suelos"), "`year = 2013.5` no es un a\u00f1o.", fixed = TRUE)
+  expect_error(sig_sue(TRUE, "suelos"), "`year = TRUE` no es un a\u00f1o")
   # Terminan con la fecha del registro
-  expect_error(sig_suelos(2000, "suelos"), "Registro consultado: [0-9-]{10}[.]$")
+  expect_error(sig_sue(2000, "suelos"), "Registro consultado: [0-9-]{10}[.]$")
   # El año se puede escribir como texto
   expect_identical(suelos_edicion("2013")$base, "serie III")
   expect_identical(suelos_edicion(1980)$base, "serie I")
@@ -66,7 +66,7 @@ test_that("un a\u00f1o del periodo se explica con el primero", {
   )
   for (caso in casos) {
     expect_error(
-      sig_suelos(as.numeric(caso[1]), "suelos"),
+      sig_sue(as.numeric(caso[1]), "suelos"),
       paste0(
         "`year = ", caso[1], "` no est\u00e1 disponible. El periodo de la ", caso[2], " va de ", caso[3], " a ", caso[4],
         " y se pide con su primer a\u00f1o: `year = ", caso[3], "`. ", disponibles_suelos
@@ -79,18 +79,18 @@ test_that("un a\u00f1o del periodo se explica con el primero", {
 test_that("un a\u00f1o de edici\u00f3n se explica con el a\u00f1o de sus series", {
   # La edicion de 2024 trae las series II y III; la de 2004, los perfiles de la I
   expect_error(
-    sig_suelos(2024, "suelos"),
+    sig_sue(2024, "suelos"),
     paste0(
       "`year = 2024` no est\u00e1 disponible. En el cat\u00e1logo del INEGI, 2024 es la edici\u00f3n de capas que se piden con el ",
       "primer a\u00f1o de su periodo: 2002 (serie II) y 2013 (serie III). ", disponibles_suelos
     ),
     fixed = TRUE
   )
-  expect_error(sig_suelos(2014, "erosion"), "El periodo de la serie III va de 2013 a 2020")
+  expect_error(sig_sue(2014, "erosion"), "El periodo de la serie III va de 2013 a 2020")
   ediciones <- registro_paquete()$suelos_ediciones
   ediciones$hasta[ediciones$year == 2013] <- 2013L
   local_registro(suelos_ediciones = ediciones)
-  expect_error(sig_suelos(2014, "erosion"), "2014 es la edici\u00f3n de capas .* de su periodo: 2008 \\(erosi\u00f3n\\)[.]")
+  expect_error(sig_sue(2014, "erosion"), "2014 es la edici\u00f3n de capas .* de su periodo: 2008 \\(erosi\u00f3n\\)[.]")
   # Otro año no lleva la nota
   expect_identical(suelos_nota_year(2000), "")
 })
@@ -98,7 +98,7 @@ test_that("un a\u00f1o de edici\u00f3n se explica con el a\u00f1o de sus series"
 test_that("el n\u00famero de una serie se explica con su primer a\u00f1o", {
   for (escrito in list("III", "iii", "serie III", "Serie 3", 3, "3")) {
     expect_error(
-      sig_suelos(escrito, "suelos"),
+      sig_sue(escrito, "suelos"),
       paste0(
         "`year = ", comillas(escrito), "` no es un a\u00f1o. La serie III se pide con el primer a\u00f1o de su periodo: ",
         "`year = 2013`. ", disponibles_suelos
@@ -112,30 +112,30 @@ test_that("el n\u00famero de una serie se explica con su primer a\u00f1o", {
   for (ajeno in list(4, 0, 99, "IX", 2013, "2013", TRUE, NULL, NA, c(1, 2), "suelos", "")) {
     expect_identical(suelos_year_de_serie(ajeno), NA_integer_)
   }
-  expect_error(sig_suelos(4, "suelos"), "`year = 4` no es un a\u00f1o. A\u00f1os disponibles", fixed = TRUE)
+  expect_error(sig_sue(4, "suelos"), "`year = 4` no es un a\u00f1o. A\u00f1os disponibles", fixed = TRUE)
 })
 
 test_that("una capa en el lugar del a\u00f1o se explica con la llamada corregida", {
   esperado <- function(escrita, year, capa) {
-    paste0("`year = \"", escrita, "\"` no es un a\u00f1o. Si es la capa, va en `capa`: sig_suelos(", year, ", \"", capa, "\"). ")
+    paste0("`year = \"", escrita, "\"` no es un a\u00f1o. Si es la capa, va en `capa`: sig_sue(", year, ", \"", capa, "\"). ")
   }
-  expect_error(sig_suelos("suelos"), paste0(esperado("suelos", 2013, "suelos"), disponibles_suelos), fixed = TRUE)
-  expect_error(sig_suelos("Perfiles", 2002), esperado("Perfiles", 2013, "perfiles"), fixed = TRUE)
+  expect_error(sig_sue("suelos"), paste0(esperado("suelos", 2013, "suelos"), disponibles_suelos), fixed = TRUE)
+  expect_error(sig_sue("Perfiles", 2002), esperado("Perfiles", 2013, "perfiles"), fixed = TRUE)
   # La erosion es una serie y una capa: el error es el mismo
-  expect_error(sig_suelos("Erosi\u00f3n"), esperado("Erosi\u00f3n", 2008, "erosion"), fixed = TRUE)
-  expect_error(sig_suelos("sitios erosion"), esperado("sitios erosion", 2008, "sitios_erosion"), fixed = TRUE)
+  expect_error(sig_sue("Erosi\u00f3n"), esperado("Erosi\u00f3n", 2008, "erosion"), fixed = TRUE)
+  expect_error(sig_sue("sitios erosion"), esperado("sitios erosion", 2008, "sitios_erosion"), fixed = TRUE)
 })
 
-test_that("sig_suelos() exige la capa y lista las de la serie, con su tama\u00f1o", {
+test_that("sig_sue() exige la capa y lista las de la serie, con su tama\u00f1o", {
   propias <- "Capas de 2013 (serie III): \"suelos\" (162 MB), \"perfiles\" (2.4 MB)."
-  expect_error(sig_suelos(2013), paste("Debes indicar la capa en `capa`.", propias), fixed = TRUE)
-  expect_error(sig_suelos(2013, NULL), "Debes indicar la capa en `capa`")
+  expect_error(sig_sue(2013), paste("Debes indicar la capa en `capa`.", propias), fixed = TRUE)
+  expect_error(sig_sue(2013, NULL), "Debes indicar la capa en `capa`")
   expect_error(
-    sig_suelos(2013, "textura"), paste("`capa = \"textura\"` no es una opci\u00f3n v\u00e1lida.", propias), fixed = TRUE
+    sig_sue(2013, "textura"), paste("`capa = \"textura\"` no es una opci\u00f3n v\u00e1lida.", propias), fixed = TRUE
   )
-  expect_error(sig_suelos(2013, 3), paste("entre comillas (por ejemplo, \"perfiles\").", propias), fixed = TRUE)
-  expect_error(sig_suelos(2013, c("suelos", "perfiles")), "Falta indicar el argumento `capa`")
-  expect_error(sig_suelos(2013, NA_character_), "Falta indicar el argumento `capa`")
+  expect_error(sig_sue(2013, 3), paste("entre comillas (por ejemplo, \"perfiles\").", propias), fixed = TRUE)
+  expect_error(sig_sue(2013, c("suelos", "perfiles")), "Falta indicar el argumento `capa`")
+  expect_error(sig_sue(2013, NA_character_), "Falta indicar el argumento `capa`")
   expect_identical(suelos_lista_capas(1980), "Capas de 1980 (serie I): \"perfiles\" (863 KB).")
   expect_identical(
     suelos_lista_capas(2008), "Capas de 2008 (erosi\u00f3n): \"erosion\" (188 MB), \"sitios_erosion\" (410 KB)."
@@ -154,7 +154,7 @@ test_that("`capa` no distingue may\u00fasculas, acentos, espacios ni guiones baj
 
 test_that("una capa que no existe en la serie se explica", {
   expect_error(
-    sig_suelos(1980, "suelos"),
+    sig_sue(1980, "suelos"),
     paste0(
       "1980 (serie I) no tiene la capa \"suelos\", que est\u00e1 en 2002 (serie II) y 2013 (serie III). El INEGI publica los ",
       "pol\u00edgonos de esa serie solo por carta, no de todo el pa\u00eds. Capas de 1980 (serie I): \"perfiles\" (863 KB)."
@@ -162,7 +162,7 @@ test_that("una capa que no existe en la serie se explica", {
     fixed = TRUE
   )
   expect_error(
-    sig_suelos(2013, "erosion"),
+    sig_sue(2013, "erosion"),
     paste0(
       "2013 (serie III) no tiene la capa \"erosion\", que est\u00e1 en 2008 (erosi\u00f3n). Capas de 2013 (serie III): \"suelos\" ",
       "(162 MB), \"perfiles\" (2.4 MB)."
@@ -171,14 +171,14 @@ test_that("una capa que no existe en la serie se explica", {
   )
   # Lo de las cartas es solo de la serie I
   mensaje <- conditionMessage(expect_error(
-    sig_suelos(2008, "suelos"), "2008 (erosi\u00f3n) no tiene la capa \"suelos\", que est\u00e1 en 2002 (serie II) y 2013", fixed = TRUE
+    sig_sue(2008, "suelos"), "2008 (erosi\u00f3n) no tiene la capa \"suelos\", que est\u00e1 en 2002 (serie II) y 2013", fixed = TRUE
   ))
   expect_no_match(mensaje, "carta")
   expect_identical(suelos_nombrar(c(1980, 2002, 2013)), "1980 (serie I), 2002 (serie II) y 2013 (serie III)")
 })
 
 test_that("bases_importinegi() lista las series de Suelos", {
-  suelos <- bases_importinegi("sig_suelos")
+  suelos <- bases_importinegi("sig_sue")
   expect_identical(suelos$year, c(1980L, 2002L, 2008L, 2013L))
   expect_identical(suelos$base, c("serie I", "serie II", "erosi\u00f3n", "serie III"))
   expect_identical(suelos$descripcion[4], "Suelos, escala 1:250 000, serie III (2013 a 2020)")
@@ -189,11 +189,11 @@ test_that("bases_importinegi() lista las series de Suelos", {
   expect_true(all(is.na(suelos$modulo)))
   expect_identical(unique(suelos$cobertura), "nacional")
   expect_identical(unique(suelos$formato), "shp")
-  expect_identical(bases_importinegi("suelos"), suelos)
-  expect_identical(bases_importinegi("sig_suelos()", 2008)$base, "erosi\u00f3n")
+  expect_identical(bases_importinegi("sue"), suelos)
+  expect_identical(bases_importinegi("sig_sue()", 2008)$base, "erosi\u00f3n")
   # Va entre la Red Nacional de Caminos y Uso del Suelo y Vegetacion
   proyectos <- unique(bases_importinegi()$proyecto)
-  expect_identical(proyectos[match("sig_rnc", proyectos) + 0:2], c("sig_rnc", "sig_suelos", "sig_usyv"))
+  expect_identical(proyectos[match("sig_rnc", proyectos) + 0:2], c("sig_rnc", "sig_sue", "sig_topo"))
 })
 
 # Descarga por capa -------------------------------------------------------------------------
@@ -215,9 +215,9 @@ test_that("descarga solo los archivos de la capa pedida", {
   expect_lte(despues$solicitudes - antes$solicitudes, 4)
   expect_lt(sum(partes$comprimido), file.size(zip) / 2)
   # Otra capa del mismo producto: el indice ya se tiene
-  suppressMessages(sig_suelos(2008, "erosion"))
+  suppressMessages(sig_sue(2008, "erosion"))
   antes <- descargas_sig(servidor)$solicitudes
-  suppressMessages(sig_suelos(2008, "sitios_erosion"))
+  suppressMessages(sig_sue(2008, "sitios_erosion"))
   expect_identical(descargas_sig(servidor)$solicitudes, antes + 1)
 })
 
@@ -227,7 +227,7 @@ test_that("una carpeta con espacios se pide bien", {
   expect_identical(paste(capas$year, capas$capa)[con_espacio], c("2002 suelos", "2013 suelos", "2013 perfiles"))
   expect_false(any(grepl(" ", capas$ruta, fixed = TRUE)))
   suelos_local()
-  suelos <- suppressMessages(sig_suelos(2002, "suelos"))
+  suelos <- suppressMessages(sig_sue(2002, "suelos"))
   expect_match(attr(suelos, "fuente"), "/Edafologia_hist/1_250_000/serie%20II/794551131916_s[.]zip$")
   # El nombre del archivo, dentro del zip, tambien trae un espacio
   copia <- file.path(tempdir(), "importinegi", "suelos", "suelos_2002_suelos.zip")
@@ -236,13 +236,13 @@ test_that("una carpeta con espacios se pide bien", {
 
 test_that("la capa descargada se conserva durante la sesi\u00f3n", {
   servidor <- suelos_local()
-  primera <- suppressMessages(sig_suelos(2013, "suelos"))
+  primera <- suppressMessages(sig_sue(2013, "suelos"))
   antes <- descargas_sig(servidor)$solicitudes
   expect_identical(
     mensajes_suelos(2013, "suelos"),
     c("Usando la copia local de la capa \"suelos\" de Suelos (serie III, 2013 a 2020).", aviso_suelos)
   )
-  expect_identical(suppressMessages(sig_suelos("2013", "Suelos")), primera)
+  expect_identical(suppressMessages(sig_sue("2013", "Suelos")), primera)
   expect_identical(descargas_sig(servidor)$solicitudes, antes)
   # No quedan archivos sueltos en la carpeta temporal
   expect_length(list.files(tempdir(), pattern = "[.]tramo$"), 0)
@@ -254,17 +254,17 @@ test_that("con importinegi.cache = TRUE las capas se conservan entre sesiones", 
   carpeta <- withr::local_tempdir()
   withr::local_options(importinegi.cache = TRUE, importinegi.cache_dir = carpeta)
   expect_identical(suelos_ruta_local("x.zip"), file.path(carpeta, "suelos", "x.zip"))
-  capa <- suppressMessages(sig_suelos(2002, "perfiles"))
+  capa <- suppressMessages(sig_sue(2002, "perfiles"))
   expect_true(es_zip(file.path(carpeta, "suelos", "suelos_2002_perfiles.zip")))
   # En otra sesion no hay nada en la memoria, y no hace falta el servidor
   memoria_borrar()
   antes <- descargas_sig(servidor)$solicitudes
-  suppressMessages(expect_message(otra <- sig_suelos(2002, "perfiles"), "Usando la copia local de la capa \"perfiles\""))
+  suppressMessages(expect_message(otra <- sig_sue(2002, "perfiles"), "Usando la copia local de la capa \"perfiles\""))
   expect_identical(otra, capa)
   expect_identical(descargas_sig(servidor)$solicitudes, antes)
   # La opcion se revisa antes de descargar
   options(importinegi.cache = "si")
-  expect_error(sig_suelos(2013, "perfiles"), "La opci\u00f3n `importinegi.cache` debe ser TRUE o FALSE.", fixed = TRUE)
+  expect_error(sig_sue(2013, "perfiles"), "La opci\u00f3n `importinegi.cache` debe ser TRUE o FALSE.", fixed = TRUE)
   expect_identical(descargas_sig(servidor)$solicitudes, antes)
 })
 
@@ -276,11 +276,11 @@ test_that("un producto incompleto o con otra forma se reporta", {
     partes[partes$extension != "shx", ]
   })
   expect_error(
-    suppressMessages(sig_suelos(2013, "suelos")),
+    suppressMessages(sig_sue(2013, "suelos")),
     "794551118313_s[.]zip no tiene la estructura esperada: no contiene completa la capa \"suelos\"[.] Puedes reportarlo"
   )
   local_mocked_bindings(usyv_archivos_capa = function(indice, archivo) NULL)
-  expect_error(suppressMessages(sig_suelos(2013, "perfiles")), "no contiene completa la capa \"perfiles\"")
+  expect_error(suppressMessages(sig_sue(2013, "perfiles")), "no contiene completa la capa \"perfiles\"")
 })
 
 test_that("un producto que el INEGI ya no publica se reporta", {
@@ -288,12 +288,12 @@ test_that("un producto que el INEGI ya no publica se reporta", {
   capas <- registro_paquete()$suelos_capas
   capas$ruta <- sub("794551118313", "000000000000", capas$ruta)
   local_registro(suelos_capas = capas)
-  expect_error(suppressMessages(sig_suelos(2013, "suelos")), "El INEGI no tiene publicado el archivo .*000000000000_s[.]zip")
+  expect_error(suppressMessages(sig_sue(2013, "suelos")), "El INEGI no tiene publicado el archivo .*000000000000_s[.]zip")
 })
 
 test_that("una copia da\u00f1ada no se conserva", {
   suelos_local()
-  suppressMessages(sig_suelos(2013, "perfiles"))
+  suppressMessages(sig_sue(2013, "perfiles"))
   copia <- file.path(tempdir(), "importinegi", "suelos", "suelos_2013_perfiles.zip")
   # Se trunca el DBF dentro de la copia: el zip sigue siendo valido, pero su contenido no se
   # puede extraer completo
@@ -302,12 +302,12 @@ test_that("una copia da\u00f1ada no se conserva", {
   partes$comprimido[partes$extension == "dbf"] <- partes$comprimido[partes$extension == "dbf"] - 30
   zip_fuente_empacar(fuente, partes, paste0("perfiles.", partes$extension), copia)
   expect_error(
-    suppressMessages(sig_suelos(2013, "perfiles")),
+    suppressMessages(sig_sue(2013, "perfiles")),
     "La capa \"perfiles\" de 2013 lleg\u00f3 incompleta o da\u00f1ada \\(.*\\)[.] Intenta de nuevo[.]"
   )
   expect_false(file.exists(copia))
   # La siguiente llamada la descarga otra vez
-  suppressMessages(expect_message(capa <- sig_suelos(2013, "perfiles"), "Descargando la capa \"perfiles\""))
+  suppressMessages(expect_message(capa <- sig_sue(2013, "perfiles"), "Descargando la capa \"perfiles\""))
   esperar_un_mapa(capa)
 })
 
@@ -349,27 +349,27 @@ test_that("si el servidor no permite descargar una parte, se descarga el product
   completo <- file.path(tempdir(), "importinegi", "suelos", "702825004223_s.zip")
   expect_identical(unname(tools::md5sum(completo)), unname(tools::md5sum(producto)))
   # La otra capa sale de esa copia, sin otra descarga
-  erosion <- suppressMessages(sig_suelos(2008, "erosion"))
+  erosion <- suppressMessages(sig_sue(2008, "erosion"))
   suppressMessages(
-    expect_message(sitios <- sig_suelos(2008, "sitios_erosion"), "Usando la copia local de 702825004223_s[.]zip")
+    expect_message(sitios <- sig_sue(2008, "sitios_erosion"), "Usando la copia local de 702825004223_s[.]zip")
   )
   expect_identical(descargas_sig(servidor)$solicitudes, despues$solicitudes)
   # El resultado es el mismo que con la descarga por capa
   atender_rango(servidor, TRUE)
   unlink(file.path(tempdir(), "importinegi", "suelos"), recursive = TRUE)
   memoria_borrar()
-  expect_identical(suppressMessages(sig_suelos(2008, "erosion")), erosion)
-  expect_identical(suppressMessages(sig_suelos(2008, "sitios_erosion")), sitios)
+  expect_identical(suppressMessages(sig_sue(2008, "erosion")), erosion)
+  expect_identical(suppressMessages(sig_sue(2008, "sitios_erosion")), sitios)
   expect_false(file.exists(completo))
 })
 
 # Contenido ----------------------------------------------------------------------------------
 
-test_that("sig_suelos() devuelve siempre una sola capa, con los nombres en may\u00fasculas y su proyecci\u00f3n", {
+test_that("sig_sue() devuelve siempre una sola capa, con los nombres en may\u00fasculas y su proyecci\u00f3n", {
   suelos_local()
   for (caso in capas_suelos) {
     etiqueta <- paste(caso[[1]], caso[[2]])
-    mensajes <- testthat::capture_messages(capa <- sig_suelos(caso[[1]], caso[[2]]))
+    mensajes <- testthat::capture_messages(capa <- sig_sue(caso[[1]], caso[[2]]))
     esperar_un_mapa(capa)
     expect_gt(nrow(capa), 0, label = etiqueta)
     expect_identical(names(capa), toupper(names(capa)), info = etiqueta)
@@ -396,29 +396,29 @@ test_that("sig_suelos() devuelve siempre una sola capa, con los nombres en may\u
     expect_true(all(vapply(texto, function(x) all(validUTF8(x[!is.na(x)])), logical(1))), info = etiqueta)
   }
   # Los avisos son mensajes: se pueden omitir
-  expect_silent(suppressMessages(sig_suelos(2013, "perfiles")))
+  expect_silent(suppressMessages(sig_sue(2013, "perfiles")))
 })
 
 test_that("las capas son pol\u00edgonos o puntos, y en los perfiles el punto se repite por horizonte", {
   suelos_local()
-  tipo <- function(year, capa) as.character(unique(sf::st_geometry_type(suppressMessages(sig_suelos(year, capa)))))
+  tipo <- function(year, capa) as.character(unique(sf::st_geometry_type(suppressMessages(sig_sue(year, capa)))))
   expect_identical(tipo(2013, "suelos"), "POLYGON")
   expect_identical(tipo(2008, "erosion"), "POLYGON")
   expect_identical(tipo(2008, "sitios_erosion"), "POINT")
-  perfiles <- suppressMessages(sig_suelos(2013, "perfiles"))
+  perfiles <- suppressMessages(sig_sue(2013, "perfiles"))
   expect_identical(tipo(2013, "perfiles"), "POINT")
   expect_identical(nrow(perfiles), 5L)
   expect_identical(length(unique(perfiles$ID_SITIO)), 3L)
   expect_identical(sf::st_geometry(perfiles)[[1]], sf::st_geometry(perfiles)[[2]])
   # Un perfil de 1980 no trae coordenadas: se conserva, con la geometria vacia
-  antiguos <- suppressMessages(sig_suelos(1980, "perfiles"))
+  antiguos <- suppressMessages(sig_sue(1980, "perfiles"))
   expect_identical(sf::st_is_empty(antiguos), c(FALSE, FALSE, FALSE, FALSE, TRUE))
 })
 
 test_that("la columna del sodio se llama NA en las dos series", {
   suelos_local()
-  de_2002 <- suppressMessages(sig_suelos(2002, "perfiles"))
-  de_2013 <- suppressMessages(sig_suelos(2013, "perfiles"))
+  de_2002 <- suppressMessages(sig_sue(2002, "perfiles"))
+  de_2013 <- suppressMessages(sig_sue(2013, "perfiles"))
   expect_true("NA" %in% names(de_2002) && "NA" %in% names(de_2013))
   expect_false("NA." %in% names(de_2002))
   # Como dice la ayuda
@@ -435,7 +435,7 @@ test_that("la columna del sodio se llama NA en las dos series", {
 test_that("los nombres de columna con acentos se leen aunque el archivo no declare su codificaci\u00f3n", {
   suelos_local()
   antes <- list.files(tempdir())
-  perfiles <- suppressMessages(sig_suelos(2002, "perfiles"))
+  perfiles <- suppressMessages(sig_sue(2002, "perfiles"))
   expect_true(all(c("GEOLOG\u00cdA", "RA\u00cdCES") %in% names(perfiles)))
   expect_identical(Encoding(names(perfiles)[names(perfiles) == "RA\u00cdCES"]), "UTF-8")
   expect_identical(perfiles[["RA\u00cdCES"]], c(1L, 0L, 2L, 1L, 0L, 0L))
@@ -447,12 +447,12 @@ test_that("los nombres de columna con acentos se leen aunque el archivo no decla
 
 test_that("las marcas de \"no aplica\" se devuelven como NA; las dem\u00e1s se conservan", {
   suelos_local()
-  perfiles <- suppressMessages(sig_suelos(2013, "perfiles"))
+  perfiles <- suppressMessages(sig_sue(2013, "perfiles"))
   expect_identical(perfiles$TAM_GR_LA, c(NA, NA, "Fino", NA, "Muy fino"))
   expect_identical(perfiles$CEMENTAC, c("N", "N/D", NA, "N", "N"))
   expect_identical(perfiles$HCL, c("Muy d\u00e9bil", "No disponible", "Ninguno", "Muy fuerte", "Fuerte"))
   expect_s3_class(perfiles$FECHA, "Date")
-  suelos <- suppressMessages(sig_suelos(2002, "suelos"))
+  suelos <- suppressMessages(sig_sue(2002, "suelos"))
   expect_identical(suelos$N_CS_G1, c("Calc\u00e1rico", "Calc\u00e1rico", NA, NA))
   # "N" es ninguno, y se conserva
   expect_identical(suelos$F_SUPERF, c("PEDREGOSA", "N", NA, NA))
@@ -460,7 +460,7 @@ test_that("las marcas de \"no aplica\" se devuelven como NA; las dem\u00e1s se c
 
 test_that("el texto de la serie I se corrige como en las dem\u00e1s funciones", {
   suelos_local()
-  perfiles <- suppressMessages(sig_suelos(1980, "perfiles"))
+  perfiles <- suppressMessages(sig_sue(1980, "perfiles"))
   expect_identical(perfiles$NOMBR_250[3:4], c("CIUDAD ACU\u00d1A", "M\u00c9RIDA"))
   # Los asteriscos de un numero que falta son NA
   expect_identical(perfiles$PH, c(6.9, 7.1, NA, 7.8, 7.9))
@@ -475,20 +475,20 @@ test_that("los ceros sin medici\u00f3n se conservan y se avisa cu\u00e1ntos son"
     mensajes[2],
     paste0(
       "El INEGI escribe 0 donde no hizo la medici\u00f3n: 1 de los 5 horizontes trae el pH en 0. Qu\u00edtalo antes de ",
-      "calcular promedios: ver ?sig_suelos."
+      "calcular promedios: ver ?sig_sue."
     )
   )
-  perfiles <- suppressMessages(sig_suelos(2013, "perfiles"))
+  perfiles <- suppressMessages(sig_sue(2013, "perfiles"))
   expect_identical(perfiles$PH, c(8.8, 0, 7, 7.9, 8.1))
   # En los sitios de erosion, que no traen pH, son los que suman 0 de textura
   expect_identical(
     mensajes_suelos(2008, "sitios_erosion")[2],
     paste0(
       "El INEGI escribe 0 donde no hizo la medici\u00f3n: 2 de los 4 sitios traen en 0 la arcilla, el limo y la arena. ",
-      "Qu\u00edtalos antes de calcular promedios: ver ?sig_suelos."
+      "Qu\u00edtalos antes de calcular promedios: ver ?sig_sue."
     )
   )
-  expect_identical(suppressMessages(sig_suelos(2008, "sitios_erosion"))$R, c(0L, 0L, 30L, 0L))
+  expect_identical(suppressMessages(sig_sue(2008, "sitios_erosion"))$R, c(0L, 0L, 30L, 0L))
   # Las cifras del archivo completo de la serie III
   expect_match(
     suelos_mensaje_ceros(data.frame(PH = rep(c(0, 7), c(3359, 17355)))),
@@ -508,7 +508,7 @@ test_that("el c\u00f3digo 999 de la serie II se conserva y se avisa d\u00f3nde e
     mensajes_suelos(2002, "perfiles")[3],
     "El n\u00famero 999 tampoco es una medici\u00f3n: est\u00e1 en el l\u00edmite inferior de 2 horizontes y en la textura de 1."
   )
-  expect_identical(suppressMessages(sig_suelos(2002, "perfiles"))$LIM_INF, c(20L, 999L, 40L, 30L, 999L, 50L))
+  expect_identical(suppressMessages(sig_sue(2002, "perfiles"))$LIM_INF, c(20L, 999L, 40L, 30L, 999L, 50L))
   inicio <- "El n\u00famero 999 tampoco es una medici\u00f3n: est\u00e1 en "
   expect_identical(
     suelos_mensaje_999(data.frame(LIM_INF = 999, R = c(rep(999, 341), rep(0, 1814)))),
@@ -527,10 +527,10 @@ test_that("se avisa que la erosi\u00f3n trae vac\u00edas las columnas que la des
     mensajes_suelos(2008, "erosion")[2],
     paste0(
       "En 2 de los 7 pol\u00edgonos con erosi\u00f3n, el INEGI dej\u00f3 vac\u00edas las columnas con el tipo, la forma y el grado. ",
-      "Usa la clave `C_UNI_ERO`, que est\u00e1 completa: ver ?sig_suelos."
+      "Usa la clave `C_UNI_ERO`, que est\u00e1 completa: ver ?sig_sue."
     )
   )
-  erosion <- suppressMessages(sig_suelos(2008, "erosion"))
+  erosion <- suppressMessages(sig_sue(2008, "erosion"))
   # No se completan (R-6), y las que no son de erosion no se cuentan
   expect_identical(erosion$C_UNI_ERO[is.na(erosion$T_ERO_D)], c("HS2+HL1", "HL4", "SE", "H2O", "AH"))
   expect_identical(
@@ -558,9 +558,9 @@ test_that("los avisos se escriben igual en una sesi\u00f3n con coma decimal", {
 
 test_that("a los perfiles de 1980 y a los suelos de 2002 se les asigna la proyecci\u00f3n de los metadatos", {
   suelos_local()
-  antiguos <- suppressMessages(sig_suelos(1980, "perfiles"))
+  antiguos <- suppressMessages(sig_sue(1980, "perfiles"))
   expect_identical(crs_datum(sf::st_crs(antiguos)), "NAD27")
-  suelos <- suppressMessages(sig_suelos(2002, "suelos"))
+  suelos <- suppressMessages(sig_sue(2002, "suelos"))
   expect_identical(sf::st_crs(suelos), sf::st_crs(6362))
   # Las coordenadas no cambian
   expect_equal(as.numeric(sf::st_bbox(suelos)), c(2400000, 1100000, 2480000, 1120000))
@@ -581,8 +581,8 @@ test_that("a los perfiles de 1980 y a los suelos de 2002 se les asigna la proyec
 
 test_that("los perfiles de 1980 caen sobre los de 2002 solo despu\u00e9s de transformarlos", {
   suelos_local()
-  antiguos <- suppressMessages(sig_suelos(1980, "perfiles"))[c(1, 3, 4), ]
-  nuevos <- suppressMessages(sig_suelos(2002, "perfiles"))[c(1, 3, 4), ]
+  antiguos <- suppressMessages(sig_sue(1980, "perfiles"))[c(1, 3, 4), ]
+  nuevos <- suppressMessages(sig_sue(2002, "perfiles"))[c(1, 3, 4), ]
   # Son los mismos tres lugares. Sin transformar, quedan corridos mas de 100 metros
   distancia <- function(a, b) sqrt(rowSums((sf::st_coordinates(a) - sf::st_coordinates(b))^2))
   expect_true(all(distancia(antiguos, nuevos) > 100 & distancia(antiguos, nuevos) < 200))
@@ -596,7 +596,7 @@ test_that("una capa sin proyecci\u00f3n declarada ni anotada se devuelve sin ell
   capas <- registro_paquete()$suelos_capas
   capas$proyeccion <- ""
   local_registro(suelos_capas = capas)
-  mensajes <- testthat::capture_messages(suelos <- sig_suelos(2002, "suelos"))
+  mensajes <- testthat::capture_messages(suelos <- sig_sue(2002, "suelos"))
   esperar_un_mapa(suelos)
   expect_true(is.na(sf::st_crs(suelos)))
   expect_match(
@@ -607,7 +607,7 @@ test_that("una capa sin proyecci\u00f3n declarada ni anotada se devuelve sin ell
 
 test_that("los pol\u00edgonos que tocan una entidad se eligen como en los ejemplos, sin otros paquetes", {
   suelos_local()
-  suelos <- suppressMessages(sig_suelos(2013, "suelos"))
+  suelos <- suppressMessages(sig_sue(2013, "suelos"))
   # Una "entidad" con la proyeccion de sig_mg() sobre el primer poligono
   zona <- sf::st_transform(sf::st_buffer(sf::st_centroid(sf::st_geometry(suelos)[1]), 500), 6372)
   zona <- sf::st_sf(NOMGEO = "Aguascalientes", geometry = zona)
@@ -617,6 +617,6 @@ test_that("los pol\u00edgonos que tocan una entidad se eligen como en los ejempl
   expect_s3_class(tocan, "sf")
   expect_identical(tocan$GRUPO1, "LP")
   # Dos capas de Suelos se combinan despues de igualar su proyeccion, como dice la ayuda
-  perfiles <- sf::st_transform(suppressMessages(sig_suelos(2002, "perfiles")), sf::st_crs(suelos))
+  perfiles <- sf::st_transform(suppressMessages(sig_sue(2002, "perfiles")), sf::st_crs(suelos))
   expect_identical(perfiles[suelos[1, ], ]$ID_PERFIL, c("080112-1", "080112-2", "080113-1", "080114-1", "080114-2", "080115-1"))
 })

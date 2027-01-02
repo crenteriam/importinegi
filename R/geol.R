@@ -6,14 +6,16 @@
 # 28-dic-2026). Las capas estan en la tabla `geol_capas` del registro, y las cartas, en
 # `geol_cartas`.
 #
-#   Fisiografia, fallas y minas  Escala 1:1 000 000 (ediciones de 2001 y 2002).
+#   Fisiografia, fallas, minas y rocas de todo el pais
+#                                Escala 1:1 000 000 (ediciones de 2001 y 2002).
 #   Fenomenos geologicos         El inventario de 2024 y, de la primera edicion (2011), las
 #                                dos capas que no estan en las siguientes.
 #   Costa                        De la susceptibilidad a la erosion costera, de 2024, las
 #                                cuatro que no estan en el inventario.
 #   Petrografia                  Muestras de roca y fosiles (2019).
 #   Carta geologica              Escala 1:250 000, serie I. No hay un archivo de todo el
-#                                pais, sino 142 cartas, que se eligen con `carta`.
+#                                pais, sino 142 cartas, que se eligen con `carta`. Con menos
+#                                detalle, las rocas estan en la capa "rocas_nacional".
 #
 # La funcion devuelve cada capa como la publica el INEGI, con cuatro excepciones que avisa: la
 # magnitud de los sismos, que el INEGI dejo en la geometria; el texto dañado de la petrografia
@@ -140,6 +142,20 @@ geol_ayuda_cartas <- function(capa) {
   )
 }
 
+# Capa de todo el pais con lo mismo que una de la carta geologica, a otra escala, para el error de
+# quien no indica la carta. "" si no hay.
+geol_ayuda_nacional <- function(capa) {
+  capas <- geol_capas()
+  otra <- capas[capas$capa == paste0(capa, "_nacional"), ]
+  if (nrow(otra) == 0) {
+    return("")
+  }
+  paste0(
+    " Con menos detalle, la capa ", comillas(otra$capa), " cubre todo el pa\u00eds sin `carta` (", otra$descripcion,
+    "; ", tamano_texto(otra$bytes_capa), ")."
+  )
+}
+
 # Error de un valor de `carta` que no es la clave de una carta. Si es una entidad, muestra la
 # llamada con las cartas que la cubren.
 geol_carta_ajena <- function(valor, capa) {
@@ -183,7 +199,7 @@ geol_elegir_cartas <- function(carta, capa) {
   if (is.null(carta) || length(carta) == 0 || anyNA(carta)) {
     detener(
       "El INEGI publica la capa ", comillas(capa$capa), " por carta: indica cu\u00e1l en `carta`. ",
-      geol_ayuda_cartas(capa$capa)
+      geol_ayuda_cartas(capa$capa), geol_ayuda_nacional(capa$capa)
     )
   }
   cartas <- geol_cartas()

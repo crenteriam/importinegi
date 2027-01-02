@@ -2,7 +2,7 @@
 #'
 #' Descarga las bases de datos del Censo Nacional de Derechos Humanos Estatal (CNDHE), desde 2017, y devuelve las tablas del tema que se indique.
 #'
-#' El CNDHE es un proyecto estadístico sobre la gestión y desempeño de los organismos públicos de derechos humanos de las 32 entidades federativas. Se levanta cada año y pregunta por el año anterior: la edición 2025 informa de 2024.
+#' El CNDHE es un proyecto estadístico sobre la gestión y desempeño de los organismos públicos de derechos humanos de las 32 entidades federativas. Se levanta cada año y pregunta por el anterior: la edición 2025 informa de 2024.
 #'
 #' El censo se organiza en módulos y cada módulo, en temas. El INEGI publica un archivo por tema, con varias tablas. Los argumentos \code{modulo} y \code{tema} eligen el archivo, y \code{tabla}, las tablas que se devuelven. Tiene los mismos dos módulos que el censo federal (\code{\link{cndhf}}):
 #' \describe{
@@ -75,7 +75,7 @@
 #' }
 #'
 #' @return Si no se indica \code{tabla}, o si se indican varias tablas, una lista con un data.frame por tabla, cada uno con el nombre de su tabla. Si se indica una sola tabla, un data.frame. Con \code{tabla = "indice"}, un data.frame con el nombre de cada tabla y su contenido. Con \code{tabla = "catalogos"}, una lista con los catálogos del tema. Con \code{tabla = "diccionario"}, un data.frame con la descripción de las variables de cada tabla (desde la edición 2020; antes es un documento dentro del archivo del tema). El atributo \code{"fuente"} contiene la dirección de los archivos descargados y, en las listas de tablas, el atributo \code{"indice"}, el índice del tema.
-#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cndhf}}, \code{\link{cnge}}, \code{\link{cngmd}}, \code{\link{cngspspe}}, \code{\link{cntaippdpe}} y \code{\link{cntaippdpf}} para los otros censos de gobierno, que se usan igual. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-gobierno")} explica la función con ejemplos.
+#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cndhf}}, \code{\link{cnge}}, \code{\link{cngf}}, \code{\link{cngmd}}, \code{\link{cngspspe}}, \code{\link{cnije}}, \code{\link{cntaippdpe}} y \code{\link{cntaippdpf}} para los otros censos de gobierno, que se usan igual. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-gobierno")} explica la función con ejemplos.
 #' @export
 cndhe <- function(year, modulo, tema = NULL, estado = NULL, tabla = NULL) {
   if (missing(year)) {

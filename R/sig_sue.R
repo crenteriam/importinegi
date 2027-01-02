@@ -11,7 +11,7 @@
 #'   \item{\code{"erosion"}}{Unidades de erosión (polígonos): 2008. Tipo, forma y grado de la erosión dominante y de la secundaria.}
 #'   \item{\code{"sitios_erosion"}}{Sitios donde se verificó la erosión en campo (puntos): 2008.}
 #' }
-#' \code{capa} se escribe sin distinguir mayúsculas, acentos ni espacios. \code{\link{bases_importinegi}} lista las series y sus capas sin descargar nada: \code{bases_importinegi("sig_suelos")}.
+#' \code{capa} se escribe sin distinguir mayúsculas, acentos ni espacios. \code{\link{bases_importinegi}} lista las series y sus capas sin descargar nada: \code{bases_importinegi("sig_sue")}.
 #'
 #' Las series no miden un cambio del suelo, porque cada una lo clasifica de otra manera: la I, con la leyenda de la FAO de 1968; la II, con una adaptación de la Base Referencial Mundial (WRB), y la III, con la WRB de 2014. Tampoco se deben apilar: 4,345 de los 5,318 perfiles de la serie III ya estaban en la II, y 18 % de ellos cambió de grupo de suelo, casi siempre con la misma fecha de muestreo.
 #'
@@ -33,24 +33,24 @@
 #'
 #' Los archivos de los perfiles de 1980 y de los suelos de 2002 no declaran su proyección: la función asigna la que indican los metadatos del INEGI y lo avisa.
 #'
-#' @param year Primer año del periodo de la serie, en formato numérico. Es obligatorio. Los años disponibles son 1980 (serie I, de 1980 a 1998), 2002 (serie II, de 2002 a 2007), 2008 (erosión, de 2008 a 2012), 2013 (serie III, de 2013 a 2020) y los de las series posteriores, que se consultan con \code{bases_importinegi("sig_suelos")}: la lista se actualiza sin instalar otra versión del paquete.
+#' @param year Primer año del periodo de la serie, en formato numérico. Es obligatorio. Los años disponibles son 1980 (serie I, de 1980 a 1998), 2002 (serie II, de 2002 a 2007), 2008 (erosión, de 2008 a 2012), 2013 (serie III, de 2013 a 2020) y los de las series posteriores, que se consultan con \code{bases_importinegi("sig_sue")}: la lista se actualiza sin instalar otra versión del paquete.
 #' @param capa Capa en formato alfanumérico: \code{"suelos"}, \code{"perfiles"}, \code{"erosion"} o \code{"sitios_erosion"}. Es obligatorio. En Detalles se dice qué trae cada una y en qué años está.
 #'
 #' @examples
 #'
 #' # Consulta las series de Suelos y las capas de cada una
-#' series = bases_importinegi("sig_suelos")
+#' series = bases_importinegi("sig_sue")
 #'
 #' \dontrun{
 #' # Descarga los perfiles de suelo de la serie III, una capa de puntos
-#' perfiles = sig_suelos(year = 2013, capa = "perfiles")
+#' perfiles = sig_sue(year = 2013, capa = "perfiles")
 #'
 #' # Quita los horizontes sin medición y calcula el pH medio de cada perfil
 #' medidos = perfiles[perfiles$PH > 0, ]
 #' tapply(medidos$PH, medidos$ID_SITIO, mean)
 #'
 #' # Descarga los polígonos de suelo de la serie III (162 MB)
-#' suelos = sig_suelos(2013, "suelos")
+#' suelos = sig_sue(2013, "suelos")
 #'
 #' # Conserva los polígonos que tocan el estado de Aguascalientes
 #' ags = sig_mg(2020, "entidades", estado = "Aguascalientes")
@@ -59,7 +59,7 @@
 #' plot(suelos.ags["GRUPO1"])
 #'
 #' # Descarga la erosión y conserva la hídrica de grado fuerte y extremo (188 MB)
-#' erosion = sig_suelos(2008, "erosion")
+#' erosion = sig_sue(2008, "erosion")
 #' fuerte = erosion[grepl("^H[LSC][34]", erosion$C_UNI_ERO), ]
 #'
 #' # Consulta la dirección del archivo descargado
@@ -67,9 +67,9 @@
 #' }
 #'
 #' @return Un objeto de clase \code{sf}: un data.frame con una fila por elemento (en los perfiles, una por horizonte), las columnas que publica el INEGI y la columna \code{GEOMETRY}, con la geometría. El atributo \code{"fuente"} contiene la dirección del archivo descargado.
-#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, las series y las capas disponibles. \code{\link{sig_usyv}} para el uso del suelo y la vegetación, que en 2002 tiene otra capa de erosión, \code{\link{sig_cem}} para el relieve, \code{\link{sig_dcah}} para las colonias, \code{\link{sig_geol}} para la geología, \code{\link{sig_mg}} para las capas del Marco Geoestadístico y \code{\link{sig_rnc}} para la Red Nacional de Caminos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("capas-geograficas")} explica la función con ejemplos.
+#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, las series y las capas disponibles. \code{\link{sig_usyv}} para el uso del suelo y la vegetación, que en 2002 tiene otra capa de erosión, \code{\link{sig_cem}} para el relieve, \code{\link{sig_dcah}} para las colonias, \code{\link{sig_geol}} para la geología, \code{\link{sig_mg}} para las capas del Marco Geoestadístico, \code{\link{sig_rnc}} para la Red Nacional de Caminos y \code{\link{sig_topo}} para la topografía. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("capas-geograficas")} explica la función con ejemplos.
 #' @export
-sig_suelos <- function(year, capa) {
+sig_sue <- function(year, capa) {
   if (missing(year)) {
     year <- NULL
   }

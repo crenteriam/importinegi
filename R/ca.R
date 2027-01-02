@@ -1004,21 +1004,13 @@ ca_avisar_nombres <- function(fila) {
     if (any(de_otra)) {
       paste0(
         paste(nombres[!de_otra], collapse = ", "), " y, como en la tabla ",
-        comillas(sub("^.*@", "", marcadas[de_otra][1])), ", ", ca_lista(nombres[de_otra])
+        comillas(sub("^.*@", "", marcadas[de_otra][1])), ", ", unir_y(nombres[de_otra])
       )
     } else {
-      ca_lista(nombres)
+      unir_y(nombres)
     },
     ". El diccionario dice qu\u00e9 es cada una: ca(", fila$year, ", tabla = \"diccionario\")."
   )
-}
-
-# "a", "a y b", "a, b y c"
-ca_lista <- function(textos) {
-  if (length(textos) < 2) {
-    return(textos)
-  }
-  paste(paste(textos[-length(textos)], collapse = ", "), "y", textos[length(textos)])
 }
 
 # Lo que puede cambiar un resultado (regla A-9). Se dice solo si las filas que se devuelven lo
@@ -1029,7 +1021,7 @@ ca_avisar_anomalias <- function(datos, fila, nivel, claves) {
   ausentes <- if (!is.null(claves) && "entidad" %in% niveles) setdiff(claves, datos$CVE_ENT)
   if (length(ausentes) > 0) {
     estados <- inegi_estados()
-    message("La tabla ", tabla, " no trae datos de ", ca_lista(estados$nombre[match(ausentes, estados$clave)]), ".")
+    message("La tabla ", tabla, " no trae datos de ", unir_y(estados$nombre[match(ausentes, estados$clave)]), ".")
   }
   if ("nacional" %in% nivel && !"nacional" %in% niveles) {
     message(

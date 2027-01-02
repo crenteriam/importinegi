@@ -362,6 +362,71 @@ servidor_prueba <- function(entorno = parent.frame()) {
       res$send("<!DOCTYPE html><html><head><title>Pagina no encontrada</title></head></html>")
     }
   })
+  # Archivos del Censo Nacional de Gobierno Federal, en las rutas del registro del paquete.
+  # Responde con las muestras de fixtures/cngf (tres temas de 2025, dos de 2024, de 2023 y de
+  # 2019, y uno de 2017); para el resto, como el INEGI cuando un archivo no existe.
+  app$get(webfakes::new_regexp("^/contenidos/programas/cngf/"), function(req, res) {
+    locales <- req$app$locals
+    locales$descargas_censo <- locales$descargas_censo + 1
+    reglas <- c(
+      cngf2025_personal = "/2025/datosabiertos/m1/conjunto_de_datos_rec_huma_cngf2025_csv[.]zip$",
+      cngf2025_pemex = "/2025/datosabiertos/conjunto_de_datos_rec_huma_petromex_cngf2025_csv[.]zip$",
+      cngf2025_inmuebles = "/2025/datosabiertos/m1/conjunto_de_datos_bien_inmueble_cngf2025_csv[.]zip$",
+      cngf2024_programas = "/2024/datosabiertos/rdeps/reg_datos_est_prog_sociales_rdeps_cngf2024_csv[.]zip$",
+      cngf2024_contratos = "/2024/datosabiertos/rdecp/reg_datos_est_contratacion_pub_rdecp_cngf2024_csv[.]zip$",
+      cngf2023_contratos = "/2023/datosabiertos/rdecp/reg_datos_est_contratacion_pub_rdecp_cngf2023_csv[.]zip$",
+      cngf2023_inmuebles = "/2023/datosabiertos/m2/recur_material_cngf2023_csv[.]zip$",
+      cngf2019_personal = "/2019/datosabiertos/m1/recursos_humanos_cngf2019_csv[.]zip$",
+      cngf2019_estructura = "/2019/datosabiertos/m1/estruc_organizacional_cngf2019_csv[.]zip$",
+      cngf2017_personal = "/2017/datosabiertos/m1/Recursos_humanos_cngf2017_csv[.]zip$"
+    )
+    archivo <- names(reglas)[vapply(reglas, function(regla) grepl(regla, req$path), logical(1))]
+    if (length(archivo) == 1) {
+      res$send_file(paste0(archivo, ".zip"), root = file.path(locales$carpeta, "cngf"))
+    } else {
+      res$set_status(200L)
+      res$set_type("text/html")
+      res$send("<!DOCTYPE html><html><head><title>Pagina no encontrada</title></head></html>")
+    }
+  })
+  # Archivos del Censo Nacional de Imparticion de Justicia Estatal, en las rutas del registro
+  # del paquete, que en 2011 estan en otra carpeta y en 2012 empiezan con mayuscula. Responde
+  # con las muestras de fixtures/cnije (uno o mas temas de casi todas las ediciones); los que
+  # terminan en _dbf son los microdatos del mismo tema. Para el resto, responde como el INEGI
+  # cuando un archivo no existe.
+  app$get(webfakes::new_regexp("^/contenidos/programas/([Cc]nije|cng/2011)/"), function(req, res) {
+    locales <- req$app$locals
+    locales$descargas_censo <- locales$descargas_censo + 1
+    reglas <- c(
+      cnije2025_personal = "/2025/datosabiertos/conjunto_de_datos_rec_huma_cnije2025_csv[.]zip$",
+      cnije2024_delitos = "/2024/datosabiertos/m2/caract_geogra_delit_cnije2024_csv[.]zip$",
+      cnije2021_delitos = "/2021/datosabiertos/m2/caracteris_geografica_delito_cnije2021_csv[.]zip$",
+      cnije2020_materiales = "/2020/datosabiertos/m1/recursos_materiales_cnije2020_csv[.]zip$",
+      cnije2019_delitos = "/2019/datosabiertos/m2/caracte_geogra_delito_cnije2019_csv[.]zip$",
+      cnije2019_actos = "/2019/datosabiertos/m2/actos_procesales_jcc_cnije2019_csv[.]zip$",
+      cnije2019_sentenciados = "/2019/datosabiertos/m2/sentenc_durant_anio_cnije2019_csv[.]zip$",
+      cnije2018_tocas = "/2018/datosabiertos/m4/tocas_excepto_penal_cnije2018_csv[.]zip$",
+      cnije2017_presupuesto = "/2017/datosabiertos/m1/Rec_pres_TSJ_cnije2017_csv[.]zip$",
+      cnije2016_causas = "/2016/datosabiertos/m2/Cau_penales_existencia_cnije2016_csv[.]zip$",
+      cnije2015_alternativa = "/2015/datosabiertos/m5/estructura_org_rec_hum_ije2015_csv[.]zip$",
+      cnije2015_alternativa_dbf = "/2015/microdatos/m5/estructura_org_rec_hum_ije2015_dbf[.]zip$",
+      cnije2014_alternativa = "/2014/datosabiertos/Estructura_org_rec_hum_alternativa_cnije2014_csv[.]zip$",
+      cnije2014_presupuesto = "/2014/microdatos/Estructura_org_rec_hum_alternativa_cnije2014_dbf[.]zip$",
+      cnije2012_jurisdiccionales = "/2012/datosabiertos/organos_jurisdiccionales_cnije2012_csv[.]zip$",
+      cnije2012_jurisdiccionales_dbf = "/2012/microdatos/organos_jurisdiccionales_cnije2012_dbf[.]zip$",
+      cnije2012_consejo = "/2012/datosabiertos/consejo_de_la_judicatura_cnije2012_csv[.]zip$",
+      cnije2012_ingresos = "/2012/datosabiertos/expedientes_y_asuntos_ingresados_en_materia_penal_cnije2012_csv[.]zip$",
+      cnije2011_funciones = "/cng/2011/datosabiertos/ejercicio_de_funciones_especificas_cnije2011_csv[.]zip$"
+    )
+    archivo <- names(reglas)[vapply(reglas, function(regla) grepl(regla, req$path), logical(1))]
+    if (length(archivo) == 1) {
+      res$send_file(paste0(archivo, ".zip"), root = file.path(locales$carpeta, "cnije"))
+    } else {
+      res$set_status(200L)
+      res$set_type("text/html")
+      res$send("<!DOCTYPE html><html><head><title>Pagina no encontrada</title></head></html>")
+    }
+  })
   # Archivos del Censo Nacional de Derechos Humanos Estatal, en las rutas del
   # registro del paquete. Responde con las muestras de fixtures/cndhe (un tema de
   # cada edicion de 2018 a 2021 y de 2023, dos de 2025 y uno de 2017, en CSV y en
@@ -558,14 +623,14 @@ servidor_prueba <- function(entorno = parent.frame()) {
   app$get("/etoe/descargas", function(req, res) {
     res$send(as.character(req$app$locals$descargas_etoe))
   })
-  # Archivos de la ENADID, de la ENDUTIH, de la ENIF y de la ENUT, en las rutas del
-  # registro del paquete (las de la ENDUTIH empiezan con "dutih" hasta 2022). Responde con
-  # las muestras de fixtures/enadid, fixtures/endutih, fixtures/enif y fixtures/enut, que
-  # se llaman como los archivos del INEGI (base_datos_enadid92_dbf.zip,
-  # dutih2015_bd_dbf.zip, bases_enif2012_dbf.zip, enut_2002_dbf.zip); para el resto, como
-  # el INEGI cuando un archivo no existe.
-  app$locals$descargas_encuestas <- c(enadid = 0, endutih = 0, enif = 0, enut = 0)
-  app$get(webfakes::new_regexp("^/contenidos/programas/(enadid|dutih|endutih|enif|enut)/[0-9]{4}/microdatos/"), function(req, res) {
+  # Archivos de la ENADID, de la ENASEM, de la ENDUTIH, de la ENIF y de la ENUT, en las
+  # rutas del registro del paquete (las de la ENDUTIH empiezan con "dutih" hasta 2022).
+  # Responde con las muestras de fixtures/enadid, fixtures/enasem, fixtures/endutih,
+  # fixtures/enif y fixtures/enut, que se llaman como los archivos del INEGI
+  # (base_datos_enadid92_dbf.zip, dutih2015_bd_dbf.zip, bases_enif2012_dbf.zip,
+  # enut_2002_dbf.zip); para el resto, como el INEGI cuando un archivo no existe.
+  app$locals$descargas_encuestas <- c(enadid = 0, enasem = 0, endutih = 0, enif = 0, enut = 0)
+  app$get(webfakes::new_regexp("^/contenidos/programas/(enadid|enasem|dutih|endutih|enif|enut)/[0-9]{4}/microdatos/"), function(req, res) {
     locales <- req$app$locals
     encuesta <- sub("^/contenidos/programas/([a-z]+)/.*$", "\\1", req$path)
     encuesta <- if (encuesta == "dutih") "endutih" else encuesta
@@ -590,7 +655,9 @@ servidor_prueba <- function(entorno = parent.frame()) {
   # los de Uso del Suelo y Vegetacion ("tematicas/uso_suelo"), de fixtures/usyv; los
   # de Suelos ("tematicas/Edafologia_hist", "perfil" y "erosion"), de fixtures/suelos, y
   # los de Geologia y Fisiografia ("tematicas/FISIOGRAFIA", "tematicas/GEOLOGIA",
-  # "tematicas/Geologia_hist" y "Fenomeno"), de fixtures/geol.
+  # "tematicas/Geologia_hist", "Fenomeno" y, para las rocas de todo el pais,
+  # "TOPO_1_MILLON"), de fixtures/geol, y los de Topografia ("imagen_cartografica"), de
+  # fixtures/topo.
   # Los de la Delimitacion de Colonias ("delimitaciones") salen de fixtures/dcah,
   # con las mismas carpetas del sitio: los de cada entidad se llaman igual en
   # todas las ediciones.
@@ -653,8 +720,10 @@ servidor_prueba <- function(entorno = parent.frame()) {
         "usyv"
       } else if (grepl("/geografia/(tematicas/Edafologia_hist|perfil|erosion)/", req$path)) {
         "suelos"
-      } else if (grepl("/geografia/(tematicas/(FISIOGRAFIA|GEOLOGIA|Geologia_hist)|Fenomeno)/", req$path)) {
+      } else if (grepl("/geografia/(tematicas/(FISIOGRAFIA|GEOLOGIA|Geologia_hist)|Fenomeno|TOPO_1_MILLON)/", req$path)) {
         "geol"
+      } else if (grepl("/geografia/imagen_cartografica/", req$path, fixed = TRUE)) {
+        "topo"
       } else {
         "sig"
       }
@@ -671,6 +740,17 @@ servidor_prueba <- function(entorno = parent.frame()) {
     archivo <- basename(req$query$file)
     if (file.exists(file.path(req$app$locals$carpeta, "cem", archivo))) {
       req$app$locals$enviar_sig(req, res, archivo, "cem")
+    } else {
+      res$send_status(404L)
+    }
+  })
+  # Herramienta con que el INEGI entrega los archivos por entidad de Topografia, con las
+  # muestras de fixtures/topo. Esta en otro servidor: topo_local() pone la direccion de este en
+  # el registro
+  app$get("/app/geo2/cnit50k/rest/resources/archivo", function(req, res) {
+    archivo <- basename(req$query$nombre)
+    if (file.exists(file.path(req$app$locals$carpeta, "topo", archivo))) {
+      req$app$locals$enviar_sig(req, res, archivo, "topo")
     } else {
       res$send_status(404L)
     }
@@ -705,6 +785,11 @@ servidor_prueba <- function(entorno = parent.frame()) {
   # de fixtures/ena, que se llaman como los archivos del INEGI
   app$get(webfakes::new_regexp("^/contenidos/programas/ena/[0-9]{4}/"), function(req, res) {
     req$app$locals$enviar_sig(req, res, basename(req$path), "ena")
+  })
+  # Libros de Excel de la ENAPROCE, con las muestras de fixtures/enaproce, que se llaman como los
+  # archivos del INEGI
+  app$get(webfakes::new_regexp("^/contenidos/programas/enaproce/[0-9]{4}/"), function(req, res) {
+    req$app$locals$enviar_sig(req, res, basename(req$path), "enaproce")
   })
   # Archivos del DENUE, con las muestras de fixtures/denue, que se llaman como los
   # del INEGI. La edicion mas reciente (noviembre de 2026) esta en una direccion
@@ -745,6 +830,9 @@ servidor_prueba <- function(entorno = parent.frame()) {
       res$send_file(file.path("rnc", "api_productos.json"), root = req$app$locals$carpeta)
     } else if (identical(consulta$prog, "3374") && "tema" %in% names(consulta) && is.null(consulta$tema)) {
       res$send_file(file.path("dcah", "api_productos.json"), root = req$app$locals$carpeta)
+    } else if (identical(consulta$prog, "3496") && identical(consulta$enti, "00") && is.null(consulta$tema)) {
+      # De Topografia se piden solo los productos de todo el pais, que caben en una pagina
+      res$send_file(file.path("topo", "api_productos.json"), root = req$app$locals$carpeta)
     } else if (
       isTRUE(consulta$prog %in% c("3220", "3459", "3460")) && "tema" %in% names(consulta) && is.null(consulta$tema)
     ) {
@@ -850,8 +938,9 @@ descargas_etoe <- function(servidor) {
   as.integer(httr2::resp_body_string(httr2::req_perform(httr2::request(servidor$url("/etoe/descargas")))))
 }
 
-# Numero de archivos de la ENADID ("enadid"), de la ENDUTIH ("endutih"), de la ENIF
-# ("enif") o de la ENUT ("enut") que se han pedido al servidor local.
+# Numero de archivos de la ENADID ("enadid"), de la ENASEM ("enasem"), de la ENDUTIH
+# ("endutih"), de la ENIF ("enif") o de la ENUT ("enut") que se han pedido al servidor
+# local.
 descargas_encuesta <- function(servidor, encuesta) {
   ruta <- servidor$url(paste0("/encuestas/descargas?de=", encuesta))
   as.integer(httr2::resp_body_string(httr2::req_perform(httr2::request(ruta))))
@@ -931,7 +1020,7 @@ usyv_local <- function(entorno = parent.frame()) {
 }
 
 # Servidor local con las muestras de Suelos. Empieza y termina sin las descargas que
-# sig_suelos() conserva durante la sesion y sin lo que guarda en la memoria. `cola`,
+# sig_sue() conserva durante la sesion y sin lo que guarda en la memoria. `cola`,
 # como en ce_local().
 suelos_local <- function(entorno = parent.frame(), cola = 1500) {
   testthat::skip_if_not_installed("sf")
@@ -970,6 +1059,29 @@ geol_local <- function(entorno = parent.frame(), cola = 1500) {
     importinegi.cache = FALSE,
     .local_envir = entorno
   )
+  testthat::local_mocked_bindings(zip_tamano_cola = function() cola, .package = "importinegi", .env = entorno)
+  servidor
+}
+
+# Servidor local con las muestras de Topografia. Empieza y termina sin las descargas que sig_topo()
+# conserva durante la sesion y sin lo que guarda en la memoria. En el registro, la direccion de los
+# archivos por entidad es la de este servidor. `cola`, como en ce_local().
+topo_local <- function(entorno = parent.frame(), cola = 1500) {
+  testthat::skip_if_not_installed("sf")
+  limpiar <- function() {
+    unlink(file.path(tempdir(), "importinegi", "topo"), recursive = TRUE)
+    memoria_borrar()
+  }
+  limpiar()
+  withr::defer(limpiar(), envir = entorno)
+  servidor <- servidor_prueba(entorno)
+  base <- sub("/$", "", servidor$url("/"))
+  withr::local_options(
+    importinegi.base = base, importinegi.espera = 0, importinegi.cache = FALSE, .local_envir = entorno
+  )
+  archivos <- registro_paquete()$topo_entidades
+  archivos$ruta <- sub("https://gaia.inegi.org.mx", base, archivos$ruta, fixed = TRUE)
+  local_registro(topo_entidades = archivos, entorno = entorno)
   testthat::local_mocked_bindings(zip_tamano_cola = function() cola, .package = "importinegi", .env = entorno)
   servidor
 }
@@ -1081,6 +1193,27 @@ ena_local <- function(entorno = parent.frame()) {
   servidor
 }
 
+# Servidor local con las muestras de la ENAPROCE. Empieza y termina sin las descargas que
+# enaproce() conserva durante la sesion y sin lo que guarda en la memoria. `cola` es la de
+# ce_local().
+enaproce_local <- function(entorno = parent.frame(), cola = 1500) {
+  limpiar <- function() {
+    unlink(file.path(tempdir(), "importinegi", "enaproce"), recursive = TRUE)
+    memoria_borrar()
+  }
+  limpiar()
+  withr::defer(limpiar(), envir = entorno)
+  servidor <- servidor_prueba(entorno)
+  withr::local_options(
+    importinegi.base = sub("/$", "", servidor$url("/")),
+    importinegi.espera = 0,
+    importinegi.cache = FALSE,
+    .local_envir = entorno
+  )
+  testthat::local_mocked_bindings(zip_tamano_cola = function() cola, .package = "importinegi", .env = entorno)
+  servidor
+}
+
 # Servidor local con las muestras del DENUE. Empieza y termina sin las descargas
 # que se conservan durante la sesion para reintentar una llamada ni lo que se
 # guarda en la memoria.
@@ -1127,7 +1260,7 @@ atender_rango <- function(servidor, atender = TRUE) {
 # Solicitudes atendidas y bytes enviados por el servidor local en los archivos
 # del Marco Geoestadistico, de la Red Nacional de Caminos, de Uso del Suelo y
 # Vegetacion, del Continuo de Elevaciones Mexicano, de los Censos Economicos, del Censo
-# Agropecuario y del DENUE.
+# Agropecuario, de la ENAPROCE y del DENUE.
 descargas_sig <- function(servidor) {
   texto <- httr2::resp_body_string(httr2::req_perform(httr2::request(servidor$url("/sig/descargas"))))
   valores <- as.numeric(strsplit(texto, " ", fixed = TRUE)[[1]])

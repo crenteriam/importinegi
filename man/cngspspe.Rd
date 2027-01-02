@@ -49,7 +49,7 @@ La clave de la entidad que informa es \code{ENTIDAD} hasta 2019 (\code{UBIC_GEO}
 
 La clave del municipio tiene 5 dígitos: \code{UBIC_GEO} desde 2012 y una columna que empieza con \code{UBICAGEO} en 2020. Las que terminan en \code{000}, \code{997}, \code{998} o \code{999} no son de un municipio, y su significado cambia: \code{999} es "no especificado" hasta 2014, el resto de los municipios de 2015 a 2019 y "no identificado" en 2020.
 
-En \code{"seguridad"}, de 2017 a 2020, el INEGI publica en dos tablas las listas de municipios más largas. La función las une, con el nombre de la primera, y lo avisa. Casi todas las demás listas de ese módulo solo traen los municipios más grandes.
+En \code{"seguridad"}, de 2017 a 2020, el INEGI publica en dos tablas las listas de municipios más largas. La función las une, con el nombre de la primera, y lo avisa. Casi todas las demás listas del módulo solo traen los municipios más grandes.
 }
 
 \section{Cómo unir las tablas}{
@@ -106,5 +106,5 @@ attr(recursos, "fuente")
 
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cndhe}}, \code{\link{cndhf}}, \code{\link{cnge}}, \code{\link{cngmd}}, \code{\link{cntaippdpe}} y \code{\link{cntaippdpf}} para los otros censos nacionales de gobierno, que se usan igual. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-gobierno")} explica la función con ejemplos.
+\code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cndhe}}, \code{\link{cndhf}}, \code{\link{cnge}}, \code{\link{cngf}}, \code{\link{cngmd}}, \code{\link{cnije}}, \code{\link{cntaippdpe}} y \code{\link{cntaippdpf}} para los otros censos nacionales de gobierno, que se usan igual. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-gobierno")} explica la función con ejemplos.
 }

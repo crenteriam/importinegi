@@ -173,7 +173,7 @@ ediciones$year
 attr(ediciones, "registro")
 ```
 
-El paquete consulta el registro en línea la primera vez que hace falta, una vez al día como máximo. Si no lo puede consultar (por ejemplo, porque no hay conexión a internet), lo avisa con un mensaje y utiliza la última copia que consultó o, si no existe, la copia que trae la versión instalada. La última copia es un archivo de unos 270 KB, que se guarda en la carpeta que R asigna al paquete.
+El paquete consulta el registro en línea la primera vez que hace falta, una vez al día como máximo. Si no lo puede consultar (por ejemplo, porque no hay conexión a internet), lo avisa con un mensaje y utiliza la última copia que consultó o, si no existe, la copia que trae la versión instalada. La última copia es un archivo de unos 340 KB, que se guarda en la carpeta que R asigna al paquete.
 
 Existen dos casos en los que sí es necesario instalar otra versión del paquete: cuando se incorpora un proyecto estadístico, porque requiere una función nueva, y cuando el INEGI cambia la forma de los archivos de un proyecto. En el segundo caso, la función indica qué versión se necesita para descargar esa edición.
 

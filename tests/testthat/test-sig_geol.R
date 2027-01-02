@@ -37,9 +37,9 @@ aviso_zona_geol <- function(zona) {
 
 # Capas y cartas --------------------------------------------------------------------------------
 
-test_that("el registro tiene las 25 capas, por tema, y las 142 cartas", {
+test_that("el registro tiene las 26 capas, por tema, y las 142 cartas", {
   capas <- geol_capas()
-  expect_identical(nrow(capas), 25L)
+  expect_identical(nrow(capas), 26L)
   expect_identical(
     unique(capas$base),
     c(
@@ -60,16 +60,16 @@ test_that("el registro tiene las 25 capas, por tema, y las 142 cartas", {
     geol_lista_capas(),
     paste0(
       "Capas de sig_geol(). Fisiograf\u00eda: \"provincias\", \"subprovincias\", \"topoformas\". Geolog\u00eda: \"fallas\", ",
-      "\"minas\". Fen\u00f3menos geol\u00f3gicos: \"sismos\", \"volcanes\", \"movimientos\", \"inundaciones\", ",
-      "\"erosion_costera\", \"subsidencia\", \"sitios_subsidencia\", \"colapsos\", \"zonas_inundacion\". Costa: \"playas\", ",
-      "\"tipo_costa\", \"infraestructura_costera\", \"transectos\". Petrograf\u00eda: \"muestras_igneas\", ",
+      "\"minas\", \"rocas_nacional\". Fen\u00f3menos geol\u00f3gicos: \"sismos\", \"volcanes\", \"movimientos\", ",
+      "\"inundaciones\", \"erosion_costera\", \"subsidencia\", \"sitios_subsidencia\", \"colapsos\", \"zonas_inundacion\". ",
+      "Costa: \"playas\", \"tipo_costa\", \"infraestructura_costera\", \"transectos\". Petrograf\u00eda: \"muestras_igneas\", ",
       "\"muestras_sedimentarias\", \"muestras_metamorficas\", \"muestras_fosiles\". Carta geol\u00f3gica, con `carta`: ",
       "\"rocas\", \"estructuras\", \"sitios_geologicos\"."
     )
   )
 })
 
-test_that("sig_geol() exige la capa y lista las 25", {
+test_that("sig_geol() exige la capa y lista las 26", {
   lista <- geol_lista_capas()
   expect_error(sig_geol(), paste("Debes indicar la capa en `capa`.", lista), fixed = TRUE)
   expect_error(sig_geol(NULL), "Debes indicar la capa en `capa`", fixed = TRUE)
@@ -87,6 +87,7 @@ test_that("`capa` no distingue may\u00fasculas, acentos, espacios ni guiones baj
   expect_identical(elegida(" Erosi\u00f3n Costera "), "erosion_costera")
   expect_identical(elegida("Muestras \u00edgneas"), "muestras_igneas")
   expect_identical(elegida("sitios geol\u00f3gicos"), "sitios_geologicos")
+  expect_identical(elegida("Rocas nacional"), "rocas_nacional")
   for (capa in geol_capas()$capa) {
     expect_identical(elegida(capa), capa, info = capa)
   }
@@ -130,8 +131,17 @@ test_that("las capas por carta exigen `carta` y dicen c\u00f3mo se escribe", {
       "vignette(\"capas-geograficas\") dice cu\u00e1l es la de cada lugar."
     )
   }
-  expect_error(sig_geol("rocas"), esperado("rocas", 142, "129 MB"), fixed = TRUE)
-  expect_error(sig_geol("estructuras", NULL), esperado("estructuras", 130, "19 MB"), fixed = TRUE)
+  # Las rocas tienen ademas una capa de todo el pais
+  expect_error(
+    sig_geol("rocas"),
+    paste0(
+      esperado("rocas", 142, "129 MB"), " Con menos detalle, la capa \"rocas_nacional\" cubre todo el pa\u00eds sin `carta` ",
+      "(Geolog\u00eda, escala 1:1 000 000; 28 MB)."
+    ),
+    fixed = TRUE
+  )
+  sin_ella <- conditionMessage(expect_error(sig_geol("estructuras", NULL)))
+  expect_identical(sin_ella, esperado("estructuras", 130, "19 MB"))
   expect_error(sig_geol("sitios_geologicos", character()), esperado("sitios_geologicos", 135, "1019 KB"), fixed = TRUE)
   expect_error(sig_geol("rocas", NA), "indica cu\u00e1l en `carta`", fixed = TRUE)
   expect_error(sig_geol("rocas", c("E14-2", NA)), "indica cu\u00e1l en `carta`", fixed = TRUE)
@@ -250,7 +260,7 @@ test_that("bases_importinegi() lista los temas con sus capas", {
   expect_true(all(is.na(bases$modulo)))
   expect_identical(unique(bases$formato), "shp")
   # El peso de las capas, no el de los zip. Con dos decimales si con uno se redondea a cero
-  expect_equal(bases$tamano_mb, c(149.2, 34.6, 2.7, 0.03, 1.3, 8.7, 30.3))
+  expect_equal(bases$tamano_mb, c(149.2, 34.6, 30.9, 0.03, 1.3, 8.7, 30.3))
   expect_setequal(unlist(strsplit(bases$tablas, ", ")), geol_capas()$capa)
   expect_identical(bases_importinegi("geol"), bases)
   expect_identical(bases_importinegi("sig_geol()", 2011)$tablas, "colapsos, zonas_inundacion")
@@ -469,9 +479,9 @@ test_that("avisa si la descarga pasa de 50 MB, que solo pasa con las rocas de mu
   expect_identical(testthat::capture_messages(geol_avisar_descarga(rocas, cartas, rep(FALSE, 142))), esperado)
   otras <- testthat::capture_messages(geol_avisar_descarga(geol_capa("estructuras"), cartas[1:4, ], rep(FALSE, 4)))
   expect_no_match(otras, "varios minutos")
-  # Las capas de todo el pais pesan 23 MB o menos, como dice la ayuda
+  # Las capas de todo el pais pesan 28 MB o menos, como dice la ayuda
   capas <- geol_capas()
-  expect_identical(tamano_texto(max(capas$bytes_capa[capas$cobertura == "nacional"])), "23 MB")
+  expect_identical(tamano_texto(max(capas$bytes_capa[capas$cobertura == "nacional"])), "28 MB")
 })
 
 # Contenido ---------------------------------------------------------------------------------------------
@@ -482,8 +492,8 @@ test_that("cada capa de todo el pa\u00eds es un objeto sf con sus columnas en ma
   capas <- capas[capas$cobertura == "nacional", ]
   tipos <- c(
     provincias = "POLYGON", subprovincias = "POLYGON", topoformas = "POLYGON", fallas = "LINESTRING",
-    subsidencia = "LINESTRING", zonas_inundacion = "POLYGON", playas = "LINESTRING", tipo_costa = "LINESTRING",
-    infraestructura_costera = "POLYGON"
+    rocas_nacional = "POLYGON", subsidencia = "LINESTRING", zonas_inundacion = "POLYGON", playas = "LINESTRING",
+    tipo_costa = "LINESTRING", infraestructura_costera = "POLYGON"
   )
   lambert <- "Proyecci\u00f3n cartogr\u00e1fica de la capa: C\u00f3nica Conforme de Lambert (en metros), con datum "
   avisos <- c(

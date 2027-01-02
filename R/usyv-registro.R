@@ -21,10 +21,11 @@
 # https://www.inegi.org.mx/programas/usyv/. El programa tiene mas de 600
 # productos, casi todos mapas municipales: se piden por paginas, desde la 0. Suelos,
 # que tiene mas de mil, usa la misma consulta con otro `programa` (ver
-# suelos-registro.R).
-usyv_api_consulta <- function(pagina = 0, tam = usyv_api_tam(), programa = "3220") {
+# suelos-registro.R). `entidad` elige los productos de una; "00" son los de todo el
+# pais, que en Topografia son 33 de casi 24,500.
+usyv_api_consulta <- function(pagina = 0, tam = usyv_api_tam(), programa = "3220", entidad = "") {
   paste0(
-    "{\"enti\":\"\",\"muni\":\"\",\"loca\":\"\",\"tema\":null,\"titg\":null,\"esca\":null,\"form\":\"\",",
+    "{\"enti\":\"", entidad, "\",\"muni\":\"\",\"loca\":\"\",\"tema\":null,\"titg\":null,\"esca\":null,\"form\":\"\",",
     "\"edic\":\"\",\"seri\":\"\",\"prog\":\"", programa, "\",\"clave\":\"\",\"rango\":\"\",\"busc\":\"\",\"tipoB\":2,",
     "\"adv\":false,\"wordag\":\"\",\"mkeys\":\"\",\"mageo\":\"\",\"formIncl\":\"\",\"formExcl\":\"\",",
     "\"orden\":4,\"desc\":true,\"pag\":", pagina, ",\"tam\":\"", tam, "\"}"
@@ -45,9 +46,10 @@ usyv_excluidos <- function() {
 }
 
 # Una pagina de la lista de productos del servicio.
-usyv_api_pagina <- function(pagina, programa = "3220") {
+usyv_api_pagina <- function(pagina, programa = "3220", entidad = "") {
   solicitud <- httr2::req_body_raw(
-    inegi_solicitud(marcogeo_api_url()), usyv_api_consulta(pagina, programa = programa), type = "application/json"
+    inegi_solicitud(marcogeo_api_url()), usyv_api_consulta(pagina, programa = programa, entidad = entidad),
+    type = "application/json"
   )
   respuesta <- inegi_ejecutar(solicitud)
   estado <- httr2::resp_status(respuesta)
@@ -70,11 +72,11 @@ usyv_api_pagina <- function(pagina, programa = "3220") {
 # Todos los productos del programa que lista el servicio. La ultima pagina es la
 # que trae menos productos que los pedidos o ninguno nuevo. La pagina 1 puede
 # repetir la 0, por si el servicio las cuenta desde la 1: no termina la lista.
-usyv_api_mapas <- function(programa = "3220") {
+usyv_api_mapas <- function(programa = "3220", entidad = "") {
   mapas <- list()
   claves <- character()
   for (pagina in 0:99) {
-    nuevos <- usyv_api_pagina(pagina, programa)
+    nuevos <- usyv_api_pagina(pagina, programa, entidad)
     propias <- vapply(nuevos, function(mapa) as.character(mapa$key %||% NA), character(1))
     ineditos <- !propias %in% claves
     mapas <- c(mapas, nuevos[ineditos])

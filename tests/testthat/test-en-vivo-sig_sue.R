@@ -1,4 +1,4 @@
-# Pruebas en vivo de sig_suelos(): descargan archivos reales del INEGI. Solo corren con
+# Pruebas en vivo de sig_sue(): descargan archivos reales del INEGI. Solo corren con
 # IMPORTINEGI_EN_VIVO=true (ver .github/workflows/pruebas-en-vivo.yaml).
 #
 # Las cifras que se esperan salieron de los archivos del INEGI el 28 de diciembre de 2026: las
@@ -33,7 +33,7 @@ esperado_suelos <- function(year, capa) {
   ceros <- function(cuantos, total, donde) {
     paste0(
       "El INEGI escribe 0 donde no hizo la medici\u00f3n: ", cuantos, " de los ", total, " ", donde,
-      ". Qu\u00edtalos antes de calcular promedios: ver ?sig_suelos."
+      ". Qu\u00edtalos antes de calcular promedios: ver ?sig_sue."
     )
   }
   horizontes <- "horizontes traen el pH en 0"
@@ -62,7 +62,7 @@ esperado_suelos <- function(year, capa) {
       filas = 70281L, columnas = 12L,
       avisos = paste0(
         "En 8,914 de los 43,299 pol\u00edgonos con erosi\u00f3n, el INEGI dej\u00f3 vac\u00edas las columnas con el tipo, la forma y ",
-        "el grado. Usa la clave `C_UNI_ERO`, que est\u00e1 completa: ver ?sig_suelos."
+        "el grado. Usa la clave `C_UNI_ERO`, que est\u00e1 completa: ver ?sig_sue."
       )
     ),
     "2013 suelos" = list(filas = 73356L, columnas = 17L, avisos = character())
@@ -88,7 +88,7 @@ revisar_suelos <- function(year, capa) {
   etiqueta <- paste(year, capa)
   esperado <- esperado_suelos(year, capa)
   inicio <- Sys.time()
-  mensajes <- testthat::capture_messages(datos <- sig_suelos(year, capa))
+  mensajes <- testthat::capture_messages(datos <- sig_sue(year, capa))
   segundos <- as.numeric(difftime(Sys.time(), inicio, units = "secs"))
   mensajes <- sub("\n$", "", mensajes)
   esperar_un_mapa(datos)
@@ -170,8 +170,8 @@ test_that("en vivo: las cuatro capas de puntos de Suelos", {
 test_that("en vivo: los perfiles de 1980 est\u00e1n en NAD27, como dicen los metadatos del INEGI", {
   en_vivo()
   skip_if_not_installed("sf")
-  antiguos <- suppressMessages(sig_suelos(1980, "perfiles"))
-  nuevos <- suppressMessages(sig_suelos(2002, "perfiles"))
+  antiguos <- suppressMessages(sig_sue(1980, "perfiles"))
+  nuevos <- suppressMessages(sig_sue(2002, "perfiles"))
   antiguos <- antiguos[!duplicated(antiguos$IDENTIFI) & !sf::st_is_empty(antiguos), ]
   nuevos <- nuevos[!duplicated(sf::st_coordinates(nuevos)), ]
   cercanos <- function(a) {

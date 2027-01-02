@@ -400,6 +400,19 @@ leer_xlsx <- function(archivo) {
   nulos_a_na(texto_ordenar(combinar_tablas(tablas)))
 }
 
+# Lee una hoja de un XLSX como una matriz de textos, donde el renglon y la columna son los de Excel. Es para
+# los tabulados que se leen por posicion: ena() y enaproce(). `hoja` es su nombre o su lugar en el archivo.
+leer_hoja_xlsx <- function(archivo, hoja = 1L) {
+  celdas <- as.data.frame(suppressMessages(readxl::read_excel(
+    archivo, sheet = hoja, range = readxl::cell_limits(c(1, 1), c(NA, NA)), col_names = FALSE, col_types = "text",
+    .name_repair = "minimal"
+  )), stringsAsFactors = FALSE)
+  names(celdas) <- paste0("V", seq_along(celdas))
+  celdas <- as.matrix(texto_ordenar(celdas))
+  dimnames(celdas) <- NULL
+  celdas
+}
+
 # Convierte en NA el texto "NULL", escrito con mayusculas o con minusculas
 # ("NULL", "Null", "null"). Algunos archivos del INEGI traen "NULL" en las
 # celdas que no tenian valor en la base de datos de origen: los diccionarios de

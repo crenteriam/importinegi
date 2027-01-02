@@ -164,7 +164,7 @@ registro_pedir <- function(direccion, destino) {
   !is.null(respuesta) && httr2::resp_status(respuesta) == 200
 }
 
-# Ultima copia consultada. Es un solo archivo, de unos 270 KB, que se sustituye
+# Ultima copia consultada. Es un solo archivo, de unos 340 KB, que se sustituye
 # en cada consulta: la unica excepcion a la regla de no guardar nada en la
 # computadora si el usuario no activa la copia local (reglas R-5 y D-4).
 registro_ruta_copia <- function() {

@@ -55,18 +55,27 @@ tablas_siguientes <- function() {
   for (columna in c("archivo", "tabulado")) {
     ena[[columna]] <- gsub("2025", "2027", ena[[columna]], fixed = TRUE)
   }
+  # Los nombres de los libros de la ENAPROCE llevan el año o sus dos ultimas cifras
+  enaproce <- actual$enaproce_bases[actual$enaproce_bases$year == 2018, ]
   suelos <- actual$suelos_capas
+  topo <- actual$topo_productos
   list(
     archivos = rbind(
       archivos_denue_siguiente("2027/05"), trimestre, archivos_nuevos("ccpv", 2020, 2030), archivos_nuevos("eic", 2025, 2035),
-      archivos_nuevos("enadid", 2023, 2028), archivos_nuevos("enif", 2024, 2027), archivos_nuevos("enigh_ns", 2024, 2026),
+      archivos_nuevos("enadid", 2023, 2028), archivos_nuevos("enasem", 2024, 2027), archivos_nuevos("enif", 2024, 2027), archivos_nuevos("enigh_ns", 2024, 2026),
       archivos_nuevos("enut", 2024, 2029), archivos_nuevos("ce", 2024, 2029),
       archivos_nuevos("endutih", 2025, 2026), archivos_nuevos("cngmd", 2025, 2027), archivos_nuevos("cndhe", 2025, 2026),
       archivos_nuevos("cndhf", 2025, 2026), archivos_nuevos("cntaippdpe", 2023, 2025), archivos_nuevos("cnge", 2025, 2026),
-      archivos_nuevos("ca", 2022, 2027), archivos_nuevos("ena", 2025, 2027)
+      archivos_nuevos("cngf", 2025, 2026), archivos_nuevos("cnije", 2025, 2026),
+      archivos_nuevos("ca", 2022, 2027), archivos_nuevos("ena", 2025, 2027), archivos_nuevos("enaproce", 2018, 2027)
     ),
     ca_tablas = rbind(actual$ca_tablas, ca),
     ena_tablas = rbind(actual$ena_tablas, ena),
+    enaproce_bases = agregar_filas(
+      actual$enaproce_bases, actual$enaproce_bases$year == 2018, year = 2027L,
+      archivo = sub("2018", "2027", enaproce$archivo, fixed = TRUE)
+    ),
+    enaproce_cuadros = agregar_filas(actual$enaproce_cuadros, actual$enaproce_cuadros$year == 2018, year = 2027L),
     ca_solo_excel = agregar_filas(actual$ca_solo_excel, actual$ca_solo_excel$year == 2022, year = 2027L),
     poblacion_bases = agregar_filas(bases, de_la_encuesta(bases), year = 2035L),
     poblacion_tablas = agregar_filas(tablas, de_la_encuesta(tablas), year = 2035L),
@@ -75,6 +84,8 @@ tablas_siguientes <- function() {
     ),
     enadid_bases = agregar_filas(actual$enadid_bases, actual$enadid_bases$year == 2023, year = 2028L),
     enadid_tablas = agregar_filas(actual$enadid_tablas, actual$enadid_tablas$year == 2023, year = 2028L),
+    enasem_bases = agregar_filas(actual$enasem_bases, actual$enasem_bases$year == 2024, year = 2027L),
+    enasem_tablas = agregar_filas(actual$enasem_tablas, actual$enasem_tablas$year == 2024, year = 2027L),
     enif_bases = agregar_filas(actual$enif_bases, actual$enif_bases$year == 2024, year = 2027L),
     enif_tablas = agregar_filas(actual$enif_tablas, actual$enif_tablas$year == 2024, year = 2027L),
     enut_bases = agregar_filas(actual$enut_bases, actual$enut_bases$year == 2024, year = 2029L),
@@ -125,6 +136,12 @@ tablas_siguientes <- function() {
     suelos_capas = agregar_filas(
       suelos, suelos$year == 2013, year = 2021L, edicion = 2030L, clave = "suelos2021", ruta = "/contenidos/suelos2021_s.zip"
     ),
+    # Los archivos por entidad no cambian: siguen siendo los de 2025
+    topo_productos = agregar_filas(
+      topo, topo$year == 2026, year = 2027L, clave = "topo2027", titulo = "Topograf\u00eda 2027",
+      ruta = "/contenidos/topo2027_s.zip"
+    ),
+    topo_capas = agregar_filas(actual$topo_capas, actual$topo_capas$year == 2026, year = 2027L),
     usyv_productos = agregar_filas(
       actual$usyv_productos, actual$usyv_productos$year == 2023, year = 2028L, serie = "IX", clave = "usyv2028",
       ruta = "/contenidos/usyv2028_s.zip"
@@ -150,10 +167,13 @@ test_that("cada funcion ofrece la edicion siguiente con solo agregarla al regist
   for (caso in list(
     list("cpv_censo", 2020, 2030), list("cpv_intercensal", 2025, 2035), list("enigh_ns", 2024, 2026),
     list("enut", 2024, 2029), list("cngmd", 2025, 2027), list("cndhe", 2025, 2026), list("cndhf", 2025, 2026),
+    list("cngf", 2025, 2026), list("cnije", 2025, 2026),
     list("cntaippdpe", 2023, 2025), list("cnge", 2025, 2026), list("endutih", 2025, 2026), list("enadid", 2023, 2028),
-    list("enif", 2024, 2027), list("ca", 2022, 2027), list("ena", 2025, 2027),
+    list("enasem", 2024, 2027), list("enif", 2024, 2027), list("ca", 2022, 2027), list("ena", 2025, 2027),
+    list("enaproce", 2018, 2027),
     list("sig_cem", 2025, 2030), list("sig_dcah", 2026, 2027), list("sig_mg", 2025, 2027),
-    list("sig_rnc", 2024, 2027), list("sig_suelos", 2013, 2021), list("sig_usyv", 2023, 2028)
+    list("sig_rnc", 2024, 2027), list("sig_sue", 2013, 2021), list("sig_topo", 2026, 2027),
+    list("sig_usyv", 2023, 2028)
   )) {
     vieja <- ultima(caso[[1]], caso[[2]])
     nueva <- nuevas[nuevas$proyecto == caso[[1]] & nuevas$year == caso[[3]], ]
@@ -174,6 +194,7 @@ test_that("cada funcion ofrece la edicion siguiente con solo agregarla al regist
   expect_match(primera_descarga(enut(2029, tabla = "var_crea"))$url, "/programas/enut/2029/.*enut_2029_bd_csv[.]zip$")
   expect_match(primera_descarga(endutih(2026))$url, "/programas/endutih/2026/microdatos/endutih2026_bd_dbf[.]zip$")
   expect_match(primera_descarga(enadid(2028))$url, "/programas/enadid/2028/microdatos/base_datos_enadid23_csv[.]zip$")
+  expect_match(primera_descarga(enasem(2027))$url, "/programas/enasem/2027/microdatos/enasem_2027_bd_csv[.]zip$")
   expect_match(primera_descarga(enif(2027))$url, "/programas/enif/2027/microdatos/enif_2027_bd_csv[.]zip$")
   trimestre <- primera_descarga(enoe(2026, "trim4"))
   expect_match(trimestre$url, "/enoe_2026_trim4_dbf[.]zip$")
@@ -183,6 +204,11 @@ test_that("cada funcion ofrece la edicion siguiente con solo agregarla al regist
   expect_identical(nrow(ca(2027, tabla = "indice")), 118L)
   expect_match(primera_descarga(ena(2027, tabla = "gan19"))$url, "/ena/2027/.*conjunto_de_datos_ena_2027_csv[.]zip$")
   expect_identical(ena(2027, tabla = "indice"), ena(2025, tabla = "indice"))
+  if (requireNamespace("readxl", quietly = TRUE)) {
+    expect_match(primera_descarga(enaproce(2027, "micro", tabla = "1"))$url, "/enaproce/2027/tabulados/micro_sema_[^/]+[.]xlsx$")
+    expect_match(primera_descarga(enaproce(2027, "entidad", "Colima", "1"))$url, "/2027/tabulados/ENAPROCE_2027_[^/]+[.]zip$")
+  }
+  expect_identical(enaproce(2027, "micro", tabla = "indice"), enaproce(2018, "micro", tabla = "indice"))
   expect_match(primera_descarga(denue_tablas(2027))$url, "/denue/2027_05/denue_01_0527_csv[.]zip$")
   expect_match(primera_descarga(denue_mapas(2027, "mayo", "Colima"))$url, "/denue/2027_05/denue_06_0527_shp[.]zip$")
   expect_match(primera_descarga(sig_cem(2030, "Colima"))$url, "/DownloadFile[.]do[?]res=15&file=e06_cem_r15_v5_tif[.]zip$")
@@ -193,9 +219,11 @@ test_that("cada funcion ofrece la edicion siguiente con solo agregarla al regist
   expect_identical(nuevas$tablas[nuevas$proyecto == "sig_geol"], "dunas")
   expect_match(primera_descarga(sig_mg(2027, "municipios"))$url, "/MGN2027/2027_1_00_MUN[.]zip$")
   expect_match(primera_descarga(sig_rnc(2027, "puente"))$url, "/contenidos/rnc2027_s[.]zip$")
-  expect_match(primera_descarga(sig_suelos(2021, "perfiles"))$url, "/contenidos/suelos2021_s[.]zip$")
-  expect_match(primera_descarga(sig_suelos(2025, "suelos"))$error, "El periodo de la serie IV va de 2021 a 2027", fixed = TRUE)
-  expect_match(primera_descarga(sig_suelos("serie 4"))$error, "`year = 2021`", fixed = TRUE)
+  expect_match(primera_descarga(sig_sue(2021, "perfiles"))$url, "/contenidos/suelos2021_s[.]zip$")
+  expect_match(primera_descarga(sig_sue(2025, "suelos"))$error, "El periodo de la serie IV va de 2021 a 2027", fixed = TRUE)
+  expect_match(primera_descarga(sig_sue("serie 4"))$error, "`year = 2021`", fixed = TRUE)
+  expect_match(primera_descarga(sig_topo(2027, "presa_l"))$url, "/contenidos/topo2027_s[.]zip$")
+  expect_match(primera_descarga(sig_topo(2027, "presa_l", "Colima"))$error, "Por entidad est\u00e1 la de 2025", fixed = TRUE)
   expect_match(primera_descarga(sig_usyv(2028, "union"))$url, "/contenidos/usyv2028_s[.]zip$")
   expect_match(primera_descarga(sig_usyv(2030, "union"))$error, "series I a IX. Registro consultado", fixed = TRUE)
   tema <- nuevas[nuevas$proyecto == "cndhe", ][1, ]
@@ -206,6 +234,11 @@ test_that("cada funcion ofrece la edicion siguiente con solo agregarla al regist
   expect_match(primera_descarga(cntaippdpe(2025, tema$modulo, tema$base, "Colima"))$url, "/programas/cntaippdpe/2025/")
   tema <- nuevas[nuevas$proyecto == "cnge", ][1, ]
   expect_match(primera_descarga(cnge(2026, tema$modulo, tema$base, "Colima"))$url, "/programas/cnge/2026/")
+  tema <- nuevas[nuevas$proyecto == "cngf", ][1, ]
+  expect_match(primera_descarga(cngf(2026, tema$modulo, tema$base))$url, "/programas/cngf/2026/")
+  expect_match(primera_descarga(cngf(2026, "contrataciones"))$url, "/programas/cngf/2026/.*_rdecp_cngf2026_csv[.]zip$")
+  tema <- nuevas[nuevas$proyecto == "cnije", ][1, ]
+  expect_match(primera_descarga(cnije(2026, tema$modulo, tema$base, "Colima"))$url, "/programas/cnije/2026/")
   tema <- nuevas[nuevas$proyecto == "cngmd", ][1, ]
   expect_match(primera_descarga(cngmd(2027, tema$modulo, tema$base))$url, "/programas/cngmd/2027/")
 })
@@ -251,16 +284,18 @@ test_that("agregar ediciones no cambia lo que ya se podia descargar", {
     cpv_censo(2020), cpv_intercensal(2025), enigh_ns(2024), enoe(2026, "trim3"), enut(2024),
     enut(2019, "indigena", tabla = "sdem"), ce(2024), ce(2019, "Colima"), ce(2014, scian = 2018),
     denue_tablas(2025), denue_tablas(2026, "mayo"), denue_mapas(2024, "mayo", "Jalisco"),
-    endutih(2025), endutih(2019, "Colima"), enadid(2023), enadid(1992, "Colima"), enif(2024, "Colima"), enif(2012),
+    endutih(2025), endutih(2019, "Colima"), enadid(2023), enadid(1992, "Colima"), enif(2024, "Colima"), enif(2012), enasem(2024), enasem(2018, "personas"),
     ca(2022, tabla = "04"), ca(2022, tabla = "mo01"), ca(2022, tabla = "12", nivel = "municipio"),
     ca(2007, tabla = "8"), ca(2007, "Colima", "84"),
     ena(2025, tabla = "gan19"), ena(2019, tabla = "nac_cria12"), ena(2014, "Colima", "pecuaria_entidad"),
+    enaproce(2018, "micro", tabla = "1"), enaproce(2015, "entidad", "Colima", "12"),
     sig_cem(2025), sig_cem(2013, "nacional", 120), sig_dcah(2024), sig_dcah(2026, "Colima"),
     # De una capa con otra edicion se sigue descargando la primera
     sig_geol("transectos"), sig_geol("sismos"), sig_geol("rocas", "F16-11"),
     sig_mg(2025, "municipios"), sig_mg(2024, "manzanas"),
-    sig_rnc(2024, "puente"), sig_suelos(2013, "perfiles"), sig_suelos(2008, "erosion"), sig_usyv(2014, "vegetacion"),
-    cndhf(2025, "estructura", "indice")
+    sig_rnc(2024, "puente"), sig_sue(2013, "perfiles"), sig_sue(2008, "erosion"),
+    sig_topo(2026, "presa_l"), sig_topo(2023, "curva_nivel_l", escala = 250000),
+    sig_topo(2025, "curva_nivel_l", "Colima"), sig_usyv(2014, "vegetacion"), cndhf(2025, "estructura", "indice")
   )
   probar <- function() lapply(llamadas, function(llamada) eval(bquote(primera_descarga(.(llamada)))))
   esperado <- probar()
@@ -372,14 +407,17 @@ test_that("las funciones del DENUE siguen devolviendo la primera edicion cuando 
 versiones_de_prueba <- function(version) {
   data.frame(
     funcion = c(
-      "cpv_censo", "enigh_ns", "enoe", "enut", "ce", "endutih", "sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos",
-      "sig_usyv", "cndhf", "cndhe", "denue_tablas", "denue_mapas", "enadid", "ca", "enif", "ena", "sig_geol"
+      "cpv_censo", "enigh_ns", "enoe", "enut", "ce", "endutih", "sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_sue",
+      "sig_usyv", "cndhf", "cndhe", "denue_tablas", "denue_mapas", "enadid", "ca", "enif", "ena", "sig_geol", "enasem",
+      "enaproce", "sig_topo"
     ),
     year = c(
       2030L, 2026L, 2026L, 2029L, 2029L, 2026L, 2030L, 2027L, 2027L, 2027L, 2021L, 2028L, 2026L, 2026L, 2027L, 2027L,
-      2028L, 2027L, 2027L, 2027L, 2030L
+      2028L, 2027L, 2027L, 2027L, 2030L, 2027L, 2027L, 2027L
     ),
-    detalle = c("", "", "trim4", "", "", "", "", "", "2027", "", "", "", "", "", "", "mayo", "", "", "", "", "dunas"),
+    detalle = c(
+      "", "", "trim4", "", "", "", "", "", "2027", "", "", "", "", "", "", "mayo", "", "", "", "", "dunas", "", "", "1:50 000"
+    ),
     version = version,
     stringsAsFactors = FALSE
   )
@@ -403,17 +441,20 @@ test_that("una edicion que pide una version posterior del paquete lo dice", {
   expect_identical(primera_descarga(ce(2029))$error, esperado("2029", "ce"))
   expect_identical(primera_descarga(ca(2027, tabla = "04"))$error, esperado("2027", "ca"))
   expect_identical(primera_descarga(ena(2027, tabla = "gan19"))$error, esperado("2027", "ena"))
+  expect_identical(primera_descarga(enaproce(2027, "micro", tabla = "1"))$error, esperado("2027", "enaproce"))
   expect_identical(primera_descarga(denue_tablas(2027))$error, esperado("2027", "denue_tablas"))
   expect_identical(primera_descarga(denue_mapas(2027, "mayo"))$error, esperado("2027", "denue_mapas"))
   expect_identical(primera_descarga(endutih(2026))$error, esperado("2026", "endutih"))
   expect_identical(primera_descarga(enadid(2028))$error, esperado("2028", "enadid"))
+  expect_identical(primera_descarga(enasem(2027))$error, esperado("2027", "enasem"))
   expect_identical(primera_descarga(enif(2027))$error, esperado("2027", "enif"))
   expect_identical(primera_descarga(sig_cem(2030))$error, esperado("2030", "sig_cem"))
   expect_identical(primera_descarga(sig_dcah(2027))$error, esperado("2027", "sig_dcah"))
   expect_identical(primera_descarga(sig_geol("dunas"))$error, esperado("2030 (dunas)", "sig_geol"))
   expect_identical(primera_descarga(sig_mg(2027, "municipios"))$error, esperado("2027", "sig_mg"))
   expect_identical(primera_descarga(sig_rnc(2027, "puente"))$error, esperado("2027", "sig_rnc"))
-  expect_identical(primera_descarga(sig_suelos(2021, "suelos"))$error, esperado("2021", "sig_suelos"))
+  expect_identical(primera_descarga(sig_sue(2021, "suelos"))$error, esperado("2021", "sig_sue"))
+  expect_identical(primera_descarga(sig_topo(2027, "presa_l"))$error, esperado("2027", "sig_topo"))
   expect_identical(primera_descarga(sig_usyv(2028, "union"))$error, esperado("2028", "sig_usyv"))
   expect_identical(primera_descarga(cndhf(2026, "estructura"))$error, esperado("2026", "cndhf"))
   expect_identical(primera_descarga(cndhe(2026, "estructura"))$error, esperado("2026", "cndhe"))

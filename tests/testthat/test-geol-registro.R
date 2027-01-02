@@ -1,9 +1,10 @@
 # La muestra geol/api_productos.json tiene la forma de la respuesta del servicio de productos del
 # INEGI al programa de Geologia y Fisiografia (28 de diciembre de 2026), reducida a 26 de sus 1,081
-# productos: los 15 de todo el pais en shapefile, nueve de las 143 cartas y dos mapas en PDF.
+# productos: los 15 de todo el pais en shapefile, nueve de las 143 cartas y dos mapas en PDF. Las rocas de
+# todo el pais estan en otro programa, el de Topografia: geol/api_topografia.json.
 
-productos_geol <- function() {
-  jsonlite::fromJSON(leer_muestra("geol/api_productos.json"), simplifyVector = FALSE)$list$mapas
+productos_geol <- function(muestra = "api_productos") {
+  jsonlite::fromJSON(leer_muestra(paste0("geol/", muestra, ".json")), simplifyVector = FALSE)$list$mapas
 }
 
 # Servidor local con las muestras, sin esperas y sin nada en la memoria.
@@ -43,6 +44,11 @@ test_that("la consulta del servicio de productos es la del programa de Geolog\u0
   consulta <- jsonlite::fromJSON(usyv_api_consulta(2, programa = "3459"), simplifyVector = FALSE)
   expect_identical(consulta$prog, "3459")
   expect_identical(consulta$pag, 2L)
+  expect_identical(consulta$enti, "")
+  # Solo los productos de todo el pais
+  nacional <- jsonlite::fromJSON(usyv_api_consulta(0, programa = "3496", entidad = "00"), simplifyVector = FALSE)
+  expect_identical(nacional$enti, "00")
+  expect_identical(nacional[c("muni", "loca", "form")], consulta[c("muni", "loca", "form")])
 })
 
 test_that("geol_api_a_tabla() conserva los productos en shapefile y separa las cartas", {
@@ -51,9 +57,9 @@ test_that("geol_api_a_tabla() conserva los productos en shapefile y separa las c
   # Los de todo el pais van primero. Los mapas en PDF quedan fuera
   expect_identical(tabla$nacional, rep(c(TRUE, FALSE), c(15, 9)))
   expect_false(any(c("889463807490", "889463807513") %in% tabla$clave))
-  # Son los del registro del paquete
+  # Son los del registro del paquete, salvo los de otro programa
   capas <- registro_paquete()$geol_capas
-  capas <- capas[capas$cobertura == "nacional", ]
+  capas <- capas[capas$cobertura == "nacional" & !capas$clave %in% geol_de_otro_programa()$clave, ]
   fila <- match(capas$clave, tabla$clave)
   expect_identical(tabla$titulo[fila], capas$titulo)
   expect_identical(tabla$edicion[fila], capas$edicion)
@@ -86,24 +92,51 @@ test_that("geol_registro_productos() re\u00fane todas las p\u00e1ginas del servi
   registro_geol_local()
   expect_message(
     tabla <- geol_registro_productos(),
-    "en shapefile en el servicio del INEGI: 15 de todo el pa\u00eds y 9 cartas."
+    "en shapefile en el servicio del INEGI: 16 de todo el pa\u00eds y 9 cartas."
   )
   local_mocked_bindings(usyv_api_tam = function() 7)
   expect_silent(por_paginas <- geol_registro_productos(silencioso = TRUE))
   expect_identical(por_paginas, tabla)
 })
 
+test_that("geol_registro_productos() agrega las rocas de todo el pa\u00eds, que el INEGI lista en Topograf\u00eda", {
+  registro_geol_local()
+  topografia <- geol_api_a_tabla(productos_geol("api_topografia"))
+  expect_identical(topografia$clave, c("702825267827", "702825267858", "794551207550"))
+  # De ese programa solo se toma la capa de Geologia: los demas no se reportan como nuevos
+  tabla <- geol_registro_productos(silencioso = TRUE)
+  expect_identical(intersect(tabla$clave, topografia$clave), "702825267827")
+  rocas <- tabla[tabla$clave == "702825267827", ]
+  expect_true(rocas$nacional)
+  # El servicio le pone la edicion de la serie topografica. La del registro es la de sus metadatos
+  expect_identical(topografia$edicion[1], 2000L)
+  expect_identical(rocas$edicion, 2002L)
+  capa <- registro_paquete()$geol_capas
+  capa <- capa[capa$capa == "rocas_nacional", ]
+  expect_identical(rocas$titulo, capa$titulo)
+  expect_identical(rocas$edicion, capa$edicion)
+  expect_identical(rocas$ruta, capa$ruta)
+  # El orden es el de siempre: primero los de todo el pais y, entre ellos, por clave
+  expect_false(is.unsorted(tabla$clave[tabla$nacional]))
+  expect_identical(tabla$nacional, sort(tabla$nacional, decreasing = TRUE))
+  # Si el INEGI la retira, falta en la tabla y geol_registro_completar() lo dice
+  local_mocked_bindings(geol_de_otro_programa = function() {
+    data.frame(clave = "000000000000", programa = "3496", edicion = 2002L, stringsAsFactors = FALSE)
+  })
+  expect_identical(geol_registro_productos(silencioso = TRUE)$clave, setdiff(tabla$clave, "702825267827"))
+})
+
 test_that("geol_registro_archivos() lee las capas de cada producto en el \u00edndice de su zip", {
   servidor <- registro_geol_local()
   productos <- usados_geol(tablas_geol()$omitidas)
-  expect_identical(nrow(productos), 19L)
+  expect_identical(nrow(productos), 20L)
   local_mocked_bindings(zip_tamano_cola = function() 1500)
   antes <- descargas_sig(servidor)
-  expect_message(archivos <- geol_registro_archivos(productos), "Leyendo el \u00edndice de 19 productos")
+  expect_message(archivos <- geol_registro_archivos(productos), "Leyendo el \u00edndice de 20 productos")
   despues <- descargas_sig(servidor)
   expect_named(archivos, c("clave", "archivo", "bytes", "bytes_capa", "bytes_sin_comprimir"))
-  # Las 22 capas de todo el pais, dos que no se ofrecen y las 19 de siete cartas
-  expect_identical(nrow(archivos), 43L)
+  # Las 23 capas de todo el pais, dos que no se ofrecen y las 19 de siete cartas
+  expect_identical(nrow(archivos), 44L)
   expect_identical(sum(archivos$clave == "702825236700"), 1L)
   # El tamaño de una capa es la suma de los archivos que se descargan, tambien en un zip guardado dentro
   # de otro: no cuentan los .sbn

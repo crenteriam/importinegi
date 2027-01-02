@@ -26,7 +26,7 @@
 #'
 #' La clave del municipio tiene 5 dígitos: \code{UBIC_GEO} desde 2012 y una columna que empieza con \code{UBICAGEO} en 2020. Las que terminan en \code{000}, \code{997}, \code{998} o \code{999} no son de un municipio, y su significado cambia: \code{999} es "no especificado" hasta 2014, el resto de los municipios de 2015 a 2019 y "no identificado" en 2020.
 #'
-#' En \code{"seguridad"}, de 2017 a 2020, el INEGI publica en dos tablas las listas de municipios más largas. La función las une, con el nombre de la primera, y lo avisa. Casi todas las demás listas de ese módulo solo traen los municipios más grandes.
+#' En \code{"seguridad"}, de 2017 a 2020, el INEGI publica en dos tablas las listas de municipios más largas. La función las une, con el nombre de la primera, y lo avisa. Casi todas las demás listas del módulo solo traen los municipios más grandes.
 #'
 #' @section Cómo unir las tablas:
 #' Las listas de instituciones o de centros penitenciarios se unen por la clave de la entidad y \code{NUMERAL}, el número de cada elemento, en 2020; por su nombre (\code{NOMBRE}), en 2018 y 2019. Los catálogos se unen por el código de la variable, que casi siempre lleva el nombre de su columna.
@@ -81,7 +81,7 @@
 #' }
 #'
 #' @return Si no se indica \code{tabla}, o si se indican varias tablas, una lista con un data.frame por tabla, cada uno con el nombre de su tabla. Si se indica una sola tabla, un data.frame. Con \code{tabla = "indice"}, un data.frame con el nombre de cada tabla y su contenido. Con \code{tabla = "catalogos"}, una lista con los catálogos del tema. Con \code{tabla = "diccionario"}, un data.frame con la descripción de las variables de cada tabla. El atributo \code{"fuente"} contiene la dirección del archivo descargado y, en las listas de tablas, el atributo \code{"indice"}, el índice del tema.
-#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cndhe}}, \code{\link{cndhf}}, \code{\link{cnge}}, \code{\link{cngmd}}, \code{\link{cntaippdpe}} y \code{\link{cntaippdpf}} para los otros censos nacionales de gobierno, que se usan igual. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-gobierno")} explica la función con ejemplos.
+#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cndhe}}, \code{\link{cndhf}}, \code{\link{cnge}}, \code{\link{cngf}}, \code{\link{cngmd}}, \code{\link{cnije}}, \code{\link{cntaippdpe}} y \code{\link{cntaippdpf}} para los otros censos nacionales de gobierno, que se usan igual. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-gobierno")} explica la función con ejemplos.
 #' @export
 cngspspe <- function(year, modulo, tema = NULL, estado = NULL, tabla = NULL) {
   if (missing(year)) {

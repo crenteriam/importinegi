@@ -1,0 +1,84 @@
+{
+  "success": true,
+  "list": {
+    "columnas": [],
+    "mapas": [
+      {
+        "key": "794551207550",
+        "titulo": "Conjunto nacional de información topográfica a escala 1:50 000 2026",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2026,
+        "escala": "1:50 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "GB",
+            "peso": 12.86,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/imagen_cartografica/1_50_000/794551207550_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267827",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Rocas",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 28.31,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267827_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267858",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Vía férrea",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 782.27,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267858_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825691332",
+        "titulo": "Carta Geográfica",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 1995,
+        "escala": "1:4 000 000",
+        "serie": "",
+        "cobertura_temp": "",
+        "formatos": [
+          {
+            "extension": "PDFZIP",
+            "siglas": "MB",
+            "peso": 3.66,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/caminos/702825691332_pdf.zip"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

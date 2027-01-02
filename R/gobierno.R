@@ -3,8 +3,8 @@
 # El INEGI publica cada censo nacional de gobierno por edicion, modulo y tema.
 # Cada tema es un zip con varias tablas, un catalogo por variable codificada y
 # un diccionario de datos. Este archivo reune lo que comparten las funciones de
-# esos censos: cngmd(), cnge(), cngspspe(), cndhe(), cndhf(), cntaippdpe() y
-# cntaippdpf().
+# esos censos: cngmd(), cnge(), cngspspe(), cngf(), cnije(), cndhe(), cndhf(),
+# cntaippdpe() y cntaippdpf().
 #
 # Los temas salen del registro de archivos del INEGI: el titulo de cada archivo
 # es "Modulo|Tema". Se leen los archivos de datos abiertos (CSV); los DBF solo
@@ -29,14 +29,18 @@
 # como tablas; antes, el diccionario es un documento.
 gobierno_programas <- function() {
   data.frame(
-    programa = c("cngmd", "cnge", "cngspspe", "cndhe", "cndhf", "cntaippdpe", "cntaippdpf"),
-    proyecto = c("cngmd", "cnge", "cngspspe", "cndhe", "cndhf", "cntaippdpe", "cntaippdpf"),
+    programa = c("cngmd", "cnge", "cngspspe", "cngf", "cnije", "cndhe", "cndhf", "cntaippdpe", "cntaippdpf"),
+    proyecto = c("cngmd", "cnge", "cngspspe", "cngf", "cnije", "cndhe", "cndhf", "cntaippdpe", "cntaippdpf"),
     # Una tabla del censo estatal de 2023 lleva un guion bajo de mas
     # ("prospmai_cnge_2023"). Los archivos del registro de datos estadisticos de 2023
-    # llevan ademas sus propias siglas ("eds1_8_rdesotaf_cntaippdpf2023")
-    sufijo = c("_cng[a-z]+[0-9]{3,4}$", "_cnge_?[0-9]{4}$", "_cngspspe[0-9]{4}$", "_cndhe[0-9]{4}$",
-               "_cndhf[0-9]{4}$", "_cntaippdpe[0-9]{4}$", "(_rdesotaf)?_cntaippdpf[0-9]{4}$"),
-    documentado = c(2021L, 2021L, 2020L, 2020L, 2020L, 2020L, 2020L),
+    # llevan ademas sus propias siglas ("eds1_8_rdesotaf_cntaippdpf2023"), y los de los dos
+    # registros del censo federal, las suyas ("prog_sociales_rdeps_cngf2024" y
+    # "contrataciones_publicas_rdecp_cngf2025"). Los del censo de imparticion de justicia de
+    # 2015 terminan con otras siglas ("rec_mat_ije2015")
+    sufijo = c("_cng[a-z]+[0-9]{3,4}$", "_cnge_?[0-9]{4}$", "_cngspspe[0-9]{4}$", "(_rde(ps|cp))?_cngf[0-9]{4}$",
+               "_(cn)?ije_?[0-9]{4}$", "_cndhe[0-9]{4}$", "_cndhf[0-9]{4}$", "_cntaippdpe[0-9]{4}$",
+               "(_rdesotaf)?_cntaippdpf[0-9]{4}$"),
+    documentado = c(2021L, 2021L, 2020L, 2020L, 2020L, 2020L, 2020L, 2020L, 2020L),
     stringsAsFactors = FALSE
   )
 }
@@ -61,6 +65,18 @@ gobierno_dato <- function(programa, dato) {
 #     medico forense" (desde 2024).
 #   - CNGSPSPE: "1. Administracion publica de la entidad", "Administracion publica de la
 #     entidad federativa".
+#   - CNGF: el INEGI dividio la Administracion Publica Federal en tres o cuatro modulos hasta
+#     2024 ("Estructura organizacional, recursos humanos...", "Recursos presupuestales...",
+#     "Tramites y servicios", "Administracion de archivos...") y los reunio en uno en 2025.
+#     Aqui es uno en todas las ediciones (decision del autor, 30-dic). El de Petroleos
+#     Mexicanos y la Comision Federal de Electricidad existe desde 2020 ("Empresas productivas
+#     del Estado...", "Empresas publicas del Estado..."), y los dos registros de datos
+#     estadisticos, desde 2023.
+#   - CNIJE: el penal es "Imparticion de justicia." en 2015, y el civil, "Imparticion de
+#     justicia en todas las materias (excepto materia penal)" hasta 2021 y "...en materia
+#     civil, familiar y mercantil" desde 2022. En 2011, los temas no dicen su modulo: seis de
+#     los nueve ("Marco regulatorio", "Organos administrativos") van en el de estructura
+#     (decision del autor, 1-ene-2027).
 #   - CNDHF y CNDHE, segundo modulo: "Ejercicio de la funcion en materia de
 #     proteccion de derechos humanos" (2017 a 2019), "Proteccion de derechos
 #     humanos" (2020) y "Capacitacion, difusion, defensa y proteccion de los
@@ -150,10 +166,34 @@ gobierno_temas <- function(programa, year = NULL, dbf = FALSE) {
     temas <- temas[temas$formato == "dbf", ]
   } else {
     grupo <- paste(temas$year, temas$modulo)
-    temas <- temas[temas$formato == "csv" | !grupo %in% grupo[temas$formato == "csv"], ]
+    abiertos <- temas$formato == "csv" | !grupo %in% grupo[temas$formato == "csv"]
+    if (identical(programa, "cnije")) {
+      temas <- gobierno_archivos_cambiados(temas)
+    }
+    temas <- temas[abiertos, ]
   }
   temas <- temas[order(temas$year, match(temas$modulo, modulos$modulo), temas$base, method = "radix"), ]
   rownames(temas) <- NULL
+  temas
+}
+
+# En 2014, los dos archivos de la estructura organizacional de justicia alternativa del CNIJE
+# no son lo que dice la lista del INEGI. El de datos abiertos trae sus tablas en DBF. El de
+# microdatos trae, en CSV, las del presupuesto de justicia alternativa, cuyo enlace lleva al de
+# todo el Poder Judicial: ese tema se lee de ahi. Si el INEGI corrige el enlace, que hoy es el
+# mismo de otro tema, no se cambia nada.
+gobierno_archivos_cambiados <- function(temas) {
+  lugar <- function(base, formato) {
+    which(temas$year == 2014 & temas$modulo == "alternativa" & temas$base == base & temas$formato == formato)
+  }
+  abiertos <- lugar("estructura_org_rec_hum_alternativa", "csv")
+  microdatos <- lugar("estructura_org_rec_hum_alternativa", "dbf")
+  presupuesto <- lugar("rec_pres", "csv")
+  if (length(presupuesto) == 1 && length(microdatos) == 1 && sum(temas$url == temas$url[presupuesto]) > 1) {
+    de_donde <- c("bytes", "tamano", "url")
+    temas[presupuesto, de_donde] <- temas[microdatos, de_donde]
+  }
+  temas$formato[abiertos] <- "dbf"
   temas
 }
 
@@ -224,11 +264,32 @@ gobierno_validar_modulo <- function(programa, year, modulo) {
   }
   if (!buscado %in% propios) {
     detener(
-      "El m\u00f3dulo \"", buscado, "\" no existe en la edici\u00f3n ", year, ". ", disponibles,
+      "El m\u00f3dulo \"", buscado, "\" no existe en la edici\u00f3n ", year, ". ",
+      gobierno_nota_modulo(programa, year, buscado), disponibles,
       " Consulta los temas de cada edici\u00f3n con bases_importinegi(\"", programa, "\")."
     )
   }
   buscado
+}
+
+# Aclaracion de ese error cuando lo que se busca esta en otro modulo de la misma edicion: el
+# censo federal da a Petroleos Mexicanos y a la Comision Federal de Electricidad un modulo
+# propio desde 2020, y el de imparticion de justicia, a los servicios periciales, desde 2022,
+# y a la defensoria publica, desde 2023.
+gobierno_nota_modulo <- function(programa, year, modulo) {
+  if (identical(c(programa, modulo), c("cnije", "periciales")) && year %in% 2015:2021) {
+    return("De 2015 a 2021, los servicios periciales son parte del m\u00f3dulo \"estructura\". ")
+  }
+  if (identical(c(programa, modulo), c("cnije", "defensoria")) && year %in% 2016:2022) {
+    return("De 2016 a 2022, la defensor\u00eda p\u00fablica es parte del m\u00f3dulo \"estructura\". ")
+  }
+  if (identical(c(programa, modulo), c("cngf", "empresas")) && year < 2020) {
+    return(paste0(
+      "De 2017 a 2019, Petr\u00f3leos Mexicanos y la Comisi\u00f3n Federal de Electricidad est\u00e1n en las mismas ",
+      "tablas que las dem\u00e1s instituciones, en el m\u00f3dulo \"administracion\". "
+    ))
+  }
+  ""
 }
 
 # Temas de un modulo como texto para los mensajes: nombre del archivo y titulo.
@@ -342,7 +403,10 @@ gobierno_nombre_tabla <- function(archivo, programa = "cngmd") {
 # "diccioncario_de_datos" (CNGSPSPE de 2017 y 2018; "catalogo", tambien en el CNGMD de
 # 2015). `original` es el nombre con que el zip guarda el archivo y `ruta`, el mismo
 # nombre con "/" como separador. Las bitacoras de cambios que algunos temas traen en la
-# carpeta de las tablas no son tablas del censo ("m2s8p1_cndhf2021_bitacora_de_cambios.csv").
+# carpeta de las tablas no son tablas del censo ("m2s8p1_cndhf2021_bitacora_de_cambios.csv" y
+# "dt_titul_bitcambios_cngf2019.csv"). En la estructura organizacional de 2019 del CNGF, el
+# diccionario de otro tema esta en la carpeta de los catalogos, y tampoco es uno de ellos. En
+# los demas censos no hay ningun archivo asi (revisado el 30 de diciembre de 2026 en sus zip).
 gobierno_contenido <- function(zip, formato, programa = "cngmd") {
   lista <- tryCatch(utils::unzip(zip, list = TRUE), error = function(e) NULL)
   if (is.null(lista) || nrow(lista) == 0) {
@@ -355,14 +419,14 @@ gobierno_contenido <- function(zip, formato, programa = "cngmd") {
   extension <- tolower(tools::file_ext(archivo))
   en <- function(patron) grepl(paste0("(^|/)", patron, "$"), carpeta)
 
-  catalogo <- en("cat.{1,2}logos?") & extension == formato
+  catalogo <- en("cat.{1,2}logos?") & extension == formato & !startsWith(tolower(archivo), "diccionario")
   diccionario <- en("diccionc?ario[^/]*") & extension == "csv"
   datos <- (en("conj?unto_de[_ ]datos") | en("bases?[ _](de[ _])?datos")) & extension == formato
   if (!any(datos)) {
     ajenas <- en("(metadatos|modelo[^/]*|descripcion[^/]*)")
     datos <- extension == formato & !catalogo & !diccionario & !ajenas
   }
-  datos <- datos & !grepl("bitacora_de_cambios", tolower(archivo), fixed = TRUE)
+  datos <- datos & !grepl("bitacora_de_cambios|_bitcambios_", tolower(archivo))
   tipo <- rep("otro", length(ruta))
   tipo[diccionario] <- "diccionario"
   tipo[catalogo] <- "catalogo"
@@ -495,7 +559,7 @@ gobierno_extraer <- function(zip, filas) {
 # traen ademas la clave de 3 digitos del municipio en una columna "municipio"
 # (o "municipio1"), que en parte de las tablas de 2013 viene como numero.
 #
-# `year` solo hace falta en el CNGSPSPE, donde ubic_geo cambia de significado.
+# `year` solo hace falta en el CNGSPSPE y en el CNIJE, donde ubic_geo cambia de significado.
 gobierno_claves <- function(programa = "cngmd", modulo = NULL, year = NULL) {
   claves <- switch(
     programa,
@@ -538,6 +602,36 @@ gobierno_claves <- function(programa = "cngmd", modulo = NULL, year = NULL) {
         municipio = list(patron = "^(ubic_geo|ubicageo_[a-z]+)$", ancho = 5),
         mun = list(patron = "^(idmunici|cve_mun|codigo_mun)$", ancho = 3),
         localidad = list(patron = "^cve_loc$", ancho = 4)
+      )
+    },
+    # El censo de gobierno federal no tiene un informante por entidad: cada fila es de una
+    # institucion. Las claves de un lugar estan en las listas de incidentes de Petroleos
+    # Mexicanos y de la Comision Federal de Electricidad y en las de bienes inmuebles
+    # (enticve1 y municve1, desde 2023), en la poblacion atendida por los programas sociales
+    # (id_municipio, de 5 digitos) y en los contratos (entidad_federativa, sin ceros a la
+    # izquierda). En dos tablas de 2025 (m2s1p31cp4 y m2s2p31cp4), enticve1 trae el nombre de
+    # la entidad y entifed1, su clave: asi las describe su diccionario, y no cambian (revisado
+    # el 30 de diciembre de 2026 en las 1,393 tablas).
+    cngf = list(
+      municipio = list(patron = "^id_municipio$", ancho = 5),
+      entidad = list(patron = "^(enticve[0-9]*|entidad_federativa)$", ancho = 2),
+      mun = list(patron = "^municve[0-9]*$", ancho = 3)
+    ),
+    # En el censo de imparticion de justicia estatal informa el Poder Judicial de cada entidad.
+    # Su clave esta en todas las tablas: se llama ubic_geo en 2011, entidad hasta 2019,
+    # entidad_a hasta 2024 (sin ceros a la izquierda) y cvegeo en 2025. Desde 2022 viene otra
+    # vez, igual en todas las filas (enticve1; cve_ent en 2025). Como en el CNGSPSPE, ubic_geo
+    # cambia de significado: de 2012 a 2019 es la clave del municipio, que despues se llama
+    # ubicageo_b, ubicageo_c o ubicageo_e, de 5 digitos, y desde 2023, municve1, de 3 (revisado
+    # el 29 de diciembre de 2026 en las 8,190 tablas).
+    cnije = if (identical(as.integer(year), 2011L)) {
+      list(informante = list(patron = "^ubic_geo$", ancho = 2))
+    } else {
+      list(
+        informante = list(patron = "^(entidad|entidad_a|cvegeo)$", ancho = 2),
+        municipio = list(patron = "^(ubic_geo|ubicageo_[a-z]+)$", ancho = 5),
+        entidad = list(patron = "^(enticve[0-9]*|cve_ent)$", ancho = 2),
+        mun = list(patron = "^municve[0-9]*$", ancho = 3)
       )
     },
     cndhe = list(
@@ -604,11 +698,12 @@ gobierno_megabytes <- function(bytes) {
 # Las coordenadas, en todos los censos menos los dos de la version 2.0.0: la longitud
 # puede traer un cero a la izquierda ("-099.186492"), la edicion 2020 de los de
 # transparencia escribe los decimales con dos puntos y la edicion 2018 del de
-# derechos humanos estatal y del CNGSPSPE (latitud, longitud) mezcla decimales con
+# derechos humanos estatal, del CNGSPSPE y del CNIJE (latitud, longitud) mezcla decimales con
 # grados, minutos y segundos. Y, en el registro de datos estadisticos de transparencia de 2023, los
 # identificadores con que se unen sus tablas. Sin esta regla, el tipo de una columna
 # dependeria de los valores de cada tabla: el folio de las solicitudes seria numero
-# en una tabla y texto en otra.
+# en una tabla y texto en otra. Lo mismo vale para los identificadores de los contratos del
+# censo de gobierno federal.
 gobierno_texto <- function(programa = "cngmd", modulo = NULL) {
   telefonos <- "^(telefo|extenci)[0-9]*$|^[a-z]+_(tel|lada)$"
   coordenadas <- "^(latitud|longitud?)[0-9]*$"
@@ -624,6 +719,9 @@ gobierno_texto <- function(programa = "cngmd", modulo = NULL) {
       patrones,
       "^(id_sujeto_obligado|ramo|unidad_responsable|folio_solicitud|folio_solicitud_impugnada)$"
     )
+  }
+  if (identical(programa, "cngf") && identical(modulo, "contrataciones")) {
+    patrones <- c(patrones, "^(id_contrato|codigo_expediente|numero_procedimiento|ramo|unidad_responsable)$")
   }
   patrones
 }
@@ -652,7 +750,9 @@ gobierno_rellenar <- function(valores, ancho) {
 # entidad: "5001", en la entidad "05", pasa a ser "001". Asi publica el INEGI
 # 1,015 filas de nueve entidades en la tabla m2s9p3 del censo de derechos humanos
 # estatal de 2023; en las demas filas y tablas, la clave ya tiene 3 digitos
-# (revisado el 25 de diciembre de 2026 en las 1,704 tablas del censo).
+# (revisado el 25 de diciembre de 2026 en las 1,704 tablas del censo). Tambien vienen asi 117
+# bienes inmuebles de 2025 del censo de gobierno federal: "34999", en la entidad "34", que
+# el catalogo llama "No identificado". Por su colonia, casi todos estan en el extranjero.
 gobierno_solo_municipio <- function(municipio, entidad) {
   completa <- gobierno_rellenar(municipio, 5)
   junta <- which(grepl("^[0-9]{4,5}$", municipio) & substr(completa, 1, 2) == entidad)
@@ -674,8 +774,8 @@ gobierno_solo_municipio <- function(municipio, entidad) {
 # codigo (el 0, en casi todos): se conserva, y solo las celdas sin texto pasan a
 # ser NA. Lo traen 2,952 de los 7,442 catalogos en CSV de cngmd(), cndhf() y
 # cntaippdpf() (leidos el 24 de diciembre de 2026), 490 de los 1,495 de cndhe() (el
-# 25), 544 de los 1,580 de cntaippdpe() (el 26), 1,526 de los 3,354 de cnge() (el 28) y
-# 1,593 de los 5,348 de cngspspe() (ese mismo dia).
+# 25), 544 de los 1,580 de cntaippdpe() (el 26), 1,526 de los 3,354 de cnge() (el 28),
+# 1,593 de los 5,348 de cngspspe() (ese mismo dia) y 1,638 de los 7,821 de cnije() (el 29).
 gobierno_no_aplica <- function(datos, programa = "cngmd", catalogo = FALSE) {
   siglas <- c("", "NA", if (identical(programa, "cngspspe")) "Na")
   palabras <- c("N/A", "NO APLICA", if (!programa %in% c("cngmd", "cndhf")) "NO APLICABLE")
@@ -734,6 +834,45 @@ gobierno_coma_decimal <- function(datos, excepto = NULL) {
   datos
 }
 
+# Quita el signo de pesos y las comas de miles de las cantidades que el INEGI escribe con ellos
+# en los dos registros del censo de gobierno federal ("$36,570.00"): el monto de 24,948 de los
+# 179,592 contratos de la edicion 2024; en los programas sociales, el presupuesto y la poblacion
+# atendida (2023 y 2024) y la poblacion por municipio (2024). Sin esto, la columna es texto, y al
+# convertirla en numero se pierden esas celdas. Solo cambia el valor que es, completo, una
+# cantidad escrita asi: "No identificado" se queda, y con el, la columna como texto (el monto de
+# 2023). Decision del autor, 30-dic.
+gobierno_quitar_miles <- function(datos, modulo) {
+  patron <- switch(
+    modulo,
+    contrataciones = "^monto_contrato$",
+    programas_sociales = paste0(
+      "^(presupuesto_ejercido|total_poblacion|",
+      "poblacion_atendida_(personas|institucion|pers_moral|territorial|otro_tipo|no_identifi))$"
+    ),
+    "^$"
+  )
+  for (columna in grep(patron, tolower(names(datos)))) {
+    valores <- datos[[columna]]
+    if (is.character(valores)) {
+      con_signo <- grepl("^ *[$]? *[0-9]{1,3}(,[0-9]{3})*([.][0-9]+)? *$", valores)
+      datos[[columna]][con_signo] <- gsub("[$, ]", "", valores[con_signo])
+    }
+  }
+  datos
+}
+
+# Pone la enie que perdieron las colonias de las listas de bienes inmuebles del censo de gobierno
+# federal de 2020, 2021 y 2023 ("PE?ASCO", "CA?ADA"): 184 de 187 celdas. En las otras tres falta una
+# vocal con acento ("HIST?RICO", "OBREG?N") y se quedan igual (ver texto_poner_letras()). Decision
+# del autor, 30-dic.
+gobierno_letras_colonias <- function(datos, year) {
+  colonias <- which(grepl("^colonia[0-9]*$", tolower(names(datos))))
+  if (length(colonias) > 0 && !is.null(year)) {
+    datos[colonias] <- texto_poner_letras(datos[colonias], "cngf", "inmuebles", year)
+  }
+  datos
+}
+
 # Prepara una tabla recien leida: las marcas de "no aplica" y las celdas de
 # solo espacios pasan a ser NA (ver gobierno_no_aplica()); las claves
 # geograficas quedan como texto con ceros a la izquierda, y las columnas que
@@ -747,6 +886,9 @@ gobierno_preparar <- function(datos, programa = "cngmd", modulo = NULL, coma = F
   if (identical(programa, "cngspspe")) {
     datos <- gobierno_nombrar_columnas(datos)
   }
+  if (identical(programa, "cngf") && !catalogo) {
+    datos <- gobierno_letras_colonias(gobierno_quitar_miles(datos, modulo %||% ""), year)
+  }
   datos <- gobierno_no_aplica(datos, programa, catalogo)
   columnas <- gobierno_columnas_clave(datos, programa, modulo, year)
   claves <- gobierno_claves(programa, modulo, year)
@@ -755,7 +897,7 @@ gobierno_preparar <- function(datos, programa = "cngmd", modulo = NULL, coma = F
       datos[[columna]] <- gobierno_rellenar(datos[[columna]], claves[[tipo]]$ancho)
     }
   }
-  if (identical(programa, "cndhe") && length(columnas$entidad) > 0) {
+  if (programa %in% c("cndhe", "cngf") && length(columnas$entidad) > 0) {
     for (columna in columnas$mun) {
       datos[[columna]] <- gobierno_solo_municipio(datos[[columna]], datos[[columnas$entidad[1]]])
     }
@@ -957,7 +1099,8 @@ gobierno_indice <- function(tablas, archivo = NA_character_, programa = "cngmd")
 # tabla que el diccionario no describe queda con NA. En los 548 temas de esas
 # ediciones, el diccionario describe 2,907 de las 2,983 tablas (revisado el 26 de
 # diciembre de 2026). En los 361 del CNGSPSPE, 2,660 de 2,717; otras 44 se describen
-# con gobierno_indice_ambiente() (28 de diciembre).
+# con gobierno_indice_ambiente() (28 de diciembre). En los 367 del CNIJE, 2,441 de 2,463, y
+# las otras 22 se describen con gobierno_indice_judicial() (29 de diciembre).
 gobierno_indice_diccionario <- function(tablas, archivos, programa, year) {
   descripciones <- gobierno_descripciones(archivos, programa)
   nombres <- tablas
@@ -966,8 +1109,76 @@ gobierno_indice_diccionario <- function(tablas, archivos, programa, year) {
   nombres[cambian] <- otros[tablas[cambian]]
   contenido <- descripciones$texto[match(nombres, descripciones$tabla)]
   faltan <- is.na(contenido)
-  contenido[faltan] <- gobierno_indice_ambiente(tablas[faltan], programa, year)
+  contenido[faltan] <- if (identical(programa, "cnije")) {
+    gobierno_indice_judicial(tablas[faltan], year)
+  } else {
+    gobierno_indice_ambiente(tablas[faltan], programa, year)
+  }
   data.frame(TABLA = tablas, CONTENIDO = contenido, stringsAsFactors = FALSE)
+}
+
+# Contenido de las 22 tablas del CNIJE que su diccionario no describe: el de las tocas de 2018
+# es ilegible, y el de la estructura de justicia alternativa de 2014 es un PDF. Se usa lo que
+# dice de cada una el diccionario de la edicion anterior, que tiene las mismas tablas, sin el
+# año (decision del autor, 28-dic, para el CNGSPSPE).
+gobierno_indice_judicial <- function(tablas, year) {
+  textos <- switch(
+    as.character(year),
+    "2014" = c(
+      jus_altr = paste(
+        "la existencia de esquemas de soluci\u00f3n de conflictos bajo el sistema de Justicia Alternativa y/o de",
+        "Mediaci\u00f3n y/o Conciliaci\u00f3n"
+      ),
+      org_rhum = paste(
+        "la estructura organizacional y los recursos humanos con que cont\u00f3 el Poder Judicial para la",
+        "operaci\u00f3n del sistema de Justicia Alternativa y/o Mediaci\u00f3n y/o Conciliaci\u00f3n"
+      )
+    ),
+    # Entre llaves, lo que se repite
+    "2018" = c(
+      tocaingr = "{tocas} ingresadas en {organos}, {materias}, seg\u00fan materia y tipo de sistema",
+      toinasse = "{tocas} ingresadas en {organos}, {materias} en {escrito}, seg\u00fan tipo de asunto y materia",
+      toinasso = "{tocas} ingresadas en {organos}, {materias} en {oral}, seg\u00fan tipo de asunto y materia",
+      tocaresu = "{tocas} resueltas en {organos}, {materias}, seg\u00fan materia y tipo de sistema",
+      tocresse = "{tocas} resueltas por {organos}, {materias} en {escrito}, seg\u00fan materia y tipo de conclusi\u00f3n",
+      tocresso = "{tocas} resueltas por {organos}, {materias} en {oral}, seg\u00fan materia y tipo de conclusi\u00f3n",
+      tocreasu = "{tocas} resueltas por {organos}, {materias}, seg\u00fan tipo de asunto y sistema",
+      toreasse = "{tocas} resueltas por {organos}, {materias} bajo {escrito}, {asunto}",
+      toreasso = "{tocas} resueltas por {organos}, {materias} bajo {oral}, {asunto}",
+      toreapse = "{tocas} de recursos de apelaci\u00f3n resueltas por {organos}, {materias} bajo {escrito}, {materia}",
+      toreapso = "{tocas} de recursos de apelaci\u00f3n resueltas por {organos}, {materias} bajo {oral}, {materia}",
+      toreapci = "{tocas} {apelacion} en materia civil {conclusion}",
+      toreapme = "{tocas} {apelacion} en materia mercantil {conclusion}",
+      toreapfa = "{tocas} {apelacion} en materia familiar {conclusion}",
+      toreapot = "{tocas} {apelacion} en otras materias {conclusion}",
+      tocatram = "{tocas} en tr\u00e1mite en {organos} {materias}, seg\u00fan su materia {atendidas}",
+      totraasu = "{tocas} en tr\u00e1mite en {organos} {materias}, seg\u00fan su tipo de asunto {atendidas}",
+      toamping = "{tocas} en materia de amparo ingresadas a {organos} {materias}, seg\u00fan su tipo y sistema",
+      toampate = "{amparo} fueron remitidas al Poder Judicial de la Federaci\u00f3n, seg\u00fan su tipo y sistema",
+      toamppen = "{amparo} quedaron pendientes de remitir al Poder Judicial de la Federaci\u00f3n, seg\u00fan su tipo y sistema"
+    )
+  )
+  repetido <- c(
+    "{amparo}" = "{tocas} en materia de amparo atendidas por {organos} {materias} que",
+    "{apelacion}" = "de recursos de apelaci\u00f3n contra sentencias definitivas",
+    "{asunto}" = "seg\u00fan el tipo de asunto y el tipo de conclusi\u00f3n que se les dio",
+    "{atendidas}" = "y el Sistema bajo el que se atendieron",
+    "{conclusion}" = "resueltas por {organos}, seg\u00fan tipo de conclusi\u00f3n y sistema",
+    "{escrito}" = "el Sistema Escrito", "{oral}" = "el Sistema Oral",
+    "{materia}" = "seg\u00fan su tipo de materia y resoluci\u00f3n impugnada",
+    "{materias}" = "en todas las materias (excepto materia penal)",
+    "{organos}" = "los \u00f3rganos jurisdiccionales de segunda instancia", "{tocas}" = "las tocas"
+  )
+  for (parte in names(repetido)) {
+    textos <- gsub(parte, repetido[[parte]], textos, fixed = TRUE)
+  }
+  contenido <- unname(textos[tablas])
+  hay <- !is.na(contenido)
+  contenido[hay] <- paste0(
+    "Contiene variables que caracterizan a las entidades federativas de acuerdo con ", contenido[hay],
+    ifelse(tablas[hay] %in% c("org_rhum", "tocatram", "totraasu", "toamppen"), ", al cierre del a\u00f1o.", ", durante el a\u00f1o.")
+  )
+  contenido
 }
 
 # Contenido de las tablas de medio ambiente del CNGSPSPE de 2016 y de 2017, que su
@@ -1082,6 +1293,10 @@ gobierno_descripciones <- function(archivos, programa = "cngmd") {
     ))
   })
   celdas <- trimws(gsub("[[:space:]]+", " ", as.character(unlist(celdas))))
+  if (identical(programa, "cnije")) {
+    # En 2019, una descripcion no trae el parentesis que la abre ("Archivo: SENCONCL.dbf Contiene...")
+    celdas <- sub("^(archivo: [a-z0-9_]+[.]dbf) (contiene )", "\\1 (\\2", celdas, ignore.case = TRUE)
+  }
   inicio <- "^(archivos?|tabla) ?:? ([a-z0-9_-]+) ?([.] ?(dbf|csv))? ?[(]"
   celdas <- celdas[grepl(inicio, celdas, ignore.case = TRUE)]
   tabla <- gobierno_nombre_tabla(sub(paste0(inicio, ".*$"), "\\2", celdas, ignore.case = TRUE), programa)
@@ -1121,6 +1336,8 @@ gobierno_otro_nombre <- function(programa, year) {
     "cngspspe 2017" = c(pc_cc_ord = "pc_cc"),
     "cngspspe 2018" = stats::setNames(paste0("tr_spe17m4_", ambiente), paste0("tr_spe18m4_", ambiente)),
     "cngspspe 2019" = c(coman = "coma_dan"),
+    "cnije 2011" = c(org_ju1 = "org_jur1"),
+    "cnije 2012" = c(oj_inf = "pj_inf"),
     "cntaippdpe 2016" = c(medaprem = "med_apre"),
     character()
   )
@@ -1201,47 +1418,63 @@ gobierno_diccionario <- function(archivos, tablas, programa = "cngmd", year = NU
 # tambien juntan preguntas, sin una columna que las distinga: lo dice la ayuda.
 #
 # En el CNGSPSPE son 220 tablas de 2012 a 2016 (24, 27, 37, 46 y 86) y 13 de las 43 de
-# 2011, donde la columna tiene otro nombre en cada una (revisado el 28 de diciembre).
+# 2011, donde la columna tiene otro nombre en cada una (revisado el 28 de diciembre). En el
+# CNIJE, 206 de las 236 de 2013 a 2016 y 17 de las 45 de 2012, con otros nombres (29 de
+# diciembre). En las de 2011, nueve juntan preguntas sin una columna que las distinga.
 
-# Columna que dice a que pregunta pertenece cada fila de una tabla.
+# Columna que dice a que pregunta pertenece cada fila de una tabla. En tres tablas del CNIJE de
+# 2012 son dos o tres, con claves distintas, y cada fila solo tiene dato en una.
 gobierno_columna_pregunta <- function(programa, year, tabla) {
-  if (!identical(paste(programa, year), "cngspspe 2011")) {
-    return("ESTRUCTU")
-  }
-  columnas <- c(
-    prot_civ = "CTRL_DES", rec_hum = "C_TOT_PE", rec_mat = "CTRL_TOT", rec_pres = "C_TOT_EG", ejer_fn = "CTR_TINT",
-    rec_h_sp = "CL_PL_SP", inf_adol = "CTL_IADO", adolesc = "CTL_ADOL", inf_prec = "CTL_INRE", pob_recl = "CTL_POB",
-    ej_funjc = "CTL_PROC", infra_jc = "CTL_INFR", rec_h_jc = "CTL_PERS"
+  columnas <- switch(
+    paste(programa, year),
+    "cngspspe 2011" = list(
+      prot_civ = "CTRL_DES", rec_hum = "C_TOT_PE", rec_mat = "CTRL_TOT", rec_pres = "C_TOT_EG", ejer_fn = "CTR_TINT",
+      rec_h_sp = "CL_PL_SP", inf_adol = "CTL_IADO", adolesc = "CTL_ADOL", inf_prec = "CTL_INRE", pob_recl = "CTL_POB",
+      ej_funjc = "CTL_PROC", infra_jc = "CTL_INFR", rec_h_jc = "CTL_PERS"
+    ),
+    "cnije 2012" = list(
+      rec_humo = "CLAS_POA", rec_morg = "CLAS_RM", rec_preo = "CLAS_PRE", rec_horg = "CLAS_PER", rec_mato = "CLAS_RM",
+      rec_porg = "CLAS_PJ", exp_exis = "CLAS_DEE", exp_ing = c("CLAS_DEL", "CLAS_VIC", "CLAS_PRO"), exp_baja = "CLA_DELE",
+      ape_dano = c("CLAS_CON", "CLAS_VCO", "CLAS_ADO"), exi_cano = "CLAS_EXI", con_dano = "CLAS_CC",
+      imp_toda = "CLAS_EMA", org_rhum = "CLAS_PER", r_mater = "CLAS_RM", r_presup = "CLAS_PPJ",
+      e_fun = c("CLAS_EXP", "CLAS_DJA")
+    )
   )
   if (tabla %in% names(columnas)) columnas[[tabla]] else "ESTRUCTU"
 }
 
 # TRUE si la tabla, ya preparada, trae filas de mas de una pregunta.
-gobierno_varias_preguntas <- function(datos, columna = "ESTRUCTU") {
-  preguntas <- unique(datos[[columna]])
+gobierno_varias_preguntas <- function(datos, columnas = "ESTRUCTU") {
+  preguntas <- unique(unlist(lapply(datos[names(datos) %in% columnas], unique), use.names = FALSE))
   sum(!is.na(preguntas)) > 1
 }
 
 # Aviso de las tablas que se devuelven con varias preguntas. `columnas` son las que las
-# distinguen, una por tabla. `catalogos` son los del tema: el que describe la columna se
-# llama igual, en minusculas ("estruct" en un tema de 2015), y falta en uno de los 102
-# temas que la traen.
+# distinguen: un elemento por tabla, con una o varias. `catalogos` son los del tema: el que
+# describe la columna se llama igual, en minusculas ("estruct" en un tema de 2015), y falta en
+# uno de los 102 temas que la traen.
 gobierno_avisar_preguntas <- function(tablas, year, catalogos, columnas = rep("ESTRUCTU", length(tablas))) {
   if (length(tablas) == 0) {
     return(invisible())
   }
-  distintas <- unique(columnas)
-  if (length(distintas) == 1) {
-    catalogo <- catalogos[catalogos %in% c(tolower(distintas), if (distintas == "ESTRUCTU") "estruct")]
+  todas <- unlist(columnas, use.names = FALSE)
+  descritas <- tolower(todas) %in% catalogos
+  if (length(unique(todas)) == 1) {
+    catalogo <- catalogos[catalogos %in% c(tolower(todas), if (todas[1] == "ESTRUCTU") "estruct")]
     donde <- paste0(
-      "La columna ", distintas, " dice a qu\u00e9 pregunta pertenece cada fila",
+      "La columna ", todas[1], " dice a qu\u00e9 pregunta pertenece cada fila",
       if (length(catalogo) > 0) paste0(", y el cat\u00e1logo ", comillas(catalogo[1]), " la describe")
+    )
+  } else if (length(tablas) == 1) {
+    donde <- paste0(
+      "Las columnas ", unir_y(todas), " dicen a qu\u00e9 pregunta pertenece cada fila",
+      if (all(descritas)) paste0(", y los cat\u00e1logos ", enumerar_y(tolower(todas)), " las describen")
     )
   } else {
     donde <- paste0(
       "En cada una, una columna dice a qu\u00e9 pregunta pertenece cada fila: ",
-      paste0(columnas, " en ", comillas(tablas), collapse = ", "),
-      if (all(tolower(columnas) %in% catalogos)) ". Las describen los cat\u00e1logos que se llaman igual"
+      paste0(vapply(columnas, unir_y, character(1)), " en ", comillas(tablas), collapse = ", "),
+      if (all(descritas)) ". Las describen los cat\u00e1logos que se llaman igual"
     )
   }
   message(
@@ -1268,11 +1501,11 @@ gobierno_avisar_preguntas <- function(tablas, year, catalogos, columnas = rep("E
 #
 # La funcion devuelve la tabla como la publica el INEGI y lo avisa, con la regla que le toca
 # (decision del autor, 28-dic). Comprobado el 29 de diciembre de 2026 en todas las tablas de
-# los tres censos.
+# los tres censos y en las del CNIJE.
 
 # TRUE si las tablas de una edicion pueden traer esas claves.
 gobierno_con_desglose <- function(programa, year) {
-  programa %in% c("cngmd", "cnge", "cngspspe") && year >= 2017
+  programa %in% c("cngmd", "cnge", "cngspspe", "cnije") && year >= 2017
 }
 
 # Columnas de una tabla, ya preparada y con todas sus filas, cuyas claves traen el total y su
@@ -1338,13 +1571,15 @@ gobierno_numeros <- function(valores) {
 # sus partes no son cantidades, no hay nada que sumar y no se avisa. Solo cuentan los totales
 # con dos partes o mas, y basta con la mayoria. Se acepta una diferencia de 5 %, porque en unos
 # cuantos informantes el total no llega a la suma de su desglose (en tres tablas, de 2021 y
-# 2022, el total del pais queda abajo por eso).
-gobierno_totales_suman <- function(valores, codigos, bloque = 100) {
+# 2022, el total del pais queda abajo por eso). `minimo` son las partes que debe tener un total
+# para contar: con una sola no se sabe si es una parte o una copia, salvo que lo diga el
+# catalogo (ver gobierno_totales_catalogo()).
+gobierno_totales_suman <- function(valores, codigos, bloque = 100, minimo = 2) {
   grupo <- codigos %/% bloque
   total <- !is.na(codigos) & codigos %% bloque == 0
   parte <- gobierno_partes_desglose(codigos, bloque)
   partes <- tapply(codigos[parte], grupo[parte], function(partes) length(unique(partes)))
-  grupos <- intersect(as.numeric(names(partes)[partes > 1]), grupo[total])
+  grupos <- intersect(as.numeric(names(partes)[partes >= minimo]), grupo[total])
   filas <- which(grupo %in% grupos & (total | parte))
   if (length(filas) == 0) {
     return(FALSE)
@@ -1389,6 +1624,226 @@ gobierno_avisar_desglose <- function(columnas, ejemplos) {
   invisible()
 }
 
+# Claves de dos o tres cifras con su total y su desglose -------------------------------------
+#
+# En el CNIJE, 28 tablas de 2019 a 2021 tambien traen claves con su total y con su desglose, pero
+# de dos o de tres cifras: en la columna organism_a de m1p47 (2020), 10 son los organos
+# jurisdiccionales, y 11, 12 y 19, los de primera instancia, los de segunda y los que no se
+# especifican. La forma de la clave no basta para saberlo, porque en otras columnas el 11 y el
+# 12 son categorias como las demas. Lo dice el catalogo, donde la descripcion de cada parte
+# empieza con la de su total: "Incompetentes" e "Incompetentes - Fuero federal". La funcion lo
+# avisa (decision del autor, 1-ene-2027), salvo donde el desglose no trae ninguna cantidad.
+
+# Columnas de una tabla, ya preparada y con todas sus filas, con esas claves: una fila por
+# columna, con el primero de sus totales, la primera y la ultima de sus partes y cuantas son.
+# `columnas` son las que tienen catalogo, sin las geograficas; `cantidades`, las que se suman, y
+# `leer_catalogo`, la funcion que da el catalogo de una. Solo se lee el de las que traen
+# numeros de esa forma.
+gobierno_totales_catalogo <- function(datos, columnas, cantidades, leer_catalogo) {
+  salida <- NULL
+  for (columna in columnas) {
+    valores <- gobierno_numeros(datos[[columna]])
+    codigos <- sort(unique(valores))
+    de_total <- function(bloque) codigos %/% bloque * bloque
+    es_parte <- function(bloque) codigos >= bloque & codigos %% bloque != 0 & de_total(bloque) %in% codigos
+    if (length(codigos) == 0 || any(codigos < 0 | codigos >= 10000) || !any(es_parte(10) | es_parte(100))) {
+      next
+    }
+    catalogo <- leer_catalogo(columna)
+    if (ncol(catalogo) < 2) {
+      next
+    }
+    descripcion <- trimws(as.character(catalogo[[2]]))[match(codigos, gobierno_numeros(catalogo[[1]]))]
+    for (bloque in c(10, 100)) {
+      total <- de_total(bloque)
+      parte <- es_parte(bloque) & startsWith(descripcion, paste0(descripcion[match(total, codigos)], " - ")) %in% TRUE
+      if (any(parte) && gobierno_totales_suman(datos[cantidades], valores, bloque, minimo = 1)) {
+        partes <- codigos[parte & total == total[parte][1]]
+        salida <- rbind(salida, data.frame(
+          columna = columna, total = total[parte][1], desde = partes[1], hasta = partes[length(partes)],
+          partes = length(partes), stringsAsFactors = FALSE
+        ))
+        break
+      }
+    }
+  }
+  salida
+}
+
+# Aviso de esas tablas. `totales` es lo que da gobierno_totales_catalogo() de cada una, en una
+# lista con su nombre. El ejemplo es el de la primera.
+gobierno_avisar_totales <- function(totales) {
+  if (length(totales) == 0) {
+    return(invisible())
+  }
+  ejemplo <- totales[[1]][1, ]
+  message(
+    "En ", enumerar_y(names(totales)), ", algunas claves de ",
+    unir_y(unique(unlist(lapply(totales, function(total) total$columna)))), " vienen con su total y con su desglose: ",
+    ejemplo$total, if (ejemplo$partes == 1) " incluye a " else " es la suma de ", ejemplo$desde,
+    if (ejemplo$partes > 1) paste0(if (ejemplo$partes == 2) " y " else " a ", ejemplo$hasta),
+    ". Para sumar, usa el total o sus partes."
+  )
+}
+
+# Las listas de delitos por municipio del CNIJE de 2022 a 2024 (m2pcp y m3pcp) tienen una
+# columna por delito, de DELIT1 a DELIT189, y 96 de las 165 son el desglose de otras: DELIT12
+# es el secuestro, y de DELIT13 a DELIT18, sus tipos. Solo el diccionario dice cual es cada una.
+# TRUE si una tabla es de esas: si en todas sus filas DELIT12 es la suma de las seis.
+gobierno_delitos_en_columnas <- function(datos) {
+  partes <- paste0("DELIT", 13:18)
+  if (nrow(datos) == 0 || !all(c("DELIT12", partes) %in% names(datos))) {
+    return(FALSE)
+  }
+  cantidad <- function(columna) {
+    valores <- gobierno_numeros(datos[[columna]])
+    ifelse(is.na(valores), 0, valores)
+  }
+  all(cantidad("DELIT12") == Reduce(`+`, lapply(partes, cantidad)))
+}
+
+gobierno_avisar_delitos <- function(tablas) {
+  nombres <- names(tablas)[vapply(tablas, gobierno_delitos_en_columnas, logical(1))]
+  if (length(nombres) > 0) {
+    message(
+      "En ", enumerar_y(nombres), ", cada delito es una columna, y algunas son el desglose de otras: DELIT12 es la suma ",
+      "de DELIT13 a DELIT18. Con tabla = \"diccionario\" se obtiene la descripci\u00f3n de cada una."
+    )
+  }
+  invisible()
+}
+
+# Claves «consolidado» del censo federal ----------------------------------------------------
+#
+# Petroleos Mexicanos y la Comision Federal de Electricidad informan por cada una de sus
+# empresas, y las tablas traen ademas una clave con la suma de todas, que el catalogo llama
+# «consolidado». El numero no lo dice, y cambia en cada edicion: 7000 y 23700 en 2017, 278 y 283
+# en 2025. Quien suma la columna cuenta dos veces a las empresas: en la tabla m4s1p5 de 2024, el
+# personal de Petroleos Mexicanos es de 139,515 personas y la columna suma 279,030. Sin esas
+# claves salen las cifras que publica el INEGI, en las nueve ediciones.
+#
+# La funcion devuelve la tabla como la publica el INEGI y lo avisa solo donde el consolidado y las
+# empresas traen cantidades (decision del autor, 30-dic). Son 360 de las 479 tablas con esa clave,
+# en 62 temas. En las demas no hay nada que sumar (respuestas de si o no, datos de las personas
+# titulares) o solo hay dato en uno de los dos: en los archivos de 2025, por ejemplo, las dos
+# contestan como una sola institucion. Comprobado el 30 de diciembre de 2026 en las 1,393 tablas.
+
+# Empresa a la que pertenece una institucion, por la descripcion de su catalogo: «cfe», «pemex» o
+# un texto vacio. Las que solo la mencionan ("Persona titular de Petroleos Mexicanos
+# Consolidado", en los catalogos de quien designa) no son instituciones.
+gobierno_empresa <- function(nombres) {
+  empresa <- rep("", length(nombres))
+  empresa[grepl("^(cfe|comisi.n federal de electricidad)\\b", nombres, ignore.case = TRUE)] <- "cfe"
+  empresa[grepl("^(pemex|petr.leos mexicanos)\\b", nombres, ignore.case = TRUE)] <- "pemex"
+  empresa
+}
+
+# Claves «consolidado» de una tabla, ya preparada, que son la suma de otras de la misma columna:
+# una fila por clave, con su columna y su empresa. `catalogos` son los del tema, con el nombre de
+# la columna que describen. Se busca en todas las columnas con catalogo, y no por su nombre, que
+# tiene mas de diez (INST_APF, INSTITUC_C, INSPEMEX_D).
+#
+# Las empresas de un consolidado se reconocen por su descripcion, y hasta 2019 por su clave: de
+# 7001 a 7099, las del 7000. En la columna que solo tiene las de una, las filas «No especificado»
+# y «No identificado» son suyas.
+gobierno_consolidados <- function(datos, catalogos) {
+  salida <- data.frame(columna = character(), clave = numeric(), empresa = character(), stringsAsFactors = FALSE)
+  con_catalogo <- tolower(names(datos)) %in% names(catalogos)
+  cantidades <- NULL
+  for (columna in names(datos)[con_catalogo]) {
+    catalogo <- catalogos[[tolower(columna)]]
+    if (ncol(catalogo) < 2) {
+      next
+    }
+    descripcion <- trimws(as.character(catalogo[[2]]))
+    empresa <- gobierno_empresa(descripcion)
+    total <- nzchar(empresa) & grepl("consolidado[)]?$", descripcion, ignore.case = TRUE)
+    claves <- gobierno_numeros(datos[[columna]])
+    fila <- match(claves, gobierno_numeros(catalogo[[1]]))
+    for (clave in sort(unique(claves[total[fila] %in% TRUE]))) {
+      suya <- unique(empresa[fila[claves %in% clave]])
+      partes <- if (clave >= 1000 && clave %% 100 == 0) {
+        claves > clave & claves < clave + 100
+      } else {
+        !total[fila] & (empresa[fila] == suya |
+          (sum(total) == 1 & grepl("^no (especificado|identificado)$", descripcion[fila], ignore.case = TRUE)))
+      }
+      cantidades <- cantidades %||% lapply(datos[!con_catalogo], gobierno_numeros)
+      if (gobierno_es_consolidado(cantidades, which(claves == clave), which(partes))) {
+        salida <- rbind(salida, data.frame(columna = columna, clave = clave, empresa = suya, stringsAsFactors = FALSE))
+      }
+    }
+  }
+  salida
+}
+
+# TRUE si las filas `total` son la suma de las filas `partes`: si coinciden en alguna columna de
+# cantidades mayores que 9 o, si todas son chicas, en la mayor parte. Un 1 en las dos puede ser una
+# respuesta («si») y no una cantidad. Se acepta una diferencia de 10 %, porque a veces una empresa no
+# da el dato y el consolidado si la cuenta (el presupuesto de Petroleos Mexicanos en 2017 y 2018).
+gobierno_es_consolidado <- function(cantidades, total, partes) {
+  if (length(total) == 0 || length(partes) == 0) {
+    return(FALSE)
+  }
+  suma <- function(filas) vapply(cantidades, function(valores) sum(valores[filas], na.rm = TRUE), numeric(1))
+  arriba <- suma(total)
+  abajo <- suma(partes)
+  con_dato <- arriba > 0 & abajo > 0
+  iguales <- con_dato & abs(arriba - abajo) <= 0.1 * arriba
+  any(iguales & arriba > 9) || (any(con_dato) && mean(iguales[con_dato]) > 0.5)
+}
+
+# Aviso de esas claves. `consolidados` es la tabla de gobierno_consolidados() de cada tabla, en una
+# lista con su nombre. Las tablas con las mismas claves van en un mensaje.
+gobierno_avisar_consolidados <- function(consolidados) {
+  consolidados <- Filter(nrow, consolidados)
+  grupo <- vapply(consolidados, function(tabla) paste(sort(unique(tabla$clave)), collapse = " "), character(1))
+  nombres <- c(cfe = "la Comisi\u00f3n Federal de Electricidad", pemex = "Petr\u00f3leos Mexicanos")
+  for (claves in unique(grupo)) {
+    juntas <- do.call(rbind, consolidados[grupo == claves])
+    unicas <- juntas[!duplicated(juntas$clave), ]
+    unicas <- unicas[order(unicas$clave), ]
+    varias <- nrow(unicas) > 1
+    message(
+      "En ", enumerar_y(names(consolidados)[grupo == claves]), ", ",
+      if (varias) "las claves " else "la clave ", unir_y(format(unicas$clave, scientific = FALSE, trim = TRUE)),
+      " de ", unir_y(unique(juntas$columna)), if (varias) " son los consolidados de " else " es el consolidado de ",
+      unir_y(paste0(ifelse(seq_along(unicas$empresa) > 1, "de ", ""), nombres[unicas$empresa])),
+      ": la suma de sus empresas, que tambi\u00e9n est\u00e1n en ",
+      if (sum(grupo == claves) > 1) "esas tablas" else "la tabla", ". Quita sus filas antes de sumar."
+    )
+  }
+  invisible()
+}
+
+# Ceros que no son una medicion -------------------------------------------------------------
+#
+# La poblacion atendida por los programas sociales del censo federal tiene una fila por programa y
+# por municipio, pero la mayor parte de los programas no tiene ese dato: su poblacion esta en las
+# claves que terminan en 999 (no identificado), por entidad o para todo el pais. En la edicion
+# 2023, los municipios de esos programas vienen vacios; en la de 2024 traen un 0. La funcion
+# conserva el 0, como lo publica el INEGI, y lo avisa (decision del autor, 30-dic).
+gobierno_avisar_ceros <- function(tablas) {
+  for (nombre in names(tablas)) {
+    datos <- tablas[[nombre]]
+    if (!all(c("ID_PROGRAMA_SOCIAL", "ID_MUNICIPIO", "TOTAL_POBLACION") %in% names(datos))) {
+      next
+    }
+    poblacion <- gobierno_numeros(datos$TOTAL_POBLACION)
+    municipal <- !endsWith(datos$ID_MUNICIPIO, "999") & !is.na(poblacion)
+    con_cero <- unique(datos$ID_PROGRAMA_SOCIAL[municipal])
+    con_cero <- setdiff(con_cero, datos$ID_PROGRAMA_SOCIAL[municipal & poblacion > 0])
+    if (length(con_cero) > 0) {
+      message(
+        "En ", comillas(nombre), ", el 0 no siempre quiere decir que no se atendi\u00f3 a nadie: en ", length(con_cero),
+        " de los ", length(unique(datos$ID_PROGRAMA_SOCIAL)), " programas, el INEGI no tiene la poblaci\u00f3n por ",
+        "municipio. La que tiene est\u00e1 en las claves que terminan en 999 (no identificado)."
+      )
+    }
+  }
+  invisible()
+}
+
 # Listas de municipios publicadas por partes ---------------------------------------------
 #
 # En 2020 y 2021, los dos censos de derechos humanos publican sus listas de
@@ -1422,18 +1877,29 @@ gobierno_avisar_desglose <- function(columnas, ejemplos) {
 # municomp en 2017 y 2018; muiincor y muncompe en 2019), porque a la segunda le falta una
 # columna. Comprobado el 28 de diciembre de 2026: la fila "Resto" es la suma de su desglose en
 # las 22,906 celdas que se pueden comparar, y cada tabla unida conserva los totales.
+#
+# En el CNIJE son diez, de 2017 a 2021: los delitos registrados en las causas penales y los de
+# adolescentes, por municipio. En la tabla principal hay de 656 a 668. Comprobado el 29 de
+# diciembre de 2026: ocho de las tablas unidas conservan los totales del pais y de cada entidad.
+# En las otras dos, las partes que publica el INEGI no cuadran: en 2019, la fila "Resto" de San
+# Luis Potosi trae cuatro delitos mas que su desglose, y en 2021, la de adolescentes de
+# Veracruz, 21 menos.
 gobierno_listas <- function(programa, year) {
   lista <- function(nombre, principales = nombre, desglose = paste0(nombre, "a"), descrita = nombre, resto = "998") {
     list(nombre = nombre, principales = principales, desglose = desglose, descrita = descrita,
          partes = c(principales, desglose), resto = resto)
   }
   edicion <- paste(programa, year)
-  # Presuntos delitos del fuero comun y del federal: la tabla principal y su desglose
+  # La tabla principal y su desglose: los presuntos delitos del fuero comun y del federal en el
+  # CNGSPSPE, y los delitos de las causas penales y los de adolescentes en el CNIJE
   delitos <- switch(
     edicion,
     "cngspspe 2017" = c(delitofc = "delfccom", delitoff = "delffcop"),
     "cngspspe 2018" = c(delfcubi = "delfccom", delffubi = "delffcop"),
-    "cngspspe 2019" = c(delitubi = "deltcomp", delfocur = "deltfcop")
+    "cngspspe 2019" = c(delitubi = "deltcomp", delfocur = "deltfcop"),
+    "cnije 2017" = ,
+    "cnije 2018" = c(delitgeo = "degeocom", condugeo = "concomge"),
+    "cnije 2019" = c(caracgeo = "carageoa", ocurrdel = "comocrde")
   )
   if (!is.null(delitos)) {
     return(lapply(names(delitos), function(nombre) lista(nombre, desglose = delitos[[nombre]], resto = "999")))
@@ -1442,6 +1908,12 @@ gobierno_listas <- function(programa, year) {
     return(list(
       lista("m2p68"), lista("m2p71"), lista("m2p103", resto = NA), lista("m2p114"), lista("m2p118"), lista("m2p122")
     ))
+  }
+  if (identical(edicion, "cnije 2020")) {
+    return(list(lista("m2p142"), lista("m3p136")))
+  }
+  if (identical(edicion, "cnije 2021")) {
+    return(list(lista("m2s8p1", desglose = "m2s8p1_a"), lista("m3s8p1", desglose = "m3s8p1_a")))
   }
   if (identical(edicion, "cndhe 2020")) {
     return(list(lista("m2p7"), lista("m2p91"), lista("m2p92")))
@@ -1536,36 +2008,46 @@ gobierno_unir_lista <- function(principales, desglose, programa) {
   unida
 }
 
-# Une las dos partes de una lista de municipios del CNGSPSPE. Se distingue de la anterior
-# en tres cosas:
+# Une las dos partes de una lista de municipios del CNGSPSPE o del CNIJE. Se distingue de la
+# anterior en que casi todas (18 de las 22) desglosan por delito, y el delito es parte de la
+# clave de cada fila. Su columna se llama a veces distinto en cada parte: queda el nombre de la
+# primera. En cuatro del CNIJE, las columnas de la segunda vienen ademas en otro orden.
 #
-#   - Ocho de las doce listas desglosan por delito, y el delito es parte de la clave de cada
-#     fila. Su columna se llama a veces distinto en cada parte: queda el nombre de la primera.
-#   - Cuatro filas "Resto" de 2017 traen delitos que su desglose no tiene (61, de Chihuahua y
-#     de Michoacan), y se quedan. Las que solo traen ceros o siglas salen, aunque su desglose
-#     venga sin datos (ocho en m2p68, de 2020). m2p103, de 2020, no trae esa fila: son dos
-#     bloques de una misma lista, y `resto` es NA.
-#   - Cinco municipios estan en las dos partes, porque el INEGI escribio mal una clave (en
-#     2017, 20244 por 20044, 26028 por 26026, 29003 por 29033 y 29004 por 29042; en 2019,
-#     32051 por 32047). Se conservan las filas de las dos, como las publica.
+#   - La fila "Resto" sale si su desglose trae cantidades o si ella no trae ninguna (ocho de
+#     m2p68, del CNGSPSPE de 2020, solo traen ceros o siglas). Cuatro de 2017 traen delitos que
+#     su desglose no tiene (61, de Chihuahua y de Michoacan), y se quedan. m2p103, de 2020, no
+#     trae esa fila: son dos bloques de una misma lista, y `resto` es NA.
+#   - Las filas que no son de un municipio (no especificado, no identificado) pueden estar en
+#     las dos partes: queda la que trae mas datos distintos de cero. En el CNIJE, las de "no
+#     identificado" de Chihuahua (2018) y de Michoacan, el Estado de Mexico y Zacatecas (2019)
+#     traen cantidades en las dos, y la fila "Resto" ya cuenta las de la segunda: se suman, para
+#     que el total no cambie. Son 24 celdas, con 89 delitos.
+#   - Cinco municipios del CNGSPSPE estan en las dos partes, porque el INEGI escribio mal una
+#     clave (en 2017, 20244 por 20044, 26028 por 26026, 29003 por 29033 y 29004 por 29042; en
+#     2019, 32051 por 32047). Se conservan las filas de las dos, como las publica. En el CNIJE
+#     de 2018 y 2019, la clave esta bien y el municipio se repite: es Ahumada (08001), sin
+#     cantidades en ninguna de las dos, y queda una vez.
 #
-# Las filas que no son de un municipio (no especificado, no identificado) pueden estar en las
-# dos partes: queda la que trae mas datos distintos de cero. Devuelve NULL si las tablas no
-# tienen la forma esperada.
-gobierno_unir_delitos <- function(principal, desglose, resto) {
-  patron <- "^(delitos|te_delit|tipdelit(_b)?|tipodeli)$"
+# Devuelve NULL si las tablas no tienen la forma esperada.
+gobierno_unir_delitos <- function(principal, desglose, resto, programa = "cngspspe") {
+  patron <- "^(delitos|te_delit|tipdelit(_[a-z])?|tipodeli|cond_ant)$"
   delito <- which(grepl(patron, tolower(names(principal))))
-  distintos <- if (ncol(principal) == ncol(desglose)) which(names(principal) != names(desglose))
-  if (ncol(principal) != ncol(desglose) || length(delito) > 1 || !all(distintos %in% delito) ||
-      !all(grepl(patron, tolower(names(desglose)[distintos])))) {
+  otro <- which(grepl(patron, tolower(names(desglose))))
+  if (length(delito) > 1 || length(otro) != length(delito)) {
     return(NULL)
   }
-  names(desglose) <- names(principal)
+  names(desglose)[otro] <- names(principal)[delito]
+  if (!identical(sort(names(desglose)), sort(names(principal)))) {
+    return(NULL)
+  }
+  desglose <- desglose[names(principal)]
   claves <- function(datos) {
-    filas <- gobierno_lista_filas(datos, "cngspspe")
+    filas <- gobierno_lista_filas(datos, programa)
     if (!is.null(filas)) {
+      filas$municipio <- filas$clave
       filas$delito <- if (length(delito) == 1) datos[[delito]] else ""
-      filas$clave <- paste(filas$clave, filas$delito)
+      filas$clave <- paste(filas$municipio, filas$delito)
+      filas$grupo <- paste(filas$informante, filas$delito)
       filas$especial <- filas$codigo %in% c("000", "997", "998", "999", NA)
     }
     filas
@@ -1575,9 +2057,16 @@ gobierno_unir_delitos <- function(principal, desglose, resto) {
   if (is.null(filas) || is.null(detalle)) {
     return(NULL)
   }
-  geograficas <- unlist(gobierno_columnas_clave(principal, "cngspspe"), use.names = FALSE)
+  geograficas <- unlist(gobierno_columnas_clave(principal, programa), use.names = FALSE)
   valores <- setdiff(names(principal), c(geograficas, names(principal)[delito]))
-  con_datos <- function(datos) rowSums(!is.na(gobierno_no_aplica(datos[valores], "cngspspe"))) > 0
+  numeros <- function(valor) {
+    numero <- gobierno_numeros(valor)
+    numero[is.na(numero)] <- 0
+    numero
+  }
+  con_cantidad <- function(datos) {
+    Reduce(`|`, lapply(datos[valores], function(valor) numeros(valor) > 0), rep(FALSE, nrow(datos)))
+  }
 
   if (!is.na(resto)) {
     con_desglose <- unique(detalle$informante[!detalle$especial])
@@ -1585,31 +2074,38 @@ gobierno_unir_delitos <- function(principal, desglose, resto) {
     if (length(con_desglose) == 0 || !all(con_desglose %in% filas$informante[es_resto])) {
       return(NULL)
     }
-    # La fila sale si su desglose trae datos o si ella no trae ninguna cantidad
-    grupo <- function(filas) paste(filas$informante, filas$delito)
-    desglosadas <- unique(grupo(detalle)[!detalle$especial & con_datos(desglose)])
-    con_cantidad <- Reduce(`|`, lapply(principal[valores], function(valor) {
-      cantidad <- gobierno_numeros(valor)
-      !is.na(cantidad) & cantidad > 0
-    }), rep(FALSE, nrow(principal)))
-    sobra <- es_resto & (grupo(filas) %in% desglosadas | !con_cantidad)
-    principal <- principal[!sobra, , drop = FALSE]
-    filas <- filas[!sobra, ]
     sobra <- detalle$codigo %in% resto
     desglose <- desglose[!sobra, , drop = FALSE]
     detalle <- detalle[!sobra, ]
+    sobra <- es_resto & (filas$grupo %in% detalle$grupo[con_cantidad(desglose)] | !con_cantidad(principal))
+    principal <- principal[!sobra, , drop = FALSE]
+    filas <- filas[!sobra, ]
   }
 
-  # Cuantos datos trae cada fila; los que no son cero cuentan mas
+  # Las filas que estan en las dos partes y quedan una vez
+  lugar <- match(detalle$clave, filas$clave)
+  municipios <- c(filas$municipio[con_cantidad(principal)], detalle$municipio[con_cantidad(desglose)])
+  repetidos <- identical(programa, "cnije") & !detalle$municipio %in% municipios
+  dobles <- which(!is.na(lugar) & (detalle$especial | repetidos))
+  # Cuantos datos trae cada una; los que no son cero cuentan mas
   peso <- function(datos) {
-    datos <- as.matrix(gobierno_no_aplica(datos[valores], "cngspspe"))
+    datos <- as.matrix(gobierno_no_aplica(datos[valores], programa))
     rowSums(!is.na(datos)) + 100 * rowSums(!is.na(datos) & trimws(datos) != "0")
   }
-  lugar <- match(detalle$clave, filas$clave)
-  dobles <- which(!is.na(lugar) & detalle$especial)
-  mejores <- dobles[peso(desglose[dobles, , drop = FALSE]) > peso(principal[lugar[dobles], , drop = FALSE])]
-  quedan <- setdiff(seq_len(nrow(principal)), lugar[mejores])
-  entran <- setdiff(seq_len(nrow(desglose)), setdiff(dobles, mejores))
+  de_la_segunda <- peso(desglose[dobles, , drop = FALSE]) > peso(principal[lugar[dobles], , drop = FALSE])
+  for (valor in valores) {
+    una <- numeros(principal[[valor]][lugar[dobles]])
+    otra <- numeros(desglose[[valor]][dobles])
+    suman <- which(ifelse(de_la_segunda, una, otra) > 0)
+    if (length(suman) > 0) {
+      # Se escribe en las dos, y solo una se queda
+      total <- format(una[suman] + otra[suman], scientific = FALSE, trim = TRUE)
+      principal[[valor]][lugar[dobles[suman]]] <- total
+      desglose[[valor]][dobles[suman]] <- total
+    }
+  }
+  quedan <- setdiff(seq_len(nrow(principal)), lugar[dobles[de_la_segunda]])
+  entran <- setdiff(seq_len(nrow(desglose)), dobles[!de_la_segunda])
   unida <- rbind(principal[quedan, , drop = FALSE], desglose[entran, , drop = FALSE])
   unida <- unida[order(c(filas$clave[quedan], detalle$clave[entran]), method = "radix"), , drop = FALSE]
   rownames(unida) <- NULL
@@ -1618,7 +2114,8 @@ gobierno_unir_delitos <- function(principal, desglose, resto) {
 
 # Listas de un tema que se pueden unir, con su tabla unida en `datos`. `tablas` son
 # las del zip del tema y `leer` lee una por su nombre, sin prepararla. Con `pedidas`, solo
-# se unen las listas de esas tablas: las mas largas del CNGSPSPE tardan unos segundos.
+# se unen las listas de esas tablas: las mas largas, que tienen mas de 400,000 filas, tardan
+# unos segundos.
 gobierno_unir_listas <- function(programa, year, tablas, leer, pedidas = NULL) {
   unidas <- list()
   for (lista in gobierno_listas(programa, year)) {
@@ -1629,8 +2126,8 @@ gobierno_unir_listas <- function(programa, year, tablas, leer, pedidas = NULL) {
       next
     }
     principales <- lapply(lista$principales, leer)
-    lista$datos <- if (identical(programa, "cngspspe")) {
-      gobierno_unir_delitos(principales[[1]], leer(lista$desglose), lista$resto)
+    lista$datos <- if (programa %in% c("cngspspe", "cnije")) {
+      gobierno_unir_delitos(principales[[1]], leer(lista$desglose), lista$resto, programa)
     } else {
       gobierno_unir_lista(principales, leer(lista$desglose), programa)
     }
@@ -1697,7 +2194,8 @@ gobierno_diccionario_unido <- function(diccionario, unidas) {
 # (DBF). Los dos traen lo mismo, salvo en unos cuantos archivos en que los datos abiertos estan
 # incompletos o tienen un error. La funcion los corrige con lo que dicen los microdatos de la
 # misma edicion (decisiones del autor, 25-dic y 28-dic). En el CNGSPSPE se compararon asi 2,702
-# tablas y 4,540 catalogos, celda por celda, el 28 de diciembre de 2026.
+# tablas y 4,540 catalogos, celda por celda, el 28 de diciembre de 2026, y en el CNIJE, 2,460
+# tablas y 3,643 catalogos, al dia siguiente.
 #
 # Si el INEGI corrige un archivo, no se cambia nada: antes de hacerlo se comprueba que el error
 # siga ahi.
@@ -1706,7 +2204,9 @@ gobierno_diccionario_unido <- function(diccionario, unidas) {
 # leen de los microdatos. Son tres del censo de derechos humanos estatal de 2017 y cinco del
 # CNGSPSPE: cuatro de 2018, que no estan, y tratasex, de 2019, que viene sin filas. Los zip en
 # CSV si traen su diccionario y sus catalogos. En 2018, en el lugar de actexclu y de aregesdo
-# hay tablas de otros temas (partcopl y aregesco), que se devuelven tambien.
+# hay tablas de otros temas (partcopl y aregesco), que se devuelven tambien. En el CNIJE de
+# 2012 son dos: rec_porg, que no esta, y rec_horg, que esta, pero sin sus claves (ver
+# gobierno_sin_sus_claves()).
 gobierno_solo_dbf <- function(programa, year, base) {
   switch(
     paste(programa, year, base),
@@ -1718,15 +2218,27 @@ gobierno_solo_dbf <- function(programa, year, base) {
     "cngspspe 2018 recursos_mater" = "actexclu",
     "cngspspe 2018 sist_arch_doc_elec" = "aregesdo",
     "cngspspe 2019 adolesce_trata_ext" = "tratasex",
+    "cnije 2012 organos_jurisdiccionales" = c("rec_horg", "rec_porg"),
     character()
   )
+}
+
+# TRUE si una tabla de los datos abiertos perdio las claves de sus categorias. Le pasa a
+# rec_horg, el personal de los organos jurisdiccionales en el CNIJE de 2012: el sexo, el cargo,
+# la edad, los estudios, los ingresos y la capacitacion valen 1 en sus 16,320 filas. La de los
+# microdatos tiene 7,018, con las claves que describen los catalogos, y suma lo mismo en cada
+# pregunta.
+gobierno_sin_sus_claves <- function(datos, tabla) {
+  identical(tabla, "rec_horg") && nrow(datos) > 0 && "sexo" %in% tolower(names(datos)) &&
+    all(datos[[match("sexo", tolower(names(datos)))]] %in% "1")
 }
 
 # Catalogos de un tema del CNGSPSPE que se leen de los microdatos, porque el de los datos
 # abiertos falta (tres), viene vacio (cuatro) o es de otro tema o de otra version (ocho). En las
 # tablas de esos temas, las claves que hay en los datos son las que describe el de los
 # microdatos. Por ejemplo, el de los temas de capacitacion en transparencia de 2015 trae los de
-# proteccion civil.
+# proteccion civil. En el CNIJE son cuatro: dos faltan (en los organos jurisdiccionales de 2012
+# y en 2016), uno viene vacio (2015) y el otro es de otro tema.
 gobierno_catalogos_dbf <- function(programa, year, base) {
   switch(
     paste(programa, year, base),
@@ -1744,6 +2256,10 @@ gobierno_catalogos_dbf <- function(programa, year, base) {
     "cngspspe 2016 adolescentes_en_tratamiento" = "tipo_ing",
     "cngspspe 2017 defensoria_pubofic" = "tipomate",
     "cngspspe 2018 infraestruc_segpub" = "ubic_geo",
+    "cnije 2012 estructura_organizacional_y_recursos" = "clas_per",
+    "cnije 2012 organos_jurisdiccionales" = "ran_edad",
+    "cnije 2015 estructura_org_rec_hum" = "ran_edad",
+    "cnije 2016 admin_archivos_gestion_doc" = "estatus",
     character()
   )
 }
@@ -1789,39 +2305,136 @@ gobierno_sin_copias <- function(datos) {
   datos
 }
 
-# En ejer_fnc, de seguridad publica de 2012 del CNGSPSPE, los nombres de dos columnas estan
-# intercambiados: TT_VICTI trae los presuntos delitos y TT_PREDE, las victimas. Lo dicen los
-# microdatos, iguales en sus 17,242 filas con los nombres en su lugar, y las preguntas: en las
-# filas de presuntos delitos (ESTRUCTU 207 y 209), la columna con datos tiene que ser TT_PREDE.
-# Devuelve la tabla con los nombres en su lugar, o la misma si ya lo estan.
+# En tres tablas de los datos abiertos, algunas columnas llevan el nombre de otra. Los microdatos
+# traen los mismos datos con los nombres en su lugar. Devuelve la tabla corregida, o la misma si
+# ya lo estan:
+#
+#   - ejer_fnc, de seguridad publica de 2012 del CNGSPSPE: TT_VICTI trae los presuntos delitos y
+#     TT_PREDE, las victimas. Lo dicen tambien las preguntas: en las filas de presuntos delitos
+#     (ESTRUCTU 207 y 209), la columna con datos tiene que ser TT_PREDE.
+#   - ejfn_esp, de 2011 del CNIJE: once de las doce. Mientras no se corrija, INF_AREA trae el
+#     ESTATUS, que solo vale 0 o esta vacio.
+#   - comi_cj, de 2012 del CNIJE: ESTATUS trae las cantidades y TT_COMI, la clave del estatus, que
+#     va de 0 a 3.
 gobierno_nombres_cambiados <- function(datos, programa, year, modulo, tabla) {
-  if (!identical(paste(programa, year, modulo, tabla), "cngspspe 2012 seguridad ejer_fnc")) {
+  nombres <- toupper(names(datos))
+  columna <- function(nombre) datos[[match(nombre, nombres)]]
+  reales <- switch(
+    paste(programa, year, modulo, tabla),
+    "cngspspe 2012 seguridad ejer_fnc" = c(TT_VICTI = "TT_PREDE", TT_PREDE = "TT_VICTI"),
+    "cnije 2011 estructura ejfn_esp" = c(
+      MT_NARCO = "EJER_FC", EJER_FC = "INF_REGI", EJER_PE = "DES_FEG", ATRB_DES = "EJER_PE", ACT_EGEO = "INF_AREA",
+      DES_FEG = "SIS_INFR", INF_AREA = "ESTATUS", REG_ACT = "MT_NARCO", INF_REGI = "REG_ACT", SIS_INFR = "ACT_EGEO",
+      ESTATUS = "ATRB_DES"
+    ),
+    "cnije 2012 estructura comi_cj" = c(ESTATUS = "TT_COMI", TT_COMI = "ESTATUS")
+  )
+  if (is.null(reales) || !all(names(reales) %in% nombres)) {
     return(datos)
   }
-  lugar <- match(c("tt_victi", "tt_prede", "estructu"), tolower(names(datos)))
-  if (anyNA(lugar)) {
-    return(datos)
-  }
-  de_delitos <- datos[[lugar[3]]] %in% c("207", "209")
-  if (all(is.na(datos[[lugar[2]]][de_delitos])) && any(!is.na(datos[[lugar[1]]][de_delitos]))) {
-    names(datos)[lugar[1:2]] <- names(datos)[lugar[2:1]]
+  cambiados <- switch(
+    tabla,
+    ejer_fnc = {
+      de_delitos <- columna("ESTRUCTU") %in% c("207", "209")
+      all(is.na(columna("TT_PREDE")[de_delitos])) && any(!is.na(columna("TT_VICTI")[de_delitos]))
+    },
+    ejfn_esp = all(columna("INF_AREA") %in% c("0", NA)),
+    comi_cj = any(gobierno_numeros(columna("ESTATUS")) > 3, na.rm = TRUE)
+  )
+  if (cambiados) {
+    lugar <- match(names(reales), nombres)
+    # Con las mayusculas o las minusculas con que vienen
+    names(datos)[lugar] <- names(datos)[match(reales, nombres)]
   }
   datos
 }
 
-# Aviso de las tablas que se corrigieron: `dobles` son las que venian con cada fila dos veces
-# y `cambiadas`, las que tenian los nombres intercambiados.
-gobierno_avisar_errores <- function(programa, year, dobles, cambiadas) {
+# Aviso de las tablas que se corrigieron: `dobles` son las que venian con cada fila dos veces;
+# `cambiadas`, los nombres que estaban en el lugar de otro, en una lista con el de cada tabla, y
+# `sin_claves`, las que se leen de los microdatos porque habian perdido las suyas.
+gobierno_avisar_errores <- function(programa, year, dobles, cambiadas, sin_claves = character()) {
+  abiertos <- paste0("En los datos abiertos de ", year, ", ")
   if (length(dobles) > 0) {
     message(
-      "En los datos abiertos de ", year, ", el INEGI repite cada fila de ", enumerar_y(dobles), ". ", programa,
+      abiertos, "el INEGI repite cada fila de ", enumerar_y(dobles), ". ", programa,
       "() la devuelve una sola vez, como en los microdatos de la misma edici\u00f3n."
     )
   }
-  if (length(cambiadas) > 0) {
+  for (tabla in names(cambiadas)) {
+    nombres <- cambiadas[[tabla]]
     message(
-      "En los datos abiertos de ", year, ", los nombres TT_VICTI y TT_PREDE de la tabla ", enumerar_y(cambiadas),
-      " est\u00e1n intercambiados. ", programa, "() los pone en su lugar."
+      abiertos,
+      if (length(nombres) == 2) {
+        paste0(
+          "los nombres ", unir_y(nombres), " de la tabla ", comillas(tabla), " est\u00e1n intercambiados. ", programa,
+          "() los pone en su lugar."
+        )
+      } else {
+        paste0(
+          length(nombres), " columnas de la tabla ", comillas(tabla), " llevan el nombre de otra. ", programa,
+          "() pone cada nombre en su lugar, como en los microdatos de la misma edici\u00f3n."
+        )
+      }
+    )
+  }
+  for (tabla in sin_claves) {
+    message(
+      abiertos, "la tabla ", comillas(tabla), " perdi\u00f3 las claves del sexo, el cargo, la edad, los estudios, los ",
+      "ingresos y la capacitaci\u00f3n. ", programa, "() la lee de los microdatos de la misma edici\u00f3n."
+    )
+  }
+  invisible()
+}
+
+# Lo que viene mal tambien en los microdatos ---------------------------------------------------
+#
+# Cuatro tablas del CNIJE traen el mismo error en los dos formatos, y el INEGI no publica un
+# archivo con el dato correcto. Se devuelven como vienen, y un mensaje dice que pasa y que hacer
+# (decision del autor, 1-ene-2027). Si el INEGI corrige sus archivos, el mensaje deja de salir.
+
+# En 2016, caup_pen (las causas penales en existencia) y re_hu_dp (el personal de la defensoria)
+# traen dos veces las filas de una pregunta: 3,036, de tres entidades, y 97, de siete. Sin ellas,
+# los delitos y las personas de esas entidades suman lo que dice otra pregunta de la misma
+# tabla. Ninguna de las dos trae otras filas iguales. `tablas` son las que se devuelven.
+gobierno_avisar_repetidas <- function(programa, year, tablas) {
+  if (!identical(paste(programa, year), "cnije 2016")) {
+    return(invisible())
+  }
+  for (nombre in intersect(names(tablas), c("caup_pen", "re_hu_dp"))) {
+    datos <- tablas[[nombre]]
+    repetidas <- duplicated(do.call(paste, c(unname(as.list(datos)), sep = "\001")))
+    if (any(repetidas)) {
+      cuantas <- if (sum(repetidas) == 1) "1 fila" else paste(format(sum(repetidas), big.mark = ",", decimal.mark = "."), "filas")
+      entidades <- inegi_estados()
+      entidades <- entidades$nombre[entidades$clave %in% gobierno_entidad_fila(datos, programa)[repetidas]]
+      message(
+        "En ", year, ", el INEGI publica dos veces ", cuantas, " de ", comillas(nombre), ", de ", unir_y(entidades),
+        ". Qu\u00edtalas con unique() antes de sumar."
+      )
+    }
+  }
+  invisible()
+}
+
+# En 2017, las tablas preorjur y presuorg tienen el contenido de la otra. En las 32 entidades, las
+# claves 1 y 2 de presuorg, que dice dar el presupuesto por instancia, son los totales de los
+# organos jurisdiccionales (presujur) y de los administrativos (presuadm), y con la 9 suman
+# 31,512.8 millones de pesos, el presupuesto que publica el INEGI. `leer` lee una tabla del zip
+# por su nombre. Mientras no se corrija, preorjur suma menos que presuorg, aunque dice incluir
+# tambien a los organos administrativos.
+gobierno_avisar_intercambio <- function(programa, year, nombres, leer) {
+  cambiadas <- c("preorjur", "presuorg")
+  if (!identical(paste(programa, year), "cnije 2017") || !any(cambiadas %in% nombres)) {
+    return(invisible())
+  }
+  total <- vapply(cambiadas, function(nombre) {
+    sum(gobierno_numeros(leer(nombre)[["totalpr1"]]), na.rm = TRUE)
+  }, numeric(1))
+  if (total[["preorjur"]] < total[["presuorg"]]) {
+    message(
+      "En 2017, el INEGI publica con el contenido cambiado las tablas \"preorjur\" y \"presuorg\". Los datos de ",
+      "\"presuorg\" son los de los \u00f3rganos jurisdiccionales (clave 1) y administrativos (clave 2); los de ",
+      "\"preorjur\", los de primera (1) y segunda instancia (2)."
     )
   }
   invisible()
@@ -1859,6 +2472,15 @@ gobierno_obtener <- function(programa, year, modulo, tema, tabla, estado = NULL)
 
   zip <- descargar(elegido)
   contenido <- gobierno_contenido(zip, elegido$formato, programa)
+  if (!any(contenido$tipo == "datos")) {
+    # Un tema que se espera en un formato (ver gobierno_archivos_cambiados()) y viene en el otro
+    otro <- setdiff(c("csv", "dbf"), elegido$formato)
+    en_otro <- gobierno_contenido(zip, otro, programa)
+    if (any(en_otro$tipo == "datos")) {
+      elegido$formato <- otro
+      contenido <- en_otro
+    }
+  }
   datos <- contenido[contenido$tipo == "datos", ]
   datos <- datos[gobierno_orden_natural(datos$tabla), ]
   con_fuente <- function(resultado, fuente = elegido$url) {
@@ -1905,6 +2527,18 @@ gobierno_obtener <- function(programa, year, modulo, tema, tabla, estado = NULL)
     filas$url <- rep(elegido$url, nrow(filas))
     filas
   }
+  # Catalogo que describe una columna. Se lee una vez; si no se puede, la tabla se devuelve igual
+  leidos <- list()
+  leer_catalogo <- function(columna) {
+    nombre <- tolower(columna)
+    if (is.null(leidos[[nombre]])) {
+      fila <- contenido[contenido$tipo == "catalogo" & contenido$tabla == nombre, ][1, ]
+      leidos[[nombre]] <<- tryCatch(
+        gobierno_leer_tabla(extraer(fila), elegido$formato, programa, catalogo = TRUE), error = function(e) data.frame()
+      )
+    }
+    leidos[[nombre]]
+  }
 
   if (identical(tabla, "catalogos")) {
     solo_dbf <- gobierno_catalogos_dbf(programa, year, elegido$base)
@@ -1923,9 +2557,18 @@ gobierno_obtener <- function(programa, year, modulo, tema, tabla, estado = NULL)
     return(con_fuente(catalogos, unique(c(elegido$url, filas$url))))
   }
 
-  # Tablas que solo estan en los microdatos: las que faltan en el zip o vienen sin filas
+  # Tablas que se leen de los microdatos: las que faltan en el zip, vienen sin filas o perdieron
+  # sus claves
+  sin_claves <- character()
   solo_dbf <- Filter(function(nombre) {
-    !nombre %in% datos$tabla || nrow(leer_nombre(nombre)) == 0
+    if (!nombre %in% datos$tabla) {
+      return(TRUE)
+    }
+    cruda <- leer_nombre(nombre)
+    if (gobierno_sin_sus_claves(cruda, nombre)) {
+      sin_claves <<- c(sin_claves, nombre)
+    }
+    nrow(cruda) == 0 || nombre %in% sin_claves
   }, gobierno_solo_dbf(programa, year, elegido$base))
   datos <- datos[!datos$tabla %in% solo_dbf, ]
   if (nrow(datos) == 0 && length(solo_dbf) == 0) {
@@ -2005,11 +2648,13 @@ gobierno_obtener <- function(programa, year, modulo, tema, tabla, estado = NULL)
 
   sin_clave <- character()
   # Lo que hay que avisar de cada tabla
-  varias <- character()
+  varias <- list()
   dobles <- character()
-  cambiadas <- character()
+  cambiadas <- list()
   desglose <- list()
   ejemplos <- list()
+  totales <- list()
+  con_catalogo <- contenido$tabla[contenido$tipo == "catalogo"]
   tablas <- lapply(nombres, function(nombre) {
     lugar <- lugares[match(nombre, lugares$tabla), ]
     cruda <- if (nombre %in% names(unidas)) {
@@ -2027,12 +2672,12 @@ gobierno_obtener <- function(programa, year, modulo, tema, tabla, estado = NULL)
     antes <- names(cruda)
     cruda <- gobierno_nombres_cambiados(cruda, programa, year, modulo, nombre)
     if (!identical(names(cruda), antes)) {
-      cambiadas <<- c(cambiadas, nombre)
+      cambiadas[[nombre]] <<- toupper(antes[antes != names(cruda)])
     }
     leida <- preparar(cruda, nombre)
     pregunta <- gobierno_columna_pregunta(programa, year, nombre)
     if (gobierno_varias_preguntas(leida, pregunta)) {
-      varias[nombre] <<- pregunta
+      varias[[nombre]] <<- pregunta
     }
     if (gobierno_con_desglose(programa, year)) {
       geograficas <- unlist(gobierno_columnas_clave(leida, programa, modulo, year), use.names = FALSE)
@@ -2043,6 +2688,13 @@ gobierno_obtener <- function(programa, year, modulo, tema, tabla, estado = NULL)
           bloque <- as.character(columnas[[columna]])
           ejemplos[[bloque]] <<- ejemplos[[bloque]] %||% leida[[columna]]
         }
+      }
+      if (identical(programa, "cnije")) {
+        codificadas <- setdiff(names(leida)[tolower(names(leida)) %in% con_catalogo], geograficas)
+        cantidades <- setdiff(names(leida), c(geograficas, codificadas))
+        totales[[nombre]] <<- gobierno_totales_catalogo(
+          leida, setdiff(codificadas, names(columnas)), cantidades, leer_catalogo
+        )
       }
     }
     if (!is.null(entidades)) {
@@ -2062,10 +2714,30 @@ gobierno_obtener <- function(programa, year, modulo, tema, tabla, estado = NULL)
       ". `estado` no puede elegir sus filas."
     )
   }
-  gobierno_avisar_errores(programa, year, dobles, cambiadas)
-  catalogos <- c(contenido$tabla[contenido$tipo == "catalogo"], gobierno_catalogos_dbf(programa, year, elegido$base))
+  gobierno_avisar_errores(programa, year, dobles, cambiadas, intersect(sin_claves, nombres))
+  gobierno_avisar_repetidas(programa, year, tablas)
+  gobierno_avisar_intercambio(programa, year, nombres, leer_nombre)
+  catalogos <- c(con_catalogo, gobierno_catalogos_dbf(programa, year, elegido$base))
   gobierno_avisar_preguntas(names(varias), year, catalogos, unname(varias))
   gobierno_avisar_desglose(desglose, ejemplos)
+  gobierno_avisar_totales(totales)
+  if (identical(programa, "cnije")) {
+    gobierno_avisar_delitos(tablas)
+  }
+  if (identical(programa, "cngf") && modulo == "programas_sociales") {
+    gobierno_avisar_ceros(tablas)
+  }
+  if (identical(programa, "cngf") && modulo %in% c("administracion", "empresas")) {
+    # Los catalogos de las columnas de esas tablas. Si no se pueden leer, no hay aviso, pero las
+    # tablas se devuelven
+    columnas <- tolower(unique(unlist(lapply(tablas, names), use.names = FALSE)))
+    filas <- contenido[contenido$tipo == "catalogo" & contenido$tabla %in% columnas, ]
+    descritas <- tryCatch(
+      stats::setNames(lapply(extraer(filas), gobierno_leer_tabla, elegido$formato, programa, catalogo = TRUE), filas$tabla),
+      error = function(e) list()
+    )
+    gobierno_avisar_consolidados(lapply(tablas, gobierno_consolidados, catalogos = descritas))
+  }
   if (!is.null(tabla) && length(tabla) == 1) {
     return(tablas[[1]])
   }

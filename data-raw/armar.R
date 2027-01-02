@@ -1,8 +1,8 @@
 # Arma el registro que consulta el paquete con las tablas de data-raw.
 #
 # Uso, desde la carpeta raiz del paquete, despues de cambiar cualquiera de los
-# CSV (a mano o con registro.R, ca.R, cem.R, dcah.R, ena.R, geol.R, marcogeo.R, rnc.R, suelos.R
-# o usyv.R):
+# CSV (a mano o con registro.R, ca.R, cem.R, dcah.R, ena.R, enaproce.R, geol.R, marcogeo.R, rnc.R,
+# suelos.R, topo.R o usyv.R):
 #
 #   Rscript data-raw/armar.R
 #   Rscript data-raw/armar.R --permitir-cambios
@@ -52,6 +52,8 @@
 #                     dcah_productos.csv y dcah_archivos.csv (dcah.R).
 #   ena_tablas, ena_correcciones, ena_solo_excel
 #                     ena_tablas.csv, ena_correcciones.csv y ena_solo_excel.csv (ena.R).
+#   enaproce_bases, enaproce_cuadros, enaproce_sectores, enaproce_correcciones
+#                     Los CSV con el mismo nombre (enaproce.R).
 #   geol_capas, geol_cartas
 #                     geol_capas.csv y geol_cartas.csv (geol.R).
 #   mg_productos, mg_capas
@@ -59,14 +61,17 @@
 #   rnc_productos, rnc_capas
 #                     rnc_productos.csv y rnc_capas.csv (rnc.R).
 #   suelos_capas      suelos_capas.csv (se anota a mano y la completa suelos.R).
+#   topo_productos, topo_capas, topo_entidades
+#                     topo_productos.csv, topo_capas.csv y topo_entidades.csv (topo.R).
 #   usyv_productos, usyv_capas
 #                     usyv_productos.csv y usyv_capas.csv (usyv.R).
 #   Las demas se editan a mano cuando el INEGI publica una edicion:
-#   poblacion_bases, poblacion_tablas, enadid_bases, enadid_tablas, enif_bases,
-#   enif_tablas, enigh_tablas, enut_bases, enut_tablas, endutih_bases, endutih_tablas,
-#   ce_ediciones, denue_ediciones, cem_productos, suelos_ediciones, mg_ediciones
-#   (marcogeo_ediciones.csv), gobierno_modulos y patrones. Cada columna se explica junto
-#   a la funcion que lee la tabla, en R/.
+#   poblacion_bases, poblacion_tablas, enadid_bases, enadid_tablas, enasem_bases,
+#   enasem_tablas, enif_bases, enif_tablas, enigh_tablas, enut_bases, enut_tablas,
+#   endutih_bases, endutih_tablas, ce_ediciones, denue_ediciones, cem_productos,
+#   suelos_ediciones, topo_nombres, mg_ediciones (marcogeo_ediciones.csv),
+#   gobierno_modulos y patrones. Cada columna se explica junto a la funcion que lee la
+#   tabla, en R/.
 #   versiones         Ediciones que cambiaron de forma y desde que version del
 #                     paquete se leen (ver registro_pide_version()).
 #   direcciones.csv   Lugares donde se publica el registro. El paquete usa los de
@@ -102,12 +107,15 @@ origen <- c(
   archivos = "registro_inegi",
   poblacion_bases = "poblacion_bases", poblacion_tablas = "poblacion_tablas",
   enadid_bases = "enadid_bases", enadid_tablas = "enadid_tablas",
+  enasem_bases = "enasem_bases", enasem_tablas = "enasem_tablas",
   enif_bases = "enif_bases", enif_tablas = "enif_tablas",
   enigh_tablas = "enigh_tablas",
   enut_bases = "enut_bases", enut_tablas = "enut_tablas",
   endutih_bases = "endutih_bases", endutih_tablas = "endutih_tablas",
   ca_tablas = "ca_tablas", ca_solo_excel = "ca_solo_excel",
   ena_tablas = "ena_tablas", ena_correcciones = "ena_correcciones", ena_solo_excel = "ena_solo_excel",
+  enaproce_bases = "enaproce_bases", enaproce_cuadros = "enaproce_cuadros",
+  enaproce_sectores = "enaproce_sectores", enaproce_correcciones = "enaproce_correcciones",
   ce_ediciones = "ce_ediciones",
   denue_ediciones = "denue_ediciones",
   cem_productos = "cem_productos", cem_archivos = "cem_archivos",
@@ -116,6 +124,8 @@ origen <- c(
   mg_ediciones = "marcogeo_ediciones", mg_productos = "marcogeo_productos", mg_capas = "marcogeo_capas",
   rnc_productos = "rnc_productos", rnc_capas = "rnc_capas",
   suelos_ediciones = "suelos_ediciones", suelos_capas = "suelos_capas",
+  topo_productos = "topo_productos", topo_capas = "topo_capas", topo_entidades = "topo_entidades",
+  topo_nombres = "topo_nombres",
   usyv_productos = "usyv_productos", usyv_capas = "usyv_capas",
   gobierno_modulos = "gobierno_modulos",
   patrones = "patrones", versiones = "versiones"
@@ -147,16 +157,21 @@ direcciones <- leer_csv("direcciones")$direccion
 claves <- list(
   poblacion_bases = c("programa", "year", "base"), poblacion_tablas = c("programa", "year", "base", "tabla"),
   enadid_bases = c("year", "base"), enadid_tablas = c("year", "base", "tabla"),
+  enasem_bases = c("year", "base"), enasem_tablas = c("year", "base", "tabla"),
   enif_bases = c("year", "base"), enif_tablas = c("year", "base", "tabla"),
   enigh_tablas = c("programa", "year", "tabla"), enut_bases = c("year", "base"),
   enut_tablas = c("year", "base", "tabla"), endutih_bases = c("year", "base"),
   endutih_tablas = c("year", "base", "tabla"), ca_tablas = c("year", "tabla", "niveles"),
   ca_solo_excel = c("year", "tabla"), ena_tablas = c("year", "tabla"),
   ena_correcciones = c("year", "tabla", "fila", "columna"), ena_solo_excel = c("year", "tabla"),
+  enaproce_bases = c("year", "base"), enaproce_cuadros = c("year", "grupo", "tabla"), enaproce_sectores = "clave",
+  enaproce_correcciones = c("year", "entidad", "tabla", "variable", "sector"),
   ce_ediciones = "edicion", denue_ediciones = c("year", "mes"),
   cem_productos = c("year", "resolucion"),
   geol_capas = c("capa", "edicion"), geol_cartas = "carta",
   suelos_ediciones = "year", suelos_capas = c("year", "capa"),
+  topo_productos = c("year", "escala"), topo_capas = c("year", "escala", "capa"),
+  topo_entidades = c("year", "escala", "entidad"), topo_nombres = "capa",
   mg_ediciones = c("year", "version", "etiqueta"), gobierno_modulos = c("programa", "modulo"), patrones = "clave",
   versiones = c("funcion", "year", "detalle")
 )
@@ -171,7 +186,10 @@ for (nombre in names(claves)) {
 }
 
 # Un producto sin direccion es una fila que se anoto a mano y falta completar
-for (nombre in c("cem_archivos", "dcah_archivos", "mg_productos", "rnc_productos", "suelos_capas", "usyv_productos")) {
+con_producto <- c(
+  "cem_archivos", "dcah_archivos", "mg_productos", "rnc_productos", "suelos_capas", "topo_productos", "usyv_productos"
+)
+for (nombre in con_producto) {
   if (!all(startsWith(tablas[[nombre]]$ruta, "/"))) {
     terminar("data-raw/", origen[[nombre]], ".csv tiene un producto sin direccion: corre antes el script que lo genera.")
   }
@@ -197,6 +215,34 @@ if (any(cem_cuenta != 32)) {
 # Las series de Suelos tambien se anotan a mano: cada una tiene sus capas
 if (!setequal(tablas$suelos_ediciones$year, tablas$suelos_capas$year)) {
   terminar("Las series de data-raw/suelos_ediciones.csv no son las de data-raw/suelos_capas.csv.")
+}
+
+# Cada base de la ENAPROCE tiene su archivo en el listado del INEGI y sus cuadros
+enaproce_archivos <- tablas$archivos[tablas$archivos$proyecto == "enaproce", ]
+enaproce_sin <- !paste(tablas$enaproce_bases$year, tablas$enaproce_bases$archivo) %in%
+  paste(enaproce_archivos$edicion, basename(enaproce_archivos$url)) |
+  !paste(tablas$enaproce_bases$year, tablas$enaproce_bases$grupo) %in%
+    paste(tablas$enaproce_cuadros$year, tablas$enaproce_cuadros$grupo)
+if (any(enaproce_sin)) {
+  terminar(
+    "A data-raw/enaproce_bases.csv le falta el archivo o los cuadros de ",
+    paste(tablas$enaproce_bases$base[enaproce_sin], tablas$enaproce_bases$year[enaproce_sin], collapse = ", "),
+    ": corre antes data-raw/registro.R y data-raw/enaproce.R."
+  )
+}
+
+# Las capas y los archivos por entidad de Topografia son de una de sus ediciones, y cada capa tiene su
+# tema y su descripcion
+topo_llave <- function(tabla) paste(tabla$year, "a escala", tabla$escala)
+if (!setequal(topo_llave(tablas$topo_productos), topo_llave(tablas$topo_capas))) {
+  terminar("Las ediciones de data-raw/topo_productos.csv no son las de data-raw/topo_capas.csv.")
+}
+if (!all(topo_llave(tablas$topo_entidades) %in% topo_llave(tablas$topo_productos))) {
+  terminar("data-raw/topo_entidades.csv tiene archivos de una edicion que no esta en data-raw/topo_productos.csv.")
+}
+topo_sin_nombre <- setdiff(tablas$topo_capas$capa, tablas$topo_nombres$capa)
+if (length(topo_sin_nombre) > 0) {
+  terminar("Faltan en data-raw/topo_nombres.csv estas capas: ", paste(topo_sin_nombre, collapse = ", "), ".")
 }
 
 # Registro en texto ----------------------------------------------------------------
@@ -291,7 +337,7 @@ ofrece <- function(registro) {
     bases$proyecto, " ", bases$year, " ", ifelse(is.na(bases$modulo), "", paste0(bases$modulo, " ")), bases$base
   )
   # Por omision se descarga la primera tabla o, en estas encuestas, todas
-  todas <- bases$proyecto %in% c("enadid", "endutih", "enif", "enoe", "enut", "etoe")
+  todas <- bases$proyecto %in% c("enadid", "enasem", "endutih", "enif", "enoe", "enut", "etoe")
   tablas <- ifelse(todas, bases$tablas, sub(",.*$", "", bases$tablas))
   # La primera edicion de cada censo economico es la que se descarga por omision
   ce <- bases[bases$proyecto == "ce", ]
@@ -317,6 +363,15 @@ ofrece <- function(registro) {
     paste("tabla", celdas$tabla, "de ena", celdas$year, recycle0 = TRUE)
   )
   corrige <- vapply(ena$cual, function(cual) paste(celdas[[cual]], collapse = "; "), character(1))
+  # De cada tabla de la ENAPROCE, lo que pone en `DESCRIPCION` y en `ANIO`, y las cifras que corrige
+  enaproce <- registro$enaproce_cuadros
+  enaproce$cual <- paste("tabla", enaproce$tabla, "de enaproce", enaproce$year, enaproce$grupo, recycle0 = TRUE)
+  cifras <- registro$enaproce_correcciones
+  cifras <- split(
+    paste(cifras$entidad, cifras$variable, cifras$sector, cifras$publicado, cifras$correcto, recycle0 = TRUE),
+    paste("tabla", cifras$tabla, "de enaproce", cifras$year, "mipymes", recycle0 = TRUE)
+  )
+  corrige_enaproce <- vapply(enaproce$cual, function(cual) paste(cifras[[cual]], collapse = "; "), character(1))
   list(
     bases = stats::setNames(
       paste(bases$descripcion, bases$tablas, bases$cobertura, bases$formato, sep = " | "), claves
@@ -326,6 +381,9 @@ ofrece <- function(registro) {
     ),
     ena = stats::setNames(
       paste(ena$archivo, ena$filtro, ena$entidad, ena$tabulado, ena$celdas, corrige, recycle0 = TRUE), ena$cual
+    ),
+    enaproce = stats::setNames(
+      paste(enaproce$titulo, enaproce$anios, corrige_enaproce, recycle0 = TRUE), enaproce$cual
     ),
     omision = stats::setNames(
       c(tablas, ce$base, denue$clave, geol$clave[!duplicated(geol$capa)], mg$clave),
@@ -339,7 +397,7 @@ ofrece <- function(registro) {
       c(
         archivos$url, ca$tabulado, ena$tabulado, registro$cem_archivos$ruta, registro$dcah_archivos$ruta, geol$ruta,
         registro$geol_cartas$ruta, registro$mg_productos$ruta, registro$rnc_productos$ruta, registro$suelos_capas$ruta,
-        registro$usyv_productos$ruta
+        registro$topo_productos$ruta, registro$topo_entidades$ruta, registro$usyv_productos$ruta
       ),
       c(
         paste(archivos$proyecto, archivos$edicion, archivos$id_archivo, archivos$titulo, archivos$formato),
@@ -353,7 +411,9 @@ ofrece <- function(registro) {
         paste("sig_geol", geol$capa, geol$edicion, recycle0 = TRUE),
         paste("sig_geol, carta", registro$geol_cartas$carta, recycle0 = TRUE),
         paste("sig_mg", registro$mg_productos$clave), paste("sig_rnc", registro$rnc_productos$clave),
-        paste("sig_suelos", registro$suelos_capas$year, registro$suelos_capas$capa, recycle0 = TRUE),
+        paste("sig_sue", registro$suelos_capas$year, registro$suelos_capas$capa, recycle0 = TRUE),
+        paste("sig_topo", registro$topo_productos$year, registro$topo_productos$escala, recycle0 = TRUE),
+        paste("sig_topo", registro$topo_entidades$year, "entidad", registro$topo_entidades$entidad, recycle0 = TRUE),
         paste("sig_usyv", registro$usyv_productos$clave)
       )
     )
@@ -377,7 +437,7 @@ if (is.null(anterior)) {
     comunes[!mapply(identical, unname(antes[[parte]][comunes]), unname(ahora[[parte]][comunes]))]
   }
   de_menos <- function(parte) setdiff(names(antes[[parte]]), names(ahora[[parte]]))
-  bajas <- c(de_menos("bases"), de_menos("ca"), de_menos("ena"))
+  bajas <- c(de_menos("bases"), de_menos("ca"), de_menos("ena"), de_menos("enaproce"))
   omisiones <- distintos("omision")
   message("Comparado con el registro del ", attr(anterior, "generado"), ":")
   listar("Bases de datos que se agregan", setdiff(names(ahora$bases), names(antes$bases)))
@@ -387,6 +447,8 @@ if (is.null(anterior)) {
   listar("Tablas del Censo Agropecuario que se leen de otro archivo o con otras columnas", distintos("ca"))
   message("Tablas de la ENA que se agregan: ", length(setdiff(names(ahora$ena), names(antes$ena))))
   listar("Tablas de la ENA que se leen de otras filas o de otro archivo, o que se corrigen distinto", distintos("ena"))
+  message("Tablas de la ENAPROCE que se agregan: ", length(setdiff(names(ahora$enaproce), names(antes$enaproce))))
+  listar("Tablas de la ENAPROCE con otro titulo u otros años, o que se corrigen distinto", distintos("enaproce"))
   listar("Lo que se descarga por omision y cambia", omisiones)
   listar("Archivos que cambian de direccion", distintos("urls"))
   if (length(bajas) + length(omisiones) > 0 && !permitir_cambios) {
