@@ -107,5 +107,5 @@ attr(jalisco, "fuente")
 }
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin descargar nada, los censos disponibles y cuánto pesan. \code{\link{catalogo_inegi}} para la documentación de los censos en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-economicos")} explica la función con ejemplos.
+\code{\link{bases_importinegi}} para consultar, sin descargar nada, los censos disponibles y cuánto pesan. \code{\link{enaproce}} para la productividad y la competitividad de las empresas. \code{\link{catalogo_inegi}} para la documentación de los censos en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-economicos")} explica la función con ejemplos.
 }

@@ -2,7 +2,7 @@
 % Please edit documentation in R/sig_mg.R
 \name{sig_mg}
 \alias{sig_mg}
-\title{Marco Geoestadístico}
+\title{Marco Geoestadístico (MG)}
 \usage{
 sig_mg(year, capa, estado = NULL, version = NULL)
 }
@@ -19,7 +19,7 @@ sig_mg(year, capa, estado = NULL, version = NULL)
 Un objeto de clase \code{sf}: un data.frame con una fila por elemento, las columnas que publica el INEGI y la columna \code{GEOMETRY}, con la geometría. El atributo \code{"fuente"} contiene la dirección de los archivos descargados.
 }
 \description{
-Descarga las capas del Marco Geoestadístico del INEGI, desde 1995, y devuelve cada una como un objeto de clase \code{sf}.
+Descarga las capas del Marco Geoestadístico (MG) del INEGI, desde 1995, y devuelve cada una como un objeto de clase \code{sf}.
 }
 \details{
 El Marco Geoestadístico es un proyecto geoestadístico que presenta información sobre la división política del territorio mexicano en sus diferentes niveles de gobierno (nacional, estatal y municipal), así como otras formas de clasificación del territorio nacional.
@@ -87,5 +87,5 @@ attr(municipios, "fuente")
 
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin descargar nada, las ediciones y las capas. Otras capas: \code{\link{sig_cem}} (relieve), \code{\link{sig_dcah}} (colonias), \code{\link{sig_geol}} (geología), \code{\link{sig_rnc}} (caminos), \code{\link{sig_sue}} (suelos) y \code{\link{sig_usyv}} (uso del suelo). \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("capas-geograficas")} explica la función con ejemplos.
+\code{\link{bases_importinegi}} para consultar, sin descargar nada, las ediciones y las capas. Otras capas: \code{\link{sig_cem}} (relieve), \code{\link{sig_dcah}} (colonias), \code{\link{sig_geol}} (geología), \code{\link{sig_rnc}} (caminos), \code{\link{sig_sue}} (suelos), \code{\link{sig_topo}} (topografía) y \code{\link{sig_usyv}} (uso del suelo). \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("capas-geograficas")} explica la función con ejemplos.
 }

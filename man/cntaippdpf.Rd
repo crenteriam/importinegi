@@ -24,7 +24,7 @@ Descarga las bases de datos del Censo Nacional de Transparencia, Acceso a la Inf
 \details{
 El CNTAIPPDPF es un proyecto estadístico sobre la gestión y desempeño del Instituto Nacional de Transparencia, Acceso a la Información y Protección de Datos Personales (INAI). Tiene seis ediciones, y cada una pregunta por el año anterior: la edición 2023 informa de 2022. El INAI se extinguió en marzo de 2025, y la edición de 2023 es la última que ha publicado el INEGI.
 
-El censo se organiza en módulos y cada módulo, en temas. El INEGI publica un archivo por tema, con varias tablas. Los argumentos \code{modulo} y \code{tema} eligen el archivo, y \code{tabla}, las tablas que se devuelven. El CNTAIPPDPF tiene cuatro módulos:
+El censo se organiza en módulos y cada módulo, en temas. El INEGI publica un archivo por tema, con varias tablas. Los argumentos \code{modulo} y \code{tema} eligen el archivo, y \code{tabla}, las tablas que se devuelven. Tiene cuatro módulos:
 \describe{
 \item{\code{"estructura"}}{Estructura organizacional y recursos del INAI: pleno, consejo consultivo, estructura organizacional y recursos, control interno y anticorrupción, y administración de archivos, entre otros temas.}
 \item{\code{"garantia"}}{Garantía del acceso a la información y protección de datos personales: medios de impugnación, capacitación y difusión, transparencia proactiva y gobierno abierto, entre otros temas.}
@@ -91,5 +91,5 @@ attr(consejo, "fuente")
 
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cndhe}}, \code{\link{cndhf}}, \code{\link{cnge}}, \code{\link{cngmd}}, \code{\link{cngspspe}} y \code{\link{cntaippdpe}} para los otros censos nacionales de gobierno, que se usan igual. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-gobierno")} explica la función con ejemplos.
+\code{\link{bases_importinegi}} para consultar, sin descargar nada, los temas de cada módulo y edición y cuánto pesan. \code{\link{cndhe}}, \code{\link{cndhf}}, \code{\link{cnge}}, \code{\link{cngf}}, \code{\link{cngmd}}, \code{\link{cngspspe}}, \code{\link{cnije}} y \code{\link{cntaippdpe}} para los otros censos de gobierno, que se usan igual. \code{\link{catalogo_inegi}} para la documentación del censo en la Red Nacional de Metadatos. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("censos-gobierno")} explica la función con ejemplos.
 }
