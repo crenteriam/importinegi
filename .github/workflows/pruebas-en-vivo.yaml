@@ -55,6 +55,7 @@
 #   elige, y el resumen de la ejecucion dice cuales y por que. Si cambia codigo que
 #   usan todas las funciones (el de descargar y el de corregir el texto), corren todas.
 # - Antes de publicar una version, a mano y sin opciones: asi corren todas.
+# - Cada tres meses, tambien todas: las llama pruebas-en-vivo-trimestral.yaml.
 #
 # Si el sitio del INEGI no responde, esta tarea falla aunque el paquete este
 # bien; por eso va separada de R-CMD-check.
@@ -133,6 +134,8 @@ on:
       - 'tests/testthat/setup.R'
       - 'data-raw/elegir_en_vivo.R'
       - '.github/workflows/pruebas-en-vivo.yaml'
+  # La llama pruebas-en-vivo-trimestral.yaml, sin opciones
+  workflow_call:
 
 name: pruebas-en-vivo.yaml
 

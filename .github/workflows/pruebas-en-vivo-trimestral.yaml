@@ -1,0 +1,29 @@
+# Corre todas las pruebas en vivo cada tres meses: el 16 de enero, de abril, de julio
+# y de octubre. En un pull request solo corren las que usan algo de lo que cambia
+# (data-raw/elegir_en_vivo.R); sin esta tarea, una funcion que nadie toca no se
+# volveria a probar con los archivos que el INEGI publica hoy.
+#
+# Llama a pruebas-en-vivo.yaml sin opciones, que es como corren todas. Tarda cerca de
+# una hora. Si falla, GitHub avisa por correo; tambien falla si el sitio del INEGI no
+# responde ese dia, y entonces basta volver a correrla.
+#
+# Va en su propio archivo porque GitHub apaga las tareas programadas de los
+# repositorios publicos que pasan 60 dias sin actividad, y apaga el archivo completo:
+# con las dos cosas en uno solo, las pruebas en vivo dejarian de correr tambien en los
+# pull requests. Se vuelve a encender en la pestana Actions >
+# pruebas-en-vivo-trimestral.yaml > Enable workflow; ahi mismo, "Run workflow" repone
+# la corrida que no se hizo.
+on:
+  schedule:
+    # Un dia despues de la revision anual del registro (registro-inegi.yaml), para no
+    # coincidir con ella, y lejos del inicio de la hora, cuando GitHub tiene mas carga
+    - cron: '23 9 16 1,4,7,10 *'
+  workflow_dispatch:
+
+name: pruebas-en-vivo-trimestral.yaml
+
+permissions: read-all
+
+jobs:
+  todas:
+    uses: ./.github/workflows/pruebas-en-vivo.yaml

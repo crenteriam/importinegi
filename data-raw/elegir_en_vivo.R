@@ -22,7 +22,8 @@
 # Escribe que eligio y por que, tambien en el resumen de la ejecucion en GitHub, y
 # deja en la salida "filtro" del paso la expresion regular para testthat. La usa
 # .github/workflows/pruebas-en-vivo.yaml. Si esa tarea se ejecuta a mano, corren
-# todas: asi se hace antes de publicar una version.
+# todas: asi se hace antes de publicar una version. Tambien corren todas cada tres
+# meses (pruebas-en-vivo-trimestral.yaml).
 
 siempre <- c("catalogo", "registro")
 
