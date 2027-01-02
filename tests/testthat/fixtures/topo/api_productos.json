@@ -1,0 +1,650 @@
+{
+  "success": true,
+  "list": {
+    "columnas": [],
+    "mapas": [
+      {
+        "key": "794551207550",
+        "titulo": "Conjunto nacional de información topográfica a escala 1:50 000 2026",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2026,
+        "escala": "1:50 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "GB",
+            "peso": 12.86,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/imagen_cartografica/1_50_000/794551207550_s.zip"
+            }
+          },
+          {
+            "extension": "GPKG",
+            "siglas": "GB",
+            "peso": 13.41,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/imagen_cartografica/1_50_000/794551207550_gpk.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "794551163047",
+        "titulo": "Conjunto nacional de información topográfica a escala 1:50 000, 2025",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2025,
+        "escala": "1:50 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "GB",
+            "peso": 13.37,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/imagen_cartografica/1_50_000/794551163047_s.zip"
+            }
+          },
+          {
+            "extension": "GPKG",
+            "siglas": "GB",
+            "peso": 13.88,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/imagen_cartografica/1_50_000/794551163047_gpk.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "794551131961",
+        "titulo": "Conjunto nacional de información topográfica a escala 1:50 000, 2024",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2024,
+        "escala": "1:50 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "GB",
+            "peso": 12.83,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/imagen_cartografica/1_50_000/794551131961_s.zip"
+            }
+          },
+          {
+            "extension": "GPKG",
+            "siglas": "GB",
+            "peso": 13.39,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/imagen_cartografica/1_50_000/794551131961_gpk.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "794551091968",
+        "titulo": "Conjunto Nacional de Datos Topográficos a escala 1:250 000",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2023,
+        "escala": "1:250 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "GB",
+            "peso": 1.48,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/imagen_cartografica/1_250_000/794551091968_s.zip"
+            }
+          },
+          {
+            "extension": "GPKG",
+            "siglas": "GB",
+            "peso": 1.55,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/imagen_cartografica/1_250_000/794551091968_gpk.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "794551091975",
+        "titulo": "Conjunto Nacional de Información Topográfica a Escala 1:50 000",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2023,
+        "escala": "1:50 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "GB",
+            "peso": 12.47,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/imagen_cartografica/1_50_000/794551091975_s.zip"
+            }
+          },
+          {
+            "extension": "GPKG",
+            "siglas": "GB",
+            "peso": 13,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/imagen_cartografica/1_50_000/794551091975_gpk.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "889463858553",
+        "titulo": "Conjunto Nacional de Información Topográfica a Escala 1:50 000, 1968-2018",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2023,
+        "escala": "1:50 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "GB",
+            "peso": 25.48,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/imagen_cartografica/1_50_000/889463858553_s.zip"
+            }
+          },
+          {
+            "extension": "GPKG",
+            "siglas": "GB",
+            "peso": 13.19,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/imagen_cartografica/1_50_000/889463858553_gpk.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "889463835585",
+        "titulo": "Continuo Nacional de las 5 Capas Actualizadas de Información Topográfica a Escala 1:50 000 Serie III 2013-2018",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2021,
+        "escala": "1:50 000",
+        "serie": "III",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "GB",
+            "peso": 1.05,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/imagen_cartografica/1_50_000/889463835585_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267643",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Acueducto ",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 241.53,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267643_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267650",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Aeropuerto",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 10.17,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267650_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267667",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Canal",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 486.76,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267667_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267674",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Carretera",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 7.64,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267674_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267681",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Conducto",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 170.47,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267681_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267698",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Corriente agua",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 5.91,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267698_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267704",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Cuerpos agua",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 1.81,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267704_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267711",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Curvas nivel",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 51.98,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267711_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267728",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Entrada gruta",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 8.66,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267728_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267735",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Faro",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 11.9,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267735_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267742",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Línea transmisión",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 189.46,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267742_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267759",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Localidad urbana",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 768.38,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267759_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267766",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Mex nomgeo i92",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 79.15,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267766_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267773",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Mex toponloc i92",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 158.63,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267773_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267780",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Planta generadora",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 10.23,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267780_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267797",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Presa línea",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 19.14,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267797_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267803",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Puente",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 15.74,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267803_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267810",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Rasgo arqueológico",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 11.77,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267810_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267827",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Rocas",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 28.31,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267827_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267834",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Ruta embarcación",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 11.88,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267834_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267841",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Vegetación densa",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "MB",
+            "peso": 2.87,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267841_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825267858",
+        "titulo": "Conjunto de datos vectoriales de la serie topográfica. Escala 1:1 000 000. Vía férrea",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 2000,
+        "escala": "1:1 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "SHP",
+            "siglas": "KB",
+            "peso": 782.27,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/TOPO_1_MILLON/702825267858_s.zip"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825691332",
+        "titulo": "Carta Geográfica",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 1995,
+        "escala": "1:4 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "PDF",
+            "siglas": "MB",
+            "peso": 3.66,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/caminos/702825691332.pdf"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825691714",
+        "titulo": "Carta Geográfica",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 1995,
+        "escala": "1:4 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "PDF",
+            "siglas": "MB",
+            "peso": 5.86,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/caminos/702825691714.pdf"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825691646",
+        "titulo": "Carta Geográfica, Orohidrografía, Estados Unidos Mexicanos",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 1995,
+        "escala": "1:4 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "PDF",
+            "siglas": "MB",
+            "peso": 4.45,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/imagen_cartografica/1_4_000_000/702825691646.pdf"
+            }
+          }
+        ]
+      },
+      {
+        "key": "702825691226",
+        "titulo": "Carta Geográfica",
+        "entidad": "Estados Unidos Mexicanos",
+        "edicion": 1982,
+        "escala": "1:4 000 000",
+        "serie": "",
+        "formatos": [
+          {
+            "extension": "PDF",
+            "siglas": "MB",
+            "peso": 11.69,
+            "url": {
+              "valor": "/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/caminos/702825691226.pdf"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

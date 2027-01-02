@@ -251,7 +251,9 @@ preparar <- function() {
   suppressMessages(pkgload::load_all(".", quiet = TRUE, helpers = FALSE))
   # Usa la copia del registro que trae el paquete, no la publicada
   options(importinegi.registro = "paquete")
-  sys.source(file.path("tests", "testthat", "helper-muestras.R"), envir = globalenv())
+  for (ayudante in c("helper-registro.R", "helper-muestras.R")) {
+    sys.source(file.path("tests", "testthat", ayudante), envir = globalenv())
+  }
   invisible(pedida)
 }
 interno <- function(nombre) {
@@ -268,6 +270,7 @@ servidor_local <- function(familia, entorno) {
     mg = marcogeo_local(entorno),
     rnc = rnc_local(entorno),
     suelos = suelos_local(entorno),
+    topo = topo_local(entorno),
     usyv = usyv_local(entorno),
     ca = ca_local(entorno),
     ena = ena_local(entorno),
@@ -606,6 +609,13 @@ contrato_llamadas <- function() {
     suelos = quote(sig_suelos(2002, "suelos")),
     suelos = quote(sig_suelos(2008, "erosi\u00f3n")),
     suelos = quote(sig_suelos(2013, "perfiles")),
+    # Una capa en tres partes, y una de ellas con otra codificacion; dos entidades que se unen,
+    # y los nombres de la escala 1:250 000
+    topo = quote(sig_topo(2026, "corriente_ag_l", "nacional")),
+    topo = quote(sig_topo(2025, "corriente_ag_l", "nacional")),
+    topo = quote(sig_topo(2024, "presa")),
+    topo = quote(sig_topo(2025, "presa_l", c("Aguascalientes", "Zacatecas"))),
+    topo = quote(sig_topo(2023, "localidad_a", escala = 250000)),
     usyv = quote(sig_usyv(1993, "cultivos")),
     usyv = quote(sig_usyv(2011, "vegetaci\u00f3n")),
     usyv = quote(sig_usyv(2023, "union")),
@@ -712,6 +722,7 @@ rutas_caso <- function(nombre, carpeta) {
     mg = quote(sig_mg(2025, "municipios", estado = "Colima")),
     rnc = quote(sig_rnc(2024, "puente")),
     suelos = quote(sig_suelos(2002, "perfiles")),
+    topo = quote(sig_topo(2025, "presa_l", c("Aguascalientes", "Zacatecas"))),
     usyv = quote(sig_usyv(2014, "union"))
   )
   for (i in seq_along(llamadas)) {
@@ -869,6 +880,11 @@ vivo_llamadas <- function() {
     # Nombres de columna en Latin-1, sin la pagina de codigos en el DBF
     quote(sig_suelos(2002, "perfiles")),
     quote(sig_suelos(2013, "perfiles")),
+    # Una capa de un zip de 13 GB, una de la escala 1:250 000 y una de un archivo por entidad, que esta
+    # en otro servidor
+    quote(sig_topo(2026, "presa_l")),
+    quote(sig_topo(2023, "cementerio_a", escala = 250000)),
+    quote(sig_topo(2025, "presa_l", estado = "Aguascalientes")),
     quote(sig_usyv(2014, "cultivos")),
     quote(cngmd(2021, "ayuntamiento", "alcaldias")),
     # Zip con nombres en una pagina de codigos de DOS, con "\\" como separador

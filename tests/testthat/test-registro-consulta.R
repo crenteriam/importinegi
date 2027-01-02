@@ -14,7 +14,7 @@ test_that("la copia del paquete trae todas las tablas, con sus tipos", {
     "enaproce_correcciones", "endutih_bases", "endutih_tablas",
     "cem_productos", "cem_archivos", "dcah_productos", "dcah_archivos", "geol_capas", "geol_cartas",
     "mg_ediciones", "mg_productos", "mg_capas", "rnc_productos", "rnc_capas", "suelos_ediciones", "suelos_capas",
-    "usyv_productos", "usyv_capas",
+    "topo_productos", "topo_capas", "topo_entidades", "topo_nombres", "usyv_productos", "usyv_capas",
     "gobierno_modulos", "patrones", "versiones"
   ))
   expect_match(fecha(registro), "^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
@@ -56,10 +56,18 @@ test_that("las tablas del registro concuerdan entre si", {
   )
   expect_true(all(table(paste(cem$year, cem$resolucion)) == 32))
   for (nombre in c(
-    "cem_archivos", "dcah_archivos", "geol_cartas", "mg_productos", "rnc_productos", "suelos_capas", "usyv_productos"
+    "cem_archivos", "dcah_archivos", "geol_cartas", "mg_productos", "rnc_productos", "suelos_capas", "topo_productos",
+    "usyv_productos"
   )) {
     expect_true(all(startsWith(registro[[nombre]]$ruta, "/")), info = nombre)
   }
+  # Cada edicion de Topografia tiene sus capas, y cada capa, su nombre. Los archivos por entidad estan en otro
+  # servidor del INEGI
+  topo <- function(tabla) unique(paste(registro[[tabla]]$year, registro[[tabla]]$escala))
+  expect_setequal(topo("topo_capas"), topo("topo_productos"))
+  expect_true(all(topo("topo_entidades") %in% topo("topo_productos")))
+  expect_setequal(registro$topo_nombres$capa, registro$topo_capas$capa)
+  expect_true(all(startsWith(registro$topo_entidades$ruta, "https://gaia.inegi.org.mx/")))
   # Las capas de la carta geologica no tienen un producto: su direccion es la de cada carta
   geol <- registro$geol_capas
   expect_identical(startsWith(geol$ruta, "/"), geol$cobertura == "nacional")

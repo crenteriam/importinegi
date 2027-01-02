@@ -296,6 +296,34 @@ test_that("las tablas de sig_geol() en la vineta son las del registro", {
   )
 })
 
+# Y una tabla con las capas de sig_topo(), sus descripciones y las escalas en las que esta cada una.
+test_that("la tabla de capas de sig_topo() en la vineta es la del registro", {
+  skip_on_cran()
+  raiz <- raiz_fuente()
+  skip_if(is.null(raiz), "El codigo fuente del paquete no esta disponible")
+  lineas <- vinetas_fuente(raiz)[["capas-geograficas"]]
+  nombres <- registro_paquete()$topo_nombres
+  capas <- topo_tabla("topo_capas")
+  escalas <- vapply(nombres$capa, function(capa) {
+    suyas <- unique(capas$escala[capas$capa == capa])
+    if (length(suyas) == 1) topo_nombrar_escala(suyas) else "Las dos"
+  }, character(1), USE.NAMES = FALSE)
+  # El tema solo se escribe en su primera capa
+  temas <- ifelse(duplicated(nombres$tema), " ", nombres$tema)
+  expect_identical(
+    grep("^[|] .* [|] `[a-z_]+_[alp]` [|] .* [|] (Las dos|1:50 000|1:250 000) [|]$", lineas, value = TRUE),
+    paste0("| ", temas, " | `", nombres$capa, "` | ", nombres$descripcion, " | ", escalas, " |")
+  )
+  # Las cifras del texto
+  texto <- paste(lineas, collapse = " ")
+  expect_match(texto, paste("describe las", nrow(nombres), "capas de las dos escalas"), fixed = TRUE)
+  de <- function(year, escala) capas[capas$year == year & capas$escala == escala, ]
+  expect_match(texto, paste0("escala 1:50 000, con ", nrow(de(2026, 50000)), " capas"), fixed = TRUE)
+  expect_match(texto, paste0("de 2023, con ", nrow(de(2023, 250000)), " capas"), fixed = TRUE)
+  presas <- tamano_texto(de(2026, 50000)$bytes_capa[de(2026, 50000)$capa == "presa_l"])
+  expect_match(texto, paste("la capa `presa_l` de 2026 pesa", presas), fixed = TRUE)
+})
+
 test_that("CITATION.cff lleva la version, el titulo, el DOI y las palabras clave del paquete", {
   skip_on_cran()
   raiz <- raiz_fuente()

@@ -578,8 +578,9 @@ zip_fuente_local <- function(archivo) {
 # Si el archivo mide mas que el tramo pedido, curl corta la transferencia antes
 # de recibirlo (ver zip_remoto_solicitar()): entonces se avisa, con el tamaño
 # (`tamano`, un texto), y se descarga completo al disco (regla D-7); la fuente
-# lleva `avisado = TRUE`.
-zip_fuente_remota <- function(url, completo, tamano = NULL) {
+# lleva `avisado = TRUE`. Con permitir_completo = FALSE no se descarga: es un error.
+# Es para los zip de Topografia, que pesan 13 GB.
+zip_fuente_remota <- function(url, completo, tamano = NULL, permitir_completo = TRUE) {
   url <- inegi_url(url)
   clave <- paste0("zip_fuente:", url)
   guardada <- memoria_obtener(clave)
@@ -595,6 +596,13 @@ zip_fuente_remota <- function(url, completo, tamano = NULL) {
     importinegi_sin_parcial = function(e) NULL
   )
   if (is.null(respuesta)) {
+    if (!permitir_completo) {
+      detener(
+        "El servidor del INEGI no acept\u00f3 la descarga parcial de ", nombre_url(url), ", y el archivo completo",
+        if (!is.null(tamano) && !is.na(tamano)) paste0(", que pesa ", tamano, ","), " no se descarga. Intenta m\u00e1s ",
+        "tarde."
+      )
+    }
     zip_descargar_completo(url, completo, tamano)
     fuente <- zip_fuente_local(completo)
     fuente$completa <- TRUE

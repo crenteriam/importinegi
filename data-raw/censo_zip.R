@@ -53,6 +53,10 @@ censo_direcciones <- function() {
                stringsAsFactors = FALSE),
     data.frame(origen = "suelos", edicion = as.character(tablas$suelos_capas$year), formato = "shp",
                url = ns("inegi_url")(tablas$suelos_capas$ruta), stringsAsFactors = FALSE),
+    # Sin los archivos por entidad, como en el barrido
+    data.frame(origen = "topografia", edicion = as.character(tablas$topo_productos$year),
+               formato = tablas$topo_productos$formato, url = ns("inegi_url")(tablas$topo_productos$ruta),
+               stringsAsFactors = FALSE),
     data.frame(origen = "uso del suelo y vegetacion", edicion = as.character(tablas$usyv_productos$edicion),
                formato = tablas$usyv_productos$formato, url = ns("inegi_url")(tablas$usyv_productos$ruta),
                stringsAsFactors = FALSE)
@@ -339,7 +343,7 @@ resumir_censo <- function(censo) {
 #
 # Hallazgo H-32: los motores de extraccion de cpv_*(), enoe(), enut(), etoe(),
 # enadid(), enasem(), endutih(), enif(), sig_dcah(), sig_geol(), sig_mg(), sig_rnc(),
-# sig_suelos() y sig_usyv() usan el nombre que trae el zip (los de mapas, salvo
+# sig_suelos(), sig_topo() y sig_usyv() usan el nombre que trae el zip (los de mapas, salvo
 # sig_mg(), solo para encontrar los archivos). Hoy ningun zip suyo los pone en
 # aprietos. Se avisa, sin fallar, si alguno empieza a traer nombres que no son
 # ASCII, "\" como separador o nombres que solo cambian en las mayusculas; y, en
@@ -352,7 +356,8 @@ resumir_censo <- function(censo) {
 # Formatos del registro que lee el paquete en cada proyecto (del Marco
 # Geoestadistico, de la Delimitacion de Colonias, de la Red Nacional de Caminos y
 # de Uso del Suelo y Vegetacion lee todos los productos; del Continuo de Elevaciones
-# Mexicano, de Geologia y Fisiografia y de Suelos, todos los que estan en el registro).
+# Mexicano, de Geologia y Fisiografia, de Suelos y de Topografia, todos los que estan en el
+# registro).
 # El INEGI anota la ENUT de 2019, que es un CSV, con el formato "zip", y tambien los libros de Excel
 # por entidad de la ENAPROCE de 2018.
 censo_formatos_leidos <- list(
@@ -366,7 +371,7 @@ censo_formatos_leidos <- list(
 )
 censo_mapas <- c(
   "marco geoestadistico", "delimitacion de colonias", "geologia y fisiografia", "red de caminos", "suelos",
-  "uso del suelo y vegetacion"
+  "topografia", "uso del suelo y vegetacion"
 )
 censo_por_nombre <- c("ccpv", "eic", "enadid", "enasem", "enoe", "enut", "etoe", "endutih", "enif", censo_mapas)
 censo_largo_limite <- 256
@@ -374,7 +379,7 @@ censo_largo_limite <- 256
 # Casos revisados, que no se avisan: zip con nombres que no son ASCII en
 # archivos que el paquete no extrae (el producto se lee igual en Linux, macOS
 # y Windows; claude/portabilidad-fase3.md, seccion 5.1). Se anotan con el
-# nombre del zip. En los siete, el archivo es un documento que acompana a las
+# nombre del zip. En los nueve, el archivo es un documento que acompana a las
 # capas, con el nombre en una pagina de codigos de DOS o de Windows, salvo el de
 # Suelos, que esta en UTF-8. Dos casos se reconocen por su carpeta. En los zip por entidad
 # de la Delimitacion de Colonias 2026 son los metadatos, y esos zip se llaman igual en las
@@ -386,6 +391,8 @@ censo_conocidos <- list(
     "889463084105_s.zip", # Marco Geoestadistico 2014, version 6.2: "LEEME MARCO GEOESTADISTICO 2014 VERSION 6 2.pdf"
     "702825278724_s.zip", # Red Nacional de Caminos 2014: "Documento_Tecnico_Descriptivo_Red_Nacional_de_Caminos..."
     "702825266707_s.zip", # Suelos, perfiles de la serie II: metadatos
+    "794551091975_s.zip", # Topografia 1:50 000, 2023: "bitacora_cambios_cni_topo_1_50_2023.csv"
+    "794551091968_s.zip", # Topografia 1:250 000, 2023: metadatos
     "702825007021_s.zip", # Uso del Suelo y Vegetacion, serie II: metadatos
     "702825007023_s.zip", # Uso del Suelo y Vegetacion, serie IV: metadatos
     "889463598459_s.zip"  # Uso del Suelo y Vegetacion, serie VI: metadatos

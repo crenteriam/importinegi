@@ -49,7 +49,7 @@
 #'   \item{\code{tablas}}{Tablas de la base de datos, separadas por comas, cuando se publica en varias tablas. La primera es la que se descarga por omisión. Se eligen con el argumento \code{tabla} de la función de descarga. En las funciones \code{sig_}, lista las capas, que se piden con el argumento \code{capa}. En las bases de una sola tabla, \code{NA}. En los censos de gobierno, también \code{NA}: las tablas de un tema se conocen al descargarlo.}
 #'   \item{\code{cobertura}}{\code{"nacional y por entidad"} si el INEGI publica un archivo nacional además de los archivos por entidad federativa, \code{"por entidad"} si solo publica archivos por entidad, o \code{"nacional"} si solo publica el archivo nacional.}
 #'   \item{\code{formato}}{Formato de los archivos que lee el paquete (\code{"dbf"}, \code{"csv"}, \code{"xlsx"}, \code{"shp"}, \code{"gpkg"}, \code{"tif"} o \code{"bil"}).}
-#'   \item{\code{tamano_mb}}{Tamaño de la descarga de todo el país, en megabytes: el archivo nacional si existe o, si no, la suma de los archivos de todas las entidades.}
+#'   \item{\code{tamano_mb}}{Tamaño de la descarga de todo el país, en megabytes: el archivo nacional si existe o, si no, la suma de los archivos de todas las entidades. En las funciones \code{sig_}, el peso de todas las capas, aunque la función descarga solo la que se pide.}
 #' }
 #'
 #' Las filas van por programa de información del INEGI, en el orden de su sitio, y dentro de cada programa, por proyecto en orden alfabético y por año. La tabla lleva el atributo \code{"registro"}, con la fecha del registro.
@@ -72,17 +72,19 @@
 #'
 #' En \code{"sig_cem"} hay una fila por versión y resolución: \code{base} es la resolución, en metros.
 #'
-#' En \code{"sig_dcah"} hay una fila por edición: \code{base} vale \code{"dcah"} y \code{tamano_mb} es el peso de la capa de todo el país.
+#' En \code{"sig_dcah"} hay una fila por edición: \code{base} vale \code{"dcah"}.
 #'
 #' En \code{"sig_geol"} hay una fila por tema y edición: \code{base} es el tema, y \code{year}, el año de la edición, que la función no pide. En la carta geológica, \code{year} es el primer año de su periodo, y \code{cobertura}, \code{"por carta"}.
 #'
-#' En \code{"sig_mg"} hay una fila por edición: \code{base} es la versión, como se escribe en el argumento \code{version} de la función (solo hace falta indicarla en los años que tienen varias ediciones), y \code{tamano_mb} es el peso de todas las capas de la edición para todo el país.
+#' En \code{"sig_mg"} hay una fila por edición: \code{base} es la versión, como se escribe en el argumento \code{version} de la función (solo hace falta indicarla en los años que tienen varias ediciones).
 #'
-#' En \code{"sig_rnc"} hay una fila por edición: \code{base} vale \code{"rnc"}; \code{formato} es \code{"shp"} hasta 2024 y \code{"gpkg"} desde 2025, y \code{tamano_mb} es el peso del archivo de la edición, con todas sus capas (la función descarga solo la capa que se pide, salvo desde 2025).
+#' En \code{"sig_rnc"} hay una fila por edición: \code{base} vale \code{"rnc"}, y \code{formato} es \code{"shp"} hasta 2024 y \code{"gpkg"} desde 2025, cuando la función descarga el archivo completo.
 #'
 #' En \code{"sig_suelos"} hay una fila por serie: \code{year} es el primer año de su periodo, y \code{base}, su nombre (\code{"serie III"}, \code{"erosión"}).
 #'
-#' En \code{"sig_usyv"} hay una fila por serie: \code{year} es su año base; \code{base}, su número (\code{"serie VII"}), y \code{tamano_mb}, el peso de todas sus capas (la función descarga solo la que se pide).
+#' En \code{"sig_topo"} hay una fila por edición y escala: \code{base} es la escala (\code{"1:50 000"}).
+#'
+#' En \code{"sig_usyv"} hay una fila por serie: \code{year} es su año base, y \code{base}, su número (\code{"serie VII"}).
 #' @seealso \code{\link{catalogo_inegi}} para consultar en línea el catálogo de proyectos estadísticos del INEGI y la documentación de cada uno. \code{\link{importinegi}} para las opciones de descarga de esas funciones. La viñeta del paquete, \code{vignette("importinegi")}, explica la función con ejemplos.
 #' @export
 
@@ -122,7 +124,7 @@ bases_proyectos <- function() {
     "cpv_censo", "cpv_conteo", "cpv_intercensal", "enadid", "enasem", "enif", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe",
     "enut", "etoe",
     "ca", "ce", "denue_mapas", "denue_tablas", "ena", "enaproce", "endutih",
-    "sig_cem", "sig_dcah", "sig_geol", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv",
+    "sig_cem", "sig_dcah", "sig_geol", "sig_mg", "sig_rnc", "sig_suelos", "sig_topo", "sig_usyv",
     "cndhe", "cndhf", "cnge", "cngf", "cngmd", "cngspspe", "cnije", "cntaippdpe", "cntaippdpf"
   )
 }
@@ -222,11 +224,11 @@ bases_tabla <- function(pedidos = NULL, years = NULL) {
   # Encuesta Nacional Agropecuaria, tecnologias de la informacion en los hogares, dinamica
   # demografica, inclusion financiera e informacion georreferenciada (Continuo de Elevaciones
   # Mexicano, Delimitacion de Colonias, Geologia y Fisiografia, Marco Geoestadistico, Red
-  # Nacional de Caminos, Suelos y Uso del Suelo y Vegetacion)
+  # Nacional de Caminos, Suelos, Topografia y Uso del Suelo y Vegetacion)
   partes <- c(poblacion, list(
     gobierno_bases(), enigh_bases(), enoe_bases(), encuesta_bases("enut"), etoe_bases(), ca_bases(), ce_bases(),
     ena_bases(), encuesta_bases("endutih"), encuesta_bases("enadid"), encuesta_bases("enasem"), encuesta_bases("enif"), cem_bases(), dcah_bases(),
-    geol_bases(), marcogeo_bases(), rnc_bases(), suelos_bases(), usyv_bases(),
+    geol_bases(), marcogeo_bases(), rnc_bases(), suelos_bases(), topo_bases(), usyv_bases(),
     # Directorio de establecimientos
     denue_bases(),
     # Productividad y competitividad de las empresas

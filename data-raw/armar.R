@@ -2,7 +2,7 @@
 #
 # Uso, desde la carpeta raiz del paquete, despues de cambiar cualquiera de los
 # CSV (a mano o con registro.R, ca.R, cem.R, dcah.R, ena.R, enaproce.R, geol.R, marcogeo.R, rnc.R,
-# suelos.R o usyv.R):
+# suelos.R, topo.R o usyv.R):
 #
 #   Rscript data-raw/armar.R
 #   Rscript data-raw/armar.R --permitir-cambios
@@ -61,14 +61,17 @@
 #   rnc_productos, rnc_capas
 #                     rnc_productos.csv y rnc_capas.csv (rnc.R).
 #   suelos_capas      suelos_capas.csv (se anota a mano y la completa suelos.R).
+#   topo_productos, topo_capas, topo_entidades
+#                     topo_productos.csv, topo_capas.csv y topo_entidades.csv (topo.R).
 #   usyv_productos, usyv_capas
 #                     usyv_productos.csv y usyv_capas.csv (usyv.R).
 #   Las demas se editan a mano cuando el INEGI publica una edicion:
 #   poblacion_bases, poblacion_tablas, enadid_bases, enadid_tablas, enasem_bases,
 #   enasem_tablas, enif_bases, enif_tablas, enigh_tablas, enut_bases, enut_tablas,
 #   endutih_bases, endutih_tablas, ce_ediciones, denue_ediciones, cem_productos,
-#   suelos_ediciones, mg_ediciones (marcogeo_ediciones.csv), gobierno_modulos y
-#   patrones. Cada columna se explica junto a la funcion que lee la tabla, en R/.
+#   suelos_ediciones, topo_nombres, mg_ediciones (marcogeo_ediciones.csv),
+#   gobierno_modulos y patrones. Cada columna se explica junto a la funcion que lee la
+#   tabla, en R/.
 #   versiones         Ediciones que cambiaron de forma y desde que version del
 #                     paquete se leen (ver registro_pide_version()).
 #   direcciones.csv   Lugares donde se publica el registro. El paquete usa los de
@@ -121,6 +124,8 @@ origen <- c(
   mg_ediciones = "marcogeo_ediciones", mg_productos = "marcogeo_productos", mg_capas = "marcogeo_capas",
   rnc_productos = "rnc_productos", rnc_capas = "rnc_capas",
   suelos_ediciones = "suelos_ediciones", suelos_capas = "suelos_capas",
+  topo_productos = "topo_productos", topo_capas = "topo_capas", topo_entidades = "topo_entidades",
+  topo_nombres = "topo_nombres",
   usyv_productos = "usyv_productos", usyv_capas = "usyv_capas",
   gobierno_modulos = "gobierno_modulos",
   patrones = "patrones", versiones = "versiones"
@@ -165,6 +170,8 @@ claves <- list(
   cem_productos = c("year", "resolucion"),
   geol_capas = c("capa", "edicion"), geol_cartas = "carta",
   suelos_ediciones = "year", suelos_capas = c("year", "capa"),
+  topo_productos = c("year", "escala"), topo_capas = c("year", "escala", "capa"),
+  topo_entidades = c("year", "escala", "entidad"), topo_nombres = "capa",
   mg_ediciones = c("year", "version", "etiqueta"), gobierno_modulos = c("programa", "modulo"), patrones = "clave",
   versiones = c("funcion", "year", "detalle")
 )
@@ -179,7 +186,10 @@ for (nombre in names(claves)) {
 }
 
 # Un producto sin direccion es una fila que se anoto a mano y falta completar
-for (nombre in c("cem_archivos", "dcah_archivos", "mg_productos", "rnc_productos", "suelos_capas", "usyv_productos")) {
+con_producto <- c(
+  "cem_archivos", "dcah_archivos", "mg_productos", "rnc_productos", "suelos_capas", "topo_productos", "usyv_productos"
+)
+for (nombre in con_producto) {
   if (!all(startsWith(tablas[[nombre]]$ruta, "/"))) {
     terminar("data-raw/", origen[[nombre]], ".csv tiene un producto sin direccion: corre antes el script que lo genera.")
   }
@@ -219,6 +229,20 @@ if (any(enaproce_sin)) {
     paste(tablas$enaproce_bases$base[enaproce_sin], tablas$enaproce_bases$year[enaproce_sin], collapse = ", "),
     ": corre antes data-raw/registro.R y data-raw/enaproce.R."
   )
+}
+
+# Las capas y los archivos por entidad de Topografia son de una de sus ediciones, y cada capa tiene su
+# tema y su descripcion
+topo_llave <- function(tabla) paste(tabla$year, "a escala", tabla$escala)
+if (!setequal(topo_llave(tablas$topo_productos), topo_llave(tablas$topo_capas))) {
+  terminar("Las ediciones de data-raw/topo_productos.csv no son las de data-raw/topo_capas.csv.")
+}
+if (!all(topo_llave(tablas$topo_entidades) %in% topo_llave(tablas$topo_productos))) {
+  terminar("data-raw/topo_entidades.csv tiene archivos de una edicion que no esta en data-raw/topo_productos.csv.")
+}
+topo_sin_nombre <- setdiff(tablas$topo_capas$capa, tablas$topo_nombres$capa)
+if (length(topo_sin_nombre) > 0) {
+  terminar("Faltan en data-raw/topo_nombres.csv estas capas: ", paste(topo_sin_nombre, collapse = ", "), ".")
 }
 
 # Registro en texto ----------------------------------------------------------------
@@ -373,7 +397,7 @@ ofrece <- function(registro) {
       c(
         archivos$url, ca$tabulado, ena$tabulado, registro$cem_archivos$ruta, registro$dcah_archivos$ruta, geol$ruta,
         registro$geol_cartas$ruta, registro$mg_productos$ruta, registro$rnc_productos$ruta, registro$suelos_capas$ruta,
-        registro$usyv_productos$ruta
+        registro$topo_productos$ruta, registro$topo_entidades$ruta, registro$usyv_productos$ruta
       ),
       c(
         paste(archivos$proyecto, archivos$edicion, archivos$id_archivo, archivos$titulo, archivos$formato),
@@ -388,6 +412,8 @@ ofrece <- function(registro) {
         paste("sig_geol, carta", registro$geol_cartas$carta, recycle0 = TRUE),
         paste("sig_mg", registro$mg_productos$clave), paste("sig_rnc", registro$rnc_productos$clave),
         paste("sig_suelos", registro$suelos_capas$year, registro$suelos_capas$capa, recycle0 = TRUE),
+        paste("sig_topo", registro$topo_productos$year, registro$topo_productos$escala, recycle0 = TRUE),
+        paste("sig_topo", registro$topo_entidades$year, "entidad", registro$topo_entidades$entidad, recycle0 = TRUE),
         paste("sig_usyv", registro$usyv_productos$clave)
       )
     )

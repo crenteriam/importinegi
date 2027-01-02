@@ -193,7 +193,7 @@ test_that("bases_importinegi() lista las series de Suelos", {
   expect_identical(bases_importinegi("sig_suelos()", 2008)$base, "erosi\u00f3n")
   # Va entre la Red Nacional de Caminos y Uso del Suelo y Vegetacion
   proyectos <- unique(bases_importinegi()$proyecto)
-  expect_identical(proyectos[match("sig_rnc", proyectos) + 0:2], c("sig_rnc", "sig_suelos", "sig_usyv"))
+  expect_identical(proyectos[match("sig_rnc", proyectos) + 0:2], c("sig_rnc", "sig_suelos", "sig_topo"))
 })
 
 # Descarga por capa -------------------------------------------------------------------------

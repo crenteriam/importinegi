@@ -656,7 +656,8 @@ servidor_prueba <- function(entorno = parent.frame()) {
   # de Suelos ("tematicas/Edafologia_hist", "perfil" y "erosion"), de fixtures/suelos, y
   # los de Geologia y Fisiografia ("tematicas/FISIOGRAFIA", "tematicas/GEOLOGIA",
   # "tematicas/Geologia_hist", "Fenomeno" y, para las rocas de todo el pais,
-  # "TOPO_1_MILLON"), de fixtures/geol.
+  # "TOPO_1_MILLON"), de fixtures/geol, y los de Topografia ("imagen_cartografica"), de
+  # fixtures/topo.
   # Los de la Delimitacion de Colonias ("delimitaciones") salen de fixtures/dcah,
   # con las mismas carpetas del sitio: los de cada entidad se llaman igual en
   # todas las ediciones.
@@ -721,6 +722,8 @@ servidor_prueba <- function(entorno = parent.frame()) {
         "suelos"
       } else if (grepl("/geografia/(tematicas/(FISIOGRAFIA|GEOLOGIA|Geologia_hist)|Fenomeno|TOPO_1_MILLON)/", req$path)) {
         "geol"
+      } else if (grepl("/geografia/imagen_cartografica/", req$path, fixed = TRUE)) {
+        "topo"
       } else {
         "sig"
       }
@@ -737,6 +740,17 @@ servidor_prueba <- function(entorno = parent.frame()) {
     archivo <- basename(req$query$file)
     if (file.exists(file.path(req$app$locals$carpeta, "cem", archivo))) {
       req$app$locals$enviar_sig(req, res, archivo, "cem")
+    } else {
+      res$send_status(404L)
+    }
+  })
+  # Herramienta con que el INEGI entrega los archivos por entidad de Topografia, con las
+  # muestras de fixtures/topo. Esta en otro servidor: topo_local() pone la direccion de este en
+  # el registro
+  app$get("/app/geo2/cnit50k/rest/resources/archivo", function(req, res) {
+    archivo <- basename(req$query$nombre)
+    if (file.exists(file.path(req$app$locals$carpeta, "topo", archivo))) {
+      req$app$locals$enviar_sig(req, res, archivo, "topo")
     } else {
       res$send_status(404L)
     }
@@ -818,7 +832,7 @@ servidor_prueba <- function(entorno = parent.frame()) {
       res$send_file(file.path("dcah", "api_productos.json"), root = req$app$locals$carpeta)
     } else if (identical(consulta$prog, "3496") && identical(consulta$enti, "00") && is.null(consulta$tema)) {
       # De Topografia se piden solo los productos de todo el pais, que caben en una pagina
-      res$send_file(file.path("geol", "api_topografia.json"), root = req$app$locals$carpeta)
+      res$send_file(file.path("topo", "api_productos.json"), root = req$app$locals$carpeta)
     } else if (
       isTRUE(consulta$prog %in% c("3220", "3459", "3460")) && "tema" %in% names(consulta) && is.null(consulta$tema)
     ) {
@@ -1045,6 +1059,29 @@ geol_local <- function(entorno = parent.frame(), cola = 1500) {
     importinegi.cache = FALSE,
     .local_envir = entorno
   )
+  testthat::local_mocked_bindings(zip_tamano_cola = function() cola, .package = "importinegi", .env = entorno)
+  servidor
+}
+
+# Servidor local con las muestras de Topografia. Empieza y termina sin las descargas que sig_topo()
+# conserva durante la sesion y sin lo que guarda en la memoria. En el registro, la direccion de los
+# archivos por entidad es la de este servidor. `cola`, como en ce_local().
+topo_local <- function(entorno = parent.frame(), cola = 1500) {
+  testthat::skip_if_not_installed("sf")
+  limpiar <- function() {
+    unlink(file.path(tempdir(), "importinegi", "topo"), recursive = TRUE)
+    memoria_borrar()
+  }
+  limpiar()
+  withr::defer(limpiar(), envir = entorno)
+  servidor <- servidor_prueba(entorno)
+  base <- sub("/$", "", servidor$url("/"))
+  withr::local_options(
+    importinegi.base = base, importinegi.espera = 0, importinegi.cache = FALSE, .local_envir = entorno
+  )
+  archivos <- registro_paquete()$topo_entidades
+  archivos$ruta <- sub("https://gaia.inegi.org.mx", base, archivos$ruta, fixed = TRUE)
+  local_registro(topo_entidades = archivos, entorno = entorno)
   testthat::local_mocked_bindings(zip_tamano_cola = function() cola, .package = "importinegi", .env = entorno)
   servidor
 }
