@@ -23,6 +23,8 @@
 # Lo que el INEGI publica en shapefile y la funcion no ofrece esta en data-raw/geol_omitidas.csv,
 # que no va en el registro: con esa lista se reconoce lo que es nuevo.
 #
+# Una capa esta en otro programa: las rocas de todo el pais (ver geol_de_otro_programa()).
+#
 # Se completan con el script data-raw/geol.R; sig_geol() no consulta el servicio.
 
 # Convierte la lista de productos del servicio en una tabla con los que se publican en
@@ -58,9 +60,26 @@ geol_api_a_tabla <- function(mapas) {
   tabla
 }
 
-# Productos en shapefile que lista el servicio (programa 3459).
+# Productos de Geologia que el INEGI lista en otro programa. Las rocas a escala 1:1 000 000 estan en
+# Topografia (3496), como una capa mas de la serie topografica de esa escala y con su edicion, la de
+# 2000. Sus propios metadatos dicen que son parte del continuo geologico de 2002, el mismo de las
+# fallas y de las minas: esa es la `edicion` que se anota aqui.
+geol_de_otro_programa <- function() {
+  data.frame(clave = "702825267827", programa = "3496", edicion = 2002L, stringsAsFactors = FALSE)
+}
+
+# Productos en shapefile que lista el servicio: los del programa (3459) y los que estan en otro.
 geol_registro_productos <- function(silencioso = FALSE) {
   tabla <- geol_api_a_tabla(usyv_api_mapas("3459"))
+  ajenos <- geol_de_otro_programa()
+  for (programa in unique(ajenos$programa)) {
+    otra <- geol_api_a_tabla(usyv_api_mapas(programa, entidad = "00"))
+    otra <- otra[otra$clave %in% ajenos$clave[ajenos$programa == programa], ]
+    otra$edicion <- ajenos$edicion[match(otra$clave, ajenos$clave)]
+    tabla <- rbind(tabla, otra)
+  }
+  tabla <- tabla[order(!tabla$nacional, tabla$clave), ]
+  rownames(tabla) <- NULL
   if (!silencioso) {
     message(
       "Productos de Geolog\u00eda y Fisiograf\u00eda en shapefile en el servicio del INEGI: ", sum(tabla$nacional),

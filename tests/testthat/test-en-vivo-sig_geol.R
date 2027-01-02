@@ -14,7 +14,7 @@
 #   - que las capas, las cartas y los tamaños del registro del paquete son los del servicio y los del
 #     indice de cada zip.
 #
-# En los pull requests corren las 22 capas de todo el pais y siete cartas (cerca de 85 MB). La opcion
+# En los pull requests corren las 23 capas de todo el pais y siete cartas (cerca de 115 MB). La opcion
 # geol_completo del flujo lee tambien las tres capas de las 142 cartas (150 MB), y el indice de todos
 # los productos. Escriben en el registro de la ejecucion el tiempo y la memoria.
 
@@ -25,7 +25,7 @@ geol_completo <- function() {
 # Filas y columnas (con la geometria) de cada capa de todo el pais.
 esperado_geol <- c(
   provincias = "733 12", subprovincias = "823 12", topoformas = "4150 13", fallas = "5542 19", minas = "6500 14",
-  sismos = "172423 14", volcanes = "3491 14", movimientos = "32375 21", inundaciones = "374 19",
+  rocas_nacional = "11591 19", sismos = "172423 14", volcanes = "3491 14", movimientos = "32375 21", inundaciones = "374 19",
   erosion_costera = "1270 13", subsidencia = "3049 18", sitios_subsidencia = "2100 18", colapsos = "43 19",
   zonas_inundacion = "25 22", playas = "3253 9", tipo_costa = "1592 7", infraestructura_costera = "1578 9",
   transectos = "3612 8", muestras_igneas = "3569 21", muestras_sedimentarias = "4002 18", muestras_metamorficas = "362 21",
@@ -140,12 +140,13 @@ test_that("en vivo: el registro de Geolog\u00eda y Fisiograf\u00eda coincide con
   expect_identical(titulos[!coincide], character())
 })
 
-test_that("en vivo: las 22 capas de Geolog\u00eda y Fisiograf\u00eda de todo el pa\u00eds", {
+test_that("en vivo: las 23 capas de Geolog\u00eda y Fisiograf\u00eda de todo el pa\u00eds", {
   en_vivo()
   skip_if_not_installed("sf")
   capas <- geol_capas()
   expect_setequal(names(esperado_geol), capas$capa[capas$cobertura == "nacional"])
-  for (capa in setdiff(names(esperado_geol), c("provincias", "minas", "sismos", "movimientos", "muestras_sedimentarias"))) {
+  aparte <- c("provincias", "minas", "rocas_nacional", "sismos", "movimientos", "muestras_sedimentarias")
+  for (capa in setdiff(names(esperado_geol), aparte)) {
     revisar_geol(capa)
   }
 
@@ -157,6 +158,16 @@ test_that("en vivo: las 22 capas de Geolog\u00eda y Fisiograf\u00eda de todo el 
   minas <- revisar_geol("minas")
   datos <- c("X_COORD", "Y_COORD", "ENTIDAD", "TIPO", "P_MINERAL", "S_MINERAL", "T_MINERAL")
   expect_identical(sum(duplicated(sf::st_drop_geometry(minas)[datos])), 182L)
+  # Las rocas de todo el pais, con el mar y los paises vecinos. Las cifras de la viñeta y de la ayuda
+  rocas <- revisar_geol("rocas_nacional")
+  expect_identical(
+    as.integer(table(rocas$ENTIDAD)[c("UNIDAD CRONOESTRATIGR\u00c1FICA", "SUELO", "PA\u00cdS EXTRANJERO")]), c(10189L, 1289L, 3L)
+  )
+  expect_identical(
+    as.integer(table(rocas$CLASE)[c("Sedimentaria", "\u00cdgnea extrusiva", "\u00cdgnea intrusiva", "Metam\u00f3rfica")]),
+    c(5296L, 3250L, 1056L, 536L)
+  )
+  expect_identical(sum(!sf::st_is_valid(rocas)), 3L)
   movimientos <- revisar_geol("movimientos")
   en_dos <- mean(movimientos$ENTIDAD %in% c("Chiapas", "Oaxaca"))
   expect_identical(round(100 * en_dos), 62)

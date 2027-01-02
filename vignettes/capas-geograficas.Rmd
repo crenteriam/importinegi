@@ -139,7 +139,7 @@ La sintaxis de la función tiene dos parámetros, de los cuales uno es indispens
 | Tema | Edición | Capas |
 |:------------------------|:------------|:------------------------------------------|
 | Fisiografía, escala 1:1 000 000 | 2001 | `provincias` (4.6 MB), `subprovincias` (6.9 MB) y `topoformas` (23 MB) |
-| Geología, escala 1:1 000 000 | 2002 | `fallas` (2.4 MB) y `minas` (269 KB) |
+| Geología, escala 1:1 000 000 | 2002 | `fallas` (2.4 MB), `minas` (269 KB) y `rocas_nacional` (28 MB) |
 | Inventario Nacional de Fenómenos Geológicos | 2024 | `sismos` (6.8 MB), `volcanes` (147 KB), `movimientos` (1.1 MB), `inundaciones` (24 KB), `erosion_costera` (87 KB), `subsidencia` (415 KB) y `sitios_subsidencia` (109 KB) |
 | Inventario Nacional de Fenómenos Geológicos | 2011 | `colapsos` (6 KB) y `zonas_inundacion` (28 KB) |
 | Erosión costera, de 2012 a 2022 | 2024 | `playas` (15 MB), `tipo_costa` (15 MB), `infraestructura_costera` (754 KB) y `transectos` (185 KB) |
@@ -147,7 +147,7 @@ La sintaxis de la función tiene dos parámetros, de los cuales uno es indispens
 | Carta geológica, escala 1:250 000 | 1977 a 1989 | `rocas` (129 MB), `estructuras` (19 MB) y `sitios_geologicos` (1 MB) |
 
 - **Fisiografía.** Son tres capas de polígonos: las 15 provincias fisiográficas, sus subprovincias y las formas del terreno (sierras, llanuras, lomeríos y valles, entre otras). Incluyen el mar y parte de los países vecinos, que conviene descartar antes de calcular una superficie o un porcentaje. La capa `subprovincias` no indica a qué provincia pertenece cada una; el dato se obtiene al cruzar las dos capas.
-- **Geología.** La capa `fallas` contiene las líneas de las fallas, las fracturas y los ejes estructurales. La capa `minas` contiene los puntos de las minas, con hasta tres minerales cada una, y también los de los aparatos volcánicos y las zonas geotérmicas.
+- **Geología.** La capa `fallas` contiene las líneas de las fallas, las fracturas y los ejes estructurales. La capa `minas` contiene los puntos de las minas, con hasta tres minerales cada una, y también los de los aparatos volcánicos y las zonas geotérmicas. La capa `rocas_nacional` contiene los polígonos de las rocas de todo el país, con su clase, su tipo y su edad, como los de la carta geológica, pero con menos detalle: son 11,591, y los de las 142 cartas, 78,394. Incluye el mar y parte de los países vecinos, que se distinguen en la columna `ENTIDAD`, y no tiene información de la isla Guadalupe ni de las islas Revillagigedo. El INEGI la publica en el programa de Topografía ([clave 702825267827](https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=702825267827)).
 - **Fenómenos geológicos.** El inventario reúne los sismos, de 1696 a enero de 2020; los volcanes; los movimientos en masa, como deslizamientos y caídos; las inundaciones; los sitios con erosión costera, y la subsidencia: las fallas y grietas por hundimiento del terreno (`subsidencia`) y los sitios donde se observó (`sitios_subsidencia`). La mayoría de los movimientos en masa y de los registros de subsidencia no tiene fecha. Los colapsos y las zonas de inundación son de la primera edición, porque no están en las siguientes.
 - **Costa.** La capa `playas` contiene las líneas de playa, con su avance o su retroceso. Las otras tres contienen el tipo de costa, la infraestructura costera y los transectos de playa.
 - **Petrografía.** Son los puntos donde se tomaron las muestras de roca y de fósiles que el INEGI analizó en laboratorio.

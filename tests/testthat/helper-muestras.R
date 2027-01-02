@@ -617,7 +617,8 @@ servidor_prueba <- function(entorno = parent.frame()) {
   # los de Uso del Suelo y Vegetacion ("tematicas/uso_suelo"), de fixtures/usyv; los
   # de Suelos ("tematicas/Edafologia_hist", "perfil" y "erosion"), de fixtures/suelos, y
   # los de Geologia y Fisiografia ("tematicas/FISIOGRAFIA", "tematicas/GEOLOGIA",
-  # "tematicas/Geologia_hist" y "Fenomeno"), de fixtures/geol.
+  # "tematicas/Geologia_hist", "Fenomeno" y, para las rocas de todo el pais,
+  # "TOPO_1_MILLON"), de fixtures/geol.
   # Los de la Delimitacion de Colonias ("delimitaciones") salen de fixtures/dcah,
   # con las mismas carpetas del sitio: los de cada entidad se llaman igual en
   # todas las ediciones.
@@ -680,7 +681,7 @@ servidor_prueba <- function(entorno = parent.frame()) {
         "usyv"
       } else if (grepl("/geografia/(tematicas/Edafologia_hist|perfil|erosion)/", req$path)) {
         "suelos"
-      } else if (grepl("/geografia/(tematicas/(FISIOGRAFIA|GEOLOGIA|Geologia_hist)|Fenomeno)/", req$path)) {
+      } else if (grepl("/geografia/(tematicas/(FISIOGRAFIA|GEOLOGIA|Geologia_hist)|Fenomeno|TOPO_1_MILLON)/", req$path)) {
         "geol"
       } else {
         "sig"
@@ -777,6 +778,9 @@ servidor_prueba <- function(entorno = parent.frame()) {
       res$send_file(file.path("rnc", "api_productos.json"), root = req$app$locals$carpeta)
     } else if (identical(consulta$prog, "3374") && "tema" %in% names(consulta) && is.null(consulta$tema)) {
       res$send_file(file.path("dcah", "api_productos.json"), root = req$app$locals$carpeta)
+    } else if (identical(consulta$prog, "3496") && identical(consulta$enti, "00") && is.null(consulta$tema)) {
+      # De Topografia se piden solo los productos de todo el pais, que caben en una pagina
+      res$send_file(file.path("geol", "api_topografia.json"), root = req$app$locals$carpeta)
     } else if (
       isTRUE(consulta$prog %in% c("3220", "3459", "3460")) && "tema" %in% names(consulta) && is.null(consulta$tema)
     ) {

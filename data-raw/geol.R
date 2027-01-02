@@ -6,7 +6,7 @@
 #   Rscript data-raw/armar.R
 #
 # Requiere conexion a internet con acceso a https://www.inegi.org.mx. No descarga ningun
-# producto: de cada zip lee solo el indice, con solicitudes parciales (cerca de 450, para 154
+# producto: de cada zip lee solo el indice, con solicitudes parciales (cerca de 450, para 155
 # productos). Escribe dos archivos:
 #
 #   data-raw/geol_capas.csv    Una fila por capa y edicion: el producto del INEGI que la trae, su

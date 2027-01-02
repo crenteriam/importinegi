@@ -29,9 +29,9 @@
 #   La opcion suelos_completo lee las tres capas de poligonos de Suelos (descarga
 #   518 MB); los pull requests leen las cuatro de puntos.
 #   La opcion geol_completo lee las tres capas de las 142 cartas geologicas, mide su
-#   memoria (descarga 150 MB) y revisa el indice de los 154 productos de Geologia y
-#   Fisiografia; los pull requests leen las 22 capas de todo el pais y siete cartas
-#   (85 MB).
+#   memoria (descarga 150 MB) y revisa el indice de los 155 productos de Geologia y
+#   Fisiografia; los pull requests leen las 23 capas de todo el pais y siete cartas
+#   (115 MB).
 #   La opcion ce_completo lee las tablas de las 32 entidades de los cinco Censos
 #   Economicos, en sus dos ediciones (descarga cerca de 750 MB), y mide la memoria
 #   de las 32 entidades de 2024 juntas; los pull requests leen las nacionales y las

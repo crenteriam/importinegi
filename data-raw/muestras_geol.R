@@ -22,6 +22,8 @@
 #   702825267605_s  Fallas, en Latin-1.
 #   702825267612_s  Minas. El nombre del archivo tiene espacios. Dos filas repiten a otra, y una
 #                   mas esta en el mismo punto con otro mineral.
+#   702825267827_s  Rocas de todo el pais, en Latin-1. La capa esta en un zip guardado dentro del
+#                   producto, que el INEGI lista con la serie topografica. Con el mar y un pais vecino.
 #   794551118276_s  Inventario de 2024: siete capas en UTF-8. La de movimientos en masa no
 #                   declara su codificacion. Tres sismos traen la magnitud en "N/D" y, dos de
 #                   ellos, en la tercera coordenada del punto. Uno trae un signo en lugar de la enie.
@@ -51,6 +53,8 @@
 #                       Fisiografia: los 15 de todo el pais en shapefile, ocho de las 143 cartas y
 #                       dos mapas en PDF. El servidor de las pruebas la entrega por paginas, como el
 #                       del INEGI.
+#   api_topografia.json La respuesta al programa de Topografia, solo con los de todo el pais: las
+#                       rocas, otra capa de la misma serie, un conjunto nacional y una carta en PDF.
 
 if (!file.exists("DESCRIPTION")) {
   stop("Ejecuta este script desde la carpeta raiz del paquete importinegi.")
@@ -289,6 +293,30 @@ producto("702825267612", function(carpeta) {
     ),
     puntos(lugares)
   ), prj$itrf92)
+})
+
+producto("702825267827", function(carpeta) {
+  interno(file.path(carpeta, "conjunto_de_datos", "cdv_serietopo_1_1_000_000_rocas.zip"), function(dentro) {
+    no_aplica <- "N/A"
+    latin1(dentro, "rocas", capa(
+      datos(
+        OBJECTID = 1:5, AREA = 4e8 + 1:5 / 8, PERIMETER = 80000, CNAL_PG_ = 2:6, CNAL_PG_ID = 1:5,
+        CLAVE = c("P/E", "H2O", "Ki(cz)", "K(Igei)", "Q(s)"), FC = c(16920L, 6292L, 13289L, 13549L, 12600L),
+        ENTIDAD = c(
+          "PA\u00cdS EXTRANJERO", "CUERPO DE AGUA PERENNE", "UNIDAD CRONOESTRATIGR\u00c1FICA",
+          "UNIDAD CRONOESTRATIGR\u00c1FICA", "SUELO"
+        ),
+        CLASE = c(no_aplica, no_aplica, "Sedimentaria", "\u00cdgnea extrusiva", no_aplica),
+        TIPO = c(no_aplica, no_aplica, "Caliza", "\u00cdgnea extrusiva intermedia", no_aplica),
+        ERA = c(no_aplica, no_aplica, "Mesozoico", "Mesozoico", "Cenozoico"), SUB_ERA = no_aplica,
+        SISTEMA = c(no_aplica, no_aplica, "Cret\u00e1cico", "Cret\u00e1cico", "Cuaternario"), UNION_SIST = no_aplica,
+        SERIE = c(no_aplica, no_aplica, "Cret\u00e1cico inferior", "N/D", no_aplica), UNION_SER = no_aplica,
+        SHAPE_area = 4e8, SHAPE_len = 80000
+      ),
+      cuadros(5)
+    ), prj$itrf92)
+  })
+  relleno(carpeta, "metadatos/geologia1m.html")
 })
 
 # Inventario de fenomenos geologicos -------------------------------------------------------------
@@ -670,6 +698,26 @@ servicio <- list(
 )
 writeLines(
   jsonlite::toJSON(servicio, auto_unbox = TRUE, pretty = TRUE), file.path(destino, "api_productos.json"), useBytes = TRUE
+)
+
+# Las rocas de todo el pais estan en otro programa
+serie_topografica <- function(clave, titulo, peso, siglas = "MB") {
+  ficha(
+    clave, paste0("Conjunto de datos vectoriales de la serie topogr\u00e1fica. Escala 1:1 000 000. ", titulo), 2000L,
+    "TOPO_1_MILLON/", peso, "1:1 000 000", siglas = siglas
+  )
+}
+servicio$list$mapas <- list(
+  ficha(
+    "794551207550", "Conjunto nacional de informaci\u00f3n topogr\u00e1fica a escala 1:50 000 2026", 2026L,
+    "imagen_cartografica/1_50_000/", 12.86, "1:50 000", siglas = "GB"
+  ),
+  serie_topografica("702825267827", "Rocas", 28.31),
+  serie_topografica("702825267858", "V\u00eda f\u00e9rrea", 782.27, "KB"),
+  ficha("702825691332", "Carta Geogr\u00e1fica", 1995L, "caminos/", 3.66, "1:4 000 000", "PDFZIP")
+)
+writeLines(
+  jsonlite::toJSON(servicio, auto_unbox = TRUE, pretty = TRUE), file.path(destino, "api_topografia.json"), useBytes = TRUE
 )
 
 message("Muestras de Geologia y Fisiografia en ", destino, ":")
