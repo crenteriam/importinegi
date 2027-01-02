@@ -357,7 +357,7 @@ resumir_censo <- function(censo) {
 # por entidad de la ENAPROCE de 2018.
 censo_formatos_leidos <- list(
   ccpv = c("csv", "dbf", "xlsx"), eic = c("csv", "dbf", "xlsx"),
-  cngmd = c("csv", "dbf"), cnge = "csv", cngspspe = c("csv", "dbf"), cngf = "csv",
+  cngmd = c("csv", "dbf"), cnge = "csv", cngspspe = c("csv", "dbf"), cngf = "csv", cnije = c("csv", "dbf"),
   cndhe = c("csv", "dbf"), cndhf = c("csv", "dbf"), cntaippdpe = "csv", cntaippdpf = "csv",
   enigh_trad = c("csv", "dbf"), enigh_nc = c("csv", "dbf"), enigh_ns = c("csv", "dbf"),
   enadid = c("csv", "dbf"), enasem = "csv", enif = c("csv", "dbf"), enoe = "dbf", enut = c("csv", "dbf", "zip"), etoe = "dbf",

@@ -65,7 +65,7 @@ tablas_siguientes <- function() {
       archivos_nuevos("enut", 2024, 2029), archivos_nuevos("ce", 2024, 2029),
       archivos_nuevos("endutih", 2025, 2026), archivos_nuevos("cngmd", 2025, 2027), archivos_nuevos("cndhe", 2025, 2026),
       archivos_nuevos("cndhf", 2025, 2026), archivos_nuevos("cntaippdpe", 2023, 2025), archivos_nuevos("cnge", 2025, 2026),
-      archivos_nuevos("cngf", 2025, 2026),
+      archivos_nuevos("cngf", 2025, 2026), archivos_nuevos("cnije", 2025, 2026),
       archivos_nuevos("ca", 2022, 2027), archivos_nuevos("ena", 2025, 2027), archivos_nuevos("enaproce", 2018, 2027)
     ),
     ca_tablas = rbind(actual$ca_tablas, ca),
@@ -160,7 +160,7 @@ test_that("cada funcion ofrece la edicion siguiente con solo agregarla al regist
   for (caso in list(
     list("cpv_censo", 2020, 2030), list("cpv_intercensal", 2025, 2035), list("enigh_ns", 2024, 2026),
     list("enut", 2024, 2029), list("cngmd", 2025, 2027), list("cndhe", 2025, 2026), list("cndhf", 2025, 2026),
-    list("cngf", 2025, 2026),
+    list("cngf", 2025, 2026), list("cnije", 2025, 2026),
     list("cntaippdpe", 2023, 2025), list("cnge", 2025, 2026), list("endutih", 2025, 2026), list("enadid", 2023, 2028),
     list("enasem", 2024, 2027), list("enif", 2024, 2027), list("ca", 2022, 2027), list("ena", 2025, 2027),
     list("enaproce", 2018, 2027),
@@ -227,6 +227,8 @@ test_that("cada funcion ofrece la edicion siguiente con solo agregarla al regist
   tema <- nuevas[nuevas$proyecto == "cngf", ][1, ]
   expect_match(primera_descarga(cngf(2026, tema$modulo, tema$base))$url, "/programas/cngf/2026/")
   expect_match(primera_descarga(cngf(2026, "contrataciones"))$url, "/programas/cngf/2026/.*_rdecp_cngf2026_csv[.]zip$")
+  tema <- nuevas[nuevas$proyecto == "cnije", ][1, ]
+  expect_match(primera_descarga(cnije(2026, tema$modulo, tema$base, "Colima"))$url, "/programas/cnije/2026/")
   tema <- nuevas[nuevas$proyecto == "cngmd", ][1, ]
   expect_match(primera_descarga(cngmd(2027, tema$modulo, tema$base))$url, "/programas/cngmd/2027/")
 })

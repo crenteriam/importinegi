@@ -1,8 +1,8 @@
 ---
-title: "Censos Nacionales de Gobierno del INEGI en R: CNGMD, CNGE, CNGSPSPE, CNGF, CNDHF, CNDHE, CNTAIPPDPF y CNTAIPPDPE"
+title: "Censos Nacionales de Gobierno del INEGI en R: CNGMD, CNGE, CNGSPSPE, CNGF, CNIJE, CNDHF, CNDHE, CNTAIPPDPF y CNTAIPPDPE"
 description: >-
-  Cómo descargar en R, con importinegi, las tablas de ocho Censos Nacionales de
-  Gobierno: CNGMD, CNGE, CNGSPSPE, CNGF, CNDHF, CNDHE, CNTAIPPDPF y CNTAIPPDPE.
+  Cómo descargar en R, con importinegi, nueve Censos Nacionales de Gobierno: CNGMD,
+  CNGE, CNGSPSPE, CNGF, CNIJE, CNDHF, CNDHE, CNTAIPPDPF y CNTAIPPDPE.
 author: "Cesar Renteria"
 date: "`r Sys.Date()`"
 output:
@@ -10,7 +10,7 @@ output:
     fig_caption: yes
 vignette: >
   %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteIndexEntry{Censos Nacionales de Gobierno del INEGI en R: CNGMD, CNGE, CNGSPSPE, CNGF, CNDHF, CNDHE, CNTAIPPDPF y CNTAIPPDPE}
+  %\VignetteIndexEntry{Censos Nacionales de Gobierno del INEGI en R: CNGMD, CNGE, CNGSPSPE, CNGF, CNIJE, CNDHF, CNDHE, CNTAIPPDPF y CNTAIPPDPE}
   %\VignetteEncoding{UTF-8}
 ---
 
@@ -21,7 +21,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las tablas del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD), del Censo Nacional de Gobiernos Estatales (CNGE), del Censo Nacional de Gobierno, Seguridad Pública y Sistema Penitenciario Estatales (CNGSPSPE), del Censo Nacional de Gobierno Federal (CNGF), del Censo Nacional de Derechos Humanos Federal (CNDHF), del Censo Nacional de Derechos Humanos Estatal (CNDHE) y de los Censos Nacionales de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal (CNTAIPPDPF) y Estatal (CNTAIPPDPE) del INEGI, con las funciones `cngmd()`, `cnge()`, `cngspspe()`, `cngf()`, `cndhf()`, `cndhe()`, `cntaippdpf()` y `cntaippdpe()`. Las dos últimas secciones explican cómo leer dos clases de tablas que están en varios censos: las de delitos y faltas cívicas, que traen algunos totales junto con su desglose, y las de preguntas de opción múltiple. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las tablas del Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México (CNGMD), del Censo Nacional de Gobiernos Estatales (CNGE), del Censo Nacional de Gobierno, Seguridad Pública y Sistema Penitenciario Estatales (CNGSPSPE), del Censo Nacional de Gobierno Federal (CNGF), del Censo Nacional de Impartición de Justicia Estatal (CNIJE), del Censo Nacional de Derechos Humanos Federal (CNDHF), del Censo Nacional de Derechos Humanos Estatal (CNDHE) y de los Censos Nacionales de Transparencia, Acceso a la Información Pública y Protección de Datos Personales Federal (CNTAIPPDPF) y Estatal (CNTAIPPDPE) del INEGI, con las funciones `cngmd()`, `cnge()`, `cngspspe()`, `cngf()`, `cnije()`, `cndhf()`, `cndhe()`, `cntaippdpf()` y `cntaippdpe()`. Las dos últimas secciones explican cómo leer dos clases de tablas que están en varios censos: las de delitos y faltas cívicas, que traen algunos totales junto con su desglose, y las de preguntas de opción múltiple. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
 
 # Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México
 
@@ -447,6 +447,131 @@ El contenido de las demás tablas sigue las mismas reglas que en el CNGE. La fun
 
 Finalmente, los archivos del CNGF tienen algunas particularidades, que la función no corrige. En 2024, la tabla del tema "Equipo informático" no tiene ningún dato: todas sus cantidades son `ND`. En 2025, las columnas `TRAMITSE_Q` y `TRAMITSE_N`, del tema "Trámites y servicios", traen el nombre del trámite y no su código. En las tablas `m2s1p31cp4` y `m2s2p31cp4` de esa edición, la clave de la entidad está en `ENTIFED1` y su nombre, en `ENTICVE1`, al revés que en las demás.
 
+# Censo Nacional de Impartición de Justicia Estatal
+
+La función `cnije()` descarga las tablas del Censo Nacional de Impartición de Justicia Estatal (CNIJE), un proyecto estadístico sobre la gestión y el desempeño de los poderes judiciales de las 32 entidades federativas: sus órganos, su personal y su presupuesto, y los asuntos que atienden. El censo se levanta cada año y pregunta por el año anterior; por ejemplo, el CNIJE de 2025 informa de 2024. La función se utiliza de la misma manera que `cnge()` y tiene los mismos tres parámetros indispensables: `year`, `modulo` y `tema`. Hay una edición por año desde 2011, y las disponibles se consultan con `bases_importinegi("cnije")`.
+
+El CNIJE tiene siete módulos. No todos los módulos están disponibles para todos los años de levantamiento, como se muestra en la siguiente tabla.
+
+| `modulo` | Módulo | Años disponibles |
+|:---------|:-------|:-----------------|
+| `estructura` | Estructura organizacional y recursos del Poder Judicial | Desde 2011 |
+| `penal` | Impartición de justicia en materia penal | Desde 2011 |
+| `adolescentes` | Justicia para adolescentes | Desde 2011 |
+| `civil` | Impartición de justicia en materia civil, familiar y mercantil (hasta 2021, en todas las materias, excepto la penal) | Desde 2012 |
+| `alternativa` | Justicia alternativa | Desde 2011 |
+| `periciales` | Servicios periciales (de 2015 a 2021 son un tema del módulo `estructura`) | Desde 2022 |
+| `defensoria` | Defensoría pública (de 2016 a 2022 es un tema del módulo `estructura`) | Desde 2023 |
+
+Los módulos `periciales` y `defensoria` solo informan de los servicios que dependen del Poder Judicial. En el CNIJE de 2025, ocho poderes judiciales tienen personal de servicios periciales y ocho, de defensoría pública. En las demás entidades, esos servicios dependen del Poder Ejecutivo, y sus datos se descargan con `cnge()`, o de la fiscalía. En 2011, los títulos de seis temas no dicen su módulo, y la función los reúne en `estructura`.
+
+El CNIJE pasó de 9 temas en 2011 a 92 en 2025, y sus nombres cambian de una edición a otra. Se recomienda consultar los temas de cada módulo y año de levantamiento con la función `bases_importinegi()`, como se muestra en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Temas del CNIJE 2025, con su módulo y el tamaño de cada descarga
+temas.2025 = bases_importinegi(proyecto = "cnije", year = 2025)
+
+# Temas del módulo de materia penal en todas las ediciones
+temas = bases_importinegi(proyecto = "cnije")
+temas.penal = temas[temas$modulo == "penal", ]
+```
+
+La función descarga una lista de R con las tablas del tema; con el parámetro `tabla` se descarga una sola tabla, o una lista con las tablas indicadas. El contenido de cada tabla se consulta con `tabla = "indice"`. En el siguiente bloque de código, se descarga el tema "Recursos humanos" del módulo `estructura` y se extrae la tabla del personal de los órganos jurisdiccionales según su cargo y su sexo; después, se descarga una sola tabla del módulo `penal`.
+
+```{r, eval = FALSE}
+# Índice de las tablas del tema "Recursos humanos" del CNIJE 2025
+indice = cnije(2025, modulo = "estructura", tema = "recursos humanos", tabla = "indice")
+
+# Descargar el tema y extraer la tabla del personal de los órganos jurisdiccionales
+datos.recursos = cnije(year = 2025, modulo = "estructura", tema = "recursos humanos")
+datos.personal = datos.recursos$m1s3p2
+
+# Descargar una sola tabla: causas penales ingresadas a los juzgados de control de cada entidad
+datos.causas = cnije(2025, modulo = "penal", tema = "ingresos", tabla = "m2s2p2")
+```
+
+Los nombres de las tablas cambian con la edición. Hasta el CNIJE de 2019 son nombres cortos (por ejemplo, `orjurper`); desde el de 2020 indican el módulo y la pregunta (`m1p19`) y, desde el de 2021, también la sección (`m1s2p11`). El nombre de una tabla puede corresponder a otra pregunta en la edición siguiente: `m1s2p10` es el personal de todo el Poder Judicial en el CNIJE de 2022 (71,655 personas) y solo el de los órganos jurisdiccionales en el de 2023 (51,870). Por lo tanto, para comparar dos ediciones hay que buscar la pregunta en el índice de cada una, como se muestra en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Buscar el personal del Poder Judicial según su tipo de órgano en el índice del CNIJE 2023
+indice.2023 = cnije(2023, modulo = "estructura", tema = "recursos humanos", tabla = "indice")
+indice.2023[grepl("según tipo de órgano", indice.2023$CONTENIDO), ]
+
+# Descargar la tabla con el nombre que tiene en esa edición, que informa de 2022
+personal.2022 = cnije(2023, modulo = "estructura", tema = "recursos humanos", tabla = "m1s2p9")
+```
+
+En la mayoría de las ediciones hay tablas que repiten sus totales, por lo que conviene revisarlas antes de sumar una columna completa. Hasta el CNIJE de 2016, el INEGI reúne varias preguntas del cuestionario en una misma tabla, y la columna `ESTRUCTU` indica a qué pregunta pertenece cada fila. Por ejemplo, la tabla `rec_horg` de 2016 reúne 12 preguntas sobre las 45,864 personas que trabajaban en los órganos jurisdiccionales, y la columna completa suma 297,985. En 2012, esa columna tiene un nombre distinto en cada tabla (`CLAS_PER` en `rec_horg`), y en tres tablas está repartida en dos o tres columnas. La función lo avisa con un mensaje, que dice el nombre de las columnas. En 2011, nueve de las once tablas reúnen varias preguntas, y ninguna columna las distingue. Antes de sumar, hay que elegir una pregunta, como en el siguiente bloque de código.
+
+```{r, eval = FALSE}
+# Personal de los órganos jurisdiccionales en el CNIJE 2016
+personal.2015 = cnije(2016, modulo = "estructura", tema = "recursos humanos", tabla = "rec_horg")
+
+# Revisar las preguntas que reúne la tabla, con el catálogo estructu
+catalogos = cnije(2016, modulo = "estructura", tema = "recursos humanos", tabla = "catalogos")
+catalogos$estructu
+
+# Elegir una pregunta (personal según su cargo y su sexo) y sumar
+personal.cargo = personal.2015[personal.2015$ESTRUCTU == 10401700, ]
+sum(personal.cargo$TT_PERSO, na.rm = TRUE)
+```
+
+De 2017 a 2019, algunas tablas incluyen, entre las categorías, una fila con su total: en la tabla `autovinc` de 2019, el código `300` de la columna `AUTOPROC` es el total de los autos dictados. Y desde 2017, las tablas por delito traen el total de algunas claves junto con su desglose, como se explica en la sección "Delitos y faltas cívicas con su total y su desglose".
+
+La clave de la entidad federativa que informa se llama `ENTIDAD` hasta 2019 (`UBIC_GEO` en 2011), `ENTIDAD_A` de 2020 a 2024 y `CVEGEO` desde 2025, y la función la devuelve siempre como texto de dos dígitos (`01`). Con el parámetro `estado`, la función conserva las filas de una o varias entidades. Los nombres de las entidades están en uno de los catálogos del tema. En el siguiente bloque de código, se obtiene el porcentaje de mujeres entre las personas magistradas y juzgadoras de cada entidad al cierre de 2024: en todo el país es 44.6 %, y va de 31.0 % en Chiapas a 68.0 % en Campeche.
+
+```{r, eval = FALSE}
+# Personas magistradas (1) y juzgadoras (2) de cada entidad: total y mujeres
+personas = datos.personal[datos.personal$CARFUNDE_F %in% c(1, 2), ]
+personas = aggregate(cbind(SEXOSTT, SEXOS2) ~ CVEGEO, data = personas, FUN = sum)
+personas$PORCENTAJE = 100 * personas$SEXOS2 / personas$SEXOSTT
+
+# Agregar el nombre de cada entidad con el catálogo del tema
+catalogos = cnije(2025, modulo = "estructura", tema = "recursos humanos", tabla = "catalogos")
+personas = merge(personas, catalogos$cve_ent, by = "CVEGEO")
+personas[order(personas$PORCENTAJE, decreasing = TRUE), c("NOM_ENT", "PORCENTAJE")]
+```
+
+Algunas tablas son listas de municipios. Su clave tiene cinco dígitos en la columna `UBIC_GEO`, de 2012 a 2019, y en las que empiezan con `UBICAGEO`, de 2020 a 2022; desde 2023 tiene tres, en `MUNICVE1`. Las claves que terminan en `000`, `997`, `998` o `999` no son de un municipio, y su significado cambia con la edición, como se muestra en la siguiente tabla. En 2013 y 2014, `999` se llama "No especificado", pero es probable que sea el resto de los municipios, porque solo está en las entidades que desde 2015 traen esa fila.
+
+| Ediciones | No especificado | Resto de los municipios | No identificado |
+|:----------|:----------------|:------------------------|:----------------|
+| De 2012 a 2014 | `999` | | `000` |
+| De 2015 a 2019 | `998` | `999` | `000` |
+| 2020 y 2021 | `997` | `998` | `999` |
+| Desde 2022 | `997` | | `999` |
+
+De 2017 a 2021, el INEGI publica las listas de delitos por municipio, las de los módulos `penal` y `adolescentes`, en dos tablas: la primera tiene los municipios más grandes y suma los demás en la fila "Resto de los municipios", y la segunda desglosa esa fila. La función une las dos tablas en una sola, con el nombre de la primera; sustituye la fila "Resto de los municipios" por los municipios que suma, y lo avisa con un mensaje. Por ejemplo, la tabla `m2s8p1` de 2021 reúne las tablas `m2s8p1` y `m2s8p1_a` del INEGI. En dos de las diez listas, las dos tablas no cuadran entre sí: en `caracgeo`, de 2019, el resto de San Luis Potosí suma cuatro delitos más que sus municipios, y en `m3s8p1`, de 2021, el de Veracruz, 21 menos. Las demás listas de municipios anteriores a 2022 están incompletas en los archivos del INEGI: solo tienen los municipios más grandes y, desde 2015, la suma de los demás. En el siguiente bloque de código, se suman los delitos de 2024 en cada municipio.
+
+```{r, eval = FALSE}
+# Delitos registrados en las causas penales ingresadas en 2024, por municipio y tipo de delito
+datos.delitos = cnije(2025, modulo = "penal", tema = "características geográficas", tabla = "m2pcp")
+
+# Conservar las claves que terminan en 00 o en 999, para no contar dos veces los que se desglosan
+datos.delitos = datos.delitos[grepl("(00|999)$", datos.delitos$TIPDELIT_D), ]
+
+# Total de cada municipio, con su clave de cinco dígitos: la sigla NSS pasa a ser NA
+datos.delitos$CLAVE = paste0(datos.delitos$CVE_ENT, datos.delitos$MUNICVE1)
+datos.delitos$TOTAL = suppressWarnings(as.numeric(datos.delitos$TOTALCA1))
+delitos.municipio = aggregate(TOTAL ~ CLAVE + MUNICIP1, data = datos.delitos, FUN = sum)
+```
+
+En algunos archivos, los datos abiertos del INEGI tienen errores que no están en los microdatos de la misma edición, y la función los corrige:
+
+- En 2011, once columnas de la tabla `ejfn_esp`, del módulo `estructura`, llevan el nombre de otra, y en 2012, los nombres `ESTATUS` y `TT_COMI` de la tabla `comi_cj`, del mismo módulo, están intercambiados. La función pone cada nombre en su lugar y lo avisa.
+- En 2012, la tabla `rec_horg`, con el personal de los órganos jurisdiccionales, perdió las claves del sexo, el cargo, la edad, los estudios, los ingresos y la capacitación. La función la lee de los microdatos y lo avisa. Del mismo tema falta la tabla `rec_porg`, con el presupuesto, que también se lee de los microdatos.
+- En 2014, dos temas del módulo `alternativa` tienen un archivo que no es el suyo: el de la estructura organizacional trae sus tablas en otro formato, y el del presupuesto es el de todo el Poder Judicial. La función lee el primero en ese formato y toma el segundo de los microdatos, donde están los datos de justicia alternativa.
+- Cuatro catálogos, de 2012 a 2016, faltan, vienen vacíos o son los de otro tema, y se leen de los microdatos: `ran_edad` y `clas_per` (2012), `ran_edad` (2015) y `estatus` (2016).
+
+Otras cuatro tablas del módulo `estructura` y del módulo `penal` tienen el mismo error en los dos formatos, y el INEGI no publica un archivo con el dato correcto. La función las devuelve como vienen, con un mensaje que dice qué hacer:
+
+- En 2016, `caup_pen`, de causas penales en existencia, repite 3,036 filas de tres entidades, y `re_hu_dp`, del personal de la defensoría, 97 filas de siete. Se quitan con `unique()`, porque ninguna de las dos tablas tiene otras filas iguales.
+- En 2017, `preorjur` y `presuorg`, del presupuesto, tienen el contenido cambiado. En `presuorg`, las claves `1` y `2` son los órganos jurisdiccionales y los administrativos, y con la `9` suman 31,512.8 millones de pesos, el presupuesto que publica el INEGI; en `preorjur`, son la primera y la segunda instancia.
+
+El contenido de las tablas sigue las mismas reglas que en el CNGE. La función devuelve los códigos de las variables de clasificación, y su descripción está en los catálogos del tema. Desde 2017, el INEGI escribe la sigla `NSS` cuando el informante no cuenta con elementos para responder. La función la conserva, y por eso entre 63 % y 72 % de las columnas de cada edición se devuelve como texto. Hasta 2016, la razón por la que falta un dato está en otra columna, `ESTATUS` o una que empieza con `EST_`, que se interpreta con el catálogo `estatus`. Las coordenadas y los teléfonos se devuelven como texto; en 2018, unas coordenadas vienen en grados decimales y otras, en grados, minutos y segundos.
+
+Finalmente, los archivos del CNIJE tienen algunas particularidades, que la función no corrige. En 2017, Colima no está en las tablas del módulo `adolescentes`. En 2011, la categoría "Sin especificación de sexo" de la tabla `org_admi` es la suma de los hombres y las mujeres. En 2014 y en 2018, el diccionario de un tema no se puede leer, y el índice de sus 22 tablas usa las descripciones de la edición anterior.
+
 # Censo Nacional de Derechos Humanos Federal
 
 La función `cndhf()` descarga las tablas del Censo Nacional de Derechos Humanos Federal (CNDHF), un proyecto estadístico sobre la gestión y el desempeño de la Comisión Nacional de los Derechos Humanos (CNDH). El censo se levanta cada año y pregunta por el año anterior; por ejemplo, el CNDHF de 2025 informa de 2024. La función se utiliza de la misma manera que `cngmd()` y tiene tres parámetros indispensables. Primero, se debe establecer en formato numérico el año del levantamiento del CNDHF (`year`). Hay una edición por año desde 2017, y las disponibles se consultan con `bases_importinegi("cndhf")`. En el parámetro `modulo`, se debe definir en formato alfanumérico el módulo del censo. Finalmente, en el parámetro `tema`, se debe definir en formato alfanumérico el tema del módulo, que es el conjunto de tablas requerido.
@@ -757,7 +882,7 @@ Finalmente, una tabla puede llamarse igual en el CNTAIPPDPE y en el CNTAIPPDPF y
 
 Desde 2017, las tablas por delito, por narcótico o por falta cívica usan claves de cinco dígitos, y algunas de esas claves se desglosan. La que termina en `00` es el total, y las que empiezan igual son sus partes: por ejemplo, `20600` es el secuestro, y de `20601` a `20699` están sus tipos. La tabla trae todas las claves, una debajo de otra, y no dice cuáles son totales. Por lo tanto, quien suma la columna completa cuenta dos veces los delitos que se desglosan. En la tabla `m3s2p13` del CNGMD de 2025, por ejemplo, esa suma da 302,133 presuntos delitos de 2024, 51 % más que los 200,221 que se registraron.
 
-Estas tablas están en el CNGMD (77 tablas de 2017 a 2025, de los módulos `seguridad` y `justicia`), en el CNGE (24 tablas de faltas cívicas, de 2021, 2023 y 2025) y en el CNGSPSPE (195 tablas de 2017 a 2020, sobre todo de los módulos `penitenciario` y `seguridad`). Las tres funciones lo avisan con un mensaje, que dice cuál es la columna de las claves; su nombre cambia con la edición y con la tabla (por ejemplo, `TIPDELIT_E`, `FALTCIVI_G` o `TIPODELI`).
+Estas tablas están en el CNGMD (77 tablas de 2017 a 2025, de los módulos `seguridad` y `justicia`), en el CNGE (24 tablas de faltas cívicas, de 2021, 2023 y 2025), en el CNGSPSPE (195 tablas de 2017 a 2020, sobre todo de los módulos `penitenciario` y `seguridad`) y en el CNIJE (más de 700 tablas de 2017 a 2025, de los módulos `penal` y `adolescentes`). Las cuatro funciones lo avisan con un mensaje, que dice cuál es la columna de las claves; su nombre cambia con la edición y con la tabla (por ejemplo, `TIPDELIT_E`, `FALTCIVI_G` o `TIPODELI`).
 
 Para sumar, hay que conservar solo las claves que terminan en `00` o en `999`. Las que terminan en `999` son los casos no especificados, que no son parte de ningún desglose. En el siguiente bloque de código, se suman los presuntos delitos de 2024 y se comprueba el resultado con otra tabla del mismo tema, que trae el total de cada municipio. Los municipios que no tienen el dato vienen con la sigla `NSS`, y por eso hay que convertir la columna a número.
 
@@ -781,11 +906,28 @@ Para estudiar un solo delito se puede usar su total (`20600`) o su desglose (de 
 
 Otras tres tablas tienen claves con un nivel más, y la regla para sumarlas es otra. Son las de trámites del registro público del CNGE (`m1s14p32` de 2021 y `m1s14p28` de 2022) y la de incidentes de las llamadas de emergencia del CNGMD (`m3s1p100` de 2021). En la de 2021 del CNGE, por ejemplo, `10000` es la suma de `10100` a `19900`, y `10100`, la de `10101` a `10109`. Para sumar, hay que conservar solo las claves que terminan en `0000`, como dice el mensaje de la función: así, en esa tabla se obtienen 2,325,175 trámites y servicios de 2020, y no los 4,189,712 que suma la columna completa.
 
+El CNIJE tiene otras dos formas de desglose. En 28 tablas de 2019 a 2021, de varios módulos, las claves que se desglosan tienen dos o tres cifras. En la tabla `m1p47` de 2020, por ejemplo, la clave `10` de la columna `ORGANISM_A` son los órganos jurisdiccionales, y `11`, `12` y `19`, los de primera instancia, los de segunda y los que no se especifican. Se reconocen por el catálogo, en el que la descripción de cada parte empieza con la de su total ("Órganos jurisdiccionales" y "Órganos jurisdiccionales - Primera instancia"). La función también lo avisa: para sumar, hay que usar el total o sus partes, pero no los dos a la vez.
+
+La otra forma está en las listas de delitos por municipio del CNIJE, de 2022 a 2024 (`m2pcp` y `m3pcp`), que tienen una columna por delito en lugar de una fila. De las 165 columnas, 96 son el desglose de otras: `DELIT12` es el secuestro, y de `DELIT13` a `DELIT18`, sus tipos. El diccionario del tema dice cuáles son, porque su descripción tiene un nivel más ("La libertad personal - Secuestro - Secuestro exprés"). En el siguiente bloque de código, se suman los delitos de 2023 sin contar dos veces los que se desglosan: son 291,230, y no los 403,431 que suman todas las columnas.
+
+```{r, eval = FALSE}
+# Delitos registrados en las causas penales ingresadas en 2023, por municipio
+datos.delitos = cnije(2024, modulo = "penal", tema = "características geográficas", tabla = "m2pcp")
+
+# Columnas de delitos que no son parte de un desglose: su descripción tiene solo dos niveles
+diccionario = cnije(2024, modulo = "penal", tema = "características geográficas", tabla = "diccionario")
+columnas = diccionario$COLUMNA[grepl("^DELIT", diccionario$COLUMNA) & !grepl(" - .* - ", diccionario$DESCRIPCION)]
+
+# Sumar esas 69 columnas: la sigla NSS pasa a ser NA
+totales = suppressWarnings(sapply(datos.delitos[columnas], as.numeric))
+sum(totales, na.rm = TRUE)
+```
+
 # Preguntas de opción múltiple
 
 Desde 2021, todos los censos de esta viñeta, menos el CNGSPSPE, que terminó en 2020, tienen tablas de preguntas que admiten varias respuestas y que traen una fila por cada opción posible, aplique o no. La columna `SIAPLICA` indica cuáles aplican: las filas en las que su valor es un número distinto de `0`, que casi siempre es `1`. En las demás filas, el valor es `NA`, `0` o, cuando el informante no dio el dato, una sigla (`NSS` o `ND`). Por lo tanto, antes de contar las filas o de sumar otra columna, hay que conservar solo las opciones que aplican. Por ejemplo, en el CNGMD de 2023, aplican 162,949 de las 1,497,747 filas de las tablas que tienen esta columna.
 
-Estas tablas son frecuentes en el CNGE (360 de las 3,687 tablas de 2021 a 2025) y en el CNGMD (143 de las 2,382 tablas de 2021 a 2025); en los otros cinco censos hay 16 o menos en cada edición. En el siguiente bloque de código, se descarga la tabla de las autoridades que cobran el impuesto predial, que tiene una fila por entidad y por opción, y se conservan las opciones que aplican. En esta tabla bastaría con `SIAPLICA %in% 1`, pero la condición del ejemplo sirve para todas: en unas pocas, la columna trae el código de la opción en lugar de `1`.
+Estas tablas son frecuentes en el CNGE (360 de las 3,687 tablas de 2021 a 2025) y en el CNGMD (143 de las 2,382 tablas de 2021 a 2025); en el CNIJE hay 32 de 2021 a 2025, y en los otros cinco censos, 16 o menos en cada edición. En el siguiente bloque de código, se descarga la tabla de las autoridades que cobran el impuesto predial, que tiene una fila por entidad y por opción, y se conservan las opciones que aplican. En esta tabla bastaría con `SIAPLICA %in% 1`, pero la condición del ejemplo sirve para todas: en unas pocas, la columna trae el código de la opción en lugar de `1`.
 
 ```{r, eval = FALSE}
 # Autoridades que cobran el impuesto predial, con tres opciones por entidad

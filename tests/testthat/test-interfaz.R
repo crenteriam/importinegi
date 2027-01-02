@@ -227,7 +227,7 @@ test_that("`estado` va antes de `tabla` en todas las funciones que tienen los do
   expect_setequal(
     con_los_dos,
     c("cpv_censo", "cpv_conteo", "cpv_intercensal", "enadid", "enif", "enigh_tradicional", "enigh_nc", "enigh_ns", "enoe", "enut",
-      "etoe", "ca", "ce", "ena", "enaproce", "endutih", "cndhe", "cnge", "cngmd", "cngspspe", "cntaippdpe")
+      "etoe", "ca", "ce", "ena", "enaproce", "endutih", "cndhe", "cnge", "cngmd", "cngspspe", "cnije", "cntaippdpe")
   )
 })
 

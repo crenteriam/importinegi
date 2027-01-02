@@ -33,7 +33,7 @@ test_that("solo corren las pruebas de la funcion que cambia", {
   expect_identical(guion$al_cambiar("codigo", "enif"), "enif")
   expect_identical(guion$al_cambiar("codigo", "enoe_trimestres", "test-en-vivo-etoe.R"), c("enoe", "etoe"))
   # Lo que comparte una familia corre las pruebas de la familia
-  censos <- c("cndhe", "cndhf", "cnge", "cngf", "cngmd", "cngspspe", "cntaippdpe", "cntaippdpf")
+  censos <- c("cndhe", "cndhf", "cnge", "cngf", "cngmd", "cngspspe", "cnije", "cntaippdpe", "cntaippdpf")
   expect_identical(guion$al_cambiar("codigo", "gobierno_obtener"), c(censos, "texto"))
 })
 

@@ -629,6 +629,11 @@ contrato_llamadas <- function() {
     censo = quote(cngf(2023, "administracion", "recursos materiales")),
     censo = quote(cngf(2024, "programas_sociales")),
     censo = quote(cngf(2025, "empresas", "recursos humanos de petr\u00f3leos")),
+    censo = quote(cnije(2021, "penal", "caracter\u00edsticas geogr\u00e1ficas", estado = "Coahuila")),
+    censo = quote(cnije(2017, "estructura", "recursos presupuestales")),
+    censo = quote(cnije(2014, "alternativa", "recursos humanos")),
+    censo = quote(cnije(2012, "estructura", "jurisdiccionales")),
+    censo = quote(cnije(2011, "estructura", "ejercicio de funciones")),
     censo = quote(cntaippdpe(2016, "estructura", "recursos humanos")),
     censo = quote(cntaippdpe(2019, "estructura", "recursos humanos", tabla = "indice")),
     censo = quote(cntaippdpe(2023, "garantia", "medios de impugnaci\u00f3n", estado = "Nuevo Le\u00f3n")),
@@ -890,6 +895,11 @@ vivo_llamadas <- function() {
     # Colonias que perdieron la enie y cantidades con comas
     quote(cngf(2020, "administracion", "recursos_materiales")),
     quote(cngf(2024, "programas_sociales")),
+    # Una carpeta con su nombre en la pagina de codigos de DOS, tablas de los microdatos y un
+    # zip listado como CSV que trae DBF
+    quote(cnije(2011, "estructura", "ejercicio_de_funciones_especificas")),
+    quote(cnije(2012, "estructura", "organos_jurisdiccionales")),
+    quote(cnije(2014, "alternativa", "estructura_org_rec_hum_alternativa")),
     # Indice que sale del diccionario y carpetas separadas con "\\"
     quote(cntaippdpe(2017, "garantia", "denuncias_actos", tabla = "indice")),
     quote(cntaippdpe(2023, "garantia", "denun_acto_omisi")),

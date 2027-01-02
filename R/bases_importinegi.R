@@ -123,7 +123,7 @@ bases_proyectos <- function() {
     "enut", "etoe",
     "ca", "ce", "denue_mapas", "denue_tablas", "ena", "enaproce", "endutih",
     "sig_cem", "sig_dcah", "sig_geol", "sig_mg", "sig_rnc", "sig_suelos", "sig_usyv",
-    "cndhe", "cndhf", "cnge", "cngf", "cngmd", "cngspspe", "cntaippdpe", "cntaippdpf"
+    "cndhe", "cndhf", "cnge", "cngf", "cngmd", "cngspspe", "cnije", "cntaippdpe", "cntaippdpf"
   )
 }
 

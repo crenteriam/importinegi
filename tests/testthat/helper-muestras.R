@@ -389,6 +389,44 @@ servidor_prueba <- function(entorno = parent.frame()) {
       res$send("<!DOCTYPE html><html><head><title>Pagina no encontrada</title></head></html>")
     }
   })
+  # Archivos del Censo Nacional de Imparticion de Justicia Estatal, en las rutas del registro
+  # del paquete, que en 2011 estan en otra carpeta y en 2012 empiezan con mayuscula. Responde
+  # con las muestras de fixtures/cnije (uno o mas temas de casi todas las ediciones); los que
+  # terminan en _dbf son los microdatos del mismo tema. Para el resto, responde como el INEGI
+  # cuando un archivo no existe.
+  app$get(webfakes::new_regexp("^/contenidos/programas/([Cc]nije|cng/2011)/"), function(req, res) {
+    locales <- req$app$locals
+    locales$descargas_censo <- locales$descargas_censo + 1
+    reglas <- c(
+      cnije2025_personal = "/2025/datosabiertos/conjunto_de_datos_rec_huma_cnije2025_csv[.]zip$",
+      cnije2024_delitos = "/2024/datosabiertos/m2/caract_geogra_delit_cnije2024_csv[.]zip$",
+      cnije2021_delitos = "/2021/datosabiertos/m2/caracteris_geografica_delito_cnije2021_csv[.]zip$",
+      cnije2020_materiales = "/2020/datosabiertos/m1/recursos_materiales_cnije2020_csv[.]zip$",
+      cnije2019_delitos = "/2019/datosabiertos/m2/caracte_geogra_delito_cnije2019_csv[.]zip$",
+      cnije2019_actos = "/2019/datosabiertos/m2/actos_procesales_jcc_cnije2019_csv[.]zip$",
+      cnije2019_sentenciados = "/2019/datosabiertos/m2/sentenc_durant_anio_cnije2019_csv[.]zip$",
+      cnije2018_tocas = "/2018/datosabiertos/m4/tocas_excepto_penal_cnije2018_csv[.]zip$",
+      cnije2017_presupuesto = "/2017/datosabiertos/m1/Rec_pres_TSJ_cnije2017_csv[.]zip$",
+      cnije2016_causas = "/2016/datosabiertos/m2/Cau_penales_existencia_cnije2016_csv[.]zip$",
+      cnije2015_alternativa = "/2015/datosabiertos/m5/estructura_org_rec_hum_ije2015_csv[.]zip$",
+      cnije2015_alternativa_dbf = "/2015/microdatos/m5/estructura_org_rec_hum_ije2015_dbf[.]zip$",
+      cnije2014_alternativa = "/2014/datosabiertos/Estructura_org_rec_hum_alternativa_cnije2014_csv[.]zip$",
+      cnije2014_presupuesto = "/2014/microdatos/Estructura_org_rec_hum_alternativa_cnije2014_dbf[.]zip$",
+      cnije2012_jurisdiccionales = "/2012/datosabiertos/organos_jurisdiccionales_cnije2012_csv[.]zip$",
+      cnije2012_jurisdiccionales_dbf = "/2012/microdatos/organos_jurisdiccionales_cnije2012_dbf[.]zip$",
+      cnije2012_consejo = "/2012/datosabiertos/consejo_de_la_judicatura_cnije2012_csv[.]zip$",
+      cnije2012_ingresos = "/2012/datosabiertos/expedientes_y_asuntos_ingresados_en_materia_penal_cnije2012_csv[.]zip$",
+      cnije2011_funciones = "/cng/2011/datosabiertos/ejercicio_de_funciones_especificas_cnije2011_csv[.]zip$"
+    )
+    archivo <- names(reglas)[vapply(reglas, function(regla) grepl(regla, req$path), logical(1))]
+    if (length(archivo) == 1) {
+      res$send_file(paste0(archivo, ".zip"), root = file.path(locales$carpeta, "cnije"))
+    } else {
+      res$set_status(200L)
+      res$set_type("text/html")
+      res$send("<!DOCTYPE html><html><head><title>Pagina no encontrada</title></head></html>")
+    }
+  })
   # Archivos del Censo Nacional de Derechos Humanos Estatal, en las rutas del
   # registro del paquete. Responde con las muestras de fixtures/cndhe (un tema de
   # cada edicion de 2018 a 2021 y de 2023, dos de 2025 y uno de 2017, en CSV y en

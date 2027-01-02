@@ -260,9 +260,10 @@ test_that("el aviso explica las claves con las de la primera tabla", {
     "En \"uno\", algunas claves de SERVTRAM_A vienen con su total y con su desglose: 10000 es la suma de 10100 a 19900. ",
     "Para sumar, usa solo las que terminan en 0000.\n"
   ))
-  # Solo desde 2017 y en los tres censos que las traen
+  # Solo desde 2017 y en los cuatro censos que las traen
   expect_true(gobierno_con_desglose("cngmd", 2017) && gobierno_con_desglose("cnge", 2025) && gobierno_con_desglose("cngspspe", 2020))
-  expect_false(gobierno_con_desglose("cngspspe", 2016) || gobierno_con_desglose("cndhe", 2020))
+  expect_true(gobierno_con_desglose("cnije", 2017))
+  expect_false(gobierno_con_desglose("cngspspe", 2016) || gobierno_con_desglose("cnije", 2016) || gobierno_con_desglose("cndhe", 2020))
 })
 
 # Telefonos ------------------------------------------------------------------------------
@@ -273,7 +274,7 @@ test_that("los telefonos se devuelven como texto en los censos que los traen", {
     ad_lada = c("55", "55"), sistelef_d = c("1", "0"), accinfo_num_telefonico = c("3", "4"), total = c("7", "8"),
     stringsAsFactors = FALSE
   )
-  for (programa in c("cngmd", "cndhf", "cndhe", "cnge", "cntaippdpe", "cntaippdpf")) {
+  for (programa in c("cngmd", "cndhf", "cndhe", "cnge", "cnije", "cntaippdpe", "cntaippdpf")) {
     listo <- gobierno_preparar(datos, programa)
     for (columna in c("telefo1", "extenci1", "ad_tel", "ad_lada")) {
       expect_identical(listo[[columna]], datos[[columna]], info = paste(programa, columna))
