@@ -48,7 +48,7 @@ Información Geográfica, Medio Ambiente, Ordenamiento Territorial y Urbano:
 \item \code{\link{sig_geol}}: Geología y Fisiografía (provincias fisiográficas, rocas, fallas, minas, sismos y otros fenómenos geológicos), por capa.
 \item \code{\link{sig_mg}}: Marco Geoestadístico, desde 1995, por edición, capa y entidad.
 \item \code{\link{sig_rnc}}: Red Nacional de Caminos, desde 2014, por capa.
-\item \code{\link{sig_suelos}}: Suelos a escala 1:250 000 (polígonos, perfiles y erosión), desde la serie I (1980), por capa.
+\item \code{\link{sig_sue}}: Suelos a escala 1:250 000 (polígonos, perfiles y erosión), desde la serie I (1980), por capa.
 \item \code{\link{sig_usyv}}: Información de la Carta de Uso del Suelo y Vegetación a escala 1:250 000, desde la serie I (1985), por capa.
 }
 
@@ -89,7 +89,7 @@ Por ejemplo, \code{options(importinegi.timeout = 14400)} amplía a cuatro horas 
 \section{Paquetes opcionales}{
 
 
-Las funciones \code{\link{denue_mapas}}, \code{\link{sig_dcah}}, \code{\link{sig_geol}}, \code{\link{sig_mg}}, \code{\link{sig_rnc}}, \code{\link{sig_suelos}} y \code{\link{sig_usyv}} requieren el paquete \code{sf}, que no se instala junto con \code{importinegi}. Se instala con \code{install.packages("sf")}. La función \code{\link{sig_cem}} requiere el paquete \code{terra}, que se instala con \code{install.packages("terra")}. La base \code{"resultados"} de \code{\link{cpv_intercensal}} y varias tablas de \code{\link{ca}} y \code{\link{ena}} requieren el paquete \code{readxl}, que se instala con \code{install.packages("readxl")}.
+Las funciones \code{\link{denue_mapas}}, \code{\link{sig_dcah}}, \code{\link{sig_geol}}, \code{\link{sig_mg}}, \code{\link{sig_rnc}}, \code{\link{sig_sue}} y \code{\link{sig_usyv}} requieren el paquete \code{sf}, que no se instala junto con \code{importinegi}. Se instala con \code{install.packages("sf")}. La función \code{\link{sig_cem}} requiere el paquete \code{terra}, que se instala con \code{install.packages("terra")}. La base \code{"resultados"} de \code{\link{cpv_intercensal}} y varias tablas de \code{\link{ca}} y \code{\link{ena}} requieren el paquete \code{readxl}, que se instala con \code{install.packages("readxl")}.
 }
 
 \section{Guía de uso}{

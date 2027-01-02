@@ -1,4 +1,4 @@
-# Genera los archivos de muestra con los que se prueba sig_suelos() sin conexion
+# Genera los archivos de muestra con los que se prueba sig_sue() sin conexion
 # (tests/testthat/fixtures/suelos).
 #
 # Uso, desde la carpeta raiz del paquete, en Linux o macOS:

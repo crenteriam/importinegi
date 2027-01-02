@@ -17,7 +17,7 @@ registro_suelos_local <- function(entorno = parent.frame()) {
   servidor
 }
 
-# Los cinco productos que traen las capas de sig_suelos().
+# Los cinco productos que traen las capas de sig_sue().
 claves_suelos <- c("702825004223", "702825266691", "702825266707", "794551118313", "794551131916")
 
 test_that("la consulta del servicio de productos es la del programa de Suelos", {

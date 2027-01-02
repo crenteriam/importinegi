@@ -411,7 +411,7 @@ ofrece <- function(registro) {
         paste("sig_geol", geol$capa, geol$edicion, recycle0 = TRUE),
         paste("sig_geol, carta", registro$geol_cartas$carta, recycle0 = TRUE),
         paste("sig_mg", registro$mg_productos$clave), paste("sig_rnc", registro$rnc_productos$clave),
-        paste("sig_suelos", registro$suelos_capas$year, registro$suelos_capas$capa, recycle0 = TRUE),
+        paste("sig_sue", registro$suelos_capas$year, registro$suelos_capas$capa, recycle0 = TRUE),
         paste("sig_topo", registro$topo_productos$year, registro$topo_productos$escala, recycle0 = TRUE),
         paste("sig_topo", registro$topo_entidades$year, "entidad", registro$topo_entidades$entidad, recycle0 = TRUE),
         paste("sig_usyv", registro$usyv_productos$clave)

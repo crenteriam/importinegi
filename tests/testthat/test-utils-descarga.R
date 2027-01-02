@@ -406,7 +406,7 @@ test_that("todas las funciones revisan importinegi.cache antes de descargar", {
     sig_geol = quote(sig_geol("minas")),
     sig_mg = quote(sig_mg(2025, "municipios", estado = "Colima")),
     sig_rnc = quote(sig_rnc(2024, "puente")),
-    sig_suelos = quote(sig_suelos(2013, "perfiles")),
+    sig_sue = quote(sig_sue(2013, "perfiles")),
     sig_topo = quote(sig_topo(2026, "presa_l")),
     sig_usyv = quote(sig_usyv(2023, "union"))
   )

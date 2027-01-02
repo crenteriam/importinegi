@@ -80,7 +80,7 @@
 #'
 #' En \code{"sig_rnc"} hay una fila por edición: \code{base} vale \code{"rnc"}, y \code{formato} es \code{"shp"} hasta 2024 y \code{"gpkg"} desde 2025, cuando la función descarga el archivo completo.
 #'
-#' En \code{"sig_suelos"} hay una fila por serie: \code{year} es el primer año de su periodo, y \code{base}, su nombre (\code{"serie III"}, \code{"erosión"}).
+#' En \code{"sig_sue"} hay una fila por serie: \code{year} es el primer año de su periodo, y \code{base}, su nombre (\code{"serie III"}, \code{"erosión"}).
 #'
 #' En \code{"sig_topo"} hay una fila por edición y escala: \code{base} es la escala (\code{"1:50 000"}).
 #'
@@ -124,7 +124,7 @@ bases_proyectos <- function() {
     "cpv_censo", "cpv_conteo", "cpv_intercensal", "enadid", "enasem", "enif", "enigh_nc", "enigh_ns", "enigh_tradicional", "enoe",
     "enut", "etoe",
     "ca", "ce", "denue_mapas", "denue_tablas", "ena", "enaproce", "endutih",
-    "sig_cem", "sig_dcah", "sig_geol", "sig_mg", "sig_rnc", "sig_suelos", "sig_topo", "sig_usyv",
+    "sig_cem", "sig_dcah", "sig_geol", "sig_mg", "sig_rnc", "sig_sue", "sig_topo", "sig_usyv",
     "cndhe", "cndhf", "cnge", "cngf", "cngmd", "cngspspe", "cnije", "cntaippdpe", "cntaippdpf"
   )
 }

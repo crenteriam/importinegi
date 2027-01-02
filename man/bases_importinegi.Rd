@@ -53,7 +53,7 @@ En \code{"sig_mg"} hay una fila por edición: \code{base} es la versión, como s
 
 En \code{"sig_rnc"} hay una fila por edición: \code{base} vale \code{"rnc"}; \code{formato} es \code{"shp"} hasta 2024 y \code{"gpkg"} desde 2025, y \code{tamano_mb} es el peso del archivo de la edición, con todas sus capas (la función descarga solo la capa que se pide, salvo desde 2025).
 
-En \code{"sig_suelos"} hay una fila por serie: \code{year} es el primer año de su periodo, y \code{base}, su nombre (\code{"serie III"}, \code{"erosión"}).
+En \code{"sig_sue"} hay una fila por serie: \code{year} es el primer año de su periodo, y \code{base}, su nombre (\code{"serie III"}, \code{"erosión"}).
 
 En \code{"sig_usyv"} hay una fila por serie: \code{year} es su año base; \code{base}, su número (\code{"serie VII"}), y \code{tamano_mb}, el peso de todas sus capas (la función descarga solo la que se pide).
 }

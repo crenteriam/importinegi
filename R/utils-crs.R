@@ -1,6 +1,6 @@
 # Utilidades internas: proyeccion cartografica de una capa ----------------------
 #
-# sig_cem(), sig_dcah(), sig_geol(), sig_mg(), sig_rnc(), sig_suelos(), sig_topo() y
+# sig_cem(), sig_dcah(), sig_geol(), sig_mg(), sig_rnc(), sig_sue(), sig_topo() y
 # sig_usyv() devuelven cada capa con las coordenadas que declara su archivo, sin
 # transformarlas (sig_geol(), salvo cuando une varias cartas), y al terminar las describen
 # en un mensaje: la proyeccion cartografica o, si la capa no tiene, que sus coordenadas son

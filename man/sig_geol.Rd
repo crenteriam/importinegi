@@ -89,5 +89,5 @@ attr(rocas, "fuente")
 
 }
 \seealso{
-\code{\link{bases_importinegi}} para consultar, sin descargar nada, las capas disponibles. \code{\link{sig_cem}} para el relieve, \code{\link{sig_mg}} para las capas del Marco Geoestadístico, \code{\link{sig_suelos}} para los suelos y \code{\link{sig_usyv}} para el uso del suelo y la vegetación. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("capas-geograficas")} explica la función con ejemplos.
+\code{\link{bases_importinegi}} para consultar, sin descargar nada, las capas disponibles. \code{\link{sig_cem}} para el relieve, \code{\link{sig_mg}} para las capas del Marco Geoestadístico, \code{\link{sig_sue}} para los suelos y \code{\link{sig_usyv}} para el uso del suelo y la vegetación. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("capas-geograficas")} explica la función con ejemplos.
 }

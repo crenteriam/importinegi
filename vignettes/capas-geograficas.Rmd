@@ -22,7 +22,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las capas geográficas del INEGI para hacer mapas de México: las del Marco Geoestadístico, con la función `sig_mg()`; la del Continuo de Elevaciones Mexicano, con la función `sig_cem()`; la de la Delimitación de Colonias y otros Asentamientos Humanos, con la función `sig_dcah()`; las de Geología y Fisiografía, con la función `sig_geol()`; las de la Red Nacional de Caminos, con la función `sig_rnc()`; las de Suelos, con la función `sig_suelos()`; las de Topografía Base, con la función `sig_topo()`, y las de la Carta de Uso del Suelo y Vegetación, con la función `sig_usyv()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
+Esta viñeta explica, con ejemplos, cómo descargar en R con el paquete `importinegi` las capas geográficas del INEGI para hacer mapas de México: las del Marco Geoestadístico, con la función `sig_mg()`; la del Continuo de Elevaciones Mexicano, con la función `sig_cem()`; la de la Delimitación de Colonias y otros Asentamientos Humanos, con la función `sig_dcah()`; las de Geología y Fisiografía, con la función `sig_geol()`; las de la Red Nacional de Caminos, con la función `sig_rnc()`; las de Suelos, con la función `sig_sue()`; las de Topografía Base, con la función `sig_topo()`, y las de la Carta de Uso del Suelo y Vegetación, con la función `sig_usyv()`. La configuración de la sesión y la sintaxis común a todas las funciones se explican en la guía general del paquete, [`vignette("importinegi")`](importinegi.html).
 
 # Marco Geoestadístico
 
@@ -231,7 +231,7 @@ plot(sf::st_geometry(mapa.puentes), add = TRUE, col = "red", pch = 20)
 
 # Suelos
 
-La función `sig_suelos()` descarga las capas de Suelos (SUE) a escala 1:250 000. El programa de Suelos muestra qué tipos de suelo hay en el país, cómo son y cuánto se han erosionado. El INEGI lo publica por series, sin un calendario fijo, y la erosión del suelo tiene una propia. Esta función utiliza el paquete `sf`, que se instala aparte. Las series y las capas de cada una se consultan con `bases_importinegi("sig_suelos")`.
+La función `sig_sue()` descarga las capas de Suelos (SUE) a escala 1:250 000. El programa de Suelos muestra qué tipos de suelo hay en el país, cómo son y cuánto se han erosionado. El INEGI lo publica por series, sin un calendario fijo, y la erosión del suelo tiene una propia. Esta función utiliza el paquete `sf`, que se instala aparte. Las series y las capas de cada una se consultan con `bases_importinegi("sig_sue")`.
 
 La sintaxis de la función tiene dos parámetros, ambos indispensables. Primero, se debe especificar la serie. Cada una reúne trabajos de varios años y se pide con el primer año de su periodo, en formato numérico, que no es el año de su edición. Por ejemplo, la serie III reúne trabajos de 2013 a 2020 y se publicó en 2024, pero se pide con `year = 2013`. Si se especifica otro año del periodo, la función se detiene y un mensaje explica con cuál se pide. El segundo parámetro es la capa. La siguiente tabla presenta el periodo de cada serie, sus capas y el peso de su descarga.
 
@@ -264,14 +264,14 @@ En el siguiente bloque de código se descargan los perfiles de la serie III, se 
 
 ```{r, eval = FALSE}
 # Obtener los perfiles de suelo de la serie III
-mapa.perfiles = sig_suelos(year = 2013, capa = "perfiles")
+mapa.perfiles = sig_sue(year = 2013, capa = "perfiles")
 
 # Descartar los horizontes sin medición y calcular el pH medio de cada perfil
 mapa.perfiles = mapa.perfiles[mapa.perfiles$PH > 0, ]
 ph.medio = tapply(mapa.perfiles$PH, mapa.perfiles$ID_SITIO, mean)
 
 # Obtener los polígonos de suelo de la serie III
-mapa.suelos = sig_suelos(year = 2013, capa = "suelos")
+mapa.suelos = sig_sue(year = 2013, capa = "suelos")
 
 # Conservar los polígonos que tocan el estado de Aguascalientes
 mapa.ags = sig_mg(year = 2020, capa = "entidades", estado = "Aguascalientes")
@@ -280,7 +280,7 @@ mapa.suelos = mapa.suelos[mapa.ags, ]
 plot(mapa.suelos["GRUPO1"])
 
 # Obtener la erosión y conservar la hídrica de grado fuerte y extremo
-mapa.erosion = sig_suelos(year = 2008, capa = "erosion")
+mapa.erosion = sig_sue(year = 2008, capa = "erosion")
 mapa.erosion = mapa.erosion[grepl("^H[LSC][34]", mapa.erosion$C_UNI_ERO), ]
 ```
 

@@ -604,11 +604,11 @@ contrato_llamadas <- function() {
     rnc = quote(sig_rnc(2014, "puente")),
     # Nombres de columna con acentos, sin la codificacion declarada; un espacio en el nombre
     # del archivo, y la extension .CPG en mayusculas
-    suelos = quote(sig_suelos(1980, "perfiles")),
-    suelos = quote(sig_suelos(2002, "perfiles")),
-    suelos = quote(sig_suelos(2002, "suelos")),
-    suelos = quote(sig_suelos(2008, "erosi\u00f3n")),
-    suelos = quote(sig_suelos(2013, "perfiles")),
+    suelos = quote(sig_sue(1980, "perfiles")),
+    suelos = quote(sig_sue(2002, "perfiles")),
+    suelos = quote(sig_sue(2002, "suelos")),
+    suelos = quote(sig_sue(2008, "erosi\u00f3n")),
+    suelos = quote(sig_sue(2013, "perfiles")),
     # Una capa en tres partes, y una de ellas con otra codificacion; dos entidades que se unen,
     # y los nombres de la escala 1:250 000
     topo = quote(sig_topo(2026, "corriente_ag_l", "nacional")),
@@ -721,7 +721,7 @@ rutas_caso <- function(nombre, carpeta) {
     geol = quote(sig_geol("estructuras", c("E14-2", "E14-5"))),
     mg = quote(sig_mg(2025, "municipios", estado = "Colima")),
     rnc = quote(sig_rnc(2024, "puente")),
-    suelos = quote(sig_suelos(2002, "perfiles")),
+    suelos = quote(sig_sue(2002, "perfiles")),
     topo = quote(sig_topo(2025, "presa_l", c("Aguascalientes", "Zacatecas"))),
     usyv = quote(sig_usyv(2014, "union"))
   )
@@ -878,8 +878,8 @@ vivo_llamadas <- function() {
     quote(sig_rnc(2024, "tarifas")),
     quote(sig_rnc(2014, "puente")),
     # Nombres de columna en Latin-1, sin la pagina de codigos en el DBF
-    quote(sig_suelos(2002, "perfiles")),
-    quote(sig_suelos(2013, "perfiles")),
+    quote(sig_sue(2002, "perfiles")),
+    quote(sig_sue(2013, "perfiles")),
     # Una capa de un zip de 13 GB, una de la escala 1:250 000 y una de un archivo por entidad, que esta
     # en otro servidor
     quote(sig_topo(2026, "presa_l")),

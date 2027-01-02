@@ -343,7 +343,7 @@ resumir_censo <- function(censo) {
 #
 # Hallazgo H-32: los motores de extraccion de cpv_*(), enoe(), enut(), etoe(),
 # enadid(), enasem(), endutih(), enif(), sig_dcah(), sig_geol(), sig_mg(), sig_rnc(),
-# sig_suelos(), sig_topo() y sig_usyv() usan el nombre que trae el zip (los de mapas, salvo
+# sig_sue(), sig_topo() y sig_usyv() usan el nombre que trae el zip (los de mapas, salvo
 # sig_mg(), solo para encontrar los archivos). Hoy ningun zip suyo los pone en
 # aprietos. Se avisa, sin fallar, si alguno empieza a traer nombres que no son
 # ASCII, "\" como separador o nombres que solo cambian en las mayusculas; y, en

@@ -172,7 +172,7 @@ test_that("cada funcion ofrece la edicion siguiente con solo agregarla al regist
     list("enasem", 2024, 2027), list("enif", 2024, 2027), list("ca", 2022, 2027), list("ena", 2025, 2027),
     list("enaproce", 2018, 2027),
     list("sig_cem", 2025, 2030), list("sig_dcah", 2026, 2027), list("sig_mg", 2025, 2027),
-    list("sig_rnc", 2024, 2027), list("sig_suelos", 2013, 2021), list("sig_topo", 2026, 2027),
+    list("sig_rnc", 2024, 2027), list("sig_sue", 2013, 2021), list("sig_topo", 2026, 2027),
     list("sig_usyv", 2023, 2028)
   )) {
     vieja <- ultima(caso[[1]], caso[[2]])
@@ -219,9 +219,9 @@ test_that("cada funcion ofrece la edicion siguiente con solo agregarla al regist
   expect_identical(nuevas$tablas[nuevas$proyecto == "sig_geol"], "dunas")
   expect_match(primera_descarga(sig_mg(2027, "municipios"))$url, "/MGN2027/2027_1_00_MUN[.]zip$")
   expect_match(primera_descarga(sig_rnc(2027, "puente"))$url, "/contenidos/rnc2027_s[.]zip$")
-  expect_match(primera_descarga(sig_suelos(2021, "perfiles"))$url, "/contenidos/suelos2021_s[.]zip$")
-  expect_match(primera_descarga(sig_suelos(2025, "suelos"))$error, "El periodo de la serie IV va de 2021 a 2027", fixed = TRUE)
-  expect_match(primera_descarga(sig_suelos("serie 4"))$error, "`year = 2021`", fixed = TRUE)
+  expect_match(primera_descarga(sig_sue(2021, "perfiles"))$url, "/contenidos/suelos2021_s[.]zip$")
+  expect_match(primera_descarga(sig_sue(2025, "suelos"))$error, "El periodo de la serie IV va de 2021 a 2027", fixed = TRUE)
+  expect_match(primera_descarga(sig_sue("serie 4"))$error, "`year = 2021`", fixed = TRUE)
   expect_match(primera_descarga(sig_topo(2027, "presa_l"))$url, "/contenidos/topo2027_s[.]zip$")
   expect_match(primera_descarga(sig_topo(2027, "presa_l", "Colima"))$error, "Por entidad est\u00e1 la de 2025", fixed = TRUE)
   expect_match(primera_descarga(sig_usyv(2028, "union"))$url, "/contenidos/usyv2028_s[.]zip$")
@@ -293,7 +293,7 @@ test_that("agregar ediciones no cambia lo que ya se podia descargar", {
     # De una capa con otra edicion se sigue descargando la primera
     sig_geol("transectos"), sig_geol("sismos"), sig_geol("rocas", "F16-11"),
     sig_mg(2025, "municipios"), sig_mg(2024, "manzanas"),
-    sig_rnc(2024, "puente"), sig_suelos(2013, "perfiles"), sig_suelos(2008, "erosion"),
+    sig_rnc(2024, "puente"), sig_sue(2013, "perfiles"), sig_sue(2008, "erosion"),
     sig_topo(2026, "presa_l"), sig_topo(2023, "curva_nivel_l", escala = 250000),
     sig_topo(2025, "curva_nivel_l", "Colima"), sig_usyv(2014, "vegetacion"), cndhf(2025, "estructura", "indice")
   )
@@ -407,7 +407,7 @@ test_that("las funciones del DENUE siguen devolviendo la primera edicion cuando 
 versiones_de_prueba <- function(version) {
   data.frame(
     funcion = c(
-      "cpv_censo", "enigh_ns", "enoe", "enut", "ce", "endutih", "sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_suelos",
+      "cpv_censo", "enigh_ns", "enoe", "enut", "ce", "endutih", "sig_cem", "sig_dcah", "sig_mg", "sig_rnc", "sig_sue",
       "sig_usyv", "cndhf", "cndhe", "denue_tablas", "denue_mapas", "enadid", "ca", "enif", "ena", "sig_geol", "enasem",
       "enaproce", "sig_topo"
     ),
@@ -453,7 +453,7 @@ test_that("una edicion que pide una version posterior del paquete lo dice", {
   expect_identical(primera_descarga(sig_geol("dunas"))$error, esperado("2030 (dunas)", "sig_geol"))
   expect_identical(primera_descarga(sig_mg(2027, "municipios"))$error, esperado("2027", "sig_mg"))
   expect_identical(primera_descarga(sig_rnc(2027, "puente"))$error, esperado("2027", "sig_rnc"))
-  expect_identical(primera_descarga(sig_suelos(2021, "suelos"))$error, esperado("2021", "sig_suelos"))
+  expect_identical(primera_descarga(sig_sue(2021, "suelos"))$error, esperado("2021", "sig_sue"))
   expect_identical(primera_descarga(sig_topo(2027, "presa_l"))$error, esperado("2027", "sig_topo"))
   expect_identical(primera_descarga(sig_usyv(2028, "union"))$error, esperado("2028", "sig_usyv"))
   expect_identical(primera_descarga(cndhf(2026, "estructura"))$error, esperado("2026", "cndhf"))

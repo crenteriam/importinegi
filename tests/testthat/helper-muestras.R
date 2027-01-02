@@ -1020,7 +1020,7 @@ usyv_local <- function(entorno = parent.frame()) {
 }
 
 # Servidor local con las muestras de Suelos. Empieza y termina sin las descargas que
-# sig_suelos() conserva durante la sesion y sin lo que guarda en la memoria. `cola`,
+# sig_sue() conserva durante la sesion y sin lo que guarda en la memoria. `cola`,
 # como en ce_local().
 suelos_local <- function(entorno = parent.frame(), cola = 1500) {
   testthat::skip_if_not_installed("sf")

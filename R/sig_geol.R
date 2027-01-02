@@ -71,7 +71,7 @@
 #' }
 #'
 #' @return Un objeto de clase \code{sf}: un data.frame con una fila por elemento, las columnas que publica el INEGI y la columna \code{GEOMETRY}, con la geometría. El atributo \code{"fuente"} contiene la dirección de los archivos descargados.
-#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, las capas disponibles. \code{\link{sig_cem}} para el relieve, \code{\link{sig_mg}} para las capas del Marco Geoestadístico, \code{\link{sig_suelos}} para los suelos, \code{\link{sig_topo}} para la topografía y \code{\link{sig_usyv}} para el uso del suelo y la vegetación. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("capas-geograficas")} explica la función con ejemplos.
+#' @seealso \code{\link{bases_importinegi}} para consultar, sin descargar nada, las capas disponibles. \code{\link{sig_cem}} para el relieve, \code{\link{sig_mg}} para las capas del Marco Geoestadístico, \code{\link{sig_sue}} para los suelos, \code{\link{sig_topo}} para la topografía y \code{\link{sig_usyv}} para el uso del suelo y la vegetación. \code{\link{importinegi}} para las opciones de descarga. La viñeta \code{vignette("capas-geograficas")} explica la función con ejemplos.
 #' @export
 sig_geol <- function(capa, carta = NULL) {
   if (missing(capa)) {

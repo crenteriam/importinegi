@@ -183,7 +183,7 @@ test_that("las funciones de informacion georreferenciada se llaman sig_ y las si
   exportadas <- getNamespaceExports("importinegi")
   expect_identical(
     sort(grep("^sig_", exportadas, value = TRUE)),
-    c("sig_cem", "sig_dcah", "sig_geol", "sig_mg", "sig_rnc", "sig_suelos", "sig_topo", "sig_usyv")
+    c("sig_cem", "sig_dcah", "sig_geol", "sig_mg", "sig_rnc", "sig_sue", "sig_topo", "sig_usyv")
   )
 })
 
@@ -210,9 +210,9 @@ test_that("sig_topo() agrega `estado` y `escala` a los argumentos de sig_rnc()",
   expect_identical(formals(sig_topo), as.pairlist(alist(year = , capa = , estado = NULL, escala = 50000)))
 })
 
-test_that("sig_suelos() y sig_usyv() tienen los argumentos de sig_rnc(), los dos obligatorios", {
+test_that("sig_sue() y sig_usyv() tienen los argumentos de sig_rnc(), los dos obligatorios", {
   # Sin `estado`: ninguna capa trae la clave de la entidad federativa
-  expect_identical(formals(sig_suelos), formals(sig_rnc))
+  expect_identical(formals(sig_sue), formals(sig_rnc))
   expect_identical(formals(sig_usyv), formals(sig_rnc))
   expect_identical(names(formals(sig_usyv)), c("year", "capa"))
 })
